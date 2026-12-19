@@ -1,0 +1,123 @@
+post:
+  tags:
+    - Anotações do Cliente
+  operationId: controllrctlClientAnnotationsAnnexUpload
+  summary: Anexar arquivo ao cliente
+  description: |
+    Guarda um arquivo nos anexos do cliente e registra uma anotação de assunto Anexo (`annotation_subject` 1) em nome do operador logado.
+    Envie como `multipart/form-data`, com o arquivo no campo `file` e os demais campos no mesmo formulário.
+    O arquivo é guardado com o nome original, de 1 a 128 caracteres, sem barras, aspas, `%`, `?`, `#` nem ponto inicial; qualquer tipo de arquivo é aceito.
+    O nome vai para `annotation_text` da anotação e é o que se usa em `/controllrctl/client_annotations/annex_view`; `annotation_text` enviado aqui vira a descrição, em `annotation_obs`.
+    Um nome que o cliente já tem nos anexos, ou um nome inválido, responde 400 com a mensagem `Upload annex fail`.
+    Devolve a anotação criada em `results[0]`.
+    `contract_pk` liga o anexo a um contrato, que precisa ser do mesmo cliente: com um contrato de outro cliente a anotação é recusada com `Invalid Contract`, mas o arquivo já fica guardado nos anexos do cliente.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client_annotations/annex_upload`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          properties:
+            file:
+              type: string
+              format: binary
+              description: Arquivo a anexar; o nome, de 1 a 128 caracteres, é mantido.
+            client_pk:
+              type: number
+              description: Cliente que recebe o anexo.
+              example: 65
+            contract_pk:
+              type: number
+              description: Contrato do mesmo cliente a que o anexo se refere.
+              example: 120
+            annotation_text:
+              type: string
+              maxLength: 250
+              description: Descrição do anexo.
+              example: Comprovante de residência.
+          required:
+            - file
+            - client_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    annotation_pk:
+                      type: number
+                      description: Identificador da anotação criada.
+                    annotation_text:
+                      type: string
+                      description: Nome do arquivo guardado.
+                    annotation_subject:
+                      type: number
+                      description: Sempre `1`, Anexo.
+                    annotation_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição enviada.
+                    annotation_date_cad:
+                      type: string
+                      description: '`AAAA-MM-DD HH:MM:SS`.'
+                    annotation_deleted:
+                      type: number
+                    user_pk:
+                      type: number
+                    user_username:
+                      type: string
+                    client_pk:
+                      type: number
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - annotation_pk: 311
+                annotation_text: comprovante-residencia.pdf
+                annotation_subject: 1
+                annotation_obs: Comprovante de residência.
+                annotation_date_cad: '2026-03-05 15:01:44'
+                annotation_deleted: 0
+                user_pk: 2
+                user_username: operador
+                client_pk: 65
+                contract_pk: 120
+    '400':
+      description: Parâmetros inválidos, nome repetido ou inválido
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: file
+                msg: Upload annex fail
+            code: 4
+    default:
+      description: Erro, como um contrato de outro cliente
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Invalid Contract
+            info: Internal Failure

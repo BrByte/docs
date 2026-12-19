@@ -1,0 +1,147 @@
+post:
+  tags:
+    - Templates de ONU
+  operationId: fiberCtlTplCreate
+  summary: Cadastrar template de ONU
+  description: |
+    Cadastra um template de ONU, o roteiro de comandos que o Controllr envia à OLT para configurar uma ONU.
+    O template passa a valer na hora; para ser usado, ele precisa ser indicado em um dos campos `olt_tpl_*` da OLT.
+    Devolve o template criado em `results[0]`.
+
+    Em `tpl_cmds` escreva um comando por linha, como seria digitado no terminal da OLT; as linhas que começam com `#` são ignoradas.
+    As variáveis entre chaves são trocadas pelos dados da ONU no envio: `{CONTRACT_NUMBER}`, `{ONU_FRAME}`, `{ONU_SLOT}`, `{ONU_PORT}`, `{ONU_ID}`, `{ONU_NAME}`, `{ONU_SERIAL}`, `{ONU_MODEL}`, `{ONU_VLAN}`, `{ONU_USER_VLAN}`, `{ONU_COS}`, `{ONU_GEMPORT}`, `{ONU_TCONT}`, `{ONU_STPID}`, `{ONU_SVLAN}`, `{ONU_SCOS}`, `{ONU_USERNAME}`, `{ONU_PASSWORD}`, `{ONU_SVC_NAME}`, `{ONU_LOCAL_IP}`, `{ONU_WEB_LOGIN}`, `{ONU_WEB_PASSWORD}`, `{ONU_WIFI_NAME}`, `{ONU_WIFI_PASSWORD}` e `{ONU_PON_PROFILE}`.
+    O roteiro é enviado à OLT sem verificação; um comando errado é executado no equipamento como está.
+    Evite o caractere `%` no roteiro: ele é interpretado quando o template é carregado, e os comandos enviados à OLT saem alterados.
+    `tpl_vendor` e `tpl_type` servem para organizar o cadastro: o Controllr não confere se o template combina com o fabricante da OLT nem com o campo `olt_tpl_*` em que é indicado.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/tpl/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tpl_name:
+              type: string
+              minLength: 5
+              maxLength: 128
+              description: Nome do template.
+              example: FIBERHOME WAN BRIDGE
+            tpl_vendor:
+              type: number
+              minimum: 0
+              description: Fabricante a que o template se destina, com os códigos de `olt_vendor` de `/fiber_ctl/olt/create`.
+              example: 1
+            tpl_type:
+              type: number
+              minimum: 0
+              maximum: 4
+              description: |
+                Tipo de configuração.
+                `0` - WAN.
+                `1` - acesso web.
+                `2` - Wi-Fi.
+                `3` - reinicialização.
+                `4` - troca de nome.
+              example: 0
+            tpl_cmds:
+              type: string
+              minLength: 5
+              description: Roteiro de comandos, um por linha, com as variáveis entre chaves; sem limite de tamanho.
+              example: |
+                # FIBERHOME WAN BRIDGE
+                cd lan
+                set wancfg sl {ONU_SLOT} {ONU_PORT} {ONU_ID} ind 1 mode inter ty b {ONU_VLAN} 0 nat dis qos dis dsp null entries 4 fe1 fe2 fe3 fe4
+                apply wancfg sl {ONU_SLOT} {ONU_PORT} {ONU_ID}
+                cd ..
+            tpl_enabled:
+              type: boolean
+              description: Marca de ativo do cadastro. Ausente vale verdadeiro. Um template desativado continua sendo usado pelas OLTs que o indicam.
+              example: true
+          required:
+            - tpl_name
+            - tpl_vendor
+            - tpl_type
+            - tpl_cmds
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tpl_pk:
+                      type: number
+                      description: Identificador do template.
+                    tpl_name:
+                      type: string
+                    tpl_vendor:
+                      type: number
+                      description: Fabricante a que o template se destina, com os códigos de `olt_vendor`.
+                    tpl_type:
+                      type: number
+                      enum: [0, 1, 2, 3, 4]
+                      description: |
+                        Tipo.
+                        `0` - WAN.
+                        `1` - acesso web.
+                        `2` - Wi-Fi.
+                        `3` - reinicialização.
+                        `4` - troca de nome.
+                    tpl_cmds:
+                      type: string
+                      description: Roteiro de comandos, uma linha por comando.
+                    tpl_enabled:
+                      type: boolean
+                      description: Marca de ativo do cadastro.
+                    tpl_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    tpl_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - tpl_pk: 21
+                tpl_name: FIBERHOME WAN BRIDGE
+                tpl_vendor: 1
+                tpl_type: 0
+                tpl_cmds: |
+                  # FIBERHOME WAN BRIDGE
+                  cd lan
+                  set wancfg sl {ONU_SLOT} {ONU_PORT} {ONU_ID} ind 1 mode inter ty b {ONU_VLAN} 0 nat dis qos dis dsp null entries 4 fe1 fe2 fe3 fe4
+                  apply wancfg sl {ONU_SLOT} {ONU_PORT} {ONU_ID}
+                  cd ..
+                tpl_enabled: true
+                tpl_date_add: '2026-02-03 10:00:00'
+                tpl_date_edt: '2026-02-03 10:00:00'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tpl_name
+                msg: Invalid Value Size|3|Min:5
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

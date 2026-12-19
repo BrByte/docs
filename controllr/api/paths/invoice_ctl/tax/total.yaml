@@ -1,0 +1,68 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxTotal
+  summary: Totalizar notas fiscais
+  description: |
+    Soma as notas fiscais que atendem ao filtro: a quantidade de notas, a quantidade de itens e o valor total.
+    Aceita o mesmo `where` de `/invoice_ctl/tax/list` e considera as mesmas notas, só as de contratos dos escritórios do operador logado.
+    Notas excluídas, canceladas e substituídas também entram na soma; filtre por `tax_status` ou `tax_deleted` para tirá-las.
+    Devolve uma única linha em `results`.
+    Não envie `start`, `limit` nem `sort`: eles se aplicam à linha do total, e com `start` maior que zero `results` vem vazio.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax/total`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"financial_tax.tax_status","oper":5,"value":2},{"field":"AND"},{"field":"tax_date_emission","oper":5,"value":"2026-03-01"}]'
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    total_count:
+                      type: number
+                      description: Quantidade de notas.
+                    total_item_count:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos itens das notas.
+                    total_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores das notas.
+          example:
+            success: true
+            total: 1
+            results:
+              - total_count: 1401
+                total_item_count: '2803'
+                total_amount: '140489.55'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

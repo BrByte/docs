@@ -1,0 +1,247 @@
+post:
+  tags:
+    - Plano
+  operationId: aaaCtlPlanImportCsv
+  summary: Importar planos de acesso de arquivo CSV
+  description: |
+    Cadastra planos de acesso em lote a partir de um arquivo CSV.
+    Envie como `multipart/form-data`, com o arquivo no campo `file` e os valores padrão nos demais campos do mesmo formulário.
+    O arquivo pode ter até 10 MB e é apagado do servidor depois do processamento, com sucesso ou não.
+    Cada linha é um plano, com 30 colunas separadas por `;`; linhas podem terminar em `\r\n` ou `\n` e linhas vazias são ignoradas.
+    A primeira linha só é pulada quando `header` é verdadeiro; sem `header`, ela é importada como um plano.
+
+    Colunas, na ordem:
+    1. Identificador do plano; vazio usa o próximo disponível, e um identificador que já existe recusa a linha.
+    2. Nome do plano, obrigatório e sem repetir o de um plano não excluído (a comparação ignora maiúsculas e minúsculas); a tag é gerada a partir dele, em minúsculas, sem acentos e com `-` no lugar de espaços e `_`.
+    3. Valor mensal; aceita vírgula decimal.
+    4. Identificação do escritório.
+    5. Prioridade; acima de 8 vale 8.
+    6. Velocidade nominal, como `upload/download` em kbps.
+    7. Velocidade limite, `upload/download`.
+    8. Velocidade garantida, `upload/download`.
+    9. Burst, `upload/download`.
+    10. Limiar de burst, `upload/download`.
+    11. Tempo de burst, `upload/download`, em segundos.
+    12. Burst (CBS) Huawei, `upload/download`, em bits.
+    13. Velocidade reduzida, `upload/download`.
+    14. Exibir no hotsite.
+    15. Empresarial.
+    16. Residencial.
+    17. Rural.
+    18. Nome no hotsite.
+    19. Descrição no hotsite.
+    20. Detalhes no hotsite.
+    21. Destaque no hotsite.
+    22. Promocional no hotsite.
+    23. Tecnologia cabo.
+    24. Tecnologia rádio.
+    25. Tecnologia fibra.
+    26. Exibir velocidade no hotsite.
+    27. Exibir horário do turbo no hotsite.
+    28. Exibir velocidade do turbo no hotsite.
+    29. Modelo do documento fiscal: `0`, `21`, `22`, `51`, `55`, `62` ou `99`.
+    30. Tributação (identificador).
+
+    Nas colunas sim ou não, `sim` (sem diferenciar maiúsculas nem acentos) é verdadeiro e qualquer outro texto é falso.
+    Uma coluna vazia usa o valor padrão enviado no formulário; o mesmo vale para um escritório ou uma tributação que não existe, um modelo fiscal fora da lista e um par de velocidades que não está no formato `upload/download`.
+    Por causa disso todos os valores padrão numéricos do formulário são obrigatórios.
+
+    Devolve uma linha de resultado por linha do arquivo, na ordem, com `status` `1` para os planos cadastrados e `0` para as linhas recusadas, com o motivo em `observation`.
+    Uma linha recusada não impede as demais.
+    Os planos importados passam a valer para as conexões ao fim da importação, quando o serviço recarrega todos os planos.
+    Os valores padrão de limiar de burst, tempo de burst e burst Huawei são aplicados trocados: o valor de upload vai para o download e o de download para o upload.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/plan/import_csv`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          properties:
+            file:
+              type: string
+              format: binary
+              description: Arquivo CSV com os planos, até 10 MB.
+            header:
+              type: boolean
+              description: Verdadeiro pula a primeira linha do arquivo, o cabeçalho. Omitido, a primeira linha é importada.
+              example: true
+            offices_pk:
+              type: number
+              description: Escritório padrão.
+              example: 1
+            tax_trib_pk:
+              type: number
+              description: Tributação padrão.
+              example: 1
+            plan_tax_model:
+              type: number
+              description: Modelo do documento fiscal padrão, com os valores de `/aaa_ctl/plan/create`.
+              example: 21
+            plan_amount:
+              type: number
+              description: Valor mensal padrão, com ponto decimal.
+              example: 99.9
+            plan_priority:
+              type: number
+              description: Prioridade padrão, de 1 a 8.
+              example: 8
+            plan_rx_nominal:
+              type: number
+              description: Velocidade nominal de upload padrão, em kbps.
+              example: 50000
+            plan_tx_nominal:
+              type: number
+              description: Velocidade nominal de download padrão, em kbps.
+              example: 100000
+            plan_rx_speed:
+              type: number
+              description: Velocidade limite de upload padrão, em kbps.
+              example: 51200
+            plan_tx_speed:
+              type: number
+              description: Velocidade limite de download padrão, em kbps.
+              example: 102400
+            plan_rx_min:
+              type: number
+              description: Velocidade garantida de upload padrão, em kbps.
+              example: 0
+            plan_tx_min:
+              type: number
+              description: Velocidade garantida de download padrão, em kbps.
+              example: 0
+            plan_rx_burst:
+              type: number
+              description: Burst de upload padrão, em kbps.
+              example: 0
+            plan_tx_burst:
+              type: number
+              description: Burst de download padrão, em kbps.
+              example: 0
+            plan_rx_burst_th:
+              type: number
+              description: Limiar de burst de upload padrão, em kbps; aplicado ao download (veja a descrição).
+              example: 0
+            plan_tx_burst_th:
+              type: number
+              description: Limiar de burst de download padrão, em kbps; aplicado ao upload (veja a descrição).
+              example: 0
+            plan_rx_burst_time:
+              type: number
+              description: Tempo de burst de upload padrão, em segundos; aplicado ao download (veja a descrição).
+              example: 0
+            plan_tx_burst_time:
+              type: number
+              description: Tempo de burst de download padrão, em segundos; aplicado ao upload (veja a descrição).
+              example: 0
+            plan_rx_huawei_cbs:
+              type: number
+              description: Burst (CBS) Huawei de upload padrão, em bits; aplicado ao download (veja a descrição).
+              example: 0
+            plan_tx_huawei_cbs:
+              type: number
+              description: Burst (CBS) Huawei de download padrão, em bits; aplicado ao upload (veja a descrição).
+              example: 0
+            plan_rx_reduced:
+              type: number
+              description: Velocidade reduzida de upload padrão, em kbps.
+              example: 1024
+            plan_tx_reduced:
+              type: number
+              description: Velocidade reduzida de download padrão, em kbps.
+              example: 1024
+          required:
+            - file
+            - offices_pk
+            - tax_trib_pk
+            - plan_tax_model
+            - plan_amount
+            - plan_priority
+            - plan_rx_nominal
+            - plan_tx_nominal
+            - plan_rx_speed
+            - plan_tx_speed
+            - plan_rx_min
+            - plan_tx_min
+            - plan_rx_burst
+            - plan_tx_burst
+            - plan_rx_burst_th
+            - plan_tx_burst_th
+            - plan_rx_burst_time
+            - plan_tx_burst_time
+            - plan_rx_huawei_cbs
+            - plan_tx_huawei_cbs
+            - plan_rx_reduced
+            - plan_tx_reduced
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Número de linhas processadas.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Plano cadastrado; nulo quando a linha foi recusada.
+                    number:
+                      type: number
+                      description: Posição da linha no arquivo, a partir de 0, contando o cabeçalho.
+                    name:
+                      type: string
+                      description: Nome do plano lido da linha.
+                    status:
+                      type: number
+                      enum:
+                        - 0
+                        - 1
+                      description: '`1` cadastrado, `0` recusado.'
+                    observation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo da recusa, como `A plan with this name already exists`.
+          example:
+            success: true
+            total: 2
+            results:
+              - pk: 31
+                number: 1
+                name: 100MB Fibra
+                status: 1
+                observation: null
+              - pk: null
+                number: 2
+                name: 200MB Fibra
+                status: 0
+                observation: A plan with this name already exists
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+                - id: file_name
+                  msg: Invalid Size ~ 10 MB
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

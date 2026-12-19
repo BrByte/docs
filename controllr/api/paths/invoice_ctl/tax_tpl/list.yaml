@@ -1,0 +1,116 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxTplList
+  summary: Listar layouts de impressão de nota fiscal
+  description: |
+    Lista os layouts de impressão de nota fiscal, com o HTML completo de cada um.
+    O sistema traz um layout padrão para cada modelo (21, 51, 55, 62 e 99), com o mesmo número do modelo.
+    Não há exclusão lógica: a lista traz todos, ativos e inativos.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax_tpl/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"tpl_model","oper":5,"value":62}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: tpl_name
+            dir:
+              type: string
+              enum: [ASC, DESC]
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de layouts que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tpl_pk:
+                      type: number
+                      description: Identificador do layout.
+                    tpl_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome.
+                    tpl_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição.
+                    tpl_model:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Modelo de nota a que o layout se destina.
+                        `21` - NFSC.
+                        `22` - NFST.
+                        `51` - NFS-e.
+                        `55` - NF-e.
+                        `62` - NFCom.
+                        `99` - Fatura.
+                    tpl_active:
+                      type:
+                        - boolean
+                        - 'null'
+                      description: Se o layout está ativo.
+                    tpl_text:
+                      type:
+                        - string
+                        - 'null'
+                      description: HTML da impressão sem a fatura.
+                    tpl_invoice:
+                      type:
+                        - string
+                        - 'null'
+                      description: HTML da impressão com a fatura.
+          example:
+            success: true
+            total: 1
+            results:
+              - tpl_pk: 63
+                tpl_name: NFCom - Com QR Code
+                tpl_desc: Layout da NFCom com QR Code
+                tpl_model: 62
+                tpl_active: true
+                tpl_text: '<html><body><h1>{ISP_NAME}</h1><p>Nota {NF_NUM} - {CLI_NAME_FULL}</p>{NF_SERV_TABLE}<p>Total: {NF_TOTAL_VAL}</p></body></html>'
+                tpl_invoice: <html><body><h1>{ISP_NAME}</h1><p>Nota {NF_NUM} - {CLI_NAME_FULL}</p>{NF_SERV_TABLE}<p>{FAT_BARCODE}</p></body></html>
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

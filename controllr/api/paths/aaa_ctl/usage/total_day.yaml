@@ -1,0 +1,95 @@
+post:
+  tags:
+    - Consumo
+  operationId: aaaCtlUsageTotalDay
+  summary: Somar consumo diário
+  description: |
+    Soma o consumo diário dos registros que atendem ao filtro [where](#where): tempo conectado, bytes e pacotes de upload e de download.
+    Devolve uma única linha em `results[0]`; sem nenhum registro, as somas vêm nulas.
+
+    Na área administrativa a soma cobre todos os registros que atendem ao filtro, de qualquer período, e traz também o registro mais antigo e o mais recente somados.
+    Filtre pela conexão com `cpe_pk` e pelo cliente com `aaa_cpe.client_pk`; `plan_pk` e `client_pk` sem qualificação respondem com o erro do banco.
+
+    Na área do cliente valem só as conexões do próprio cliente que não foram excluídas e que estão liberadas para ele ver, inclusive o consumo; as demais não aparecem, mesmo pedidas no filtro.
+    Ali a soma cobre só o dia de hoje, sem as datas, e o filtro pela conexão é `aaa_usage_d.cpe_pk` (`cpe_pk` sozinho responde com o erro do banco).
+
+    **Acesso:** área administrativa e área do cliente; permissão `aaa_ctl/usage/total_day`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"usage_date","oper":5,"value":"2026-05-10"},{"field":"cpe_pk","oper":5,"value":"57"}]'
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    usage_time:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tempo conectado somado, em segundos.
+                    usage_rx_byte:
+                      type:
+                        - number
+                        - 'null'
+                      description: Bytes enviados pelos clientes (upload).
+                    usage_tx_byte:
+                      type:
+                        - number
+                        - 'null'
+                      description: Bytes recebidos pelos clientes (download).
+                    usage_rx_pkt:
+                      type:
+                        - number
+                        - 'null'
+                    usage_tx_pkt:
+                      type:
+                        - number
+                        - 'null'
+                    usage_date_add:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa. Registro mais antigo somado, `AAAA-MM-DD HH:MM:SS`.
+                    usage_date_last:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa. Registro mais recente somado, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - usage_time: 86100
+                usage_rx_byte: 1284530112
+                usage_tx_byte: 18733201408
+                usage_rx_pkt: 3120554
+                usage_tx_pkt: 14211003
+                usage_date_add: '2026-05-10 00:04:10'
+                usage_date_last: '2026-05-10 23:59:10'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

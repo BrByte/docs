@@ -1,0 +1,273 @@
+post:
+  tags:
+    - Serviços
+  operationId: controllrctlCoServiceUpdate
+  summary: Alterar serviço
+  description: |
+    Altera um serviço do catálogo.
+    Só os campos enviados mudam; a data da última alteração é sempre atualizada.
+    O tipo do serviço e o parceiro da integração não mudam por aqui.
+    Planos de Internet não são alterados por este endpoint: um `plan_pk` de plano de Internet, ou que não existe, responde 400 com `Invalid API` em `plan_pk`.
+    `plan_name`, `plan_tag` e `plan_color` vazios são ignorados; `plan_desc` vazio apaga a descrição.
+    `offices_pk` e `tax_trib_pk` só mudam com um valor maior que 0.
+    Nas integrações, as chaves de acesso aceitas e exigidas dependem do parceiro gravado no serviço:
+    - Interede e Issabel exigem em toda alteração `plan_key_1` e `plan_key_2` (de 3 a 2048 caracteres), `plan_ssl`, `plan_host` e `plan_port`, mesmo quando só outro campo muda.
+    - TIPBRASIL, WatchTV, SuperPlayer e NXTV exigem em toda alteração `plan_key_1` (5) e `plan_key_2` (3).
+    - OLETV, SatTV, UniInovacoes, Fullcam, Historinhaas e Biblioteca dos Clássicos exigem em toda alteração `plan_key_1` (5) e `plan_key_2` (1).
+    - VoipR aceita, opcionais, `plan_key_1` (5), `plan_key_2` (5), `plan_key_3` (1), `plan_ssl`, `plan_host` e `plan_port`.
+    - PlayHub, TipPlay, youcast! e TurboMed aceitam, opcionais, `plan_key_1` (5), `plan_key_2` (3) e `plan_key_3` (3).
+    - TATELECOM e Celeti Hub aceitam, opcional, `plan_key_1` (5).
+    - ITTV e BrazMóvel aceitam, opcionais, `plan_key_1` (5) e `plan_key_2` (5).
+    - CDNTV e Campsoft aceitam, opcionais, `plan_key_1` (3) e `plan_key_2` (3).
+    - Os serviços que não são integração, e a integração Genérica, não leem chaves.
+    O número entre parênteses é o mínimo de caracteres; uma chave enviada vazia responde 400.
+    Um `plan_amount_min` maior que o valor, ou um `plan_amount_max` menor que o valor, é recusado com HTTP 200, `success` falso e `info` igual a `Violates Check Constraint`.
+    Devolve o serviço alterado em `results[0]`, com todos os campos do cadastro, inclusive as chaves de acesso.
+    A integração é reiniciada quando o estado ativo ou de execução muda, e passa a usar as chaves novas.
+
+    **Acesso:** área administrativa; permissão `controllrctl/co_service/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            plan_pk:
+              type: number
+              description: Serviço a alterar.
+              example: 12
+            offices_pk:
+              type: number
+              description: Escritório dono do serviço; só muda com um valor maior que 0.
+              example: 1
+            tax_trib_pk:
+              type: number
+              description: Tributação aplicada ao serviço; só muda com um valor maior que 0.
+              example: 3
+            plan_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome do serviço.
+              example: Aluguel de roteador
+            plan_tag:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Identificador curto do serviço; só letras sem acento, dígitos, `-` e `_`. Fora disso responde 400 com o erro no campo `tag`.
+              example: aluguel_roteador
+            plan_desc:
+              type: string
+              maxLength: 256
+              description: Descrição do serviço; vazio apaga.
+              example: Comodato de roteador wireless
+            plan_color:
+              type: string
+              maxLength: 16
+              description: Cor de exibição no painel, como `#0030FF`.
+              example: '#0030FF'
+            plan_amount:
+              type: number
+              description: Valor do serviço, com até duas casas decimais.
+              example: 18
+            plan_amount_min:
+              type: number
+              description: Valor mínimo aceito num item de contrato com este serviço; 0 é sem mínimo.
+              example: 0
+            plan_amount_max:
+              type: number
+              description: Valor máximo aceito num item de contrato com este serviço; 0 é sem máximo.
+              example: 0
+            plan_active:
+              type: boolean
+              description: Se o serviço está ativo.
+              example: true
+            plan_run:
+              type: boolean
+              description: Se a integração executa os comandos no parceiro.
+              example: true
+            plan_priority:
+              type: number
+              minimum: 0
+              description: |
+                Modo de depuração da integração.
+                `0` - desligado.
+                `1` - registra em detalhe as chamadas ao parceiro.
+              example: 0
+            plan_sandbox:
+              type: boolean
+              description: Usa o ambiente de testes do parceiro.
+              example: false
+            plan_client_type:
+              type: number
+              minimum: 0
+              maximum: 255
+              description: |
+                Quem pode receber o serviço, como soma de valores; 0 é sem restrição.
+                `1` - pessoa física.
+                `2` - pessoa jurídica.
+                `128` - só contratos do mesmo escritório do serviço; com este valor o tipo de pessoa não é verificado.
+              example: 3
+            plan_client_max:
+              type: number
+              minimum: 0
+              description: Quantas vezes o serviço pode estar nos contratos de um mesmo cliente; 0 é sem limite.
+              example: 0
+            plan_contract_max:
+              type: number
+              minimum: 0
+              description: Quantas vezes o serviço pode estar num mesmo contrato ou combo; 0 é sem limite.
+              example: 1
+            plan_invoice_max:
+              type: number
+              minimum: 0
+              description: Limite de faturas do serviço; 0 é sem limite.
+              example: 0
+            plan_tax_model:
+              type: number
+              enum: [0, 21, 22, 51, 55, 62, 99]
+              description: |
+                Modelo fiscal sugerido para os itens do serviço.
+                `0` - nenhum.
+                `21` - NFSC (Internet).
+                `22` - NFST (telefonia).
+                `51` - NFSe (ISS).
+                `55` - NFe (produto).
+                `62` - NFCom (Internet).
+                `99` - Fatura (débito).
+              example: 21
+            plan_prod_ncm:
+              type: number
+              minimum: 0
+              description: NCM do produto, para a nota fiscal.
+              example: 85176294
+            plan_prod_cean:
+              type: number
+              minimum: 0
+              description: Código EAN do produto, para a nota fiscal.
+              example: 7891234567890
+            plan_kv:
+              type: string
+              description: Parâmetros extras da integração, uma linha por parâmetro no formato `chave;valor`; vazio apaga todos.
+              example: "canal;10\nregiao;sul"
+            plan_key_1:
+              type: string
+              maxLength: 2048
+              description: Primeira chave de acesso ao parceiro. Só nas integrações; veja a descrição.
+              example: usuario_api
+            plan_key_2:
+              type: string
+              maxLength: 2048
+              description: Segunda chave de acesso ao parceiro. Só nas integrações; veja a descrição.
+              example: senha_api
+            plan_key_3:
+              type: string
+              maxLength: 2048
+              description: Terceira chave de acesso ao parceiro. Só VoipR, PlayHub, TipPlay, youcast! e TurboMed.
+              example: token
+            plan_host:
+              type: string
+              minLength: 5
+              maxLength: 512
+              description: Endereço do servidor do parceiro. Só VoipR, Interede e Issabel.
+              example: api.parceiro.com.br
+            plan_port:
+              type: number
+              minimum: 0
+              maximum: 65535
+              description: Porta do servidor do parceiro. Só VoipR, Interede e Issabel.
+              example: 8080
+            plan_ssl:
+              type: boolean
+              description: Usa conexão segura (TLS) com o parceiro. Só VoipR, Interede e Issabel.
+              example: true
+          required:
+            - plan_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O serviço alterado, com os mesmos campos devolvidos por `/controllrctl/co_service/create`; abaixo os principais.
+                items:
+                  type: object
+                  properties:
+                    plan_pk:
+                      type: number
+                    plan_name:
+                      type: string
+                    plan_tag:
+                      type: string
+                    plan_desc:
+                      type:
+                        - string
+                        - 'null'
+                    plan_amount:
+                      type: string
+                      description: Valor, como texto decimal.
+                    plan_active:
+                      type: boolean
+                    plan_run:
+                      type: number
+                    plan_item_type:
+                      type: number
+                    plan_sub_type:
+                      type: number
+                    plan_key_1:
+                      type:
+                        - string
+                        - 'null'
+                      description: Chave de acesso, em texto puro.
+                    plan_key_2:
+                      type:
+                        - string
+                        - 'null'
+                    offices_pk:
+                      type: number
+                    plan_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - plan_pk: 12
+                plan_name: Aluguel de roteador
+                plan_tag: aluguel_roteador
+                plan_desc: Comodato de roteador wireless
+                plan_amount: '18.00'
+                plan_active: true
+                plan_run: 1
+                plan_item_type: 5
+                plan_sub_type: 0
+                plan_key_1: null
+                plan_key_2: null
+                offices_pk: 1
+                plan_date_edt: '2026-03-11 14:03:41'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: plan_pk
+                msg: Invalid API
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

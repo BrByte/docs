@@ -1,0 +1,90 @@
+post:
+  tags:
+    - Webhooks de Pagamento
+  operationId: invoiceCtlJunoNotification
+  summary: Receber notificação de pagamento da Juno
+  description: |
+    Recebe as notificações de pagamento que a Juno envia.
+    É o endereço cadastrado na Juno: não é feito para ser chamado por integradores.
+    O endereço público é `/service/juno/notification?bank_pk=<conta>` no endereço de notificação configurado em `/invoice_ctl/config/change_url`.
+
+    A Juno envia um formulário com `paymentToken` (obrigatório), `chargeReference` (o número da fatura) e `chargeCode` (a cobrança na Juno).
+    O sistema não verifica assinatura nem a origem da chamada.
+    A notificação é gravada já como conferida e não é processada automaticamente: nenhuma fatura é baixada por ela.
+    Para processá-la, um operador a reprocessa em `/invoice_ctl/invoice_notice/reset`.
+    Então o sistema consulta o pagamento `paymentToken` na Juno, com as credenciais da conta, e baixa a fatura indicada pela Juno com o valor e a data do pagamento.
+    A baixa só vale para uma fatura emitida pela mesma conta e ainda sem pagamento; se o valor pago for menor que o da fatura, a diferença é lançada como desconto.
+    A fatura gravada na notificação é o `invoice_pk` da URL ou, sem ele, `chargeReference`.
+    Cada notificação aparece em `/invoice_ctl/invoice_notice/list`.
+
+    Responde 200 com `{"success": true, "total": 0, "results": []}` depois de gravar a notificação.
+    Responde HTTP 400 sem corpo, com a linha de status `400 Bad Request`, quando falta `paymentToken`.
+
+    **Acesso:** pública, sem login.
+  security: []
+  parameters:
+    - name: bank_pk
+      in: query
+      required: false
+      description: Conta bancária (Juno) a que a notificação pertence.
+      schema:
+        type: number
+      example: 42
+    - name: invoice_pk
+      in: query
+      required: false
+      description: Fatura a que a notificação se refere; tem prioridade sobre `chargeReference`.
+      schema:
+        type: number
+      example: 224
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            paymentToken:
+              type: string
+              description: Identificador do pagamento na Juno; é o pagamento consultado no reprocessamento.
+              example: 8b2e1f40c9d3a7e6
+            chargeReference:
+              type: string
+              description: Número da fatura no sistema.
+              example: '224'
+            chargeCode:
+              type: string
+              description: Código da cobrança na Juno.
+              example: '123456789'
+          required:
+            - paymentToken
+  responses:
+    '200':
+      description: Notificação gravada, sem processamento automático.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+          example:
+            success: true
+            total: 0
+            results: []
+    '400':
+      description: Sem corpo; a linha de status é `400 Bad Request`. Faltou `paymentToken`.
+    default:
+      description: Falha de banco de dados.
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 'FAILURE: DataBase Connection'

@@ -1,0 +1,69 @@
+post:
+  tags:
+    - Retorno Bancário
+  operationId: invoiceCtlInvoiceReturnPaymentProcess
+  summary: Baixar as faturas do arquivo de retorno
+  description: |
+    Baixa as faturas dos títulos conferidos de um arquivo de retorno, registrando o pagamento com a data, o valor e a tarifa informados pelo banco.
+    `process_content` traz um título por item, separados por `;`, e cada item tem quatro valores separados por vírgula: `process_pk,ação,invoice_pk,diferença`.
+    `process_pk` é o título em `/invoice_ctl/invoice_return/listprocesseds`; `invoice_pk` é a fatura a baixar, que pode ser outra que a casada automaticamente; a diferença é o valor pago menos o valor da fatura.
+    A ação decide o que fazer com a diferença:
+    `1` - baixar normalmente; uma diferença positiva entra como multa e juros.
+    `2` - baixar e, quando faltou valor, gerar uma nova fatura com o que faltou, vencendo no próximo mês no dia de pagamento do contrato.
+    `3` - baixar e, quando faltou valor, reconhecer o que faltou como desconto.
+
+    Cada título é baixado uma única vez: um título que já tem ação é atualizado, mas não gera outro pagamento.
+    Um título sem fatura é ignorado.
+    Responde `{"success": true}` quando a lista é lida; o resultado de cada título aparece em `/invoice_ctl/invoice_return/listprocesseds` e nas faturas.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice_return/paymentprocess`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_return_pk:
+              type: number
+              description: Arquivo de retorno dos títulos; usado no registro de auditoria.
+              example: 61
+            process_content:
+              type: string
+              description: |
+                Títulos a baixar, separados por `;`, cada um como `process_pk,ação,invoice_pk,diferença`.
+                Ação: `1` baixar normalmente, `2` gerar nova fatura com o que faltou, `3` reconhecer o que faltou como desconto.
+                A diferença é o valor pago menos o valor da fatura, com ponto decimal.
+              example: 880,1,1201,0;881,3,1202,-5.00
+          required:
+            - invoice_return_pk
+            - process_content
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: process_content
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,214 @@
+post:
+  tags:
+    - Pool
+  operationId: aaaCtlPoolListMem
+  summary: Listar pools de IPs em uso na autenticação
+  description: |
+    Lista os pools de endereços IP carregados no serviço de autenticação, com a ocupação atual.
+    Sem nenhum filtro, devolve todos.
+    `filter_nas_pk` traz os pools de um concentrador, `filter_type` `0` os pools RADIUS e `1` os pools NAS, `filter_family` `0` os IPv4 e qualquer outro valor os IPv6; omitido, o filtro não é aplicado.
+    A busca por texto usa `search_term` com `search_value`, e só vale quando os dois são enviados.
+    `pool_pk` compara o número exato; `pool_name`, `pool_pool` e `pool_network` procuram o texto em qualquer parte, sem diferenciar maiúsculas de minúsculas (`pool_network` compara só o endereço, sem a máscara).
+    Outro campo que comece com `pool_` não filtra; um campo com outro prefixo não devolve nada.
+    Os pools de redirecionamento e o concentrador vêm como `0` (e textos vazios) quando não há.
+    Em IPv6, `total_ip` não é confiável quando a diferença entre `pool_length` e a máscara passa de 30 bits.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/pool/list_mem`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            filter_nas_pk:
+              type: number
+              description: Só os pools deste concentrador.
+              example: 2
+            filter_type:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: '`0` só pools RADIUS, `1` só pools NAS.'
+              example: 0
+            filter_family:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: '`0` só IPv4, `1` só IPv6.'
+              example: 0
+            search_term:
+              type: string
+              enum:
+                - pool_pk
+                - pool_name
+                - pool_pool
+                - pool_network
+              description: Campo da busca por texto; exige `search_value`.
+              example: pool_name
+            search_value:
+              type: string
+              description: Texto ou número procurado em `search_term`.
+              example: centro
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar; padrão `pool_pk`.
+              enum:
+                - pool_pk
+                - pool_family
+                - pool_type
+                - pool_name
+                - pool_pool
+                - pool_network
+                - pool_host
+                - pool_mask
+                - pool_start
+                - pool_end
+                - pool_next_pk
+                - pool_block_pk
+                - pool_alert_pk
+                - pool_pending_pk
+                - pool_canceled_pk
+                - flag_in_use
+                - flag_is_new
+                - flag_is_enabled
+                - flag_is_radius
+                - total_cpe
+                - total_ip
+                - nas_pk
+                - nas_name
+                - nas_addr
+              example: total_cpe
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de pools que atendem aos filtros, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    pool_pk:
+                      type: number
+                    pool_family:
+                      type: number
+                      description: '`0` IPv4 ou `1` IPv6.'
+                    pool_type:
+                      type: number
+                      description: '`0` RADIUS ou `1` NAS.'
+                    pool_name:
+                      type: string
+                    pool_pool:
+                      type: string
+                    pool_network:
+                      type: string
+                    pool_host:
+                      type: string
+                      description: Endereço da rede, sem a máscara.
+                    pool_mask:
+                      type: string
+                      description: Máscara da rede.
+                    pool_start:
+                      type: string
+                    pool_end:
+                      type: string
+                    pool_next_pk:
+                      type: number
+                    pool_block_pk:
+                      type: number
+                    pool_alert_pk:
+                      type: number
+                    pool_pending_pk:
+                      type: number
+                    pool_canceled_pk:
+                      type: number
+                    flag_in_use:
+                      type: boolean
+                    flag_is_new:
+                      type: boolean
+                    flag_is_enabled:
+                      type: boolean
+                    flag_is_radius:
+                      type: boolean
+                      description: Verdadeiro em pools RADIUS.
+                    total_cpe:
+                      type: number
+                      description: Conexões cadastradas com este pool.
+                    total_ip:
+                      type: number
+                      description: Endereços da faixa (IPv4) ou prefixos que cabem na rede (IPv6).
+                    total_ip_avail:
+                      type: number
+                      description: Endereços ou prefixos livres.
+                    total_ip_alloc:
+                      type: number
+                      description: Endereços ou prefixos em uso.
+                    nas_pk:
+                      type: number
+                    nas_name:
+                      type: string
+                    nas_addr:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - pool_pk: 4
+                pool_family: 0
+                pool_type: 0
+                pool_name: CGNAT Centro
+                pool_pool: cgnat-centro
+                pool_network: 100.64.0.0/22
+                pool_host: 100.64.0.0
+                pool_mask: 255.255.252.0
+                pool_start: 100.64.0.1
+                pool_end: 100.64.3.254
+                pool_next_pk: 0
+                pool_block_pk: 7
+                pool_alert_pk: 0
+                pool_pending_pk: 7
+                pool_canceled_pk: 0
+                flag_in_use: true
+                flag_is_new: false
+                flag_is_enabled: true
+                flag_is_radius: true
+                total_cpe: 640
+                total_ip: 1022
+                total_ip_avail: 410
+                total_ip_alloc: 612
+                nas_pk: 2
+                nas_name: Concentrador Centro
+                nas_addr: 10.0.0.2
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

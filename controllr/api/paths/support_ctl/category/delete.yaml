@@ -1,0 +1,100 @@
+post:
+  tags:
+    - Categorias de Suporte
+  operationId: supportCtlCategoryDelete
+  summary: Excluir categoria de ticket
+  description: |
+    Exclui uma categoria de ticket definitivamente; não há como recuperá-la.
+    Os tickets e os leads que usavam a categoria continuam existindo e ficam sem categoria.
+    Para tirar uma categoria de uso sem perder a classificação dos tickets, desative-a com `/support_ctl/category/update`.
+    Devolve a categoria excluída, com todos os campos, em `results[0]`; quando `category_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `support_ctl/category/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            category_pk:
+              type: number
+              minimum: 1
+              description: Categoria a excluir.
+              example: 12
+          required:
+            - category_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    category_pk:
+                      type: number
+                    category_name:
+                      type: string
+                    category_desc:
+                      type: string
+                    category_color:
+                      type: string
+                    category_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    category_date_last:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    category_active:
+                      type: boolean
+                    category_client_active:
+                      type: boolean
+                    category_ivr_active:
+                      type: boolean
+                    category_priority:
+                      type: number
+                    category_sla:
+                      type: number
+                      description: Prazo de atendimento sugerido, em minutos.
+          example:
+            success: true
+            total: 1
+            results:
+              - category_pk: 12
+                category_name: Suporte Técnico
+                category_desc: Problemas de conexão, lentidão e equipamentos
+                category_color: '#0078FF'
+                category_date_cad: '2026-02-03 10:12:00'
+                category_date_last: '2026-02-03 10:12:00'
+                category_active: false
+                category_client_active: false
+                category_ivr_active: true
+                category_priority: 5
+                category_sla: 2880
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: category_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

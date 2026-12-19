@@ -1,0 +1,115 @@
+post:
+  tags:
+    - Auth Zone
+  summary: Converter
+  description: |
+    Converte uma zona local global (sem view) em uma zona autoritativa com o mesmo nome.
+    Todos os registros da zona local são movidos para a nova zona autoritativa.
+    Zonas locais que pertencem a uma view não são encontradas por esta ação.
+
+    A zona autoritativa é criada com `zone_fallback` falso, `zone_for_downstream` verdadeiro, `zone_for_upstream` falso e sem `zone_ttl`.
+    Não há verificação de SOA: se a zona local não tiver registro SOA, a zona autoritativa também ficará sem.
+
+    `zone_delete` controla o destino da zona local de origem.
+    Omitido ou verdadeiro, a zona local é removida.
+    Somente com `zone_delete` falso a zona local é mantida, mas fica vazia, pois os registros foram movidos.
+
+    Responde com a zona autoritativa criada, salva a configuração das zonas autoritativas e locais e agenda o reload do Unbound.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_auth/convert`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name
+          properties:
+            zone_name:
+              type: string
+              minLength: 1
+              maxLength: 511
+              description: Nome da zona local a converter. Não pode já existir como zona autoritativa.
+              example: example.com.
+            zone_delete:
+              type: boolean
+              description: Remove a zona local de origem. Padrão verdadeiro (quando omitido).
+              example: true
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                description: Contém a zona autoritativa criada, com os mesmos campos de `zone_auth/list`.
+                items:
+                  type: object
+                  properties:
+                    zone_name:
+                      type: string
+                    zone_ttl:
+                      type: integer
+                    zone_recs:
+                      type: integer
+                    zone_primary:
+                      type: string
+                    hub_index:
+                      type: integer
+                    zone_allow_notify:
+                      type: string
+                    zone_fallback:
+                      type: boolean
+                    zone_for_downstream:
+                      type: boolean
+                    zone_for_upstream:
+                      type: boolean
+                    cli_socket_fd:
+                      type: integer
+                    cli_socket_state:
+                      type: integer
+          example:
+            success: true
+            total: 1
+            results:
+              - zone_name: example.com.
+                zone_ttl: 0
+                zone_recs: 5
+                zone_primary: ""
+                hub_index: 0
+                zone_allow_notify: ""
+                zone_fallback: false
+                zone_for_downstream: true
+                zone_for_upstream: false
+                cli_socket_fd: 0
+                cli_socket_state: 0
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            duplicada:
+              summary: Zona autoritativa já existe
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Duplicated
+                code: 3
+            nao_encontrada:
+              summary: Zona local não encontrada
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Not Found
+                code: 3

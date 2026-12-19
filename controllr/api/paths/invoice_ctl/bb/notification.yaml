@@ -1,0 +1,83 @@
+post:
+  tags:
+    - Webhooks de Pagamento
+  operationId: invoiceCtlBbNotification
+  summary: Receber notificação de pagamento do Banco do Brasil
+  description: |
+    Recebe as notificações (webhooks) de boleto e de PIX que o Banco do Brasil envia quando uma cobrança é paga.
+    É o endereço cadastrado no portal do Banco do Brasil: não é feito para ser chamado por integradores.
+    O endereço público é `/service/bb/notification?bank_pk=<conta>` no endereço de notificação configurado em `/invoice_ctl/config/change_url`; a conta também pode ir como último segmento, em `/service/bb/notification/<conta>`.
+
+    O banco envia um de dois formatos JSON:
+    - uma lista de boletos baixados, cada um com `id` (o nosso número de 20 dígitos), `valorPagoSacado` e `codigoEstadoBaixaOperacional`;
+    - um objeto com a lista `pix`, cada item com `txid` e `valor`; um `txid` que começa com `BOLETO` é o PIX de um boleto e é convertido no nosso número dele.
+    Itens sem `id` ou sem `txid` são ignorados.
+    O sistema não verifica assinatura nem a origem da chamada: toda notificação com JSON válido é registrada.
+
+    Cada item é ligado à fatura da conta cuja chave no banco é o nosso número ou o `txid`; sem `bank_pk`, a fatura é procurada em todas as contas do Banco do Brasil.
+    O valor do corpo não é usado para baixar nada.
+    Em alguns segundos a notificação é processada: quando a fatura foi encontrada, ela é marcada para consulta e a rotina de consulta ao banco lê o boleto no Banco do Brasil e o baixa se estiver liquidado.
+    Quando nenhuma fatura corresponde, a notificação é marcada como ignorada.
+    Cada notificação e o resultado aparecem em `/invoice_ctl/invoice_notice/list`.
+
+    Responde HTTP 200 sem corpo, com a linha de status `200 Test OK`, depois de ler o corpo e sem esperar a gravação; uma notificação que não pôde ser gravada também recebe 200.
+    Responde HTTP 400 sem corpo, com a linha de status `400 Json Invalid`, quando o corpo não é JSON.
+
+    **Acesso:** pública, sem login.
+  security: []
+  parameters:
+    - name: bank_pk
+      in: query
+      required: false
+      description: Conta bancária (Banco do Brasil) a que a notificação pertence; pode ir também como último segmento do endereço.
+      schema:
+        type: number
+      example: 42
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          oneOf:
+            - type: array
+              description: Boletos baixados.
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    description: Nosso número do boleto, com 20 dígitos.
+                    example: '00024241940000000006'
+                  valorPagoSacado:
+                    type: number
+                    description: Valor pago; fica só registrado.
+                    example: 89.9
+                  codigoEstadoBaixaOperacional:
+                    type: number
+                    description: Código de baixa informado pelo banco; fica registrado no tipo da notificação.
+                    example: 2
+            - type: object
+              description: Pagamentos PIX.
+              properties:
+                pix:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      txid:
+                        type: string
+                        description: Identificador da cobrança PIX; começa com `BOLETO` quando é o PIX de um boleto.
+                        example: BOLETO24241940000000007DATA03012026
+                      valor:
+                        type: string
+                        description: Valor pago; fica só registrado.
+                        example: '89.90'
+        example:
+          - id: '00024241940000000006'
+            valorPagoSacado: 89.9
+            codigoEstadoBaixaOperacional: 2
+  responses:
+    '200':
+      description: Sem corpo; a linha de status é `200 Test OK`. A gravação e o processamento acontecem depois.
+    '400':
+      description: Sem corpo; a linha de status é `400 Json Invalid`. O corpo enviado não é JSON.

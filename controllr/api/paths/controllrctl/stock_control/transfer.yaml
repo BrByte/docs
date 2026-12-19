@@ -1,0 +1,146 @@
+post:
+  tags:
+    - Controle de Estoque
+  summary: Transferir produto entre depósitos
+  description: |
+    Transfere uma quantidade de um produto de um depósito para outro.
+    A transferência grava duas movimentações com a mesma descrição, data e quantidade: uma retirada no depósito de origem e uma entrada no depósito de destino.
+    As duas ficam ligadas: excluir uma, com `/controllrctl/stock_control/delete`, exclui também a outra.
+    A quantidade total do produto não muda.
+    Sem `control_date`, a transferência fica com a data e hora atuais.
+    O depósito de origem e o de destino podem ser o mesmo; isso não é recusado.
+
+    Um operador sem restrição transfere entre quaisquer depósitos, sem as regras do depósito.
+    Para um operador restrito aos seus depósitos valem as mesmas regras de `/controllrctl/stock_control/create` nos dois depósitos: a origem precisa aceitar retiradas e o operador precisa da permissão de retirada nela, o destino precisa aceitar entradas e o operador precisa da permissão de entrada nele.
+    Se qualquer uma das duas movimentações for recusada, nenhuma é gravada; o motivo vem em `message`, como em `/controllrctl/stock_control/create`.
+
+    Devolve as duas movimentações em `results`: primeiro a retirada na origem, depois a entrada no destino.
+    Nesta resposta `twin_pk` ainda vem nulo; a ligação entre as duas aparece em `/controllrctl/stock_control/list`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_control/transfer`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            control_desc:
+              type: string
+              minLength: 3
+              maxLength: 250
+              description: Descrição gravada nas duas movimentações.
+              example: Reposição do depósito da filial
+            control_qnt:
+              type: number
+              description: Quantidade transferida, na unidade de medida do produto; não pode ser zero.
+              example: 10
+            product_pk:
+              type: number
+              description: Produto transferido.
+              example: 12
+            from_storage_pk:
+              type: number
+              description: Depósito de origem.
+              example: 1
+            to_storage_pk:
+              type: number
+              description: Depósito de destino.
+              example: 2
+            control_date:
+              type: string
+              description: Data e hora da transferência, `AAAA-MM-DD HH:MM:SS`; omitida, vale a data e hora atuais.
+              example: '2026-03-10 14:30:00'
+            op_pk:
+              type: number
+              description: Ordem de serviço ligada às duas movimentações.
+              example: 480
+          required:
+            - control_desc
+            - control_qnt
+            - product_pk
+            - from_storage_pk
+            - to_storage_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 2.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: Uma movimentação, com os mesmos campos da resposta de `/controllrctl/stock_control/create`.
+          example:
+            success: true
+            total: 2
+            results:
+              - control_pk: 201
+                control_desc: Reposição do depósito da filial
+                control_annex: null
+                control_user: Operador
+                control_qnt: '10'
+                control_unit: 52
+                control_type: 1
+                control_code: 3
+                control_date: '2026-03-10 14:30:00'
+                control_date_cad: '2026-03-10 14:31:12'
+                control_date_edt: '2026-03-10 14:31:12'
+                control_date_del: null
+                control_deleted: false
+                twin_pk: null
+                product_pk: 12
+                storage_pk: 1
+                sale_pk: null
+                user_pk: 2
+                op_pk: null
+                financial_payables_pk: null
+              - control_pk: 202
+                control_desc: Reposição do depósito da filial
+                control_annex: null
+                control_user: Operador
+                control_qnt: '10'
+                control_unit: 52
+                control_type: 0
+                control_code: 3
+                control_date: '2026-03-10 14:30:00'
+                control_date_cad: '2026-03-10 14:31:12'
+                control_date_edt: '2026-03-10 14:31:12'
+                control_date_del: null
+                control_deleted: false
+                twin_pk: null
+                product_pk: 12
+                storage_pk: 2
+                sale_pk: null
+                user_pk: 2
+                op_pk: null
+                financial_payables_pk: null
+    '400':
+      description: Parâmetros inválidos, ou depósito inexistente
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: to_storage_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Regra do depósito não atendida
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Permission Denied|In
+            info: Internal Failure

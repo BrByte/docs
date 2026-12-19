@@ -1,0 +1,110 @@
+post:
+  tags:
+    - Zona Local
+  summary: Listar
+  description: |
+    Obtem uma lista com as zonas locais do sistema.
+    Sem parâmetros, retorna as zonas globais e as zonas de todas as views.
+
+    Use `view_name` para listar apenas as zonas de uma view.
+    Use `zone_name` para buscar uma zona pelo nome exato (sem diferenciar maiúsculas).
+    Também é possível filtrar com o par `search_term` / `search_value`.
+
+    Campos aceitos em `sort`: `zone_name`, `zone_tags`, `zone_type`, `zone_recs`.
+    Campos aceitos em `search_term`: `zone_name` (parte do nome) e `zone_type` (valor exato).
+
+    O campo `zone_type` segue a tabela descrita em `zone_local/create`.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_local/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            zone_name:
+              type: string
+              maxLength: 511
+              description: Nome exato da zona.
+              example: localhost.
+            view_name:
+              type: string
+              maxLength: 511
+              description: Lista somente as zonas da view informada.
+              example: clientes
+            search_term:
+              type: string
+              enum: [zone_name, zone_type]
+              description: Campo para busca.
+              example: zone_name
+            search_value:
+              type: string
+              description: Valor de busca.
+              example: local
+            start:
+              type: number
+              example: 0
+            limit:
+              type: number
+              example: 15
+            sort:
+              type: string
+              enum: [zone_name, zone_tags, zone_type, zone_recs]
+              example: zone_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              example: ASC
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    zone_name:
+                      type: string
+                      description: Nome da zona, sempre terminado em ponto.
+                    zone_tags:
+                      type: string
+                      description: Tags da zona separadas por espaço.
+                    zone_recs:
+                      type: integer
+                      description: Quantidade de registros da zona.
+                    zone_type:
+                      type: integer
+                      description: Tipo da zona.
+                    view_name:
+                      type: string
+                      description: View da zona. Vazio para zonas globais.
+          example:
+            success: true
+            total: 1
+            results:
+              - zone_name: localhost.
+                zone_tags: ""
+                zone_recs: 3
+                zone_type: 2
+                view_name: ""
+    400:
+      description: Falha na operação
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: Application Failure

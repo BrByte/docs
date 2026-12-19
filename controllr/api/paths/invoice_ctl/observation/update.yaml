@@ -1,0 +1,117 @@
+post:
+  tags:
+    - Cobranças Observação
+  operationId: invoiceCtlObservationUpdate
+  summary: Alterar a observação da fatura
+  description: |
+    Altera o texto, o prazo e a situação de uma observação de fatura.
+    O prazo é sempre recalculado: `obs_release_type` e `obs_status` são obrigatórios, e o prazo segue as mesmas regras do cadastro (`0` com `obs_date_end`, `1` com `obs_period` dias a partir da chamada).
+    `obs_text` só muda quando enviado.
+
+    Depois de gravar, o sistema reavalia na hora a situação do contrato da fatura, como no cadastro, e expira as observações vencidas de todos os contratos.
+    A resposta é o resultado dessa reavaliação: `obs_pk`, `invoice_pk`, o contrato em `aux_key` e a mudança de situação em `aux_value` (`anterior|nova`, vazio quando nada mudou).
+    Reativar uma observação de uma fatura que já tem outra ativa responde `success: false` com o erro de duplicidade.
+    Quando `obs_pk` não existe, a chamada responde com erro.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/observation/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            obs_pk:
+              type: number
+              description: Observação a alterar.
+              example: 7
+            obs_text:
+              type: string
+              minLength: 2
+              maxLength: 512
+              description: Novo motivo da observação.
+              example: Cliente enviou o comprovante por e-mail.
+            obs_release_type:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Como o novo prazo é definido.
+                `0` - data de expiração, em `obs_date_end`.
+                `1` - período em dias, em `obs_period`.
+              example: 0
+            obs_date_end:
+              type: string
+              description: Fim da observação, `AAAA-MM-DD HH:MM:SS`. Obrigatório quando `obs_release_type` é 0.
+              example: '2026-03-18 16:00:00'
+            obs_period:
+              type: number
+              description: Duração em dias, contada a partir da chamada. Obrigatório quando `obs_release_type` é 1.
+              example: 3
+            obs_status:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Situação.
+                `0` - ativa.
+                `1` - desativada.
+              example: 0
+          required:
+            - obs_pk
+            - obs_release_type
+            - obs_status
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    obs_pk:
+                      type: number
+                    invoice_pk:
+                      type: number
+                    aux_key:
+                      type: string
+                      description: Contrato reavaliado; vazio quando o contrato não está sob controle automático de bloqueio.
+                    aux_value:
+                      type: string
+                      description: Mudança de situação do contrato, `anterior|nova`, ou vazio quando não mudou.
+          example:
+            success: true
+            total: 1
+            results:
+              - obs_pk: 7
+                invoice_pk: 619
+                aux_key: '23'
+                aux_value: ''
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: obs_date_end
+                msg: Invalid DateTime
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

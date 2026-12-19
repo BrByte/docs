@@ -1,0 +1,93 @@
+post:
+  tags:
+    - Templates de NAS
+  operationId: aaaCtlNasTplListCombo
+  summary: Listar templates de comandos para seleção
+  description: |
+    Lista os templates de comandos só com identificador, nome e situação, para preencher caixas de seleção.
+    Filtre com [where](#where) sobre os campos do template e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/nas_tpl/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"tpl_enabled","oper":7,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              enum:
+                - tpl_pk
+                - tpl_name
+                - tpl_enabled
+              description: Campo da resposta pelo qual ordenar.
+              example: tpl_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - success
+              - total
+              - results
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de templates que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                description: Templates encontrados.
+                items:
+                  type: object
+                  properties:
+                    tpl_pk:
+                      type: number
+                      description: Identificador do template. Os menores que 1000 vêm com o sistema.
+                    tpl_name:
+                      type: string
+                      description: Nome do template.
+                    tpl_enabled:
+                      type: boolean
+                      description: 'Se o template está habilitado. Só informativo: a execução não confere este campo.'
+          example:
+            success: true
+            total: 2
+            results:
+              - tpl_pk: 1001
+                tpl_name: Bloqueio PPPoE
+                tpl_enabled: true
+              - tpl_pk: 1002
+                tpl_name: Desbloqueio PPPoE
+                tpl_enabled: true
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,108 @@
+post:
+  tags:
+    - Área do Cliente
+  operationId: invoiceCtlInvoiceListBank
+  summary: Listar as formas de pagamento disponíveis para a fatura
+  description: |
+    Lista os gateways em que o cliente logado pode pagar uma fatura, com os meios que cada um oferece para ela: boleto, cartão, página de pagamento (checkout) e Pix.
+    Entram as formas de pagamento ativas, não excluídas, que usam a API da instituição, oferecem ao menos um desses meios e estão liberadas para o grupo de acesso do cliente.
+    Um meio vem verdadeiro quando a forma de pagamento o oferece, o grupo do cliente pode usá-lo e ainda não há uma cobrança ativa desse meio para esta fatura nesse gateway.
+    Uma cobrança de Pix já criada também deixa o boleto indisponível no mesmo gateway.
+    `bank_account_cli_key_1` é a chave pública que o aplicativo usa no pagamento com cartão; vem nula quando o gateway não usa uma.
+    Pagine com `start` e `limit`; a lista não aceita filtro nem ordenação.
+
+    **Acesso:** área do cliente; permissão `invoice_ctl/invoice/list_bank`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_pk:
+              type: number
+              description: Fatura a pagar.
+              example: 1201
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+          required:
+            - invoice_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de formas de pagamento, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    bank_account_pk:
+                      type: number
+                      description: Forma de pagamento (gateway).
+                    bank_account_code:
+                      type: string
+                      description: Instituição, como `asaas` ou `efi`; veja `/invoice_ctl/bank/create`.
+                    bank_account_sandbox:
+                      type: boolean
+                      description: Se o gateway está no ambiente de testes.
+                    bank_account_cli_key_1:
+                      type:
+                        - string
+                        - 'null'
+                      description: Chave pública usada no pagamento com cartão.
+                    bank_account_billet:
+                      type: boolean
+                      description: Boleto disponível para esta fatura.
+                    bank_account_card:
+                      type: boolean
+                      description: Cartão disponível para esta fatura.
+                    bank_account_checkout:
+                      type: boolean
+                      description: Página de pagamento (checkout) disponível para esta fatura.
+                    bank_account_pix:
+                      type: boolean
+                      description: Pix disponível para esta fatura.
+          example:
+            success: true
+            total: 1
+            results:
+              - bank_account_pk: 4
+                bank_account_code: asaas
+                bank_account_sandbox: false
+                bank_account_cli_key_1: null
+                bank_account_billet: true
+                bank_account_card: true
+                bank_account_checkout: false
+                bank_account_pix: false
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: invoice_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

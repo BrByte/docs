@@ -1,0 +1,103 @@
+post:
+  tags:
+    - E-mail Marketing - Campanhas
+  operationId: msgCtlMailingBulkListCombo
+  summary: Listar campanhas de e-mail habilitadas
+  description: |
+    Lista resumida das campanhas de e-mail habilitadas, para escolher a campanha usada num envio, como nos avisos automáticos do perfil e da categoria de cliente ou no envio de faturas por e-mail.
+    Campanhas desabilitadas nunca aparecem, mesmo com um filtro que as peça.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+    Um filtro que não pode ser interpretado responde 400.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/mailing_bulk/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"bulk_type","oper":1,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: bulk_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de campanhas que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    bulk_pk:
+                      type: number
+                      description: Identificador da campanha.
+                    bulk_type:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        `0` - texto simples.
+                        `1` - HTML.
+                    bulk_name:
+                      type: string
+                    bulk_status:
+                      type: number
+                      description: Sempre `1`, habilitada.
+          example:
+            success: true
+            total: 2
+            results:
+              - bulk_pk: 2
+                bulk_type: 1
+                bulk_name: Envio de Cobranças
+                bulk_status: 1
+              - bulk_pk: 1001
+                bulk_type: 1
+                bulk_name: Aviso de manutenção
+                bulk_status: 1
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: where
+                msg: Malformed filter
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

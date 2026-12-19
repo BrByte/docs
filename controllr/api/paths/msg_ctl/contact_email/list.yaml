@@ -1,0 +1,114 @@
+post:
+  tags:
+    - Contatos - E-mails
+  operationId: msgCtlContactEmailList
+  summary: Listar e-mails de contato
+  description: |
+    Lista os e-mails de contato cadastrados, cada um ligado a um usuário (operador) do sistema.
+    Filtre com [where](#where) sobre os campos da resposta e pagine com `start` e `limit`.
+    Um filtro que não pode ser interpretado responde 400.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"user_pk","oper":1,"value":2}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: email_address
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de e-mails que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    email_pk:
+                      type: number
+                      description: Identificador do e-mail de contato.
+                    email_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    email_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    email_desc:
+                      type: string
+                      description: Descrição.
+                    email_address:
+                      type: string
+                      description: Endereço de e-mail.
+                    email_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tipo, um número livre definido pelo provedor.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Usuário (operador) a quem o e-mail pertence.
+          example:
+            success: true
+            total: 1
+            results:
+              - email_pk: 3
+                email_date_cad: '2026-02-10 11:20:00'
+                email_date_edt: null
+                email_desc: E-mail do plantão
+                email_address: operador@example.com
+                email_type: 1
+                user_pk: 2
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: where
+                msg: Malformed filter
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

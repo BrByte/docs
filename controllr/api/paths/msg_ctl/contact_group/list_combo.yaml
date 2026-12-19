@@ -1,0 +1,86 @@
+post:
+  tags:
+    - Contatos - Grupos
+  operationId: msgCtlContactGroupListCombo
+  summary: Listar grupos de contatos para seleção
+  description: |
+    Lista resumida dos grupos de contatos, só com o identificador e o nome, para preencher caixas de seleção.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+    Um filtro que não pode ser interpretado responde 400.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"group_name","oper":10,"value":"%suporte%"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: group_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de grupos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    group_pk:
+                      type: number
+                    group_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - group_pk: 1
+                group_name: Equipe de suporte
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: where
+                msg: Malformed filter
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

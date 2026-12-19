@@ -1,0 +1,206 @@
+post:
+  tags:
+    - Veículo
+  operationId: fleetCtlVehicleCreate
+  summary: Cadastrar veículo
+  description: |
+    Cadastra um veículo da frota.
+    `vehicle_name`, `vehicle_license_plate`, `vehicle_date_buy`, `offices_pk` e `model_pk` são obrigatórios; em `offices_pk` e `model_pk` o valor `0` cadastra o veículo sem escritório ou sem modelo.
+    Sem `vehicle_status` o veículo entra como `1` (Disponível).
+    Devolve em `results[0]` o identificador, o nome, a placa e o operador do veículo criado.
+    A placa é única entre os veículos: repetir uma placa já cadastrada responde `success: false` com `code` 23505 e a mensagem `Can't create duplicated entry`.
+    A quantidade de veículos é limitada pela licença do módulo de frota: no limite, a chamada responde 400 com o erro no campo `license`.
+    Um escritório, modelo, fornecedor ou operador que não existe responde `success: false` com a mensagem `23503`.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/vehicle/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            vehicle_name:
+              type: string
+              minLength: 1
+              maxLength: 192
+              description: Nome do veículo na frota.
+              example: Strada 01
+            vehicle_license_plate:
+              type: string
+              minLength: 1
+              maxLength: 20
+              description: Placa; única entre os veículos.
+              example: ABC1D23
+            vehicle_date_buy:
+              type: string
+              description: Data de compra, `AAAA-MM-DD`.
+              example: '2026-02-10'
+            offices_pk:
+              type: number
+              minimum: 0
+              description: Escritório ao qual o veículo pertence; `0` deixa sem escritório.
+              example: 1
+            model_pk:
+              type: number
+              minimum: 0
+              description: Modelo do veículo, de `/fleet_ctl/vehicle_model/list_combo`; `0` deixa sem modelo.
+              example: 2
+            vehicle_status:
+              type: number
+              enum: [0, 1, 2, 3, 4, 5]
+              description: |
+                Situação. Ausente vale `1`.
+                `0` - Ocupado, em uso por um operador.
+                `1` - Disponível.
+                `2` - Em manutenção.
+                `3` - Danificado.
+                `4` - Furtado.
+                `5` - Fora de operação.
+              example: 1
+            vehicle_desc:
+              type: string
+              maxLength: 256
+              description: Descrição.
+              example: Veículo da equipe de instalação
+            vehicle_obs:
+              type: string
+              maxLength: 256
+              description: Observação.
+              example: Revisar pneus no próximo mês.
+            vehicle_color:
+              type: string
+              maxLength: 64
+              description: Cor do veículo.
+              example: Branco
+            vehicle_fuel:
+              type: number
+              enum: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+              description: |
+                Combustível.
+                `0` - Álcool.
+                `1` - Álcool/GNV.
+                `2` - Diesel.
+                `3` - Diesel/GNV.
+                `4` - Elétrico.
+                `5` - Gás metano.
+                `6` - Gasogênio.
+                `7` - Gasolina/GNV.
+                `8` - Gasolina.
+                `9` - Álcool/Gasolina.
+                `10` - Álcool/Gasolina/GNV.
+                `11` - Outros.
+              example: 9
+            vehicle_year:
+              type: number
+              minimum: 0
+              description: Ano de fabricação.
+              example: 2025
+            vehicle_model_year:
+              type: number
+              minimum: 0
+              description: Ano do modelo.
+              example: 2026
+            vehicle_odometer:
+              type: number
+              minimum: 0
+              description: Leitura atual do odômetro, em quilômetros.
+              example: 12500
+            vehicle_frame:
+              type: string
+              maxLength: 64
+              description: Número do chassi.
+              example: 9BD000000T0000000
+            vehicle_doc:
+              type: string
+              maxLength: 32
+              description: Renavam. Mais de 32 caracteres é recusado com a mensagem `22001`.
+              example: '00000000000'
+            vehicle_value:
+              type: number
+              minimum: 0
+              description: Valor do veículo, com até duas casas decimais.
+              example: 98500.5
+            vehicle_alienated:
+              type: boolean
+              description: Se o veículo está alienado (financiado). Ausente vale falso.
+              example: false
+            alienated_suppliers_pk:
+              type: number
+              minimum: 0
+              description: Fornecedor credor da alienação; `0` deixa sem credor.
+              example: 0
+            suppliers_pk:
+              type: number
+              minimum: 0
+              description: Fornecedor de quem o veículo foi comprado; `0` deixa sem fornecedor.
+              example: 3
+            user_pk:
+              type: number
+              minimum: 0
+              description: Operador que está com o veículo; `0` ou ausente deixa sem operador.
+              example: 0
+          required:
+            - vehicle_name
+            - vehicle_license_plate
+            - vehicle_date_buy
+            - offices_pk
+            - model_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    vehicle_pk:
+                      type: number
+                      description: Identificador do veículo criado.
+                    vehicle_name:
+                      type: string
+                    vehicle_license_plate:
+                      type: string
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que está com o veículo.
+          example:
+            success: true
+            total: 1
+            results:
+              - vehicle_pk: 12
+                vehicle_name: Strada 01
+                vehicle_license_plate: ABC1D23
+                user_pk: null
+    '400':
+      description: Parâmetros inválidos ou limite da licença atingido
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: vehicle_license_plate
+                msg: Required Field
+              - id: license
+                msg: License Limit|10 > 9
+            code: 4
+    default:
+      description: Erro, como placa repetida
+      content:
+        application/json:
+          example:
+            success: false
+            code: 23505
+            message: Can't create duplicated entry

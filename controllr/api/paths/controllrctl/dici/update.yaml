@@ -1,0 +1,101 @@
+post:
+  tags:
+    - DICI
+  summary: Renomear declaração DICI
+  description: |
+    Altera o nome de uma declaração DICI; o nome é também o do arquivo exportado.
+    Só o nome pode ser alterado: mês, ano, filtros e itens ficam como foram gerados.
+    O nome não pode se repetir no mesmo mês e ano: a chamada responde com erro de registro duplicado.
+    Devolve a declaração em `results[0]`; quando `dici_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/dici/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            dici_pk:
+              type: number
+              description: Declaração a alterar.
+              example: 4
+            dici_name:
+              type: string
+              minLength: 1
+              maxLength: 192
+              description: Novo nome da declaração.
+              example: DICI Março 2026 - revisada
+          required:
+            - dici_pk
+            - dici_name
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    dici_pk:
+                      type: number
+                    dici_name:
+                      type: string
+                    dici_month:
+                      type: number
+                    dici_year:
+                      type: number
+                    dici_client_type:
+                      type: number
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                    tax_status:
+                      type: number
+                    dici_date_add:
+                      type: string
+                      description: Geração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - dici_pk: 4
+                dici_name: DICI Março 2026 - revisada
+                dici_month: 3
+                dici_year: 2026
+                dici_client_type: 3
+                offices_pk: 1
+                plan_pk: null
+                tax_status: 0
+                dici_date_add: '2026-04-05 10:05:00'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: dici_name
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

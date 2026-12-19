@@ -1,0 +1,91 @@
+post:
+  tags:
+    - Site do Provedor
+  operationId: siteCtlConfigSetfacebook
+  summary: Configurar o módulo do Facebook do site
+  description: |
+    Grava o módulo do Facebook do site: se está ativo, o título do bloco, o endereço da página e o identificador do aplicativo.
+    Os quatro campos são obrigatórios e gravados juntos; os textos podem ir vazios.
+    Com o módulo ativo, a área pública de `/site_ctl/config/info` passa a trazer o bloco `facebook` com o endereço e o título.
+    Devolve em `results[0]` o identificador e a chave da configuração gravada.
+    Quando a instalação não tem essa configuração, nada é gravado e `results` vem vazio, com `total` 0.
+    A alteração vale para o site logo após a resposta.
+    Aspas duplas, barra invertida ou quebra de linha num valor quebram a resposta de `/site_ctl/config/info`; uma quebra de linha também desloca os campos seguintes.
+
+    **Acesso:** área administrativa; permissão `site_ctl/config/setfacebook`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            facebook_active:
+              type: boolean
+              description: Se o módulo do Facebook aparece no site. Aceita `1`/`0`, `true`/`false` ou `on`/`off`.
+              example: true
+            facebook_title:
+              type: string
+              maxLength: 100
+              description: Título do bloco do Facebook no site; pode ser vazio.
+              example: Curta nossa página
+            facebook_url:
+              type: string
+              maxLength: 200
+              description: Endereço da página do Facebook; pode ser vazio.
+              example: https://www.facebook.com/provedorexemplo
+            facebook_app_id:
+              type: string
+              maxLength: 50
+              description: Identificador do aplicativo do Facebook; pode ser vazio.
+              example: '1234567890'
+          required:
+            - facebook_active
+            - facebook_title
+            - facebook_url
+            - facebook_app_id
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    config_pk:
+                      type: number
+                    config_key:
+                      type: string
+                      description: Sempre `website_mod_facebook`.
+          example:
+            success: true
+            total: 1
+            results:
+              - config_pk: 410
+                config_key: website_mod_facebook
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: facebook_active
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

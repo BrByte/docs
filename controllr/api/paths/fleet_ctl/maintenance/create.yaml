@@ -1,0 +1,127 @@
+post:
+  tags:
+    - Manutenção de Frota
+  operationId: fleetCtlMaintenanceCreate
+  summary: Cadastrar manutenção de veículo
+  description: |
+    Cadastra uma manutenção de um veículo da frota.
+    `vehicle_pk`, `category_pk` e `maintenance_status` são obrigatórios.
+    Para que a manutenção entre em alerta no painel, envie a data de alerta, a quilometragem de alerta ou as duas.
+    O operador responsável, o fornecedor e a conta a pagar são opcionais e só são gravados quando enviados com valor maior que 0; o operador não é tirado da sessão.
+    Um veículo, categoria, fornecedor, conta a pagar ou operador que não existe faz a chamada responder `success: false` com a mensagem `23503`.
+    Devolve o identificador e a descrição da manutenção criada em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/maintenance/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            vehicle_pk:
+              type: number
+              description: Veículo que recebe a manutenção.
+              example: 2
+            category_pk:
+              type: number
+              description: Categoria da manutenção.
+              example: 4
+            maintenance_status:
+              type: number
+              enum: [0, 1, 2, 3, 4]
+              description: |
+                Situação.
+                `0` - Aberta.
+                `1` - Em análise.
+                `2` - Agendada.
+                `3` - Cancelada.
+                `4` - Concluída.
+              example: 2
+            maintenance_desc:
+              type: string
+              maxLength: 256
+              description: Descrição do serviço.
+              example: Troca de óleo e filtro
+            maintenance_date_sched:
+              type: string
+              description: Data agendada, `AAAA-MM-DD HH:MM:SS`.
+              example: '2026-06-01 09:00:00'
+            maintenance_date_alert:
+              type: string
+              description: Data a partir da qual a manutenção aparece em alerta, `AAAA-MM-DD HH:MM:SS`.
+              example: '2026-05-25 09:00:00'
+            maintenance_date_executed:
+              type: string
+              description: Data em que foi executada, `AAAA-MM-DD HH:MM:SS`.
+              example: '2026-06-01 11:30:00'
+            maintenance_odometer_alert:
+              type: number
+              minimum: 0
+              description: Quilometragem do veículo a partir da qual a manutenção aparece em alerta.
+              example: 85000
+            suppliers_pk:
+              type: number
+              description: Fornecedor que executa a manutenção.
+              example: 9
+            financial_payables_pk:
+              type: number
+              description: Conta a pagar ligada à manutenção.
+              example: 341
+            user_pk:
+              type: number
+              description: Operador responsável pela manutenção.
+              example: 7
+          required:
+            - vehicle_pk
+            - category_pk
+            - maintenance_status
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    maintenance_pk:
+                      type: number
+                      description: Identificador da manutenção criada.
+                    maintenance_desc:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - maintenance_pk: 18
+                maintenance_desc: Troca de óleo e filtro
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: vehicle_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Erro, como um veículo ou categoria inexistente
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '23503'

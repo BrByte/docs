@@ -1,0 +1,13 @@
+type: number
+enum:
+  - 0
+  - 1
+  - 2
+  - 3
+description: >
+  Significado:
+  `0` - Aberta
+  `1` - Paga
+  `2` - Atrasada
+  `3` - Paga Parcial
+example: 1

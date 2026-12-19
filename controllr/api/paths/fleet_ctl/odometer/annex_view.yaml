@@ -1,0 +1,42 @@
+post:
+  tags:
+    - Odômetro
+  operationId: fleetCtlOdometerAnnexView
+  summary: Baixar anexo da leitura de odômetro
+  description: |
+    Devolve o conteúdo de um arquivo anexado a uma leitura de odômetro, não um JSON.
+    A leitura e o arquivo vão no caminho, e não no corpo: `GET /fleet_ctl/odometer/annex_view/<odometer_pk>/<file_name>`, por exemplo `/fleet_ctl/odometer/annex_view/31/painel.jpg`.
+    `file_name` é o nome guardado, como vem em `odometer_annex` em `/fleet_ctl/odometer/list` ou na resposta de `/fleet_ctl/odometer/annex_upload`.
+    Um `POST` no mesmo caminho, sem o campo `action`, tem o mesmo efeito; sem os dois segmentos a resposta é sempre 404.
+    O arquivo vem sempre como download, com o nome no cabeçalho `Content-disposition`.
+    Qualquer arquivo guardado para a leitura pode ser baixado, inclusive anexos anteriores ao atual e anexos de uma leitura já excluída.
+    Uma leitura sem anexos ou um arquivo inexistente responde 404 com uma página HTML curta.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/odometer/annex_view`.
+  parameters: []
+  responses:
+    '200':
+      description: O conteúdo do arquivo.
+      headers:
+        Content-disposition:
+          description: Nome do arquivo para download.
+          schema:
+            type: string
+      content:
+        application/octet-stream:
+          schema:
+            type: string
+            format: binary
+    '404':
+      description: Leitura sem anexos ou arquivo não encontrado.
+      content:
+        text/html:
+          schema:
+            type: string
+          example: Not Found
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

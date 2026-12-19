@@ -1,0 +1,89 @@
+post:
+  tags:
+    - Contatos - E-mails
+  operationId: msgCtlContactEmailListCombo
+  summary: Listar e-mails de contato para seleção
+  description: |
+    Lista resumida dos e-mails de contato, com o identificador, o endereço e a descrição, para preencher caixas de seleção.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+    Um filtro que não pode ser interpretado responde 400.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"email_address","oper":10,"value":"%example.com"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: email_desc
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de e-mails que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    email_pk:
+                      type: number
+                    email_address:
+                      type: string
+                    email_desc:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - email_pk: 3
+                email_address: operador@example.com
+                email_desc: E-mail do plantão
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: where
+                msg: Malformed filter
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

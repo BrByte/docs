@@ -1,0 +1,109 @@
+post:
+  tags:
+    - Categorias de Suporte
+  operationId: supportCtlCategoryCreate
+  summary: Criar categoria de ticket
+  description: |
+    Cadastra uma categoria para classificar os tickets.
+    A prioridade e o prazo de atendimento da categoria são valores sugeridos: o painel os usa para preencher o ticket quando a categoria é escolhida, e o ticket guarda os seus próprios.
+    Uma categoria só aparece para o cliente na área do cliente quando está ativa e com `category_client_active` verdadeiro.
+    Devolve o identificador e o nome da categoria criada em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `support_ctl/category/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            category_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome da categoria.
+              example: Suporte Técnico
+            category_desc:
+              type: string
+              minLength: 4
+              maxLength: 256
+              description: Descrição; na área do cliente aparece junto do nome.
+              example: Problemas de conexão, lentidão e equipamentos
+            category_color:
+              type: string
+              maxLength: 32
+              description: Cor de destaque no painel, como `#0078FF`. Ausente, fica `#000000`.
+              example: '#0078FF'
+            category_active:
+              type: boolean
+              description: Se a categoria está ativa.
+              example: true
+            category_client_active:
+              type: boolean
+              description: Se o cliente pode escolher a categoria ao abrir um ticket na área do cliente.
+              example: true
+            category_ivr_active:
+              type: boolean
+              description: Marca de disponibilidade no atendimento por URA. Ausente, vale verdadeiro.
+              example: true
+            category_priority:
+              type: number
+              minimum: 1
+              maximum: 10
+              description: Prioridade sugerida para os tickets da categoria, de 1 a 10. Ausente, fica 0.
+              example: 5
+            category_sla:
+              type: number
+              minimum: 0
+              description: Prazo de atendimento sugerido para os tickets da categoria, em minutos; 0 é sem prazo. Ausente, fica 0.
+              example: 2880
+          required:
+            - category_name
+            - category_desc
+            - category_active
+            - category_client_active
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    category_pk:
+                      type: number
+                      description: Identificador da categoria criada.
+                    category_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - category_pk: 12
+                category_name: Suporte Técnico
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: category_desc
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

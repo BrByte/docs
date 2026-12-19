@@ -1,0 +1,332 @@
+post:
+  tags:
+    - Rastreador
+  operationId: fleetCtlTrackerList
+  summary: Listar rastreadores cadastrados
+  description: |
+    Lista os rastreadores cadastrados, com o veículo em que estão instalados, o modelo e o fabricante do veículo e o operador responsável.
+    A posição e o estado vêm como foram gravados por último, o que acontece a cada 15 segundos enquanto o rastreador envia posições; o estado ao vivo está em `/fleet_ctl/tracker/list_mem`.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+    No filtro, use `fleet_tracker.user_pk` para o operador responsável: `user_pk` sozinho é ambíguo e a consulta responde com erro.
+    Sem parâmetros devolve todos os rastreadores.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/tracker/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"tracker_status","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: tracker_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de rastreadores que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tracker_pk:
+                      type: number
+                      description: Identificador do rastreador.
+                    tracker_imei:
+                      type: string
+                      description: IMEI ou identificador do aparelho.
+                    tracker_name:
+                      type: string
+                    tracker_color:
+                      type: string
+                      description: Cor do rastreador no mapa, como `#006AA3`.
+                    tracker_info:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição do aparelho gravada no cadastro.
+                    tracker_type:
+                      type: number
+                      description: Ícone do rastreador no mapa; veja `tracker_type` em `/fleet_ctl/tracker/create`.
+                    tracker_status:
+                      type: number
+                      description: '`1` ativo, `0` desativado.'
+                    tracker_state:
+                      type: number
+                      enum: [0, 1, 2, 3, 4]
+                      description: |
+                        Estado na última gravação.
+                        `0` - Offline.
+                        `1` - Online.
+                        `2` - Parado.
+                        `3` - Estacionado.
+                        `4` - Em movimento.
+                    tracker_active:
+                      type: boolean
+                    tracker_lat:
+                      type:
+                        - string
+                        - 'null'
+                      description: Latitude da última posição gravada, como texto decimal.
+                    tracker_lng:
+                      type:
+                        - string
+                        - 'null'
+                      description: Longitude da última posição gravada, como texto decimal.
+                    tracker_alt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Altitude, em metros, como texto decimal.
+                    tracker_speed:
+                      type:
+                        - string
+                        - 'null'
+                      description: Velocidade, em km/h, como texto decimal.
+                    tracker_direction:
+                      type:
+                        - string
+                        - 'null'
+                      description: Direção, em graus, como texto decimal.
+                    tracker_oil_1:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sensor de combustível 1, como texto decimal.
+                    tracker_oil_2:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sensor de combustível 2, como texto decimal.
+                    tracker_temp:
+                      type:
+                        - string
+                        - 'null'
+                      description: Temperatura, como texto decimal.
+                    tracker_acc_on:
+                      type:
+                        - boolean
+                        - 'null'
+                      description: Ignição ligada.
+                    tracker_door_open:
+                      type:
+                        - boolean
+                        - 'null'
+                      description: Porta aberta.
+                    tracker_ts_handshake:
+                      type:
+                        - number
+                        - 'null'
+                      description: Última identificação do aparelho, em segundos Unix.
+                    tracker_ts_info:
+                      type:
+                        - number
+                        - 'null'
+                      description: Última mensagem de informação, em segundos Unix.
+                    tracker_ts_update:
+                      type:
+                        - number
+                        - 'null'
+                      description: Última posição recebida, em segundos Unix.
+                    tracker_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    tracker_date_edt:
+                      type: string
+                      description: Última alteração do cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    tracker_date_last:
+                      type: string
+                      description: Última gravação da posição, `AAAA-MM-DD HH:MM:SS`.
+                    cfg_stop_distance:
+                      type: number
+                      description: Metros entre posições abaixo dos quais o veículo conta como parado.
+                    cfg_stop_speed:
+                      type: number
+                      description: Velocidade, em km/h, abaixo da qual o veículo conta como parado.
+                    cfg_stop_save:
+                      type: number
+                      description: Minutos entre gravações enquanto parado.
+                    cfg_park_detect:
+                      type: number
+                      description: Minutos parado até o veículo contar como estacionado.
+                    cfg_park_route_finish:
+                      type: number
+                      description: '`1` encerra a rota ao estacionar, `0` não.'
+                    cfg_park_save:
+                      type: number
+                      description: Minutos entre gravações enquanto estacionado.
+                    cfg_interval:
+                      type: number
+                      description: Intervalo de envio de posições pelo aparelho, em segundos.
+                    cfg_distance:
+                      type: number
+                    cfg_angle:
+                      type: number
+                    cfg_speed_alarm:
+                      type: number
+                      description: Velocidade de alarme, em km/h.
+                    cfg_move_alarm:
+                      type: number
+                      description: Raio do alarme de movimento, em metros.
+                    cfg_shock_alarm:
+                      type: number
+                      description: '`1` alarme de choque ligado.'
+                    cfg_less_gprs:
+                      type: number
+                      description: '`1` modo de menor uso de dados ligado.'
+                    vehicle_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Veículo em que o rastreador está instalado.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador responsável pelo rastreador.
+                    vehicle_name:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_color:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_odometer:
+                      type:
+                        - number
+                        - 'null'
+                      description: Odômetro do veículo, em km.
+                    vehicle_license_plate:
+                      type:
+                        - string
+                        - 'null'
+                      description: Placa do veículo.
+                    model_pk:
+                      type:
+                        - number
+                        - 'null'
+                    model_name:
+                      type:
+                        - string
+                        - 'null'
+                    model_model:
+                      type:
+                        - string
+                        - 'null'
+                    model_potency:
+                      type:
+                        - string
+                        - 'null'
+                      description: Potência do modelo, como texto numérico.
+                    manufacturer_pk:
+                      type:
+                        - number
+                        - 'null'
+                    manufacturer_name:
+                      type:
+                        - string
+                        - 'null'
+                    user_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Login do operador responsável.
+                    user_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do operador responsável.
+          example:
+            success: true
+            total: 1
+            results:
+              - tracker_pk: 4
+                tracker_imei: '868324028510328'
+                tracker_name: Utilitário 01
+                tracker_color: '#006AA3'
+                tracker_info: null
+                tracker_type: 1
+                tracker_status: 1
+                tracker_state: 3
+                tracker_active: true
+                tracker_lat: '-23.55052000'
+                tracker_lng: '-46.63330800'
+                tracker_alt: '760.50'
+                tracker_speed: '0.00'
+                tracker_direction: '187.40'
+                tracker_oil_1: '68.00'
+                tracker_oil_2: '0.00'
+                tracker_temp: '0.00'
+                tracker_acc_on: false
+                tracker_door_open: false
+                tracker_ts_handshake: 1779440644
+                tracker_ts_info: 1779440644
+                tracker_ts_update: 1779444453
+                tracker_date_add: '2026-01-08 09:12:44'
+                tracker_date_edt: '2026-05-14 08:31:05'
+                tracker_date_last: '2026-05-14 08:31:05'
+                cfg_stop_distance: 15
+                cfg_stop_speed: 5
+                cfg_stop_save: 10
+                cfg_park_detect: 15
+                cfg_park_route_finish: 1
+                cfg_park_save: 20
+                cfg_interval: 20
+                cfg_distance: 100
+                cfg_angle: 45
+                cfg_speed_alarm: 60
+                cfg_move_alarm: 45
+                cfg_shock_alarm: 1
+                cfg_less_gprs: 1
+                vehicle_pk: 2
+                user_pk: 7
+                vehicle_name: Utilitário 01
+                vehicle_color: Branco
+                vehicle_odometer: 84210
+                vehicle_license_plate: ABC1D23
+                model_pk: 2
+                model_name: Strada
+                model_model: Strada 1.4 Endurance
+                model_potency: '85'
+                manufacturer_pk: 1
+                manufacturer_name: Fiat
+                user_username: operador
+                user_name: Operador Exemplo
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

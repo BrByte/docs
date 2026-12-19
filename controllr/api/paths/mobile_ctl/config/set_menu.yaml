@@ -1,0 +1,94 @@
+post:
+  tags:
+    - Aplicativo Mobile
+  operationId: mobileCtlConfigSetMenu
+  summary: Definir os menus fixos do aplicativo
+  description: |
+    Define qual item de menu abre cada área fixa do aplicativo do cliente e do aplicativo do técnico.
+    Os cinco campos são obrigatórios em toda chamada; para manter um valor, reenvie o atual, que `/mobile_ctl/config/info` devolve.
+    Cada valor é o identificador de um item de menu, de `/mobile_ctl/menu/list`; 0 deixa a área sem menu.
+    O identificador não é conferido: um item inexistente é gravado e a área fica vazia no aplicativo.
+    Um valor com casas decimais é aceito e gravado sem elas, como 3 para `3.7`.
+    A mudança vale para `/mobile_ctl/config/info` logo depois da gravação.
+    Devolve a configuração gravada em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `mobile_ctl/config/set_menu`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            menu_home:
+              type: number
+              description: Item de menu da tela inicial do aplicativo do cliente.
+              example: 1
+            menu_config:
+              type: number
+              description: Item de menu do menu lateral do aplicativo do cliente.
+              example: 200
+            menu_support:
+              type: number
+              description: Item de menu da área de suporte do aplicativo do cliente.
+              example: 300
+            menu_agent:
+              type: number
+              description: Item de menu do menu lateral do aplicativo do técnico.
+              example: 500
+            menu_dash:
+              type: number
+              description: Item de menu da tela inicial do aplicativo do técnico.
+              example: 0
+          required:
+            - menu_home
+            - menu_config
+            - menu_support
+            - menu_agent
+            - menu_dash
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    config_pk:
+                      type: number
+                      description: Identificador da configuração.
+                    config_key:
+                      type: string
+                      description: Sempre `mobile_menu`.
+          example:
+            success: true
+            total: 1
+            results:
+              - config_pk: 42
+                config_key: mobile_menu
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: menu_dash
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,131 @@
+post:
+  tags:
+    - Site do Provedor
+  operationId: siteCtlPageList
+  summary: Listar páginas do site
+  description: |
+    Lista as páginas do site, publicadas ou não, com o conteúdo completo.
+    Notícias e slides não entram; eles têm listagens próprias.
+    Filtre com [where](#where) por qualquer campo da resposta, como `post_active` ou `post_url`.
+    Pagine com `start` e `limit`; sem `limit` vêm todas as páginas.
+    Sem `sort` a ordem não é garantida.
+    Um `where` que não pode ser interpretado é ignorado e a lista vem sem filtro.
+
+    **Acesso:** área administrativa; permissão `site_ctl/page/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"post_active","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: post_title
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de páginas que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    post_pk:
+                      type: number
+                      description: Identificador da página.
+                    post_date:
+                      type: string
+                      description: Data do cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    post_template:
+                      type:
+                        - string
+                        - 'null'
+                      description: Modelo do tema usado para exibir a página.
+                    post_url:
+                      type: string
+                      description: Endereço da página no site.
+                    post_title:
+                      type: string
+                    post_content:
+                      type: string
+                      description: Conteúdo em HTML.
+                    post_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Resumo da página.
+                    post_lang:
+                      type: number
+                      description: Código do idioma, de 0 a 2.
+                    post_active:
+                      type: number
+                      enum: [0, 1]
+                      description: '`1` quando a página aparece no site.'
+                    post_type:
+                      type: number
+                      description: Sempre `0`, página.
+                    post_img:
+                      type:
+                        - string
+                        - 'null'
+                      description: Endereço da imagem da página.
+                    post_tags:
+                      type: string
+                      description: Etiquetas no formato `{etiqueta1,etiqueta2}`.
+                    post_feature:
+                      type: boolean
+                      description: Se a página é destaque.
+          example:
+            success: true
+            total: 1
+            results:
+              - post_pk: 27
+                post_date: '2026-07-03 14:20:05'
+                post_template: tpl-page-full.html
+                post_url: /quem-somos
+                post_title: Quem somos
+                post_content: <p>Somos um provedor de internet da sua cidade.</p>
+                post_desc: Conheça a história do provedor.
+                post_lang: 0
+                post_active: 1
+                post_type: 0
+                post_img: /public/assets/uploaddir/images/fachada.jpg
+                post_tags: '{institucional}'
+                post_feature: false
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

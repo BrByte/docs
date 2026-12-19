@@ -1,0 +1,108 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxSendMsg
+  summary: Enviar notas fiscais por mensagem
+  description: |
+    Coloca na fila de envio uma mensagem de uma campanha de mensagens, como WhatsApp ou SMS, para cada nota fiscal informada.
+    A campanha é obrigatória; o texto se edita em Marketing SMS e é preenchido com os dados do cliente, do contrato, da fatura, da nota e do escritório.
+    A mensagem vai para os telefones ativos do cliente do contrato da nota marcados como SMS - Fatura, uma por número; um cliente sem telefone assim não recebe nada.
+    A nota não é conferida: notas canceladas, excluídas ou ainda não autorizadas também são enviadas; números inexistentes são ignorados.
+    Quando a mensagem é enviada, a data fica em `tax_msg_date` da nota.
+    Devolve em `results[0].return_value` quantas mensagens foram colocadas na fila.
+    Uma campanha inexistente, ou sem conta de envio, responde `success: false` com o erro `Bulk|Invalid` ou `Api|Invalid` em `bulk_pk`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax/send_msg`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bulk_pk:
+              type: number
+              description: Campanha de mensagens a enviar (Marketing SMS).
+              example: 2
+            tax_pk:
+              type: string
+              minLength: 1
+              description: Notas a enviar, como em `/invoice_ctl/tax/list`; um PK ou vários separados por vírgula, sem espaços.
+              example: 27841,27842
+          required:
+            - bulk_pk
+            - tax_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    return_value:
+                      type: number
+                      description: Quantidade de mensagens colocadas na fila.
+              code:
+                type: number
+                description: Presente quando `success` é falso; `3` é uma recusa do banco de dados.
+              state:
+                type: string
+                description: Código SQLSTATE da recusa, como `20000` (regra de negócio) ou `23505` (registro duplicado).
+              message:
+                type: string
+                description: Motivo da recusa; `Internal Failure` quando o motivo está em `errors`.
+              errors:
+                type: array
+                description: Campos recusados, cada um com `id` e `msg`.
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    msg:
+                      type: string
+          examples:
+            enviado:
+              summary: Mensagens na fila
+              value:
+                success: true
+                total: 1
+                results:
+                  - return_value: 2
+            campanha:
+              summary: Campanha inexistente
+              value:
+                success: false
+                code: 3
+                state: '20000'
+                message: Internal Failure
+                errors:
+                  - id: bulk_pk
+                    msg: Bulk|Invalid|99
+    '400':
+      description: Parâmetro ausente ou inválido.
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tax_pk
+                msg: Invalid ID [abc]
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,27 @@
+content:
+  application/x-www-form-urlencoded:
+    schema:
+      type: object
+      properties:
+        where:
+          type: string
+          description: >
+            [{\"field\":\"coluna_da_tabela\",\"oper\":10,\"value\":\"valor_que_deseja_buscar\"},{\"field\":\"AND\"},{\"field\":\"coluna_da_tabela\",\"oper\":5,\"value\":0}]
+        page:
+          type: number
+          example: 1
+        start:
+          type: number
+          example: 0
+        limit:
+          type: number
+          example: 15
+        sort:
+          type: string
+          example: client_complete_name
+        dir:
+          type: string
+          enum:
+            - ASC
+            - DESC
+          example: ASC

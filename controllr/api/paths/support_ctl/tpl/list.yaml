@@ -1,0 +1,102 @@
+post:
+  tags:
+    - Templates de Suporte
+  operationId: supportCtlTplList
+  summary: Listar modelos de impressão da OS
+  description: |
+    Lista os modelos de impressão da ordem de serviço (OS), o documento HTML que `/support_ctl/os/print` preenche com os dados da OS.
+    Cada tarefa aponta para um modelo; a lista traz o texto completo de cada modelo e quantas tarefas o usam.
+    Os modelos excluídos não aparecem.
+    Filtre com [where](#where) sobre os campos do modelo e pagine com `start` e `limit`.
+    `count_total` vale 1 para um modelo que nenhuma tarefa usa; para saber se o modelo está em uso, some `count_active` e `count_disabled`.
+
+    **Acesso:** área administrativa; permissão `support_ctl/tpl/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"tpl_active","oper":5,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: tpl_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de modelos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tpl_pk:
+                      type: number
+                      description: Identificador do modelo.
+                    tpl_name:
+                      type: string
+                    tpl_desc:
+                      type: string
+                    tpl_text:
+                      type: string
+                      description: Conteúdo HTML do modelo, com as variáveis descritas em `/support_ctl/tpl/create`.
+                    tpl_active:
+                      type: boolean
+                      description: Se o modelo está ativo.
+                    count_total:
+                      type: number
+                      description: Tarefas que usam o modelo; vale 1 quando nenhuma usa.
+                    count_active:
+                      type: number
+                      description: Tarefas ativas que usam o modelo.
+                    count_disabled:
+                      type: number
+                      description: Tarefas inativas que usam o modelo.
+          example:
+            success: true
+            total: 1
+            results:
+              - tpl_pk: 2
+                tpl_name: Instalação
+                tpl_desc: Relatório de instalação de internet
+                tpl_text: '<h3>Ordem de Serviço Nº: {OS_PROCOTOL} - Relatório de Instalação</h3><p>Cliente: <strong>{CLI_NAME_FULL}</strong> ({CLI_USERNAME}) {CLI_PHONE}</p><p>Técnico responsável: <strong>{OS_STAFF}</strong> - Impresso em <strong>{OS_DATE_PRINT}</strong></p>'
+                tpl_active: true
+                count_total: 2
+                count_active: 2
+                count_disabled: 0
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

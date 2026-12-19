@@ -1,0 +1,82 @@
+post:
+  tags:
+    - Contrato
+  operationId: controllrctlContractSendMsg
+  summary: Enviar mensagem sobre contratos
+  description: |
+    Coloca na fila de envio uma mensagem de uma campanha de mensagens, como SMS ou WhatsApp, para cada contrato informado.
+    A mensagem vai para os telefones ativos do cliente do contrato marcados como SMS - Marketing; um cliente sem telefone assim não recebe nada.
+    O texto vem do modelo da campanha, preenchido com os dados do cliente, do contrato, como o número e o código de assinatura, e do escritório.
+    Contratos excluídos são ignorados.
+    Devolve em `results[0].return_value` quantas mensagens foram criadas.
+    Uma campanha inexistente responde com `success` falso e `code` 3.
+
+    **Acesso:** área administrativa; permissão `controllrctl/contract/send_msg`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bulk_pk:
+              type: number
+              description: Campanha de mensagens a enviar.
+              example: 3
+            contract_pk:
+              type: string
+              minLength: 1
+              description: Contratos, identificadores separados por vírgula.
+              example: 55,56
+          required:
+            - bulk_pk
+            - contract_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    return_value:
+                      type: number
+                      description: Quantidade de mensagens colocadas na fila.
+          example:
+            success: true
+            total: 1
+            results:
+              - return_value: 2
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: contract_pk
+                msg: Invalid ID [abc]
+            code: 4
+    default:
+      description: Erro, como uma campanha inexistente
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Internal Failure
+            errors:
+              - id: bulk_pk
+                msg: Bulk|Invalid|3

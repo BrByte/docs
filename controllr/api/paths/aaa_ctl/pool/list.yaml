@@ -1,0 +1,217 @@
+post:
+  tags:
+    - Pool
+  operationId: aaaCtlPoolList
+  summary: Listar pools de IPs
+  description: |
+    Lista os pools de endereços IP cadastrados, com a contagem de conexões e de endereços.
+    `total_ip` é o número de endereços da faixa em IPv4 e o número de prefixos que cabem na rede em IPv6; vem nulo para um pool IPv4 sem faixa definida.
+    As contagens de conexões e de endereços em uso consideram só conexões não excluídas; `total_cpe_deleted` conta as excluídas.
+    Em IPv6, `total_alloc_v6_pd` e `total_alloc_v6_px` vêm trocados: cada um conta as conexões com o outro tipo de prefixo atribuído.
+    Filtre com [where](#where) e pagine com `start` e `limit`; não há filtro por escritório.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/pool/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"pool_family","oper":5,"value":"0"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: pool_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de pools que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    pool_pk:
+                      type: number
+                      description: Identificador do pool.
+                    pool_type:
+                      type: number
+                      description: '`0` RADIUS (o sistema atribui os endereços) ou `1` NAS (o equipamento atribui).'
+                    pool_family:
+                      type: number
+                      description: '`0` IPv4 ou `1` IPv6.'
+                    pool_network:
+                      type: string
+                      description: Rede do pool em notação CIDR.
+                    pool_start:
+                      type:
+                        - string
+                        - 'null'
+                      description: Primeiro endereço do pool.
+                    pool_end:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último endereço do pool.
+                    pool_length:
+                      type:
+                        - number
+                        - 'null'
+                      description: Em pools IPv6, tamanho do prefixo entregue a cada conexão; 0 em pools IPv4.
+                    pool_deleted:
+                      type: boolean
+                    pool_name:
+                      type: string
+                      description: Nome do pool no sistema.
+                    pool_pool:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do pool no concentrador.
+                    pool_alert_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool usado pelas conexões com contrato em aviso.
+                    pool_pending_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool usado pelas conexões com contrato pendente.
+                    pool_canceled_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool usado pelas conexões com contrato cancelado.
+                    pool_block_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool usado pelas conexões com contrato bloqueado.
+                    pool_next_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool usado quando este se esgota.
+                    nas_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Concentrador do pool.
+                    pool_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    pool_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    pool_date_del:
+                      type:
+                        - string
+                        - 'null'
+                    total_cpe_deleted:
+                      type: number
+                      description: Conexões excluídas ligadas ao pool.
+                    total_cpe_v4:
+                      type: number
+                      description: Conexões com este pool como pool IPv4.
+                    total_cpe_v6_pd:
+                      type: number
+                      description: Conexões com este pool como pool de prefixo delegado IPv6.
+                    total_cpe_v6_px:
+                      type: number
+                      description: Conexões com este pool como pool de prefixo IPv6 da interface.
+                    total_alloc_v4:
+                      type: number
+                      description: Conexões com endereço IPv4 deste pool atribuído.
+                    total_alloc_v6_pd:
+                      type: number
+                    total_alloc_v6_px:
+                      type: number
+                    total_cpe:
+                      type: number
+                      description: Soma das conexões nos três papéis.
+                    total_alloc:
+                      type: number
+                      description: Soma dos endereços e prefixos atribuídos.
+                    nas_name:
+                      type:
+                        - string
+                        - 'null'
+                    nas_addr:
+                      type:
+                        - string
+                        - 'null'
+                    total_ip:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - pool_pk: 4
+                pool_type: 0
+                pool_family: 0
+                pool_network: 100.64.0.0/22
+                pool_start: 100.64.0.1
+                pool_end: 100.64.3.254
+                pool_length: 0
+                pool_deleted: false
+                pool_name: CGNAT Centro
+                pool_pool: cgnat-centro
+                pool_alert_pk: null
+                pool_pending_pk: 7
+                pool_canceled_pk: null
+                pool_block_pk: 7
+                pool_next_pk: null
+                nas_pk: 2
+                pool_date_add: '2026-02-10 09:30:00'
+                pool_date_edt: '2026-02-10 09:30:00'
+                pool_date_del: null
+                total_cpe_deleted: 3
+                total_cpe_v4: 640
+                total_cpe_v6_pd: 0
+                total_cpe_v6_px: 0
+                total_alloc_v4: 612
+                total_alloc_v6_pd: 0
+                total_alloc_v6_px: 0
+                total_cpe: 640
+                total_alloc: 612
+                nas_name: Concentrador Centro
+                nas_addr: 10.0.0.2
+                total_ip: 1022
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

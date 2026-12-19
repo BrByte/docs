@@ -1,0 +1,104 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxIssuerListCombo
+  summary: Listar emissores de nota fiscal para seleção
+  description: |
+    Lista os emissores não excluídos com poucos campos, para preencher seletores.
+    Não traz tokens nem certificados.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax_issuer/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"tax_issuer_nf_active","oper":5,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: tax_issuer_name
+            dir:
+              type: string
+              enum: [ASC, DESC]
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de emissores que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tax_issuer_pk:
+                      type: number
+                      description: Identificador do emissor.
+                    tax_issuer_name:
+                      type: string
+                    tax_issuer_color:
+                      type: string
+                    tax_issuer_tag:
+                      type:
+                        - string
+                        - 'null'
+                    tax_issuer_type:
+                      type: number
+                      description: Tipo de emissor, de 0 a 10.
+                    tax_issuer_nf_model:
+                      type: number
+                      description: Modelo das notas.
+                    tpl_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Layout de impressão.
+          example:
+            success: true
+            total: 2
+            results:
+              - tax_issuer_pk: 1
+                tax_issuer_name: NFCom - NOTA 62
+                tax_issuer_color: '#26935D'
+                tax_issuer_tag: NFCom
+                tax_issuer_type: 6
+                tax_issuer_nf_model: 62
+                tpl_pk: 62
+              - tax_issuer_pk: 4
+                tax_issuer_name: NOTA FATURA
+                tax_issuer_color: '#8B4513'
+                tax_issuer_tag: nota-fatura
+                tax_issuer_type: 4
+                tax_issuer_nf_model: 99
+                tpl_pk: 99
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

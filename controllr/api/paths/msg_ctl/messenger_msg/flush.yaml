@@ -1,0 +1,79 @@
+post:
+  tags:
+    - Mensageria - Mensagens
+  operationId: msgCtlMessengerMsgFlush
+  summary: Limpar mensagens antigas dos canais
+  description: |
+    Exclui de uma vez as mensagens criadas até `flush_date`, em qualquer situação, inclusive as pendentes.
+    Sem `where` a limpeza vale para todas as mensagens até a data, inclusive as das conversas de atendimento, que deixam de aparecer no histórico dos contatos.
+    Com `where` exclui só as que também atendem ao filtro, nos campos da mensagem como `msg_status`, `bulk_pk` e `ticket_pk`.
+    Um filtro que não pode ser interpretado responde 400 e nada é excluído.
+    Devolve em `results` o identificador e o destino de cada mensagem excluída, e em `total` a quantidade.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_msg/flush`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            flush_date:
+              type: string
+              description: Data limite, `AAAA-MM-DD HH:MM:SS`; exclui as mensagens criadas até ela, inclusive.
+              example: '2026-01-31 23:59:59'
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"bulk_pk","oper":5,"value":2}]'
+          required:
+            - flush_date
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de mensagens excluídas.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    msg_pk:
+                      type: number
+                    msg_to_ref:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 2
+            results:
+              - msg_pk: 40100
+                msg_to_ref: '5511900000000'
+              - msg_pk: 40101
+                msg_to_ref: '5511900000001'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: flush_date
+                msg: Invalid DateTime
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

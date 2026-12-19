@@ -1,0 +1,194 @@
+post:
+  tags:
+    - Notificações de Gateway
+  operationId: invoiceCtlInvoiceNoticeReset
+  summary: Reprocessar notificações dos gateways de pagamento
+  description: |
+    Devolve notificações à fila de processamento: a data de processamento, o resultado e o erro são limpos, e a notificação é conferida de novo junto ao banco ou gateway em até alguns segundos.
+    Use depois de corrigir o que fez a notificação falhar, como as credenciais da forma de pagamento.
+    Devolve em `results` cada notificação alterada, com os campos próprios de `/invoice_ctl/invoice_notice/list`; identificadores inexistentes são ignorados.
+    Quando outra notificação com o mesmo identificador de cobrança ainda aguarda processamento, a resposta vem com `success` falso e `code` 3, e nada é alterado.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice_notice/reset`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            notice_pk:
+              type: string
+              minLength: 1
+              description: Notificações a reprocessar, identificadores separados por vírgula, sem espaços.
+              example: '9812,9815'
+          required:
+            - notice_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de notificações devolvidas à fila.
+              results:
+                type: array
+                description: As notificações alteradas, com os campos próprios de `/invoice_ctl/invoice_notice/list`.
+                items:
+                  type: object
+                  properties:
+                    notice_pk:
+                      type: number
+                    notice_token:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificador da cobrança ou do evento no banco ou gateway, usado na conferência.
+                    notice_id:
+                      type:
+                        - number
+                        - 'null'
+                      description: Identificador numérico da notificação no banco ou gateway, quando ele envia um.
+                    notice_date_create:
+                      type: string
+                      description: Recebimento, `AAAA-MM-DD HH:MM:SS`.
+                    notice_date_check:
+                      type:
+                        - string
+                        - 'null'
+                      description: Processamento, `AAAA-MM-DD HH:MM:SS`; nulo enquanto aguarda processamento.
+                    notice_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Resultado do processamento.
+                        `0` - sem resultado (aguardando, reprocessamento pedido ou ignorada).
+                        `1` - sucesso.
+                        `2` - erro; o motivo está em `notice_error`.
+                    notice_code:
+                      type: number
+                      enum: [0, 1, 2, 3, 4]
+                      description: |
+                        O que a notificação informa sobre a cobrança.
+                        `0` - Criada.
+                        `1` - Paga.
+                        `2` - Cancelada.
+                        `3` - Removida.
+                        `4` - Múltipla.
+                    notice_type:
+                      type:
+                        - string
+                        - 'null'
+                      description: Tipo do evento como o banco ou gateway o informou, como `PAYMENT_RECEIVED` ou `pix`.
+                    notice_custom_id:
+                      type:
+                        - number
+                        - 'null'
+                    notice_carnet_id:
+                      type:
+                        - number
+                        - 'null'
+                      description: Carnê informado pelo banco ou gateway.
+                    notice_charge_id:
+                      type:
+                        - number
+                        - 'null'
+                      description: Cobrança informada pelo banco ou gateway.
+                    notice_value:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor informado, como texto decimal.
+                    notice_check:
+                      type: number
+                      enum: [0, 1]
+                      description: '`1` quando a notificação foi conferida junto ao banco ou gateway.'
+                    notice_key:
+                      type:
+                        - string
+                        - 'null'
+                      description: Chave secundária informada, como o nosso número ou o identificador fim a fim do Pix.
+                    bank_account_code:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código da instituição da forma de pagamento, como `asaas` ou `galaxpay`.
+                    notice_error:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo da falha no processamento.
+                    bank_account_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Forma de pagamento que recebeu a notificação.
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fatura ligada à notificação; nulo enquanto não identificada.
+                    notice_reply:
+                      type:
+                        - string
+                        - 'null'
+                      description: Resposta do banco ou gateway na conferência.
+                    notice_header:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cabeçalhos HTTP da notificação recebida.
+                    notice_body:
+                      type:
+                        - string
+                        - 'null'
+                      description: Corpo da notificação recebida, como chegou.
+          example:
+            success: true
+            total: 1
+            results:
+              - notice_pk: 9815
+                notice_token: pay_000000000002
+                notice_id: null
+                notice_date_create: '2026-12-11 14:02:40'
+                notice_date_check: null
+                notice_status: 0
+                notice_code: 0
+                notice_type: PAYMENT_RECEIVED
+                notice_custom_id: null
+                notice_carnet_id: null
+                notice_charge_id: 20902
+                notice_value: '89.90'
+                notice_check: 0
+                notice_key: null
+                bank_account_code: asaas
+                notice_error: null
+                bank_account_pk: 3
+                invoice_pk: 20902
+                notice_reply: null
+                notice_header: 'Content-Type: application/json'
+                notice_body: '{"event":"PAYMENT_RECEIVED","payment":{"id":"pay_000000000002"}}'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: notice_pk
+                msg: Invalid ID [98a]
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

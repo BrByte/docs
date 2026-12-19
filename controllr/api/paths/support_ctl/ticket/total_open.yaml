@@ -1,0 +1,50 @@
+post:
+  tags:
+    - Suporte Técnico
+  operationId: supportCtlTicketTotalOpen
+  summary: Contar tickets em aberto
+  description: |
+    Devolve quantos tickets estão em aberto, o número do contador do painel.
+    Conta os tickets não excluídos que não foram marcados como concluídos com `ticket_done` em `/support_ctl/ticket/update`.
+    A situação do ticket não entra na conta: um ticket com a situação Fechado continua contado enquanto não for marcado como concluído.
+    Um operador restrito conta só os tickets que abriu ou nos quais tem alguma operação.
+    Não recebe parâmetros.
+    O total vem em `results[0].total_inactives`; `total_deleted` é sempre 0.
+
+    **Acesso:** área administrativa; permissão `support_ctl/ticket/total_open`.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    total_deleted:
+                      type: number
+                      description: Sempre 0.
+                    total_inactives:
+                      type: number
+                      description: Quantidade de tickets em aberto.
+          example:
+            success: true
+            total: 1
+            results:
+              - total_deleted: 0
+                total_inactives: 17
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

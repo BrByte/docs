@@ -1,0 +1,39 @@
+post:
+  tags:
+    - Monitoramento do NAS
+  operationId: aaaCtlNasLogFlush
+  summary: Limpar o log geral do AAA
+  description: |
+    Apaga o log geral do AAA, o mesmo que [Listar o log do AAA](#post-/aaa_ctl/log/list) devolve, para todos os NAS e todos os operadores.
+    Apesar de estar no grupo do log do NAS, não limpa o log de comandos de nenhum NAS: [Listar o log de comandos do NAS](#post-/aaa_ctl/nas_log/list) continua igual.
+    Não recebe parâmetros; um `nas_pk` enviado é ignorado.
+    O log fica só na memória do Controllr, então o que for apagado não pode ser recuperado.
+    A operação fica registrada no log de auditoria.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/nas_log/flush`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties: {}
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,217 @@
+post:
+  tags:
+    - Área do Cliente
+  operationId: invoiceCtlPublicPrintBillet
+  summary: Consultar os dados do boleto por link assinado
+  description: |
+    Devolve todos os dados para montar o boleto de uma fatura, ou das faturas de um carnê, sem login.
+    É o que a página de boleto da área do cliente usa quando o cliente abre um link recebido por e-mail ou mensagem.
+
+    A fatura é identificada só pelo código assinado do link, em `sign_data` ou `sd`: é o valor `sd` dos links `invoice_cript_link` e `invoice_print_link` de `/invoice_ctl/invoice/list_info`.
+    O código leva o cliente e a fatura (ou o carnê); a fatura só é encontrada se for daquele cliente.
+    Com `is_carnet` maior que zero, o código é lido como de um carnê e vêm todas as faturas do carnê.
+    O link não expira e serve para quem o tiver: trate-o como a própria fatura.
+
+    Responde no formato de lista, com `total` e `results`.
+    Cada item traz a fatura (vencimento, valores, código de barras, nosso número, PIX copia e cola e a imagem do QR code), os itens da fatura, o cliente (nome, CPF/CNPJ, endereço, telefones e e-mails), o contrato e seu endereço, o escritório e os dados de boleto da conta bancária.
+    Faturas excluídas também vêm, com `invoice_deleted` verdadeiro; uma fatura paga vem com `invoice_date_credit` preenchido.
+    Um código que não é de nenhuma fatura do cliente responde `total: 0`.
+    Valores com casas decimais vêm como texto.
+
+    Sem `sign_data` nem `sd` a resposta é `FAILURE: Need SignedData`; um código que não pode ser lido responde `FAILURE: Decode SignedData`.
+
+    **Acesso:** área do cliente.
+  security: []
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            sign_data:
+              type: string
+              description: Código assinado do link, que identifica o cliente e a fatura (ou o carnê); obrigatório, ou envie `sd`.
+              example: xV4tldhY425+dUwbO+IKIp6uXxtIa8XpuMhA/DKNcGpueNOzkeJ12p/ZEUpKzd2jzVHetLPVnvHCj6JANg==
+            sd:
+              type: string
+              description: Nome curto de `sign_data`, como aparece nos links; usado quando `sign_data` não vem.
+              example: xV4tldhY425+dUwbO+IKIp6uXxtIa8XpuMhA/DKNcGpueNOzkeJ12p/ZEUpKzd2jzVHetLPVnvHCj6JANg==
+            is_carnet:
+              type: number
+              description: |
+                Como ler o código.
+                0 ou ausente: o código é de uma fatura.
+                Maior que 0: o código é de um carnê, e vêm todas as faturas do carnê.
+              example: 0
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+  responses:
+    '200':
+      description: Dados do boleto.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de faturas encontradas.
+              results:
+                type: array
+                description: Uma linha por fatura; só os campos principais estão listados, a resposta traz também todos os campos do contrato, do endereço e do escritório.
+                items:
+                  type: object
+                  properties:
+                    invoice_pk:
+                      type: number
+                      description: Número da fatura.
+                    invoice_date_due:
+                      type: string
+                      description: Vencimento, `AAAA-MM-DD`.
+                    invoice_date_credit:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data do pagamento, `AAAA-MM-DD`; nula se a fatura está em aberto.
+                    invoice_date_document:
+                      type: string
+                      description: Data de emissão, `AAAA-MM-DD`.
+                    invoice_amount_document:
+                      type: string
+                      description: Valor da fatura, em reais.
+                    invoice_amount_paid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor pago, em reais.
+                    invoice_barcode:
+                      type: string
+                      description: Linha digitável do boleto.
+                    invoice_nosso_num:
+                      type: string
+                      description: Nosso número.
+                    invoice_deleted:
+                      type: boolean
+                      description: Verdadeiro se a fatura foi excluída.
+                    invoice_gn_link:
+                      type: string
+                      description: Link da cobrança no gateway de pagamento, quando houver.
+                    invoice_qrcode:
+                      type: string
+                      description: PIX copia e cola.
+                    invoice_qrcode_image:
+                      type: string
+                      description: Imagem do QR code PIX, PNG em base64.
+                    invoice_rate_fine:
+                      type: string
+                      description: Multa por atraso.
+                    invoice_rate_interest:
+                      type: string
+                      description: Juros por atraso.
+                    invoice_details:
+                      type: string
+                      description: Itens da fatura no formato `valor;nome`, separados por `|`.
+                    invoice_date_now:
+                      type: string
+                      description: Data de hoje no servidor, `AAAA-MM-DD`.
+                    client_complete_name:
+                      type: string
+                    client_doc1:
+                      type: string
+                      description: CPF ou CNPJ do cliente.
+                    client_doc2:
+                      type: string
+                      description: RG ou inscrição estadual do cliente.
+                    client_phones:
+                      type: string
+                      description: Telefones do cliente.
+                    client_emails:
+                      type: string
+                      description: E-mails do cliente.
+                    cli_addr_address:
+                      type: string
+                      description: Endereço principal do cliente; os demais campos `cli_addr_*` trazem número, bairro, CEP, cidade e estado.
+                    ctt_addr_address:
+                      type: string
+                      description: Endereço do contrato; os demais campos `ctt_addr_*` seguem o mesmo padrão.
+                    offices_corporatename:
+                      type: string
+                      description: Razão social do escritório que emite a fatura.
+                    offices_cnpj:
+                      type: string
+                    offices_city_name:
+                      type: string
+                    bank_account_pk:
+                      type: number
+                      description: Conta bancária da fatura.
+                    bank_account_code:
+                      type: string
+                      description: Código do banco ou gateway.
+                    bank_account_agency:
+                      type: string
+                    bank_account_account:
+                      type: string
+                    bank_account_wallet_num:
+                      type: string
+                      description: Carteira.
+                    bank_account_instructions1:
+                      type: string
+                      description: Primeira linha de instruções do boleto; há até quatro.
+                    contract_items:
+                      type: string
+                      description: Situações dos itens ativos do contrato, como lista em texto.
+          example:
+            success: true
+            total: 1
+            results:
+              - invoice_pk: 224
+                invoice_date_due: '2026-02-10'
+                invoice_date_credit: null
+                invoice_date_document: '2026-01-25'
+                invoice_amount_document: '99.90'
+                invoice_amount_paid: null
+                invoice_barcode: '00190000090000000000000000000000000000000009990'
+                invoice_nosso_num: '00000000224'
+                invoice_deleted: false
+                invoice_gn_link: ''
+                invoice_qrcode: 00020126580014br.gov.bcb.pix...
+                invoice_qrcode_image: iVBORw0KGgo...
+                invoice_rate_fine: '2.00'
+                invoice_rate_interest: '0.033'
+                invoice_details: 99.90;Internet 300 Mbps
+                invoice_date_now: '2026-01-30'
+                client_complete_name: Cliente Exemplo
+                client_doc1: '00000000000'
+                client_doc2: ''
+                client_phones: '(11) 90000-0000'
+                client_emails: cliente@example.com
+                cli_addr_address: Rua Exemplo
+                ctt_addr_address: Rua Exemplo
+                offices_corporatename: Provedor Exemplo Ltda
+                offices_cnpj: '00000000000000'
+                offices_city_name: São Paulo
+                bank_account_pk: 42
+                bank_account_code: '001'
+                bank_account_agency: '0000'
+                bank_account_account: '00000'
+                bank_account_wallet_num: '17'
+                bank_account_instructions1: Não receber após 30 dias do vencimento
+                contract_items: '{2}'
+    default:
+      description: Código ausente ou ilegível, ou falha de banco de dados.
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 'FAILURE: Decode SignedData'

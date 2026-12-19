@@ -1,0 +1,173 @@
+post:
+  tags:
+    - Monitoramento do NAS
+  operationId: aaaCtlNasLogList
+  summary: Listar o log de comandos do NAS
+  description: |
+    Lista o log de console de um NAS: os comandos que o Controllr enviou ao equipamento e as linhas de resposta que recebeu dele.
+    O log fica só na memória do Controllr, guarda as linhas mais recentes até um limite e se perde quando o serviço reinicia.
+    `nas_pk` é obrigatório e deve ser um NAS cadastrado; um `nas_pk` que não existe devolve a lista vazia.
+
+    Não aceita [where](#where): filtre com `min_id`, `filter_dir` e com a busca `search_term` e `search_value`, que só vale quando os dois são enviados.
+    `min_id` traz só as linhas posteriores à indicada; é o jeito de acompanhar o log, pedindo de tempos em tempos as linhas depois da última recebida.
+    `filter_dir` só tem efeito quando vale 1 ou quando acompanha outro filtro; `filter_dir` 0 sozinho não filtra.
+    A busca é parcial, não diferencia maiúsculas de minúsculas e procura em `log_msg` ou em `log_date`; outro `search_term` não filtra.
+    Sem `sort`, a lista é ordenada por `log_id`; sem `dir`, a ordem é decrescente.
+    Não ordene por `log_msg` nem por `log_date`: o resultado sai fora de ordem e pode interromper o serviço.
+    Sem `limit`, ou com 0, vêm todas as linhas.
+
+    `total` é a quantidade de linhas depois dos filtros, antes da paginação.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/nas_log/list`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            nas_pk:
+              type: number
+              minimum: 1
+              description: NAS cujo log listar.
+              example: 1
+            min_id:
+              type: number
+              minimum: 0
+              description: Traz só as linhas com `log_id` maior que este. Ausente ou 0, traz todas.
+              example: 1520
+            filter_dir:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Sentido da linha. Ausente, não filtra.
+                `1` - comandos enviados pelo Controllr ao NAS.
+                `0` - linhas recebidas do NAS; só filtra junto de outro filtro.
+              example: 1
+            filter_code:
+              type: number
+              description: Traz só as linhas com `log_code` maior que este. Como hoje todas as linhas têm código 0, qualquer valor de 0 em diante faz a lista vir vazia quando há outro filtro; ausente, não filtra.
+              example: 0
+            search_term:
+              type: string
+              enum:
+                - log_msg
+                - log_date
+              description: |
+                Campo em que procurar `search_value`.
+                `log_msg` - texto da linha.
+                `log_date` - data e hora da linha, `AAAA-MM-DD HH:MM:SS`.
+              example: log_msg
+            search_value:
+              type: string
+              description: Texto procurado, em qualquer parte do campo escolhido em `search_term`.
+              example: pppoe
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 100
+            sort:
+              type: string
+              enum:
+                - log_id
+                - log_dir
+                - log_code
+                - log_time_ts
+                - log_time_sec
+              description: Campo da resposta pelo qual ordenar.
+              example: log_id
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+          required:
+            - nas_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Linhas que atendem aos filtros, antes da paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    log_id:
+                      type: number
+                      description: Número sequencial da linha no log deste NAS; cresce a cada linha nova.
+                    log_dir:
+                      type: number
+                      enum:
+                        - 0
+                        - 1
+                      description: |
+                        Sentido.
+                        `1` - comando enviado pelo Controllr ao NAS.
+                        `0` - linha recebida do NAS.
+                    log_code:
+                      type: number
+                      description: Sempre 0.
+                    log_msg:
+                      type: string
+                      description: Texto do comando ou da linha recebida.
+                    log_date:
+                      type: string
+                      description: Data e hora da linha, `AAAA-MM-DD HH:MM:SS`.
+                    log_time_ts:
+                      type: number
+                      description: Data e hora da linha, em segundos desde 1970 (Unix).
+                    log_time_sec:
+                      type: number
+                      description: Segundos desde a linha; -1 quando a linha não tem horário.
+          example:
+            success: true
+            total: 2
+            results:
+              - log_id: 1521
+                log_dir: 1
+                log_code: 0
+                log_msg: /ppp active print detail
+                log_date: '2026-03-10 14:22:05'
+                log_time_ts: 1773163325
+                log_time_sec: 4
+              - log_id: 1522
+                log_dir: 0
+                log_code: 0
+                log_msg: '0 R name="cliente.exemplo" service=pppoe caller-id="00:00:5E:00:53:03" address=100.64.0.30'
+                log_date: '2026-03-10 14:22:05'
+                log_time_ts: 1773163325
+                log_time_sec: 4
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: nas_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,278 @@
+post:
+  tags:
+    - Mensageria - Mensagens
+  operationId: msgCtlMessengerMsgUpdate
+  summary: Alterar a situação de mensagens dos canais
+  description: |
+    Muda a situação de uma ou mais mensagens para pendente ou para nenhuma.
+    `msg_status` 1 põe as mensagens de volta na fila, como para reenviar uma que falhou ou foi cancelada; 0 as tira da fila.
+    Mensagens já enviadas (situação 2) não mudam.
+    Devolve em `results` as mensagens alteradas e em `total` a quantidade; as enviadas e as inexistentes ficam de fora.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_msg/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            msg_pk:
+              type: string
+              description: Mensagens a alterar, identificadores separados por vírgula.
+              example: '52010,52011'
+            msg_status:
+              type: number
+              enum: [0, 1]
+              description: |
+                Nova situação.
+                `0` - Nenhuma: sai da fila.
+                `1` - Pendente: entra na fila para envio.
+              example: 1
+          required:
+            - msg_pk
+            - msg_status
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de mensagens alteradas.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    msg_pk:
+                      type: number
+                      description: Identificador da mensagem.
+                    msg_date_add:
+                      type: string
+                      description: Criação, `AAAA-MM-DD HH:MM:SS`.
+                    msg_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última atualização de situação.
+                    msg_date_proc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quando o envio foi processado.
+                    msg_type:
+                      type: number
+                      description: Tipo do conteúdo, nas mensagens de conversa; `60` é um cartão de cobrança para pagamento.
+                    msg_status:
+                      type: number
+                      description: |
+                        Situação do envio.
+                        `0` - Nenhuma: não entra na fila.
+                        `1` - Pendente.
+                        `2` - Enviada.
+                        `3` - Falhou.
+                        `4` - Lida.
+                        `5` - Cancelada.
+                    msg_prio:
+                      type: number
+                    msg_code:
+                      type:
+                        - number
+                        - 'null'
+                      description: Nas mensagens de conversa, `1` quando a mensagem leva um arquivo.
+                    msg_expire:
+                      type:
+                        - number
+                        - 'null'
+                    msg_origin:
+                      type: number
+                      description: |
+                        Quem produziu a mensagem.
+                        `0` - sistema.
+                        `1` - cliente, recebida.
+                        `2` - operador.
+                        `3` - atendimento automático.
+                        `4` - campanha.
+                    msg_ref:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificador da mensagem no provedor.
+                    msg_to_ref:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Destino: telefone ou identificador do contato no canal.'
+                    msg_to_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do destinatário.
+                    msg_body:
+                      type:
+                        - string
+                        - 'null'
+                      description: Texto da mensagem, já com as variáveis trocadas.
+                    msg_info:
+                      type:
+                        - string
+                        - 'null'
+                      description: Resposta do provedor no último envio, como o motivo de uma falha, ou `Expired` quando a mensagem foi cancelada por passar da validade da campanha.
+                    msg_file:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do arquivo anexado, nas mensagens de conversa.
+                    msg_reactions:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Reações à mensagem, como texto, no formato `{c12:1F44D,u7:1F602}`: uma por pessoa, `c` seguido do ticket para o cliente ou `u` seguido do operador, e o emoji em código Unicode.'
+                    msg_ref_id:
+                      type:
+                        - string
+                        - 'null'
+                    msg_pos_lat:
+                      type:
+                        - string
+                        - 'null'
+                      description: Latitude, nas mensagens de localização, como texto.
+                    msg_pos_lng:
+                      type:
+                        - string
+                        - 'null'
+                    msg_pos_accuracy:
+                      type:
+                        - string
+                        - 'null'
+                    msg_pos_dir:
+                      type:
+                        - string
+                        - 'null'
+                    msg_pos_alt:
+                      type:
+                        - string
+                        - 'null'
+                    msg_pos_spd:
+                      type:
+                        - string
+                        - 'null'
+                    api_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Canal da mensagem.
+                    bulk_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Campanha; nulo nas mensagens de conversa.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que escreveu, nas mensagens de operador.
+                    ticket_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Ticket da conversa; nulo nas mensagens de campanha.
+                    contact_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Contato do canal.
+                    op_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operação do ticket ligada à mensagem.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                    cpe_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Autenticação ligada à mensagem.
+                    carnet_pk:
+                      type:
+                        - number
+                        - 'null'
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                    tax_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Nota fiscal ligada à mensagem.
+          example:
+            success: true
+            total: 1
+            results:
+              - msg_pk: 52012
+                msg_date_add: '2026-03-16 09:30:00'
+                msg_date_edt: null
+                msg_date_proc: null
+                msg_type: 0
+                msg_status: 1
+                msg_prio: 0
+                msg_code: null
+                msg_expire: null
+                msg_origin: 0
+                msg_ref: null
+                msg_to_ref: '5511900000000'
+                msg_to_name: Cliente Exemplo
+                msg_body: null
+                msg_info: null
+                msg_file: null
+                msg_reactions: null
+                msg_ref_id: null
+                msg_pos_lat: null
+                msg_pos_lng: null
+                msg_pos_accuracy: null
+                msg_pos_dir: null
+                msg_pos_alt: null
+                msg_pos_spd: null
+                api_pk: 3
+                bulk_pk: 1003
+                user_pk: null
+                ticket_pk: null
+                contact_pk: 210
+                op_pk: null
+                client_pk: null
+                contract_pk: null
+                cpe_pk: null
+                carnet_pk: null
+                invoice_pk: null
+                tax_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: msg_pk
+                msg: Invalid|1
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

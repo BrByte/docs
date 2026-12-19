@@ -1,0 +1,145 @@
+post:
+  tags:
+    - Zona Local - Registros
+  summary: Listar
+  description: |
+    Obtem uma lista com os registros das zonas locais.
+
+    Sem `view_name`, considera somente as zonas globais; com `view_name`, somente as zonas da view informada (sem diferenciar maiúsculas).
+    Sem `zone_name`, retorna juntos os registros de todas as zonas consideradas (o item não informa a qual zona pertence).
+
+    Use `zone_name` para listar os registros de uma zona.
+    A comparação é feita com o nome armazenado, que sempre termina em ponto, então informe o nome com o ponto final (ex.: `example.com.`).
+
+    Filtros adicionais, que podem ser combinados:
+
+    - `rec_signature`: parte da assinatura, sem diferenciar maiúsculas;
+    - `rec_class`: classe exata;
+    - `rec_type`: tipo exato (tabela em `zone_local_rec/create`);
+    - `rec_ttl_min` / `rec_ttl_max`: TTL mínimo e máximo, inclusive;
+    - par `search_term` / `search_value`.
+
+    Campos aceitos em `sort`: `rec_fqdn`, `rec_ttl`, `rec_type`, `rec_value`.
+    Campos aceitos em `search_term`: `rec_fqdn`, `rec_value` e `rec_signature` (todos por parte do texto, sem diferenciar maiúsculas).
+    Qualquer outro valor em `search_term` resulta em uma lista vazia.
+
+    `rec_signature` é o identificador usado por `zone_local_rec/update` e `zone_local_rec/delete`.
+
+    Esta ação não retorna erros de validação: parâmetros inválidos são ignorados.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_local_rec/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            view_name:
+              type: string
+              maxLength: 511
+              description: Lista somente as zonas da view informada.
+              example: clientes
+            zone_name:
+              type: string
+              maxLength: 511
+              description: Nome exato da zona, terminado em ponto.
+              example: example.com.
+            rec_signature:
+              type: string
+              maxLength: 63
+              description: Parte da assinatura do registro.
+              example: 4d5e6f7a
+            rec_class:
+              type: integer
+              description: Classe exata do registro (`1` = IN).
+              example: 1
+            rec_type:
+              type: integer
+              description: Tipo exato do registro.
+              example: 1
+            rec_ttl_min:
+              type: integer
+              description: TTL mínimo (inclusive).
+              example: 60
+            rec_ttl_max:
+              type: integer
+              description: TTL máximo (inclusive).
+              example: 86400
+            search_term:
+              type: string
+              enum: [rec_fqdn, rec_value, rec_signature]
+              description: Campo para busca.
+              example: rec_fqdn
+            search_value:
+              type: string
+              description: Valor de busca (parte do texto).
+              example: www
+            start:
+              type: number
+              example: 0
+            limit:
+              type: number
+              example: 15
+            sort:
+              type: string
+              enum: [rec_fqdn, rec_ttl, rec_type, rec_value]
+              example: rec_fqdn
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              example: ASC
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    rec_signature:
+                      type: string
+                      description: Identificador do registro (MD5 em hexadecimal, 32 caracteres).
+                    rec_fqdn:
+                      type: string
+                      description: Nome do registro.
+                    rec_ttl:
+                      type: integer
+                      description: TTL em segundos.
+                    rec_type:
+                      type: integer
+                      description: Código IANA do tipo do registro.
+                    rec_class:
+                      type: integer
+                      description: Classe do registro (`1` = IN).
+                    rec_value:
+                      type: string
+                      description: Valor do registro.
+          example:
+            success: true
+            total: 2
+            results:
+              - rec_signature: 4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f90
+                rec_fqdn: www.example.com.
+                rec_ttl: 3600
+                rec_type: 1
+                rec_class: 1
+                rec_value: 192.168.0.10
+              - rec_signature: a1b2c3d4e5f60718293a4b5c6d7e8f90
+                rec_fqdn: example.com.
+                rec_ttl: 3600
+                rec_type: 15
+                rec_class: 1
+                rec_value: 10 mail.example.com.

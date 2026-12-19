@@ -1,0 +1,177 @@
+post:
+  tags:
+    - Cliente
+  operationId: controllrctlClientImportCsv
+  summary: Importar clientes de CSV
+  description: |
+    Cadastra clientes em lote a partir de um arquivo CSV, com o endereço principal, os e-mails e os telefones de cada um.
+    Envie como `multipart/form-data`, com o arquivo no campo `file`, de até 10 MB, e os demais campos no mesmo formulário.
+    Os campos do formulário são os valores padrão, usados quando a coluna correspondente vem vazia na linha.
+
+    Cada linha tem exatamente 24 colunas separadas por `;`, nesta ordem:
+    1 código do cliente (vazio para numerar automaticamente; um código já usado recusa a linha), 2 situação (`ativo` ou `desativado`), 3 tipo (`f` ou `pf` para pessoa física, qualquer outro texto para jurídica), 4 nome (obrigatório), 5 sobrenome, 6 e-mails separados por `##`, 7 telefones separados por `##`, 8 CPF ou CNPJ, 9 RG, 10 login, 11 senha, 12 nome do escritório, 13 data de nascimento, 14 data de cadastro, 15 observações, 16 logradouro, 17 número, 18 bairro, 19 complemento, 20 CEP, 21 UF, 22 cidade, 23 latitude e 24 longitude.
+    As datas aceitam `AAAA-MM-DD` ou `DD/MM/AAAA`.
+    O CPF ou CNPJ é gravado só com os dígitos, completado com zeros à esquerda; um CPF/CNPJ ou RG que já pertence a um cliente ativo, ou um login já usado, é descartado e o cliente é cadastrado sem ele.
+    Os e-mails importados ficam marcados para marketing e cobrança, e os telefones para SMS e ligação, de marketing e de cobrança.
+    Um escritório ou uma cidade que não são encontrados pelo nome usam o valor padrão.
+
+    Devolve em `results` uma linha por linha do arquivo, com o resultado de cada uma.
+    Se a importação passar do limite de clientes ativos da licença, nada é importado e a resposta traz `success` falso com a mensagem `Max clients reached`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client/import_csv`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          properties:
+            file:
+              type: string
+              format: binary
+              description: Arquivo CSV, de até 10 MB, com 24 colunas separadas por `;`.
+            header:
+              type: boolean
+              description: Verdadeiro quando a primeira linha é o cabeçalho e deve ser ignorada; ausente, a primeira linha é importada como cliente.
+              example: true
+            client_type:
+              type: number
+              enum: [0, 1]
+              description: |
+                Tipo padrão.
+                `0` - pessoa física.
+                `1` - pessoa jurídica.
+              example: 0
+            client_status:
+              type: number
+              enum: [0, 1]
+              description: |
+                Situação padrão.
+                `0` - Ativo.
+                `1` - Desativado.
+              example: 0
+            offices_pk:
+              type: number
+              description: Escritório padrão.
+              example: 1
+            client_password:
+              type: string
+              maxLength: 32
+              description: Senha padrão da área do cliente.
+              example: senha123
+            client_date_birth:
+              type: string
+              description: Data de nascimento padrão, `AAAA-MM-DD`.
+              example: '1990-01-01'
+            client_date_cad:
+              type: string
+              description: Data de cadastro padrão, `AAAA-MM-DD`.
+              example: '2026-03-01'
+            address:
+              type: string
+              maxLength: 256
+              description: Logradouro padrão; obrigatório, mas pode ir vazio.
+              example: Rua Exemplo
+            address_number:
+              type: string
+              maxLength: 4
+              description: Número padrão.
+              example: S/N
+            address_neighborhood:
+              type: string
+              maxLength: 128
+              description: Bairro padrão; também é o complemento padrão.
+              example: Centro
+            address_state:
+              type: string
+              maxLength: 4
+              description: UF padrão.
+              example: SP
+            address_zipcode:
+              type: string
+              maxLength: 20
+              description: CEP padrão.
+              example: '01000000'
+            address_siafi:
+              type: number
+              description: Código SIAFI da cidade padrão.
+              example: 7107
+          required:
+            - file
+            - client_type
+            - client_status
+            - offices_pk
+            - address
+            - address_siafi
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de linhas processadas.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Cliente criado; nulo quando a linha foi recusada.
+                    number:
+                      type: number
+                      description: Número da linha no arquivo, a partir de 0.
+                    name:
+                      type: string
+                      description: Nome lido da linha.
+                    status:
+                      type: number
+                      description: '`1` quando o cliente foi importado, `0` quando a linha foi recusada.'
+                    observation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo da recusa, ou os e-mails, telefones e endereço que não puderam ser gravados.
+          example:
+            success: true
+            total: 2
+            results:
+              - pk: 1201
+                number: 1
+                name: Cliente Exemplo
+                status: 1
+                observation: null
+              - pk: null
+                number: 2
+                name: ''
+                status: 0
+                observation: Customer name must be filled in
+    '400':
+      description: Parâmetros inválidos ou arquivo grande demais
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: file_name
+                msg: Invalid Size ~ 10 MB
+            code: 4
+    default:
+      description: Erro, como o limite da licença
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Max clients reached
+            info: Internal Failure

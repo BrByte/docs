@@ -1,0 +1,102 @@
+post:
+  tags:
+    - Telefone
+  summary: Listar telefones de clientes para seleção
+  description: |
+    Lista os telefones cadastrados nos clientes com os campos principais, para preencher uma caixa de seleção.
+    Filtre com [where](#where), normalmente por `client_pk` para trazer os telefones de um cliente, e pagine com `start` e `limit`.
+    A lista não é restrita pelos escritórios do operador.
+
+    **Acesso:** área administrativa; permissão `controllrctl/phone/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"client_pk","oper":5,"value":1042}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: phone_pk
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de telefones que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    phone_pk:
+                      type: number
+                    phone_operator:
+                      type:
+                        - string
+                        - 'null'
+                      description: Operadora.
+                    phone_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: Usos somados; `1` SMS de marketing, `2` SMS de faturas e cobranças, `4` telefone de marketing, `8` telefone de faturas e cobranças.
+                    phone_identification:
+                      type: string
+                    phone_number:
+                      type: string
+                      description: Número, só com dígitos.
+                    phone_status:
+                      type: number
+                      description: '`0` desativado, `1` ativado, `2` removido pelo cliente.'
+                    phone_valid:
+                      type: number
+                      description: '`1` quando o telefone foi validado.'
+                    client_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - phone_pk: 2211
+                phone_operator: Vivo
+                phone_type: 15
+                phone_identification: Celular
+                phone_number: '67999990000'
+                phone_status: 1
+                phone_valid: 1
+                client_pk: 1042
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

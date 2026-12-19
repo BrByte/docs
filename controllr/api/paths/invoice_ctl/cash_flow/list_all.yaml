@@ -1,0 +1,425 @@
+post:
+  tags:
+    - Fluxo de Caixa
+  operationId: invoiceCtlCashFlowListAll
+  summary: Listar lançamentos do caixa de todas as formas de pagamento
+  description: |
+    Lista os lançamentos do fluxo de caixa que não foram excluídos, cada um com a forma de pagamento, o escritório e, quando o lançamento é a baixa de uma fatura, a fatura, o contrato e o cliente.
+    Filtre com [where](#where) sobre os campos da resposta e pagine com `start` e `limit`.
+    No filtro, a forma de pagamento, o escritório e o cliente precisam ser escritos como no exemplo; sem o prefixo a consulta falha por ambiguidade.
+    É a mesma lista de `/invoice_ctl/cash_flow/list`, sem a restrição por escritório e por permissão na forma de pagamento: o operador vê os lançamentos de todas as formas de pagamento e escritórios.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/cash_flow/list_all`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"financial_cashflow.bank_account_pk","oper":5,"value":36},{"field":"AND"},{"field":"financial_cashflow_date","oper":4,"value":"2026-08-01 00:00:00"},{"field":"AND"},{"field":"financial_cashflow_date","oper":3,"value":"2026-08-31 23:59:59"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: financial_cashflow_date
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de lançamentos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    financial_cashflow_pk:
+                      type: number
+                      description: Identificador do lançamento.
+                    financial_cashflow_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição.
+                    financial_cashflow_amount:
+                      type: string
+                      description: Valor; o sentido vem de `financial_cashflow_type`.
+                    financial_cashflow_annex:
+                      type:
+                        - string
+                        - 'null'
+                      description: Campo reservado, vem nulo; os anexos estão em `/invoice_ctl/cash_flow/annex_list`.
+                    financial_cashflow_user:
+                      type: string
+                      description: Login do operador que lançou.
+                    financial_cashflow_date:
+                      type: string
+                      description: Data do lançamento, `AAAA-MM-DD HH:MM:SS`.
+                    financial_cashflow_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    financial_cashflow_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                    financial_cashflow_date_del:
+                      type:
+                        - string
+                        - 'null'
+                    financial_cashflow_recipe:
+                      type: boolean
+                      description: Campo reservado; vem falso.
+                    financial_cashflow_valid:
+                      type: number
+                      description: Sempre `1`.
+                    financial_cashflow_type:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: |
+                        Sentido.
+                        `0` - Crédito, entrada no caixa.
+                        `1` - Débito, saída do caixa.
+                        `2` - Nenhum; só aparece em lançamentos feitos por `/invoice_ctl/cash_flow/create` com esse valor, que não entram nos totais.
+                    financial_cashflow_code:
+                      type: number
+                      enum: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+                      description: |
+                        Origem.
+                        `0` - Nenhuma.
+                        `1` - Lançamento administrativo.
+                        `2` - Lançamento com controle.
+                        `3` - Transferência administrativa.
+                        `4` - Transferência com controle.
+                        `5` - Conta a pagar, administrativo.
+                        `6` - Conta a pagar, com controle.
+                        `7` - Pagamento de fatura, administrativo.
+                        `8` - Pagamento de fatura, com controle.
+                        `9` - Pagamento de fatura por arquivo de retorno.
+                        `10` - Pagamento de fatura pelo gateway.
+                    financial_cashflow_deleted:
+                      type: boolean
+                      description: Sempre falso.
+                    financial_payables_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Conta a pagar baixada por este lançamento.
+                    twin_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Numa transferência, o lançamento da outra forma de pagamento.
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fatura paga por este lançamento.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório do lançamento.
+                    bank_account_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Forma de pagamento do lançamento.
+                    invoice_amount_document:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor da fatura; os campos `invoice_*` vêm nulos quando o lançamento não é de fatura.
+                    invoice_amount_nf:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_amount_paid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor pago da fatura.
+                    invoice_date_credit:
+                      type:
+                        - string
+                        - 'null'
+                      description: Pagamento da fatura, `AAAA-MM-DD HH:MM:SS`.
+                    invoice_date_document:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_date_due:
+                      type:
+                        - string
+                        - 'null'
+                      description: Vencimento, `AAAA-MM-DD`.
+                    invoice_discount_due_amount:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_document_number:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_msg:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_nf_date_emitted:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_nosso_num:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nosso número.
+                    invoice_payment_method:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Meio de pagamento da fatura.
+                        `1` - Dinheiro.
+                        `2` - Banco.
+                        `3` - Cartão.
+                        `4` - Cheque.
+                        `5` - Gateway de pagamento.
+                        `6` - Depósito.
+                        `7` - Pix.
+                    invoice_payment_type:
+                      type:
+                        - number
+                        - 'null'
+                    invoice_proportional:
+                      type:
+                        - boolean
+                        - 'null'
+                    invoice_remittance_date_emission:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_remittance_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Remessa.
+                        `0` - Não emitida.
+                        `1` - Emitida.
+                        `2` - Aceita.
+                        `3` - Recusada.
+                    invoice_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        `0` - Contratual.
+                        `1` - Avulsa.
+                        `2` - Suporte.
+                        `3` - Venda.
+                    offices_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do escritório.
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                    contract_number:
+                      type:
+                        - number
+                        - 'null'
+                    contract_pay_day:
+                      type:
+                        - number
+                        - 'null'
+                      description: Dia de vencimento do contrato.
+                    contract_free:
+                      type:
+                        - number
+                        - 'null'
+                    contract_amount:
+                      type:
+                        - string
+                        - 'null'
+                    contract_pay_discount:
+                      type:
+                        - string
+                        - 'null'
+                    contract_date_cad:
+                      type:
+                        - string
+                        - 'null'
+                    contract_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Situação do contrato.
+                        `0` - Desativado.
+                        `1` - Ativado.
+                        `2` - Alertado.
+                        `3` - Pendente.
+                        `4` - Bloqueado.
+                        `5` - Cancelado.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                    client_status:
+                      type:
+                        - number
+                        - 'null'
+                    client_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        `0` - pessoa física.
+                        `1` - pessoa jurídica.
+                    client_username:
+                      type:
+                        - string
+                        - 'null'
+                    client_doc1:
+                      type:
+                        - string
+                        - 'null'
+                      description: CPF ou CNPJ.
+                    client_doc2:
+                      type:
+                        - string
+                        - 'null'
+                    client_name:
+                      type:
+                        - string
+                        - 'null'
+                    client_lastname:
+                      type:
+                        - string
+                        - 'null'
+                    client_complete_name:
+                      type:
+                        - string
+                        - 'null'
+                    client_date_cad:
+                      type:
+                        - string
+                        - 'null'
+                    client_date_birth:
+                      type:
+                        - string
+                        - 'null'
+                    bank_account_code:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código do banco ou da instituição.
+                    bank_account_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome da forma de pagamento.
+          example:
+            success: true
+            total: 1
+            results:
+              - financial_cashflow_pk: 9312
+                financial_cashflow_desc: Pagamento da fatura 10521
+                financial_cashflow_amount: '99.90'
+                financial_cashflow_annex: null
+                financial_cashflow_user: operador
+                financial_cashflow_date: '2026-08-05 10:14:00'
+                financial_cashflow_date_cad: '2026-08-05 10:14:00'
+                financial_cashflow_date_edt: null
+                financial_cashflow_date_del: null
+                financial_cashflow_recipe: false
+                financial_cashflow_valid: 1
+                financial_cashflow_type: 0
+                financial_cashflow_code: 7
+                financial_cashflow_deleted: false
+                financial_payables_pk: null
+                twin_pk: null
+                invoice_pk: 10521
+                offices_pk: 1
+                bank_account_pk: 36
+                invoice_amount_document: '99.90'
+                invoice_amount_nf: null
+                invoice_amount_paid: '99.90'
+                invoice_date_credit: '2026-08-05 10:14:00'
+                invoice_date_document: '2026-07-10 00:00:00'
+                invoice_date_due: '2026-08-10'
+                invoice_discount_due_amount: '0'
+                invoice_document_number: '10521'
+                invoice_msg: null
+                invoice_nf_date_emitted: null
+                invoice_nosso_num: '10521'
+                invoice_payment_method: 1
+                invoice_payment_type: 0
+                invoice_proportional: false
+                invoice_remittance_date_emission: null
+                invoice_remittance_status: 0
+                invoice_type: 0
+                offices_identification: Matriz
+                contract_pk: 77
+                contract_number: 77
+                contract_pay_day: 10
+                contract_free: 0
+                contract_amount: '99.90'
+                contract_pay_discount: '0'
+                contract_date_cad: '2026-01-15 09:00:00'
+                contract_status: 1
+                client_pk: 460
+                client_status: 0
+                client_type: 0
+                client_username: cliente.exemplo
+                client_doc1: '00000000000'
+                client_doc2: ''
+                client_name: Cliente
+                client_lastname: Exemplo
+                client_complete_name: Cliente Exemplo
+                client_date_cad: '2026-01-15 09:00:00'
+                client_date_birth: null
+                bank_account_code: '0'
+                bank_account_identification: Caixa da loja
+    '400':
+      description: Filtro com campo ambíguo
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

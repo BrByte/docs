@@ -1,0 +1,81 @@
+post:
+  tags:
+    - Fluxo de Caixa
+  operationId: invoiceCtlCashFlowAnnexList
+  summary: Listar anexos do lançamento do caixa
+  description: |
+    Lista os arquivos anexados a um lançamento do fluxo de caixa, como o comprovante de um depósito.
+    Cada arquivo vem com o nome, que é o usado em `/invoice_ctl/cash_flow/annex_view` e `/invoice_ctl/cash_flow/annex_delete`, o tamanho em bytes e as datas de criação e de modificação em segundos desde 1970-01-01 UTC.
+    Um lançamento sem anexos, ou inexistente, devolve `results` vazio.
+    `financial_cashflow_pk` precisa ser maior que zero: 0 ou um valor negativo derruba o serviço de cobrança, e as chamadas seguintes falham até ele voltar.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/cash_flow/annex_list`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            financial_cashflow_pk:
+              type: number
+              minimum: 1
+              description: Lançamento cujos anexos listar.
+              example: 9312
+          required:
+            - financial_cashflow_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de arquivos.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    file_name:
+                      type: string
+                      description: Nome do arquivo.
+                    file_st_size:
+                      type: number
+                      description: Tamanho em bytes.
+                    file_st_btim:
+                      type: number
+                      description: Criação, em segundos desde 1970-01-01 UTC.
+                    file_st_mtim:
+                      type: number
+                      description: Última modificação, em segundos desde 1970-01-01 UTC.
+          example:
+            success: true
+            total: 1
+            results:
+              - file_name: comprovante-deposito.pdf
+                file_st_size: 92160
+                file_st_btim: 1785931200
+                file_st_mtim: 1785931200
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: financial_cashflow_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

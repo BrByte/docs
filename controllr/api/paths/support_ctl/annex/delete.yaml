@@ -1,0 +1,60 @@
+post:
+  tags:
+    - Anexo do Suporte
+  operationId: supportCtlAnnexDelete
+  summary: Apagar anexo do ticket
+  description: |
+    Apaga do servidor o arquivo de um anexo do ticket.
+    `file_name` é o nome guardado, como vem em `op_file` na linha do tempo ou em `/support_ctl/annex/list`.
+    A operação do anexo continua na linha do tempo, com o mesmo `op_file`, mas o arquivo deixa de ser listado e `/support_ctl/annex/view` passa a responder 404; para tirar a operação da linha do tempo use `/support_ctl/op/delete`.
+    Responde só `{"success":true}`.
+    Um arquivo que não está em nenhuma operação não excluída do ticket, ou um ticket fora do alcance do operador, por escritório ou por ser um operador restrito, responde 400 com a mensagem `File not found` e nada é apagado.
+
+    **Acesso:** área administrativa; permissão `support_ctl/annex/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            ticket_pk:
+              type: number
+              description: Ticket do anexo.
+              example: 62
+            file_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome guardado do arquivo a apagar.
+              example: 9e107d9d372bb6826bd81d3542a419d6.jpg
+          required:
+            - ticket_pk
+            - file_name
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Parâmetros inválidos, ou arquivo não encontrado no ticket
+      content:
+        application/json:
+          example:
+            success: false
+            code: 4
+            message: File not found
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

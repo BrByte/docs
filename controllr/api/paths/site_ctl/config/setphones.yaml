@@ -1,0 +1,86 @@
+post:
+  tags:
+    - Site do Provedor
+  operationId: siteCtlConfigSetphones
+  summary: Configurar os telefones do site
+  description: |
+    Grava o telefone de contato exibido no site, o número do WhatsApp e se o botão do WhatsApp aparece.
+    Os três campos são obrigatórios e gravados juntos; os números podem ir vazios.
+    O formato dos números não é conferido; o painel usa `(DD) 3333-3333` para o telefone e só dígitos, `DD999999999`, para o WhatsApp.
+    Com o WhatsApp ativo, a área pública de `/site_ctl/config/info` passa a trazer o bloco `wpp` com o número.
+    Devolve em `results[0]` o identificador e a chave da configuração gravada.
+    Quando a instalação não tem essa configuração, nada é gravado e `results` vem vazio, com `total` 0.
+    A alteração vale para o site logo após a resposta.
+    Aspas duplas, barra invertida ou quebra de linha num valor quebram a resposta de `/site_ctl/config/info`; uma quebra de linha também desloca os campos seguintes.
+
+    **Acesso:** área administrativa; permissão `site_ctl/config/setphones`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            website_phone:
+              type: string
+              maxLength: 100
+              description: Telefone de contato exibido no site; pode ser vazio.
+              example: (11) 4000-0000
+            website_wpp:
+              type: string
+              maxLength: 200
+              description: Número do WhatsApp com DDD, só dígitos; pode ser vazio.
+              example: '11900000000'
+            wpp_active:
+              type: boolean
+              description: Se o botão do WhatsApp aparece no site. Aceita `1`/`0`, `true`/`false` ou `on`/`off`.
+              example: true
+          required:
+            - website_phone
+            - website_wpp
+            - wpp_active
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    config_pk:
+                      type: number
+                    config_key:
+                      type: string
+                      description: Sempre `website_phones`.
+          example:
+            success: true
+            total: 1
+            results:
+              - config_pk: 411
+                config_key: website_phones
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: wpp_active
+                msg: Invalid Boolean
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

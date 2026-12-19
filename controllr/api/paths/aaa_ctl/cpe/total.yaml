@@ -1,0 +1,96 @@
+post:
+  tags:
+    - CPE
+  operationId: aaaCtlCpeTotal
+  summary: Contar CPEs por situação
+  description: |
+    Conta as CPEs não excluídas de contratos não excluídos, por situação da CPE e por situação do contrato.
+    Responde uma única linha em `results[0]`.
+    Filtre com [where](#where) sobre os campos de `Listar CPEs`, como `nas_pk`, `plan_pk` ou `offices_pk`.
+    Não há restrição por escritório: sem filtro, um operador vinculado a escritórios conta as CPEs de todos.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/cpe/total`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"nas_pk","oper":5,"value":2}]'
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    total_cadastred:
+                      type: number
+                      description: Total de CPEs.
+                    total_active:
+                      type: number
+                      description: CPEs ativas.
+                    total_deactive:
+                      type: number
+                      description: CPEs desativadas.
+                    total_unused:
+                      type: number
+                      description: CPEs com situação desconhecida.
+                    total_disabled:
+                      type: number
+                      description: CPEs de contratos Desativados.
+                    total_enabled:
+                      type: number
+                      description: CPEs de contratos Ativados.
+                    total_alerted:
+                      type: number
+                      description: CPEs de contratos Alertados.
+                    total_pending:
+                      type: number
+                      description: CPEs de contratos Pendentes.
+                    total_blocked:
+                      type: number
+                      description: CPEs de contratos Bloqueados.
+                    total_canceled:
+                      type: number
+                      description: CPEs de contratos Cancelados.
+                    total_unknown:
+                      type: number
+                      description: CPEs de contratos com situação desconhecida.
+          example:
+            success: true
+            total: 1
+            results:
+              - total_cadastred: 1250
+                total_deactive: 40
+                total_active: 1210
+                total_unused: 0
+                total_disabled: 12
+                total_enabled: 1150
+                total_alerted: 30
+                total_pending: 8
+                total_blocked: 45
+                total_canceled: 5
+                total_unknown: 0
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

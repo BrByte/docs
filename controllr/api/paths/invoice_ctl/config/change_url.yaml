@@ -1,0 +1,64 @@
+post:
+  tags:
+    - Configuração de Cobranças
+  operationId: invoiceCtlConfigChangeUrl
+  summary: Alterar os endereços de notificação das instituições
+  description: |
+    Grava os endereços públicos do sistema que as instituições de pagamento usam para avisar pagamentos; veja `/invoice_ctl/config/list_url`.
+    Envie só os endereços que quer mudar; um campo ausente ou vazio mantém o valor atual, então não é possível apagar um endereço por aqui.
+    O formato do endereço não é conferido: envie a URL completa, com `https://` e sem barra no final.
+    A resposta sai antes da gravação terminar; o novo endereço passa a valer em seguida e é usado nos webhooks cadastrados a partir daí.
+    Webhooks já cadastrados nas instituições continuam com o endereço antigo até serem cadastrados de novo em `/invoice_ctl/bank/webhook`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/config/change_url`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            server_notify_external_address:
+              type: string
+              maxLength: 128
+              description: Endereço externo do sistema, base das notificações das instituições.
+              example: https://cobranca.provedor-exemplo.com.br
+            server_notify_mtls_prod:
+              type: string
+              maxLength: 128
+              description: Endereço com certificado mútuo (mTLS) para os webhooks Pix em produção.
+              example: https://mtls.provedor-exemplo.com.br
+            server_notify_mtls_sand:
+              type: string
+              maxLength: 128
+              description: Endereço com certificado mútuo (mTLS) para os webhooks Pix no ambiente de testes.
+              example: https://mtls-teste.provedor-exemplo.com.br
+  responses:
+    '200':
+      description: Recebido para gravação
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: server_notify_external_address
+                msg: Invalid Value Size|140|Max:128
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

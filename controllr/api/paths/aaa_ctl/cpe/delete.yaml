@@ -1,0 +1,90 @@
+post:
+  tags:
+    - CPE
+  operationId: aaaCtlCpeDelete
+  summary: Excluir CPEs
+  description: |
+    Exclui uma ou mais CPEs, informadas em `cpe_pk` separadas por vírgula.
+    A CPE excluída deixa de autenticar e some das listas, mas o registro é mantido no histórico.
+    Ao excluir, a CPE perde o vínculo com plano, NAS, endereço, ponto de distribuição e pools, e os endereços IPv4, IPv6 e MAC fixos são apagados.
+    Um identificador que não é número recusa o pedido inteiro, com o erro em `cpe_pk_arr`.
+    Devolve as CPEs excluídas em `results`, com todos os campos do cadastro; identificadores inexistentes são ignorados.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/cpe/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            cpe_pk:
+              type: string
+              description: Identificadores das CPEs, separados por vírgula e sem espaços.
+              example: 812,813
+          required:
+            - cpe_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: As CPEs excluídas, com todos os campos do cadastro.
+                items:
+                  type: object
+                  properties:
+                    cpe_pk:
+                      type: number
+                    cpe_username:
+                      type: string
+                    cpe_deleted:
+                      type: boolean
+                    contract_pk:
+                      type: number
+                    client_pk:
+                      type: number
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                    nas_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - cpe_pk: 812
+                cpe_username: cliente.exemplo
+                cpe_deleted: true
+                plan_pk: null
+                nas_pk: null
+                contract_pk: 340
+                client_pk: 120
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: cpe_pk_arr
+                msg: Invalid ID [abc]
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,88 @@
+post:
+  tags:
+    - Páginas de Mensagem
+  operationId: aaaCtlMsgPagesSave
+  summary: Gravar o HTML de uma tela de mensagem ao cliente
+  description: |
+    Substitui o HTML de uma das telas de mensagem que o cliente vê nos estágios de cobrança; os nomes são os de `/aaa_ctl/msg_pages/list`.
+    O conteúdo de `page_ctt` é gravado exatamente como enviado, sem validação, e passa a ser mostrado na hora a todo cliente que cair nessa tela.
+    A versão anterior não é guardada.
+    Devolve `success: true` e o nome da tela em `file_name`.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/msg_pages/save`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            page_name:
+              type: string
+              enum:
+                - brb-alert-main
+                - brb-alert-client
+                - brb-pendency-main
+                - brb-pendency-client
+                - brb-block-main
+                - brb-block-client
+                - brb-cancel-main
+                - brb-cancel-client
+              description: |
+                Tela a gravar.
+                `brb-alert-main` e `brb-alert-client` - 1º estágio, alerta.
+                `brb-pendency-main` e `brb-pendency-client` - 2º estágio, pendência com redução de velocidade.
+                `brb-block-main` e `brb-block-client` - 3º estágio, bloqueio.
+                `brb-cancel-main` e `brb-cancel-client` - 4º estágio, cancelamento.
+                As telas `-main` são a página para onde a navegação é redirecionada; as `-client`, a mensagem na área do cliente.
+              example: brb-block-client
+            page_ctt:
+              type: string
+              minLength: 1
+              description: HTML completo da tela, gravado como enviado. Não pode ser vazio.
+              example: <!DOCTYPE html><html lang="pt"><head><title>Mensagem ao Cliente</title></head><body><h2>Acesso bloqueado!</h2></body></html>
+          required:
+            - page_name
+            - page_ctt
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              file_name:
+                type: string
+                description: Nome da tela gravada.
+          example:
+            success: true
+            file_name: brb-block-client
+    '400':
+      description: Parâmetros inválidos ou falha ao gravar
+      content:
+        application/json:
+          examples:
+            sem_conteudo:
+              summary: page_ctt vazio
+              value:
+                success: false
+                errors:
+                  - id: page_ctt
+                    msg: Invalid File Content [brb-block-client]
+                code: 4
+            falha_gravacao:
+              summary: Falha ao gravar a tela no servidor
+              value:
+                success: false
+                code: 3
+                message: 'FAILURE: Application Failure!'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

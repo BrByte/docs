@@ -1,0 +1,85 @@
+post:
+  tags:
+    - Dashboard de Fibra
+  operationId: fiberCtlInfoDashboard
+  summary: Consultar o painel de fibra
+  description: |
+    Devolve os totais do painel de fibra: OLTs no ar e fora do ar, ONUs registradas e não registradas e ONUs com sinal fraco.
+    Os números refletem o estado atual das conexões com as OLTs, não o cadastro nem um histórico.
+    Não recebe parâmetros.
+    A resposta vem no objeto `data`, sem `total` nem `results`.
+
+    Uma OLT habilitada conta como no ar (`olt_up`) quando o login nela foi concluído; em qualquer outro estado conta como fora do ar (`olt_dw`).
+    As OLTs trazidas de um gerenciador de fibra, como o SmartOLT, entram em `olt` e, por não terem conexão própria, contam sempre como fora do ar; as ONUs delas não entram nos totais de ONU.
+    O sinal recebido por cada ONU registrada é comparado com os dois limites da sua OLT, Alerta (`onu_signal_alert`, padrão -26 dBm) e Perigo (`onu_signal_warning`, padrão -28 dBm).
+    Uma ONU com sinal igual ou abaixo do limite de Perigo conta em `total_onu_warning`; igual ou abaixo do limite de Alerta e acima do de Perigo, em `total_onu_alert`.
+    ONUs ainda sem leitura de sinal não entram nessas duas contas.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/info/dashboard`.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              data:
+                type: object
+                properties:
+                  fiber_uptime:
+                    type: number
+                    description: Tempo, em segundos, desde que o serviço de fibra foi iniciado.
+                  olt:
+                    type: number
+                    description: Total de OLTs, inclusive as de gerenciadores de fibra e as desabilitadas.
+                  olt_up:
+                    type: number
+                    description: OLTs habilitadas com o login concluído.
+                  olt_dw:
+                    type: number
+                    description: OLTs habilitadas sem o login concluído.
+                  olt_enable:
+                    type: number
+                    description: OLTs habilitadas.
+                  olt_disabled:
+                    type: number
+                    description: OLTs desabilitadas.
+                  onu:
+                    type: number
+                    description: Soma de `onu_reg` e `onu_unreg`.
+                  onu_reg:
+                    type: number
+                    description: ONUs registradas (autorizadas) nas OLTs.
+                  onu_unreg:
+                    type: number
+                    description: ONUs detectadas pelas OLTs e ainda não autorizadas.
+                  total_onu_alert:
+                    type: number
+                    description: ONUs registradas com o sinal na faixa de Alerta.
+                  total_onu_warning:
+                    type: number
+                    description: ONUs registradas com o sinal na faixa de Perigo.
+          example:
+            success: true
+            data:
+              fiber_uptime: 864230
+              olt: 6
+              olt_up: 5
+              olt_dw: 1
+              olt_enable: 6
+              olt_disabled: 0
+              onu: 1841
+              onu_reg: 1802
+              onu_unreg: 39
+              total_onu_alert: 27
+              total_onu_warning: 11
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

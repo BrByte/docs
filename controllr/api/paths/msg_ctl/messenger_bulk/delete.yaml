@@ -1,0 +1,72 @@
+post:
+  tags:
+    - Mensageria - Campanhas
+  operationId: msgCtlMessengerBulkDelete
+  summary: Excluir campanha de mensagens
+  description: |
+    Exclui uma campanha de mensagens criada pelo provedor e todas as mensagens dela, enviadas ou pendentes.
+    As campanhas de número até 1000 são as do sistema, usadas pelos avisos automáticos, e não são excluídas: a chamada responde com `results` vazio e `total` 0, como para uma campanha que não existe.
+    Os perfis e as categorias de cliente que usavam a campanha para os avisos ficam sem campanha.
+    Devolve o identificador e o nome da campanha excluída em `results[0]`.
+    Os erros de validação respondem 400 com `code` 3.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_bulk/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bulk_pk:
+              type: number
+              minimum: 1001
+              description: Campanha a excluir; só as de número acima de 1000.
+              example: 1003
+          required:
+            - bulk_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando a campanha foi excluída, 0 quando não existe ou é do sistema.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    bulk_pk:
+                      type: number
+                    bulk_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - bulk_pk: 1003
+                bulk_name: Aviso de manutenção
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: bulk_pk
+                msg: Required Field
+            code: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,64 @@
+get:
+  tags:
+    - Anotações do Cliente
+  operationId: controllrctlClientAnnotationsAnnexView
+  summary: Baixar anexo do cliente
+  description: |
+    Devolve o conteúdo de um arquivo anexado ao cliente, não um JSON, sempre como download, com o nome no cabeçalho `Content-disposition`.
+    O cliente, o assunto e o arquivo vão no caminho: `GET /controllrctl/client_annotations/annex_view/<client_pk>/<annotation_subject>/<file_name>`, por exemplo `/controllrctl/client_annotations/annex_view/65/1/comprovante-residencia.pdf`.
+    `file_name` é o `annotation_text` da anotação de anexo, e `annotation_subject` diz onde procurar: `5` nos documentos enviados na assinatura do contrato, qualquer outro valor nos anexos do cliente.
+    Um `client_pk` ausente ou menor que 1, um nome ausente ou com caracteres não permitidos, ou um arquivo inexistente, respondem 404.
+    Qualquer operador com esta permissão baixa anexos de qualquer cliente, inclusive de escritórios aos quais não está vinculado.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client_annotations/annex_view`.
+  parameters:
+    - name: client_pk
+      in: path
+      required: true
+      description: Cliente dono do anexo.
+      schema:
+        type: number
+      example: 65
+    - name: annotation_subject
+      in: path
+      required: true
+      description: |
+        Assunto da anotação do anexo.
+        `5` - documento da assinatura do contrato.
+        Qualquer outro, como `1` - anexo do cliente.
+      schema:
+        type: number
+      example: 1
+    - name: file_name
+      in: path
+      required: true
+      description: Nome do arquivo, como em `annotation_text`.
+      schema:
+        type: string
+      example: comprovante-residencia.pdf
+  responses:
+    '200':
+      description: O conteúdo do arquivo.
+      headers:
+        Content-disposition:
+          description: Nome do arquivo para download.
+          schema:
+            type: string
+      content:
+        application/octet-stream:
+          schema:
+            type: string
+            format: binary
+    '404':
+      description: Cliente ou nome inválido, ou arquivo inexistente.
+      content:
+        text/html:
+          schema:
+            type: string
+          example: Not Found
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

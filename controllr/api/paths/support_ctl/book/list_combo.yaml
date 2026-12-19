@@ -1,0 +1,103 @@
+post:
+  tags:
+    - Reserva
+  operationId: supportCtlBookListCombo
+  summary: Listar reservas de produtos para seleção
+  description: |
+    Lista as reservas de produtos só com os campos da própria reserva, para preencher uma caixa de seleção.
+    Não traz o produto nem a tarefa: para isso use `/support_ctl/book/list`.
+    Filtre com [where](#where) sobre os campos da reserva, como `task_pk`, e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `support_ctl/book/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"task_pk","oper":5,"value":3}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: book_desc
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de reservas que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    book_pk:
+                      type: number
+                    book_desc:
+                      type:
+                        - string
+                        - 'null'
+                    book_qnt:
+                      type: string
+                      description: Quantidade prevista.
+                    book_min:
+                      type: string
+                      description: Quantidade mínima aceita no lançamento; `0` é sem mínimo.
+                    book_max:
+                      type: string
+                      description: Quantidade máxima aceita no lançamento; `0` é sem máximo.
+                    book_type:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        `0` - recolher: o produto volta ao estoque.
+                        `1` - instalar: o produto sai do estoque.
+          example:
+            success: true
+            total: 2
+            results:
+              - book_pk: 12
+                book_desc: Roteador Wi-Fi
+                book_qnt: '1'
+                book_min: '1'
+                book_max: '2'
+                book_type: 1
+              - book_pk: 13
+                book_desc: Cabo drop
+                book_qnt: '50'
+                book_min: '0'
+                book_max: '300'
+                book_type: 1
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

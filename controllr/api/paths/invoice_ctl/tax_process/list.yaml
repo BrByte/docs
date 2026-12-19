@@ -1,0 +1,163 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxProcessList
+  summary: Listar lotes de emissão de notas fiscais
+  description: |
+    Lista os lotes de emissão de notas fiscais, um por chamada aceita de `/invoice_ctl/tax_pend/process` ou `/invoice_ctl/tax_pend/process_replace`.
+    Cada lote guarda o emissor, o modelo, a série, o tipo de serviço, as datas, a observação, as faturas pedidas e, na substituição de NFCom, a nota substituída e o motivo.
+    As notas geradas por um lote aparecem em `/invoice_ctl/tax/list` com o `tax_process_pk` dele.
+    Lotes cancelados por erro não aparecem, porque não chegam a ser gravados.
+    Lista os lotes de todos os emissores, sem filtrar pelos escritórios do operador.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax_process/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"tax_issuer_pk","oper":5,"value":3},{"field":"AND"},{"field":"tax_process_model","oper":5,"value":62}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: tax_process_pk
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tax_process_pk:
+                      type: number
+                    tax_issuer_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Emissor do lote; vazio quando o emissor foi apagado.
+                    tax_process_model:
+                      type: number
+                      description: Modelo das notas, como `tax_model` em `/invoice_ctl/tax/list`.
+                    tax_process_type:
+                      type: number
+                      description: Tipo de serviço, como `tax_type` em `/invoice_ctl/tax/list`.
+                    tax_process_serie:
+                      type: number
+                      description: Série das notas; `0` com série única.
+                    tax_process_date_emission:
+                      type: string
+                      description: Data de emissão, `AAAA-MM-DD`.
+                    tax_process_date_ref_start:
+                      type: string
+                      description: Início do período de referência, `AAAA-MM-DD`.
+                    tax_process_date_ref_end:
+                      type: string
+                      description: Fim do período de referência, `AAAA-MM-DD`.
+                    tax_process_observation:
+                      type:
+                        - string
+                        - 'null'
+                    tax_process_content_to_process:
+                      type:
+                        - string
+                        - 'null'
+                      description: Faturas pedidas, separadas por vírgula; na substituição, a fatura da nota substituída.
+                    tax_process_key:
+                      type:
+                        - number
+                        - 'null'
+                      description: Na substituição de NFCom, a nota substituída; `0` ou `-1` nos demais lotes.
+                    tax_process_key_str:
+                      type:
+                        - string
+                        - 'null'
+                      description: Na substituição de NFCom, o motivo.
+                    tax_process_deleted:
+                      type: boolean
+                    tax_process_description:
+                      type:
+                        - string
+                        - 'null'
+                      description: Não preenchido pela API.
+                    tax_process_date_ref:
+                      type:
+                        - string
+                        - 'null'
+                      description: Não preenchido pela API.
+                    tax_process_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: Não preenchido pela API.
+                    tax_process_number:
+                      type:
+                        - number
+                        - 'null'
+                      description: Não preenchido pela API.
+                    tax_process_regime:
+                      type: number
+                    tax_process_cfop:
+                      type: number
+                    tax_process_class:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - tax_process_pk: 310
+                tax_issuer_pk: 3
+                tax_process_model: 62
+                tax_process_type: 4
+                tax_process_serie: 1
+                tax_process_date_emission: '2026-03-01'
+                tax_process_date_ref_start: '2026-02-01'
+                tax_process_date_ref_end: '2026-02-28'
+                tax_process_observation: Serviços de fevereiro de 2026.
+                tax_process_content_to_process: 1201,1202,1203
+                tax_process_key: 0
+                tax_process_key_str: ''
+                tax_process_deleted: false
+                tax_process_description: null
+                tax_process_date_ref: null
+                tax_process_status: null
+                tax_process_number: null
+                tax_process_regime: 0
+                tax_process_cfop: 0
+                tax_process_class: 104
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

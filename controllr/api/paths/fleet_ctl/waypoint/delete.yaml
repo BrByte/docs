@@ -1,0 +1,136 @@
+post:
+  tags:
+    - Ponto de Rota
+  operationId: fleetCtlWaypointDelete
+  summary: Excluir ponto de rota
+  description: |
+    Exclui definitivamente um ponto gravado de uma rota.
+    A distância total e as velocidades da rota não são recalculadas.
+    Devolve o ponto excluído em `results[0]`; quando `waypoint_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/waypoint/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            waypoint_pk:
+              type: number
+              description: Ponto a excluir.
+              example: 98231
+          required:
+            - waypoint_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    waypoint_pk:
+                      type: number
+                    waypoint_date_add:
+                      type: string
+                      description: Gravação no sistema, `AAAA-MM-DD HH:MM:SS`.
+                    waypoint_date_gps:
+                      type: string
+                      description: Data e hora da posição, `AAAA-MM-DD HH:MM:SS`.
+                    waypoint_status:
+                      type: number
+                      description: Estado do veículo no ponto, como em `/fleet_ctl/waypoint/list`.
+                    waypoint_code:
+                      type: number
+                      description: Tipo da mensagem do rastreador, como em `/fleet_ctl/waypoint/list`.
+                    waypoint_lat:
+                      type: string
+                    waypoint_lng:
+                      type: string
+                    waypoint_alt:
+                      type: string
+                    waypoint_speed:
+                      type: string
+                      description: Em km/h, como texto decimal.
+                    waypoint_distance:
+                      type: string
+                      description: Em metros, como texto decimal.
+                    waypoint_direction:
+                      type: string
+                    waypoint_oil_1:
+                      type: string
+                    waypoint_oil_2:
+                      type: string
+                    waypoint_temp:
+                      type: string
+                    waypoint_acc_on:
+                      type:
+                        - boolean
+                        - 'null'
+                    waypoint_door_open:
+                      type:
+                        - boolean
+                        - 'null'
+                    waypoint_address:
+                      type:
+                        - string
+                        - 'null'
+                    route_pk:
+                      type:
+                        - number
+                        - 'null'
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Sempre nulo.
+          example:
+            success: true
+            total: 1
+            results:
+              - waypoint_pk: 98231
+                waypoint_date_add: '2026-05-12 08:10:15'
+                waypoint_date_gps: '2026-05-12 08:10:12'
+                waypoint_status: 4
+                waypoint_code: 1
+                waypoint_lat: '-23.55061200'
+                waypoint_lng: '-46.63345100'
+                waypoint_alt: '760.50'
+                waypoint_speed: '32.40'
+                waypoint_distance: '18.72'
+                waypoint_direction: '187.40'
+                waypoint_oil_1: '0.00'
+                waypoint_oil_2: '0.00'
+                waypoint_temp: '0.00'
+                waypoint_acc_on: true
+                waypoint_door_open: false
+                waypoint_address: Rua Exemplo, Centro, São Paulo - SP
+                route_pk: 1520
+                user_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: waypoint_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

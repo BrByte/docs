@@ -1,0 +1,84 @@
+post:
+  tags:
+    - Mensageria - Conversas
+  operationId: msgCtlMessengerContactMsgDelete
+  summary: Remover mensagem do histórico
+  description: |
+    Remove uma mensagem do histórico da conversa e apaga o arquivo anexado a ela, quando houver.
+    Não apaga a mensagem no aparelho do contato: o canal não oferece isso, e o contato continua com a cópia dele.
+    A operação do ticket ligada à mensagem, quando existe, não é removida.
+    Funciona com qualquer mensagem, inclusive as de campanha.
+    Devolve em `results[0]` a mensagem removida; quando `msg_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_contact/msg_delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            msg_pk:
+              type: number
+              minimum: 1
+              description: Mensagem a remover.
+              example: 9120
+          required:
+            - msg_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    msg_pk:
+                      type: number
+                    ticket_pk:
+                      type:
+                        - number
+                        - 'null'
+                    contact_pk:
+                      type:
+                        - number
+                        - 'null'
+                    msg_file:
+                      type:
+                        - string
+                        - 'null'
+                      description: Arquivo que foi apagado junto, quando havia.
+          example:
+            success: true
+            total: 1
+            results:
+              - msg_pk: 9120
+                ticket_pk: 107
+                contact_pk: 41
+                msg_file: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: msg_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

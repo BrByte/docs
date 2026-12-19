@@ -1,0 +1,128 @@
+post:
+  tags:
+    - Configuração do Suporte
+  operationId: supportCtlConfigListGet
+  summary: Consultar a configuração do suporte
+  description: |
+    Devolve a configuração do suporte em `data`, um objeto único, e não numa lista `results`.
+    O significado de cada campo e dos seus valores está em `/support_ctl/config/set_data`.
+    Não recebe parâmetros.
+
+    Na área administrativa vêm todos os campos.
+
+    Na área do cliente vêm só os campos `client_*`, para o portal ou o aplicativo esconder o que o provedor não permite, mais `client_show_default`, que repete `client_show_type`.
+
+    **Acesso:** área administrativa e área do cliente; permissão `support_ctl/config/get_data`.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              data:
+                type: object
+                properties:
+                  general_show_type:
+                    type: number
+                    enum: [0, 1, 2]
+                    description: Só na área administrativa.
+                  general_interact_type:
+                    type: number
+                    enum: [0, 1]
+                    description: Só na área administrativa.
+                  general_annex_type:
+                    type: number
+                    enum: [0, 1, 2, 3, 4]
+                    description: Que arquivos o operador pode anexar. Só na área administrativa.
+                  general_loc_type:
+                    type: number
+                    enum: [0, 1]
+                    description: Só na área administrativa.
+                  client_vs_msg:
+                    type: boolean
+                    description: Se o cliente vê as mensagens na linha do tempo.
+                  client_vs_os:
+                    type: boolean
+                    description: Se o cliente vê as ordens de serviço.
+                  client_vs_invoice:
+                    type: boolean
+                    description: Se o cliente vê os custos.
+                  client_vs_op:
+                    type: boolean
+                    description: Se o cliente vê as mudanças no ticket.
+                  client_show_type:
+                    type: number
+                    enum: [0, 1, 2]
+                    description: |
+                      Como o cliente consulta os tickets.
+                      `0` - não consulta.
+                      `1` - como lista de tickets.
+                      `2` - como conversa.
+                  client_show_default:
+                    type: number
+                    description: Igual a `client_show_type`. Só na área do cliente.
+                  client_interact_type:
+                    type: number
+                    enum: [0, 1]
+                    description: '`1` quando o cliente pode responder tickets.'
+                  client_annex_type:
+                    type: number
+                    enum: [0, 1, 2, 3, 4]
+                    description: |
+                      Que arquivos o cliente pode anexar.
+                      `0` - nenhum.
+                      `1` - só fotos.
+                      `2` - só vídeos.
+                      `3` - fotos e vídeos.
+                      `4` - qualquer arquivo.
+                  client_annex_limit_qtd:
+                    type: number
+                    description: Guardado, mas não aplicado.
+                  client_annex_limit_size:
+                    type: number
+                    description: Tamanho máximo de cada anexo do cliente, em bytes; 0 é sem limite.
+                  client_loc_type:
+                    type: number
+                    enum: [0, 1]
+                    description: '`1` quando o cliente pode enviar a sua localização.'
+                  client_create_type:
+                    type: number
+                    enum: [0, 1]
+                    description: '`1` quando o cliente pode abrir tickets.'
+                  client_create_limit_qtd:
+                    type: number
+                    description: Tickets que o cliente pode abrir na janela de `client_create_limit_time` horas; 0 é sem limite.
+                  client_create_limit_time:
+                    type: number
+                    description: Janela do limite de abertura, em horas.
+          example:
+            success: true
+            data:
+              general_show_type: 1
+              general_interact_type: 1
+              general_annex_type: 4
+              general_loc_type: 1
+              client_vs_msg: true
+              client_vs_os: true
+              client_vs_invoice: false
+              client_vs_op: false
+              client_show_type: 1
+              client_interact_type: 1
+              client_annex_type: 3
+              client_annex_limit_qtd: 0
+              client_annex_limit_size: 5242880
+              client_loc_type: 1
+              client_create_type: 1
+              client_create_limit_qtd: 3
+              client_create_limit_time: 24
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,101 @@
+post:
+  tags:
+    - Área do Cliente
+  operationId: invoiceCtlPaymentPaypalGetToken
+  summary: Obter token de pagamento do PayPal
+  description: |
+    Devolve as credenciais que a página de pagamento da área do cliente usa para abrir o checkout do PayPal no navegador.
+    Exige um cliente logado na área do cliente.
+
+    Informe em `bank_account_pk` a conta bancária do tipo PayPal que vai receber o pagamento.
+    O sistema pede ao PayPal um token de acesso com as credenciais dessa conta e devolve, em `data`, o `client_id` da conta e o token em `client_token`.
+    O token é o que o PayPal emite para a conta e vale pelo prazo que o PayPal define.
+
+    A conta precisa estar cadastrada e ser do tipo PayPal: uma conta inexistente responde `Bank|Not Found` e uma conta de outro gateway responde `Bank|Invalid`.
+    Se o PayPal recusar as credenciais ou não responder, a resposta é `Failure|Unavailable`.
+    Se o PayPal responder sem token, a resposta traz `success: true` com `code: 3` e `message: Failure|Invalid Reply`, sem `data`: confira a presença de `data` e não apenas `success`.
+
+    **Acesso:** área do cliente; permissão `invoice_ctl/payment_paypal/get_token`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bank_account_pk:
+              type: number
+              description: Conta bancária do tipo PayPal que vai receber o pagamento.
+              example: 42
+          required:
+            - bank_account_pk
+  responses:
+    '200':
+      description: Credenciais do checkout do PayPal, ou falha ao obtê-las (`success` e `data` indicam qual).
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              code:
+                type: number
+                description: Presente quando o token não pôde ser obtido.
+              message:
+                type: string
+                description: Motivo, quando o token não pôde ser obtido.
+              data:
+                type: object
+                properties:
+                  client_id:
+                    type: string
+                    description: Identificador de cliente (client ID) da conta no PayPal.
+                  client_token:
+                    type: string
+                    description: Token de acesso emitido pelo PayPal para a conta.
+          examples:
+            ok:
+              summary: Token obtido
+              value:
+                success: true
+                data:
+                  client_id: AeExemplo0000000000000000000000000000000
+                  client_token: A21AAExemplo00000000000000000000
+            sem_token:
+              summary: PayPal respondeu sem token
+              value:
+                success: true
+                code: 3
+                message: Failure|Invalid Reply
+            indisponivel:
+              summary: PayPal recusou ou não respondeu
+              value:
+                success: false
+                code: 3
+                message: Failure|Unavailable
+            conta_invalida:
+              summary: Conta inexistente ou de outro gateway
+              value:
+                success: false
+                code: 3
+                message: Bank|Not Found
+    '400':
+      description: '`bank_account_pk` ausente ou inválido.'
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: bank_account_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Falha ao iniciar a chamada ao PayPal.
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 'FAILURE: DataBase Connection'

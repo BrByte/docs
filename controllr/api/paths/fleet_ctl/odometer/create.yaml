@@ -1,0 +1,104 @@
+post:
+  tags:
+    - Odômetro
+  operationId: fleetCtlOdometerCreate
+  summary: Registrar leitura de odômetro
+  description: |
+    Registra uma leitura do odômetro de um veículo, atribuída ao operador logado.
+    Para registrar em nome de outro operador use `/fleet_ctl/odometer/add`.
+    A quilometragem do veículo passa a ser o valor lido, mesmo quando é menor que a anterior.
+    `odometer_value` negativo passa na validação, mas a leitura é gravada sem valor e a quilometragem do veículo fica vazia.
+    Um `vehicle_pk` inexistente responde `success: false` com a mensagem `23503`.
+    Devolve o identificador e a descrição da leitura criada em `results[0]`.
+    A foto do painel ou outro comprovante é enviada depois, por `/fleet_ctl/odometer/annex_upload`.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/odometer/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            vehicle_pk:
+              type: number
+              description: Veículo da leitura.
+              example: 2
+            odometer_value:
+              type: number
+              minimum: 0
+              description: Quilometragem lida, em quilômetros inteiros.
+              example: 84250
+            odometer_type:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Tipo da leitura. Ausente fica sem tipo.
+                `0` - Saída.
+                `1` - Entrada.
+                `2` - Outros.
+              example: 0
+            odometer_date_reg:
+              type: string
+              description: Data e hora da leitura, `AAAA-MM-DD HH:MM:SS`. Ausente fica sem data.
+              example: '2026-05-12 08:05:00'
+            odometer_desc:
+              type: string
+              maxLength: 256
+              description: Descrição.
+              example: Saída para instalação no bairro Centro
+          required:
+            - vehicle_pk
+            - odometer_value
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    odometer_pk:
+                      type: number
+                      description: Identificador da leitura criada.
+                    odometer_desc:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - odometer_pk: 31
+                odometer_desc: Saída para instalação no bairro Centro
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: odometer_date_reg
+                msg: Invalid DateTime
+            code: 4
+    default:
+      description: Erro, como um veículo inexistente
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '23503'

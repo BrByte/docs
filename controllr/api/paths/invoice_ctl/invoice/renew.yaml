@@ -1,0 +1,113 @@
+post:
+  tags:
+    - Cobranças
+  operationId: invoiceCtlInvoiceRenew
+  summary: Renovar faturas
+  description: |
+    Substitui cada fatura informada por uma fatura nova, igual à anterior, e exclui a anterior.
+    É usada para reemitir um boleto já liberado, por exemplo depois de um problema no registro.
+    A fatura nova tem o mesmo cliente, contrato, tipo, vencimento, forma de pagamento, carnê, multa, juros, desconto e os mesmos itens; a data de emissão é a de hoje.
+    O vencimento, a multa e os juros não são recalculados.
+    A fatura nova nasce sem nosso número: libere-a com `/invoice_ctl/invoice/release` para gerar o novo boleto.
+    A fatura anterior é excluída como em `/invoice_ctl/invoice/remove`: o registro na instituição é cancelado e ela deixa o carnê.
+    Uma fatura que ainda não foi liberada (sem nosso número) não é renovada e volta com `return_value` 0.
+    A operação é tudo ou nada: uma fatura inexistente (`Invoice|Not Found`), excluída (`Invoice|Deleted`), paga (`Invoice|Already Paid`), sem forma de pagamento (`Invoice|Bank Account|Invalid`) ou com nota fiscal emitida (`Tax Processed`) faz a chamada inteira falhar.
+    O painel não oferece a renovação para faturas de formas de pagamento com integração por API, mas a API a aceita.
+    Devolve uma linha por fatura informada, com o número da fatura nova em `return_value`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice/renew`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_pk:
+              type: string
+              minLength: 1
+              description: Faturas a renovar, números separados por vírgula, sem espaços.
+              example: 1201,1202
+          required:
+            - invoice_pk
+  responses:
+    '200':
+      description: Faturas renovadas, ou recusa de uma das faturas com `success` falso
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de faturas processadas.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    return_value:
+                      type: string
+                      description: Número da fatura nova; `0` quando a fatura informada ainda não tinha sido liberada e nada foi feito.
+                    invoice_pk:
+                      type: string
+                      description: Número da fatura informada (a anterior).
+              code:
+                type: number
+                description: Só na recusa; sempre 3.
+              state:
+                type: string
+                description: Só na recusa.
+              message:
+                type: string
+                description: Só na recusa; o motivo, como `Invoice|Already Paid`.
+              info:
+                type: string
+                description: Só na recusa.
+          examples:
+            renovada:
+              summary: Faturas renovadas
+              value:
+                success: true
+                total: 2
+                results:
+                  - return_value: '1310'
+                    invoice_pk: '1201'
+                  - return_value: '0'
+                    invoice_pk: '1202'
+            recusada:
+              summary: Uma das faturas está paga
+              value:
+                success: false
+                code: 3
+                state: '20000'
+                message: Invoice|Already Paid
+                info: Internal Failure
+    '400':
+      description: Parâmetros inválidos, ou fatura com nota fiscal emitida
+      content:
+        application/json:
+          examples:
+            parametro:
+              summary: Lista inválida
+              value:
+                success: false
+                errors:
+                  - id: invoice_pk
+                    msg: Invalid|4
+                code: 4
+            nota_fiscal:
+              summary: Fatura com nota fiscal
+              value:
+                success: false
+                code: 3
+                message: Tax Processed
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

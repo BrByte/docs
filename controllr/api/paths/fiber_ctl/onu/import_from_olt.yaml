@@ -1,0 +1,122 @@
+post:
+  tags:
+    - Fibra Registrada
+  operationId: fiberCtlOnuImportFromOlt
+  summary: Copiar ONUs de uma OLT para outra
+  description: |
+    Copia as autorizações de ONUs de uma OLT de origem para uma OLT de destino, usado na migração de clientes entre OLTs.
+    Os comandos enviados ao destino são de OLT Huawei, qualquer que seja o fabricante; use só com destino Huawei.
+    Com `run` 0 é uma simulação: nada é enviado, e a resposta é a mesma de uma execução real, sem listar o que seria feito.
+    Com `run` 1 os comandos são enviados de verdade à OLT de destino.
+    Atenção: sem o campo `run` não é uma simulação; as remoções descritas abaixo são feitas no destino e só a cópia é pulada.
+
+    A cópia considera as ONUs autorizadas da origem na faixa escolhida por `frame_id`, `slot_id`, `port_id` e, se enviado, `onu_id`; `-1` num desses campos não filtra por ele.
+    Na OLT de destino cada ONU vai para o slot `slot_to` e a porta `port_to`, com o número da ONU uma unidade abaixo do da origem, e é autorizada com o serial, o nome da origem, com espaços trocados por `_`, e os perfis `line_id` e `srv_id`.
+    ONUs sem serial e posições já ocupadas no destino são puladas.
+    Antes de copiar, as ONUs do destino na faixa que não têm correspondente na origem são removidas do destino, com `run` 1 e também sem `run`.
+    `limit` limita quantas ONUs são removidas e quantas são copiadas por chamada; ausente ou 0 vale 100.
+
+    Responde `{"success": true}` assim que os comandos são postos na fila da OLT de destino, sem esperar a execução e sem relatório do que foi feito; confira o resultado em `/fiber_ctl/onu/list` do destino.
+    Nenhum cadastro é gravado no Controllr.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            from_olt_pk:
+              type: number
+              description: OLT de origem, de onde as ONUs são lidas.
+              example: 3
+            dest_olt_pk:
+              type: number
+              description: OLT de destino, onde as ONUs são autorizadas.
+              example: 4
+            line_id:
+              type: number
+              description: Perfil de linha (ont-lineprofile) usado nas autorizações do destino.
+              example: 500
+            srv_id:
+              type: number
+              description: Perfil de serviço (ont-srvprofile) usado nas autorizações do destino.
+              example: 500
+            frame_id:
+              type: number
+              description: Frame da origem; `-1` não filtra.
+              example: 0
+            slot_id:
+              type: number
+              description: Slot da origem; `-1` não filtra.
+              example: 1
+            slot_to:
+              type: number
+              description: Slot do destino que corresponde a `slot_id`.
+              example: 1
+            port_id:
+              type: number
+              description: Porta PON da origem; `-1` não filtra.
+              example: 3
+            port_to:
+              type: number
+              description: Porta PON do destino que corresponde a `port_id`.
+              example: 3
+            onu_id:
+              type: number
+              description: Só a ONU com este número na origem; ausente ou `-1` copia todas da faixa.
+              example: -1
+            limit:
+              type: number
+              description: Máximo de ONUs removidas e de ONUs copiadas nesta chamada; ausente ou 0 vale 100.
+              example: 100
+            run:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                `1` envia os comandos à OLT de destino.
+                `0` só simula, sem enviar nada.
+                Ausente remove as ONUs sem correspondente no destino, mas não copia.
+              example: 0
+          required:
+            - from_olt_pk
+            - dest_olt_pk
+            - line_id
+            - srv_id
+            - frame_id
+            - slot_id
+            - slot_to
+            - port_id
+            - port_to
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Parâmetros inválidos ou OLT não encontrada
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: slot_to
+                msg: Required Field
+            code: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,87 @@
+post:
+  tags:
+    - Escritório
+  operationId: controllrctlOfficeLogoUpload
+  summary: Enviar o logotipo do escritório
+  description: |
+    Troca o logotipo de um escritório, usado no sistema e no hotsite.
+    Envie em `multipart/form-data` a imagem no campo `file` e o escritório em `office_pk`; o servidor web recebe o arquivo e repassa ao endpoint o nome, o MD5, o tamanho e o local do arquivo recebido.
+    Só é aceito um arquivo cujo nome termina em `.png`, em minúsculas; outro nome responde 400 com a mensagem `Only .PNG is allowed`.
+    A imagem é gravada sem conversão nem verificação do conteúdo; o tamanho recomendado é 250x200 pixels.
+    O endpoint não confere se o escritório existe.
+    Devolve o escritório, o nome, o MD5 e o tamanho do arquivo recebido.
+    Quando a imagem não pode ser gravada, responde 400 com `code` 3 e a mensagem `FAILURE: Upload annex fail!`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/office/logo_upload`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          properties:
+            file:
+              type: string
+              format: binary
+              description: Imagem do logotipo, em PNG. O nome do arquivo deve ter de 1 a 128 caracteres e terminar em `.png`.
+            office_pk:
+              type: number
+              description: Escritório dono do logotipo.
+              example: 2
+          required:
+            - file
+            - office_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              office_pk:
+                type: number
+                description: Escritório.
+              file_name:
+                type: string
+                description: Nome do arquivo enviado.
+              file_md5:
+                type: string
+                description: MD5 do arquivo, em hexadecimal.
+              file_size:
+                type: number
+                description: Tamanho do arquivo, em bytes.
+          example:
+            success: true
+            office_pk: 2
+            file_name: logotipo.png
+            file_md5: 9e107d9d372bb6826bd81d3542a419d6
+            file_size: 24518
+    '400':
+      description: Parâmetros inválidos ou falha ao gravar
+      content:
+        application/json:
+          examples:
+            invalido:
+              summary: Arquivo que não é PNG
+              value:
+                success: false
+                errors:
+                  - id: file_name
+                    msg: Only .PNG is allowed
+                code: 4
+            falha:
+              summary: Imagem não gravada
+              value:
+                success: false
+                code: 3
+                message: 'FAILURE: Upload annex fail!'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

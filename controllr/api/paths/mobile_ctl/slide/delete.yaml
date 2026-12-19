@@ -1,0 +1,68 @@
+post:
+  tags:
+    - Aplicativo Mobile
+  operationId: mobileCtlSlideDelete
+  summary: Excluir slide do aplicativo
+  description: |
+    Exclui definitivamente um slide do carrossel do aplicativo do cliente.
+    A imagem do slide continua no site.
+    Devolve o identificador e o nome do slide excluído em `results[0]`; quando `slide_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `mobile_ctl/slide/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            slide_pk:
+              type: number
+              description: Slide a excluir.
+              example: 4
+          required:
+            - slide_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    slide_pk:
+                      type: number
+                    slide_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - slide_pk: 4
+                slide_name: Fibra 500 Mega
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: slide_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

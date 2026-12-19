@@ -1,0 +1,82 @@
+post:
+  tags:
+    - Controle de Estoque
+  operationId: controllrctlStockControlAnnexList
+  summary: Listar anexos da movimentação de estoque
+  description: |
+    Lista os arquivos anexados a uma movimentação de estoque, com o nome, o tamanho e as datas de criação e modificação.
+    As datas vêm em segundos desde 1970-01-01 (Unix).
+    Uma movimentação sem anexos, ou um `control_pk` que não existe, devolve a lista vazia.
+    Liste os anexos antes de excluir ou baixar um arquivo: `/controllrctl/stock_control/annex_delete` e `/controllrctl/stock_control/annex_view` só encontram os anexos de movimentações listadas recentemente.
+    `control_pk` precisa ser maior que 0: 0 ou um valor negativo derruba o serviço e a requisição fica sem resposta.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_control/annex_list`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            control_pk:
+              type: number
+              minimum: 1
+              description: Movimentação dona dos anexos.
+              example: 196
+          required:
+            - control_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de arquivos.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    file_name:
+                      type: string
+                      description: Nome do arquivo, usado em `/controllrctl/stock_control/annex_view` e `/controllrctl/stock_control/annex_delete`.
+                    file_st_size:
+                      type: number
+                      description: Tamanho em bytes.
+                    file_st_btim:
+                      type: number
+                      description: Criação, em segundos Unix.
+                    file_st_mtim:
+                      type: number
+                      description: Última modificação, em segundos Unix.
+          example:
+            success: true
+            total: 1
+            results:
+              - file_name: nota-fiscal-1204.pdf
+                file_st_size: 148322
+                file_st_btim: 1773153072
+                file_st_mtim: 1773153072
+    '400':
+      description: Parâmetro inválido
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: control_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

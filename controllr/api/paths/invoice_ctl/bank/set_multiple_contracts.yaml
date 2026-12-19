@@ -1,0 +1,84 @@
+post:
+  tags:
+    - Formas de Pagamento
+  operationId: invoiceCtlBankSetMultipleContracts
+  summary: Vincular contratos à forma de pagamento
+  description: |
+    Troca a forma de pagamento de vários contratos de uma vez: os contratos listados em `especifics_contract_pk` passam a cobrar pela forma de pagamento `bank_account_pk`.
+    As faturas já emitidas não mudam; a troca vale para as próximas faturas dos contratos.
+    `especifics_contract_pk` é uma lista de identificadores separados por vírgula, sem espaços; um item que não é número responde 400 com `Invalid PK [item]`.
+    Uma lista vazia não altera nada e responde com sucesso.
+    Os contratos não são conferidos: identificadores inexistentes são ignorados, e contratos excluídos ou de outros escritórios também são alterados.
+    Sem `bank_account_pk`, ou com uma forma de pagamento que não existe, a resposta é 400 com `code` 3 e nenhum contrato muda; sem `especifics_contract_pk` a resposta também é 400.
+    A resposta traz `results[0].reference_contract_bank` igual a 1.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bank/set_multiple_contracts`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bank_account_pk:
+              type: number
+              description: Forma de pagamento que os contratos passam a usar.
+              example: 3
+            especifics_contract_pk:
+              type: string
+              description: Contratos a alterar, identificadores separados por vírgula.
+              example: 1021,1022,1047
+          required:
+            - bank_account_pk
+            - especifics_contract_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    reference_contract_bank:
+                      type: number
+                      description: Sempre 1.
+          example:
+            success: true
+            total: 1
+            results:
+              - reference_contract_bank: 1
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          examples:
+            lista:
+              summary: Item da lista que não é número
+              value:
+                success: false
+                errors:
+                  - id: especifics_contract_pk
+                    msg: Invalid PK [10a2]
+                code: 4
+            conta:
+              summary: Forma de pagamento ausente ou inexistente
+              value:
+                success: false
+                code: 3
+                message: '23503'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

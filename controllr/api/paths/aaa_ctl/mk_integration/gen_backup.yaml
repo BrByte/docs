@@ -1,0 +1,148 @@
+post:
+  tags:
+    - Integração MikroTik
+  operationId: aaaCtlMkIntegrationGenBackup
+  summary: Gerar o backup dos acessos dos clientes para o MikroTik
+  description: |
+    Gera um script RouterOS que recria no MikroTik, como contingência, os acessos cadastrados no Controllr: secrets e perfis PPPoE, usuários e perfis de hotspot, reservas DHCP e a access-list wireless.
+    Todos os itens são criados desativados (`disabled=yes`) e com o comentário `controllr`, para serem ligados no MikroTik só quando o RADIUS do Controllr não estiver disponível; sem `only_secret`, o script começa removendo os itens com esse comentário gerados antes.
+    Cada seção só entra quando o campo dela vem verdadeiro: `pppoe`, `hotspot`, `dhcp`, `wireless`, `ipmac`; um campo ausente conta como falso.
+    Entram só os acessos ativos com plano, do tipo da seção; `device_ip` limita aos acessos do NAS com esse endereço.
+    Para cada plano é criado um perfil com o nome de identificação do plano e a velocidade do plano, e um perfil `<plano>-block` com a velocidade de pendência; um acesso de contrato ativo ou alertado usa o primeiro, os demais usam o `-block`.
+    Não usa login: a autorização é a chave de integração do servidor, em `key` ou `server_key`; sem a chave certa responde 403 com o corpo vazio.
+    Também responde a GET com os campos na query string, que é como o `/tool fetch` do MikroTik baixa o backup pelo endereço `/service/mikrotik/backup` da porta de serviços.
+    A resposta é `text/plain` com o script, e o script traz as senhas PPPoE e de hotspot dos clientes em texto aberto.
+
+    **Acesso:** área administrativa.
+  security: []
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            key:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Chave de integração do servidor. Envie esta ou `server_key`.
+              example: chave-de-integracao
+            server_key:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Chave de integração do servidor, lida só quando `key` não é enviada.
+              example: chave-de-integracao
+            pppoe:
+              type: boolean
+              description: Inclui os perfis e os secrets PPPoE. Ausente conta como falso.
+              example: true
+            hotspot:
+              type: boolean
+              description: Inclui os perfis e os usuários de hotspot. Ausente conta como falso.
+              example: false
+            dhcp:
+              type: boolean
+              description: Inclui as reservas DHCP (leases) dos acessos DHCP, com o IP fixo e o MAC quando houver. Ausente conta como falso.
+              example: false
+            wireless:
+              type: boolean
+              description: Inclui a access-list wireless com o MAC de cada acesso exportado. Ausente conta como falso.
+              example: false
+            ipmac:
+              type: boolean
+              description: Seção de acessos IP x MAC; hoje não gera nenhuma linha além do cabeçalho. Ausente conta como falso.
+              example: false
+            only_secret:
+              type: boolean
+              description: Com `true`, gera só os secrets e usuários, sem remover os itens antigos e sem os perfis. Ausente conta como falso.
+              example: false
+            device_ip:
+              type: string
+              maxLength: 128
+              description: Endereço IP do NAS cujos acessos entram no backup. Vazio, ausente ou começando com `0`, entram os acessos de todos os NAS.
+              example: 10.0.0.1
+            device:
+              type: string
+              maxLength: 128
+              description: Outro nome para `device_ip`, lido só quando `device_ip` não é enviado.
+              example: 10.0.0.1
+            local_address:
+              type: string
+              maxLength: 128
+              description: Local address dos perfis PPPoE, um IP ou o nome de um pool do MikroTik. Padrão `local-l`.
+              example: local-l
+            remote_address:
+              type: string
+              maxLength: 128
+              description: Pool de endereços dos perfis liberados (remote address do PPPoE e address pool do hotspot). Padrão `remoto-l`.
+              example: remoto-l
+            remote_block:
+              type: string
+              maxLength: 128
+              description: Pool de endereços dos perfis `-block`. Padrão, o mesmo de `remote_address`.
+              example: remoto-bloqueio
+            ipv6_px_enable:
+              type: string
+              maxLength: 128
+              description: Pool de prefixos IPv6 dos perfis PPPoE liberados; quando enviado, liga o IPv6 nesses perfis.
+              example: v6-px
+            ipv6_px_block:
+              type: string
+              maxLength: 128
+              description: Pool de prefixos IPv6 dos perfis PPPoE `-block`. Padrão, o mesmo de `ipv6_px_enable`.
+              example: v6-px-bloqueio
+            ipv6_pd_enable:
+              type: string
+              maxLength: 128
+              description: Pool de prefixos delegados (DHCPv6-PD) dos perfis PPPoE liberados; só é usado junto com `ipv6_px_enable`.
+              example: v6-pd
+            ipv6_pd_block:
+              type: string
+              maxLength: 128
+              description: Pool de prefixos delegados dos perfis PPPoE `-block`. Padrão, o mesmo de `ipv6_pd_enable`.
+              example: v6-pd-bloqueio
+            dns_server1:
+              type: string
+              maxLength: 128
+              description: DNS primário dos perfis PPPoE. Padrão `8.8.8.8`.
+              example: 8.8.8.8
+            dns_server2:
+              type: string
+              maxLength: 128
+              description: DNS secundário dos perfis PPPoE. Padrão `8.8.4.4`.
+              example: 8.8.4.4
+  responses:
+    '200':
+      description: Script RouterOS gerado
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: |
+            :log warning "EXPORT PPPoE";
+            /ppp profile remove [find comment="controllr"];
+            /ppp secret remove [find comment="controllr"];
+            /ppp profile add name="PLANO-100M" rate-limit="50M/100M" use-encryption=yes local-address="local-l" remote-address="remoto-l" dns-server=8.8.8.8,8.8.4.4 address-list=brb-enable-auth change-tcp-mss=yes comment="controllr";
+            /ppp secret add name="cliente.exemplo" password="senha-exemplo" profile="PLANO-100M" caller-id="AA:BB:CC:DD:EE:FF" service=any disabled=yes comment="controllr";
+            :log warning "EXPORT FINISH";
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: pppoe
+                msg: Invalid Boolean
+            code: 4
+    '403':
+      description: Chave de integração ausente ou incorreta; corpo vazio.
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

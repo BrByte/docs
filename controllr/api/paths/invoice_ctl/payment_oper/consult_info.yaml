@@ -1,0 +1,96 @@
+post:
+  tags:
+    - Operações de Pagamento
+  operationId: invoiceCtlPaymentOperConsultInfo
+  summary: Consultar a situação das operações de pagamento na instituição
+  description: |
+    Pede ao sistema que consulte na instituição (banco ou gateway) a situação atual de operações de pagamento já registradas.
+    A consulta acontece logo depois da resposta; quando a instituição informa o pagamento, a operação e a fatura são baixadas.
+    As operações que ainda não foram registradas (situações 0, 1 e 3) ou que já estão com a consulta aguardando (12) são ignoradas sem erro.
+    Devolve em `results` só as operações que entraram na fila de consulta, já com a situação `12`.
+    Uma operação já paga não pode ser consultada: incluí-la faz a chamada inteira responder `success: false` e nenhuma operação da lista é consultada.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/payment_oper/consult_info`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            oper_pk:
+              type: string
+              description: Operações a consultar, separadas por vírgula.
+              example: 501,502
+          required:
+            - oper_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantas operações entraram na fila de consulta.
+              results:
+                type: array
+                description: As operações, com os mesmos campos de `/invoice_ctl/payment_oper/list` na área administrativa, sem os dados da forma de pagamento, da carteira, da fatura e do cliente.
+                items:
+                  type: object
+                  properties:
+                    oper_pk:
+                      type: number
+                    oper_type:
+                      type: number
+                    oper_state_sched:
+                      type: number
+                      description: Sempre `12`, consulta aguardando.
+                    oper_state_last:
+                      type: number
+                    oper_date_edt:
+                      type: string
+                    oper_ref_num:
+                      type:
+                        - string
+                        - 'null'
+                    oper_amount_doc:
+                      type: string
+                    bank_account_pk:
+                      type: number
+                    invoice_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - oper_pk: 501
+                oper_type: 7
+                oper_state_sched: 12
+                oper_state_last: 2
+                oper_date_edt: '2026-07-11 09:30:00'
+                oper_ref_num: '000000000001201'
+                oper_amount_doc: '99.90'
+                bank_account_pk: 9
+                invoice_pk: 1201
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: oper_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

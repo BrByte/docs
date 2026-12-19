@@ -1,0 +1,210 @@
+post:
+  tags:
+    - Contrato
+  operationId: controllrctlContractImportCsv
+  summary: Importar contratos de CSV
+  description: |
+    Cadastra contratos em lote a partir de um arquivo CSV.
+    Envie como `multipart/form-data`, com o arquivo no campo `file`, de até 10 MB, e os demais campos no mesmo formulário.
+    Os campos do formulário são os valores padrão, usados quando a coluna correspondente vem vazia ou não é reconhecida.
+
+    Cada linha tem exatamente 20 colunas separadas por `;`, nesta ordem:
+    1 identificador do contrato (vazio para gerar; um identificador já usado recusa a linha), 2 número do contrato (vazio para usar o próximo livre; um número já usado recusa a linha), 3 código do cliente (obrigatório; o cliente precisa existir), 4 situação (`desativado`, `ativado`, `alertado`, `pendente`, `bloqueado` ou `cancelado`), 5 cortesia (`sim` ou `não`), 6 dia de vencimento, 7 nome da conta bancária, 8 título do modelo de contrato, 9 nome do escritório, 10 nome do perfil de cobrança, 11 CFOP (só de 5301 a 5306 ou de 6301 a 6306), 12 ICMS e 13 IBPT (ignorados), 14 desconto por pagamento em dia, de até 999,99, 15 observações, 16 data de cadastro, 17 data de ativação, 18 controle automático (`sim` ou `não`), 19 visível na área do cliente (`sim` ou `não`) e 20 imprimível na área do cliente (`sim` ou `não`).
+    As datas aceitam `AAAA-MM-DD` ou `DD/MM/AAAA`.
+    Um dia de vencimento que ainda não existe é cadastrado na lista de dias de vencimento.
+    O contrato fica no primeiro endereço encontrado do cliente.
+    O código de assinatura de todos os contratos é o `contract_sign_code` do formulário.
+
+    Devolve em `results` uma linha por linha do arquivo, com o resultado de cada uma.
+    Uma linha de cliente desativado com situação diferente de desativado faz a importação inteira falhar com `success` falso e `code` 3, sem gravar nenhum contrato.
+    O arquivo enviado é apagado ao fim da chamada, com ou sem sucesso.
+
+    **Acesso:** área administrativa; permissão `controllrctl/contract/import_csv`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          properties:
+            file:
+              type: string
+              format: binary
+              description: Arquivo CSV, de até 10 MB, com 20 colunas separadas por `;`. O nome do arquivo tem de 1 a 128 caracteres.
+            header:
+              type: boolean
+              description: Verdadeiro quando a primeira linha é o cabeçalho e deve ser ignorada; ausente, a primeira linha é importada como contrato.
+              example: true
+            contract_date_cad:
+              type: string
+              description: Data de cadastro padrão, `AAAA-MM-DD HH:MM:SS`.
+              example: '2026-03-01 00:00:00'
+            contract_date_activation:
+              type: string
+              description: Data de ativação padrão, `AAAA-MM-DD HH:MM:SS`.
+              example: '2026-03-01 00:00:00'
+            contract_status:
+              type: number
+              enum: [0, 1, 2, 3, 4, 5]
+              description: |
+                Situação padrão.
+                `0` - Desativado.
+                `1` - Ativado.
+                `2` - Alertado.
+                `3` - Pendente.
+                `4` - Bloqueado.
+                `5` - Cancelado.
+              example: 1
+            contract_free:
+              type: number
+              enum: [0, 1]
+              description: |
+                Cortesia padrão.
+                `0` - contrato normal.
+                `1` - cortesia, sem cobrança.
+              example: 0
+            contract_pay_day:
+              type: number
+              description: Dia de vencimento padrão.
+              example: 10
+            contract_block_auto:
+              type: number
+              enum: [0, 1]
+              description: |
+                Controle da situação padrão.
+                `0` - manual.
+                `1` - automático, pela inadimplência.
+              example: 1
+            contract_tax_cfop:
+              type: number
+              description: CFOP padrão da nota fiscal de serviço.
+              example: 5307
+            contract_sign_code:
+              type: number
+              minimum: 0
+              maximum: 999999
+              description: Código de assinatura eletrônica de todos os contratos importados, `0` ou de 100000 a 999999.
+              example: 0
+            bank_account_pk:
+              type: number
+              description: Conta bancária padrão.
+              example: 1
+            offices_pk:
+              type: number
+              description: Escritório padrão.
+              example: 1
+            layouts_pk:
+              type: number
+              description: Modelo de contrato padrão.
+              example: 1
+            profile_pk:
+              type: number
+              description: Perfil de cobrança padrão.
+              example: 3
+            contract_pay_discount:
+              type: number
+              description: Desconto por pagamento em dia padrão, em reais; negativo vira 0.
+              example: 0
+            contract_tax_ibpt:
+              type: number
+              description: Aceito, mas não usado.
+              example: 0
+            contract_client_show:
+              type: boolean
+              description: Padrão de visível na área do cliente. Ausente, uma linha com a coluna 19 vazia faz a importação inteira falhar.
+              example: true
+            contract_client_print:
+              type: boolean
+              description: Padrão de imprimível na área do cliente. Ausente, uma linha com a coluna 20 vazia faz a importação inteira falhar.
+              example: true
+          required:
+            - file
+            - contract_date_cad
+            - contract_date_activation
+            - contract_status
+            - contract_free
+            - contract_pay_day
+            - contract_block_auto
+            - contract_tax_cfop
+            - contract_sign_code
+            - bank_account_pk
+            - offices_pk
+            - layouts_pk
+            - profile_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de linhas processadas.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Identificador do contrato criado; nulo quando a linha foi recusada.
+                    number:
+                      type:
+                        - number
+                        - 'null'
+                      description: Posição da linha no arquivo, a partir de 0 (a do cabeçalho).
+                    name:
+                      type:
+                        - string
+                        - 'null'
+                      description: '`Contract` seguido do número do contrato informado na linha.'
+                    status:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`1` importada, `0` recusada.'
+                    observation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo da recusa, como `Client not found`, `The client ID must be informed`, `Contract number already registered in the system (N)` ou `Number of columns differs from model (N)`; nesta última a linha pode repetir os demais campos da linha anterior.
+          example:
+            success: true
+            total: 2
+            results:
+              - pk: 812
+                number: 1
+                name: Contract 1014
+                status: 1
+                observation: null
+              - pk: null
+                number: 2
+                name: Contract 1015
+                status: 0
+                observation: Client not found
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: contract_sign_code
+                msg: value must be greater than 100000
+            code: 4
+    default:
+      description: Importação recusada, como um cliente desativado
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Active the Client before create a Contract

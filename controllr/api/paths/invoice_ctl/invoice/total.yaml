@@ -1,0 +1,132 @@
+post:
+  tags:
+    - Cobranças
+  operationId: invoiceCtlInvoiceTotal
+  summary: Totalizar faturas
+  description: |
+    Devolve, numa linha só, quantidades e somas das faturas que atendem ao filtro: total, em atraso, a vencer, em aberto e pagas, com o vencimento mais antigo em aberto e em atraso.
+    É o resumo do painel de cobranças; envie em `where` o mesmo filtro da lista para totalizar o que ela mostra.
+    O filtro aceita os campos da fatura, do cliente, do contrato e da forma de pagamento; veja o exemplo.
+    Faturas excluídas entram na conta, a menos que o filtro as exclua com `invoice_deleted`.
+    Um filtro malformado é ignorado e a conta é feita sobre todas as faturas.
+    Um operador vinculado a escritórios totaliza só faturas de contratos desses escritórios.
+
+    Em aberto é a fatura sem data de pagamento; paga, a que tem.
+    Em atraso é a fatura em aberto com vencimento até ontem; a vencer, a fatura em aberto que vence a partir de amanhã.
+    Uma fatura em aberto que vence hoje não entra em atraso nem a vencer, mas entra em aberto e no total.
+    As somas usam o valor da fatura, menos a de pagas, que usa o valor pago.
+    Uma fatura com mais de uma observação de cobrança em aberto é contada uma vez por observação.
+    Com nenhuma fatura no filtro `invoice_count_total` vem 0 e todos os outros campos vêm nulos.
+    Somas vêm como texto.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice/total`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"invoice_deleted","oper":7,"value":false},{"field":"AND"},{"field":"client_status","oper":5,"value":0},{"field":"AND"},{"field":"invoice_date_due","oper":4,"value":"2026-07-01"},{"field":"AND"},{"field":"invoice_date_due","oper":3,"value":"2026-07-31"},{"field":"AND"},{"field":"invoice.bank_account_pk","oper":5,"value":4}]'
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    invoice_count_total:
+                      type: number
+                      description: Quantidade de faturas.
+                    invoice_sum_total:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores das faturas, em reais.
+                    invoice_count_late:
+                      type:
+                        - number
+                        - 'null'
+                      description: Quantidade de faturas em atraso.
+                    invoice_sum_late:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores das faturas em atraso.
+                    invoice_count_future:
+                      type:
+                        - number
+                        - 'null'
+                      description: Quantidade de faturas a vencer.
+                    invoice_sum_future:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores das faturas a vencer.
+                    invoice_count_open:
+                      type:
+                        - number
+                        - 'null'
+                      description: Quantidade de faturas em aberto.
+                    invoice_sum_open:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores das faturas em aberto.
+                    invoice_count_paid:
+                      type:
+                        - number
+                        - 'null'
+                      description: Quantidade de faturas pagas.
+                    invoice_sum_paid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores pagos.
+                    invoice_date_due_open:
+                      type:
+                        - string
+                        - 'null'
+                      description: Vencimento mais antigo entre as faturas em aberto, `AAAA-MM-DD`.
+                    invoice_date_due_late:
+                      type:
+                        - string
+                        - 'null'
+                      description: Vencimento mais antigo entre as faturas em aberto já vencidas (incluindo as que vencem hoje), `AAAA-MM-DD`.
+          example:
+            success: true
+            total: 1
+            results:
+              - invoice_count_total: 30
+                invoice_sum_total: '5710.66'
+                invoice_count_late: 19
+                invoice_sum_late: '3280.00'
+                invoice_count_future: 9
+                invoice_sum_future: '2274.00'
+                invoice_count_open: 28
+                invoice_sum_open: '5554.00'
+                invoice_count_paid: 2
+                invoice_sum_paid: '156.66'
+                invoice_date_due_open: '2026-07-04'
+                invoice_date_due_late: '2026-07-04'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

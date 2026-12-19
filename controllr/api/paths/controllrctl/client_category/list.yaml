@@ -1,0 +1,139 @@
+post:
+  tags:
+    - Categorias de Cliente
+  summary: Listar categorias de cliente
+  description: |
+    Lista as categorias de cliente que não foram excluídas, ativas ou não, com a quantidade de clientes de cada uma por situação.
+    As contagens consideram só clientes não excluídos e vêm nulas quando a categoria não tem nenhum cliente.
+    Filtre com [where](#where) sobre qualquer campo da resposta e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client_category/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"category_active","oper":5,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: category_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de categorias que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    category_pk:
+                      type: number
+                      description: Identificador da categoria.
+                    category_name:
+                      type: string
+                    category_desc:
+                      type:
+                        - string
+                        - 'null'
+                    category_color:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cor de destaque, como `#000000`.
+                    category_active:
+                      type: boolean
+                      description: Se a categoria está ativa.
+                    category_deleted:
+                      type: boolean
+                      description: Sempre falso.
+                    category_date_cad:
+                      type: string
+                      description: Criação, `AAAA-MM-DD HH:MM:SS`.
+                    category_date_last:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    birth_mail_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Campanha de e-mail enviada aos clientes da categoria no dia do aniversário.
+                    birth_msg_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Campanha de mensagens enviada aos clientes da categoria no dia do aniversário.
+                    count_total:
+                      type:
+                        - number
+                        - 'null'
+                      description: Clientes da categoria.
+                    count_enable:
+                      type:
+                        - number
+                        - 'null'
+                      description: Clientes ativos.
+                    count_disable:
+                      type:
+                        - number
+                        - 'null'
+                      description: Clientes desativados.
+                    count_interested:
+                      type:
+                        - number
+                        - 'null'
+                      description: Clientes interessados, só em cadastros antigos.
+          example:
+            success: true
+            total: 1
+            results:
+              - category_pk: 1
+                category_name: GERAL
+                category_desc: GERAL
+                category_color: '#000000'
+                category_active: true
+                category_deleted: false
+                category_date_cad: '2026-01-02 08:00:00'
+                category_date_last: '2026-01-02 08:00:00'
+                birth_mail_pk: 3
+                birth_msg_pk: null
+                count_total: 1734
+                count_enable: 1520
+                count_disable: 214
+                count_interested: 0
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

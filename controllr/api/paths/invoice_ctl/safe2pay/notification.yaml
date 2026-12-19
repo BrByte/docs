@@ -1,0 +1,110 @@
+post:
+  tags:
+    - Webhooks de Pagamento
+  operationId: invoiceCtlSafe2payNotification
+  summary: Receber notificação de pagamento da Safe2Pay
+  description: |
+    Recebe as notificações (webhooks) que a Safe2Pay envia quando uma transação muda de situação.
+    É o endereço que o sistema informa à Safe2Pay ao emitir cada cobrança, `/service/safe2pay/notification?bank_pk=<conta>&invoice_pk=<fatura>`: não é feito para ser chamado por integradores.
+
+    A Safe2Pay envia um objeto JSON com `IdTransaction` (obrigatório, a transação na Safe2Pay), `Reference` (o número da fatura) e o objeto `TransactionStatus` (obrigatório).
+    O sistema não verifica assinatura nem a origem da chamada: toda notificação nesse formato é registrada.
+    A fatura gravada na notificação é o `invoice_pk` da URL ou, sem ele, `Reference`.
+
+    O sistema não tem, nesta versão, a consulta de notificações da Safe2Pay: a notificação é gravada, mas nenhuma fatura é baixada por ela.
+    Numa instalação com conta Safe2Pay, a notificação fica pendente e, enquanto estiver pendente, as notificações recebidas depois dela, de qualquer gateway, também não são processadas.
+    Uma notificação assim precisa ser marcada como ignorada em `/invoice_ctl/invoice_notice/ignore`.
+    Cada notificação aparece em `/invoice_ctl/invoice_notice/list`.
+
+    Responde 200 com `{"success": true, "total": 0, "results": []}` depois de gravar a notificação.
+    Uma notificação com o mesmo `IdTransaction` de outra ainda pendente não é gravada e recebe 200 com `success: false`.
+    Responde HTTP 400 sem corpo, com a linha de status `400 Json Invalid` quando o corpo não é JSON, ou `400 Bad Request` quando falta `TransactionStatus` ou `IdTransaction`.
+
+    **Acesso:** pública, sem login.
+  security: []
+  parameters:
+    - name: bank_pk
+      in: query
+      required: false
+      description: Conta bancária (Safe2Pay) a que a notificação pertence.
+      schema:
+        type: number
+      example: 42
+    - name: invoice_pk
+      in: query
+      required: false
+      description: Fatura a que a notificação se refere; tem prioridade sobre `Reference`.
+      schema:
+        type: number
+      example: 224
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            IdTransaction:
+              type: number
+              minimum: 1
+              description: Identificador da transação na Safe2Pay.
+              example: 3214567
+            Reference:
+              type: string
+              description: Número da fatura no sistema.
+              example: '224'
+            TransactionStatus:
+              type: object
+              description: Situação da transação; precisa estar presente.
+              properties:
+                Id:
+                  type: number
+                  example: 3
+                Name:
+                  type: string
+                  example: Autorizado
+          required:
+            - IdTransaction
+            - TransactionStatus
+        example:
+          IdTransaction: 3214567
+          Reference: '224'
+          TransactionStatus:
+            Id: 3
+            Name: Autorizado
+  responses:
+    '200':
+      description: Notificação gravada, sem processamento.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+          example:
+            success: true
+            total: 0
+            results: []
+    '400':
+      description: Corpo não JSON ou incompleto (sem corpo, linha de status `400 Json Invalid` ou `400 Bad Request`), ou `bank_pk` de conta inexistente.
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '23503'
+    default:
+      description: Falha de banco de dados.
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 'FAILURE: DataBase Connection'

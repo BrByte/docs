@@ -1,0 +1,66 @@
+post:
+  tags:
+    - Controle de Estoque
+  operationId: controllrctlStockControlAnnexDelete
+  summary: Excluir anexo da movimentação de estoque
+  description: |
+    Apaga definitivamente um arquivo anexado a uma movimentação de estoque.
+    `file_name` é o nome como vem em `/controllrctl/stock_control/annex_list`.
+    Liste os anexos da movimentação antes: quando eles não foram listados recentemente, a resposta é 400 com `control_pk` `Not found`, mesmo que o arquivo exista.
+    Um arquivo que não está nos anexos responde 400 com `file_name` `Delete fail #-1`.
+    Devolve o nome do arquivo apagado.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_control/annex_delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            control_pk:
+              type: number
+              description: Movimentação dona do anexo.
+              example: 196
+            file_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome do arquivo a apagar.
+              example: nota-fiscal-1204.pdf
+          required:
+            - control_pk
+            - file_name
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              file_name_str:
+                type: string
+                description: Nome do arquivo apagado.
+          example:
+            success: true
+            file_name_str: nota-fiscal-1204.pdf
+    '400':
+      description: Parâmetros inválidos, anexos não listados ou arquivo inexistente
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: control_pk
+                msg: Not found
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

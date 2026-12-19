@@ -1,0 +1,124 @@
+post:
+  tags:
+    - Combos de Serviço
+  summary: Alterar combo
+  description: |
+    Altera um combo de serviço.
+    Só os campos enviados mudam; a data da última alteração é sempre atualizada.
+    `combo_desc` vazio apaga a descrição.
+    Os itens do combo mudam com `/controllrctl/combo_item/update`; os contratos em que o combo já foi aplicado não são alterados.
+    Devolve o combo alterado em `results[0]`; quando `combo_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/combo/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            combo_pk:
+              type: number
+              description: Combo a alterar.
+              example: 3
+            combo_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome do combo.
+              example: Combo Residencial 300 Mega
+            combo_desc:
+              type: string
+              maxLength: 256
+              description: Descrição do combo; vazio apaga.
+              example: Internet com roteador em comodato
+            combo_color:
+              type: string
+              minLength: 1
+              maxLength: 32
+              description: Cor de exibição no painel, como `#0078FF`.
+              example: '#0078FF'
+            combo_status:
+              type: number
+              minimum: 0
+              description: |
+                Situação do combo.
+                `1` - ativo.
+                `0` - inativo.
+              example: 0
+            combo_contract_check:
+              type: number
+              enum: [0, 1, 2, 3, 4, 5]
+              description: O que fazer, ao aplicar o combo, com o que o contrato já tem; veja `combo_contract_check` em `/controllrctl/combo/create`.
+              example: 5
+          required:
+            - combo_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O combo alterado, com os mesmos campos devolvidos por `/controllrctl/combo/create`.
+                items:
+                  type: object
+                  properties:
+                    combo_pk:
+                      type: number
+                    combo_name:
+                      type: string
+                    combo_desc:
+                      type:
+                        - string
+                        - 'null'
+                    combo_color:
+                      type: string
+                    combo_status:
+                      type: number
+                    combo_invoice:
+                      type: number
+                    combo_contract_check:
+                      type: number
+                    combo_date_cad:
+                      type: string
+                    combo_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - combo_pk: 3
+                combo_name: Combo Residencial 300 Mega
+                combo_desc: Internet com roteador em comodato
+                combo_color: '#0078FF'
+                combo_status: 0
+                combo_invoice: 0
+                combo_contract_check: 5
+                combo_date_cad: '2026-01-15 10:20:00'
+                combo_date_edt: '2026-03-02 16:30:05'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: combo_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

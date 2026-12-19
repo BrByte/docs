@@ -1,0 +1,276 @@
+post:
+  tags:
+    - Cobranças
+  operationId: invoiceCtlInvoiceListMem
+  summary: Listar a fila de registro de faturas
+  description: |
+    Lista as faturas que o serviço de cobrança tem na fila de comunicação com as instituições, para acompanhar e diagnosticar o registro.
+    Entram as faturas aguardando criação, cancelamento, pagamento, atualização de dados ou consulta na instituição, carregadas aos poucos por forma de pagamento, e as recém-processadas que ainda não saíram da fila.
+    A lista vem da memória do serviço, não do cadastro: some quando o serviço reinicia e se refaz nos ciclos seguintes.
+    Cada item traz os dados da fatura que serão enviados, as instruções do boleto, a situação do processamento e o estado da conexão com a instituição.
+
+    Filtre com `search_term` e `search_value`:
+    `invoice_pk` - número da fatura;
+    `invoice_client_name` - parte do nome do cliente, sem diferença entre maiúsculas e minúsculas;
+    `invoice_bank_pk` - forma de pagamento.
+    Outro campo que começa com `invoice_` não filtra nada; um campo que não começa com `invoice_` devolve a lista vazia.
+    Pagine com `start` e `limit`; a ordem é a da fila e não há ordenação.
+    `total` é a quantidade de itens depois do filtro.
+    Não tem filtro de escritório.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice/list_mem`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            search_term:
+              type: string
+              enum:
+                - invoice_pk
+                - invoice_client_name
+                - invoice_bank_pk
+              description: |
+                Campo do filtro.
+                `invoice_pk` - número da fatura.
+                `invoice_client_name` - parte do nome do cliente.
+                `invoice_bank_pk` - forma de pagamento.
+              example: invoice_client_name
+            search_value:
+              type: string
+              description: Valor procurado no campo de `search_term`.
+              example: exemplo
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de faturas na fila depois do filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    invoice_pk:
+                      type: number
+                      description: Número da fatura.
+                    invoice_nosso_num:
+                      type: string
+                      description: Nosso número; vazio quando ainda não gerado.
+                    invoice_date_document:
+                      type: string
+                      description: Emissão, `AAAA-MM-DD`.
+                    invoice_date_due:
+                      type: string
+                      description: Vencimento, `AAAA-MM-DD`.
+                    invoice_date_credit:
+                      type: string
+                      description: Data do pagamento; vazio quando não paga.
+                    invoice_amount_document:
+                      type: number
+                      description: Valor da fatura, em reais.
+                    invoice_discount_due_amount:
+                      type: number
+                      description: Desconto para pagamento até o vencimento, em reais.
+                    client_pk:
+                      type: number
+                      description: Cliente.
+                    contract_pk:
+                      type: number
+                      description: Contrato.
+                    bank_account_instructions1:
+                      type: string
+                      description: Instruções do boleto; vão de `bank_account_instructions1` a `bank_account_instructions5`.
+                    bank_account_instructions2:
+                      type: string
+                    bank_account_instructions3:
+                      type: string
+                    bank_account_instructions4:
+                      type: string
+                    bank_account_instructions5:
+                      type: string
+                    bank_account_demonstrative1:
+                      type: string
+                      description: Linhas do demonstrativo do boleto; vão de `bank_account_demonstrative1` a `bank_account_demonstrative3`.
+                    bank_account_demonstrative2:
+                      type: string
+                    bank_account_demonstrative3:
+                      type: string
+                    invoice_cmd_hnd:
+                      type: boolean
+                      description: Se há uma requisição em andamento com a instituição para esta fatura.
+                    invoice_aiopq_req:
+                      type: boolean
+                      description: Se há uma gravação em andamento no cadastro para esta fatura.
+                    client_complete_name:
+                      type: string
+                      description: Nome do cliente.
+                    invoice_schedule_status:
+                      type: number
+                      enum: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+                      description: |
+                        Situação de registro na instituição.
+                        `0` - Fatura - Sem registro.
+                        `1` - Criação - Aguardando.
+                        `2` - Criação - Sucesso.
+                        `3` - Criação - Erro.
+                        `4` - Cancelamento - Aguardando.
+                        `5` - Cancelamento - Sucesso.
+                        `6` - Cancelamento - Erro.
+                        `7` - Pagamento - Aguardando.
+                        `8` - Pagamento - Sucesso.
+                        `9` - Pagamento - Erro.
+                        `10` - Metadados - Aguardando.
+                        `11` - Metadados - Erro.
+                        `12` - Atualização - Aguardando.
+                        `13` - Atualização - Erro.
+                    invoice_is_deleted:
+                      type: number
+                      description: '`1` quando a fatura está excluída.'
+                    invoice_is_done:
+                      type: number
+                      description: '`1` quando o processamento terminou e a fatura vai sair da fila.'
+                    invoice_has_error:
+                      type: number
+                      description: '`1` quando o último processamento terminou com erro.'
+                    last_cmd_ts:
+                      type: number
+                      description: Momento da última requisição à instituição, em segundos desde 1970-01-01 UTC.
+                    bank_account_pk:
+                      type: number
+                      description: Forma de pagamento.
+                    bank_account_code:
+                      type: string
+                      description: Código do banco ou do gateway.
+                    bank_account_identification:
+                      type: string
+                      description: Nome da forma de pagamento.
+                    bank_account_active:
+                      type: number
+                      description: '`1` quando a forma de pagamento está ativa.'
+                    bank_account_billet:
+                      type: boolean
+                      description: Se a forma de pagamento emite boleto.
+                    bank_account_pix:
+                      type: boolean
+                      description: Se a forma de pagamento emite PIX.
+                    bank_account_gateway:
+                      type: boolean
+                      description: Se a forma de pagamento usa a API da instituição (registro on-line de cobranças).
+                    bank_account_sandbox:
+                      type: boolean
+                      description: Se a forma de pagamento usa o ambiente de testes da instituição.
+                    bank_account_debug:
+                      type: boolean
+                    bank_account_send_invoice_mail:
+                      type: boolean
+                      description: Se a instituição envia o e-mail da cobrança ao cliente.
+                    bank_account_run:
+                      type: number
+                      description: '`1` quando a integração está liberada para executar; `0` a mantém pausada.'
+                    items:
+                      type: array
+                      description: Itens enviados à instituição; vêm sempre 128 posições, e as não usadas vêm com `name` vazio.
+                      items:
+                        type: object
+                        properties:
+                          name:
+                            type: string
+                            description: Nome do item.
+                          value:
+                            type: number
+                            description: Valor do item, em centavos.
+                          amount:
+                            type: number
+                            description: Quantidade; 1 nos itens usados.
+                    client_state:
+                      type: number
+                      description: Só quando a forma de pagamento tem conexão com a instituição; `1` quando a conexão está pronta para enviar.
+                    list_size:
+                      type: number
+                      description: Só com conexão; requisições na fila da conexão.
+                    socket_uptime:
+                      type: number
+                      description: Só com conexão; segundos desde que a conexão foi aberta, ou -1 sem conexão aberta.
+                    socket_fd:
+                      type: number
+                      description: Só com conexão; identificador interno da conexão.
+                    socket_state:
+                      type: number
+                      description: Só com conexão; estado interno da conexão.
+          example:
+            success: true
+            total: 1
+            results:
+              - invoice_pk: 1201
+                invoice_nosso_num: '000000000001201'
+                invoice_date_document: '2026-07-01'
+                invoice_date_due: '2026-07-10'
+                invoice_date_credit: ''
+                invoice_amount_document: 99.9
+                invoice_discount_due_amount: 0
+                client_pk: 15
+                contract_pk: 21
+                bank_account_instructions1: Não receber após o vencimento
+                bank_account_instructions2: ''
+                bank_account_instructions3: ''
+                bank_account_instructions4: ''
+                bank_account_instructions5: ''
+                bank_account_demonstrative1: ''
+                bank_account_demonstrative2: ''
+                bank_account_demonstrative3: ''
+                invoice_cmd_hnd: true
+                invoice_aiopq_req: false
+                client_complete_name: Cliente Exemplo
+                invoice_schedule_status: 1
+                invoice_is_deleted: 0
+                invoice_is_done: 0
+                invoice_has_error: 0
+                last_cmd_ts: 1782900000
+                bank_account_pk: 4
+                bank_account_code: '001'
+                bank_account_identification: Banco Exemplo
+                bank_account_active: 1
+                bank_account_billet: true
+                bank_account_pix: true
+                bank_account_gateway: false
+                bank_account_sandbox: false
+                bank_account_debug: false
+                bank_account_send_invoice_mail: true
+                bank_account_run: 1
+                items:
+                  - name: Plano Internet 300M
+                    value: 9990
+                    amount: 1
+                  - name: ''
+                    value: 0
+                    amount: 0
+                client_state: 1
+                list_size: 0
+                socket_uptime: 120
+                socket_fd: 25
+                socket_state: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

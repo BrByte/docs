@@ -1,0 +1,298 @@
+post:
+  tags:
+    - Cliente
+  operationId: controllrctlClientInvoiceReport
+  summary: Listar clientes com o resumo financeiro
+  description: |
+    Lista os clientes não excluídos com o resumo das faturas de cada um: quantidades, valores e datas de vencimento e de pagamento, separados em todas, pendentes, a vencer, vencidas, pagas e pagas com atraso.
+    As faturas excluídas não entram no resumo; um cliente sem fatura vem com todos os campos `i_*` nulos.
+    Filtre com [where](#where) sobre qualquer campo da resposta, como `i_late_count` para quem tem faturas vencidas, e pagine com `start` e `limit`.
+    Os valores em reais e as médias de dias vêm como texto, por exemplo `"249.80"`.
+    Não há restrição por escritório: um operador vinculado a escritórios também vê clientes de outros escritórios.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client/invoice_report`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"i_late_count","oper":2,"value":0}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: i_late_amount_doc
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de clientes que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    client_pk:
+                      type: number
+                    client_status:
+                      type: number
+                      description: '`0` Ativo, `1` Desativado.'
+                    client_complete_name:
+                      type: string
+                    client_username:
+                      type:
+                        - string
+                        - 'null'
+                    client_doc1:
+                      type:
+                        - string
+                        - 'null'
+                      description: CPF ou CNPJ.
+                    client_doc2:
+                      type:
+                        - string
+                        - 'null'
+                    client_doc3:
+                      type:
+                        - string
+                        - 'null'
+                    client_date_cad:
+                      type: string
+                      description: '`AAAA-MM-DD HH:MM:SS`.'
+                    i_client_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: O mesmo `client_pk`; nulo quando o cliente não tem faturas.
+                    i_total_count:
+                      type:
+                        - number
+                        - 'null'
+                      description: Quantidade de faturas.
+                    i_total_amount_doc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor das faturas.
+                    i_total_amount_paid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor pago.
+                    i_date_due_first:
+                      type:
+                        - string
+                        - 'null'
+                      description: Primeiro vencimento.
+                    i_date_due_last:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último vencimento.
+                    i_pend_count:
+                      type:
+                        - number
+                        - 'null'
+                      description: Faturas não pagas, vencidas ou não.
+                    i_pend_due_first:
+                      type:
+                        - string
+                        - 'null'
+                    i_pend_due_last:
+                      type:
+                        - string
+                        - 'null'
+                    i_pend_amount_doc:
+                      type:
+                        - string
+                        - 'null'
+                    i_open_count:
+                      type:
+                        - number
+                        - 'null'
+                      description: Faturas não pagas que ainda não venceram.
+                    i_open_due_first:
+                      type:
+                        - string
+                        - 'null'
+                    i_open_due_last:
+                      type:
+                        - string
+                        - 'null'
+                    i_open_amount_doc:
+                      type:
+                        - string
+                        - 'null'
+                    i_late_count:
+                      type:
+                        - number
+                        - 'null'
+                      description: Faturas vencidas e não pagas.
+                    i_late_due_first:
+                      type:
+                        - string
+                        - 'null'
+                    i_late_due_last:
+                      type:
+                        - string
+                        - 'null'
+                    i_late_amount_doc:
+                      type:
+                        - string
+                        - 'null'
+                    i_paid_count:
+                      type:
+                        - number
+                        - 'null'
+                      description: Faturas pagas.
+                    i_paid_due_first:
+                      type:
+                        - string
+                        - 'null'
+                    i_paid_due_last:
+                      type:
+                        - string
+                        - 'null'
+                    i_paid_credit_first:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data do primeiro pagamento.
+                    i_paid_credit_last:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data do último pagamento.
+                    i_paid_amount_doc:
+                      type:
+                        - string
+                        - 'null'
+                    i_paid_amount_paid:
+                      type:
+                        - string
+                        - 'null'
+                    i_paid_pay_day:
+                      type:
+                        - string
+                        - 'null'
+                      description: Média de dias entre o vencimento e o pagamento; negativa quando paga antes.
+                    i_paid_pay_due:
+                      type:
+                        - string
+                        - 'null'
+                      description: Média de dias de antecedência, só entre as faturas pagas até o vencimento.
+                    i_off_count:
+                      type:
+                        - number
+                        - 'null'
+                      description: Faturas pagas depois do vencimento.
+                    i_off_due_first:
+                      type:
+                        - string
+                        - 'null'
+                    i_off_due_last:
+                      type:
+                        - string
+                        - 'null'
+                    i_off_credit_first:
+                      type:
+                        - string
+                        - 'null'
+                    i_off_credit_last:
+                      type:
+                        - string
+                        - 'null'
+                    i_off_amount_doc:
+                      type:
+                        - string
+                        - 'null'
+                    i_off_amount_paid:
+                      type:
+                        - string
+                        - 'null'
+                    i_off_pay_day:
+                      type:
+                        - string
+                        - 'null'
+                      description: Média de dias de atraso entre as faturas pagas depois do vencimento.
+          example:
+            success: true
+            total: 1
+            results:
+              - client_pk: 65
+                client_status: 0
+                client_complete_name: Cliente Exemplo
+                client_username: cliente.exemplo
+                client_doc1: '00000000000'
+                client_doc2: ''
+                client_doc3: ''
+                client_date_cad: '2026-01-05 10:15:00'
+                i_client_pk: 65
+                i_total_count: 3
+                i_total_amount_doc: '299.70'
+                i_total_amount_paid: '99.90'
+                i_date_due_first: '2026-02-10 00:00:00'
+                i_date_due_last: '2026-04-10 00:00:00'
+                i_pend_count: 2
+                i_pend_due_first: '2026-03-10 00:00:00'
+                i_pend_due_last: '2026-04-10 00:00:00'
+                i_pend_amount_doc: '199.80'
+                i_open_count: 1
+                i_open_due_first: '2026-04-10 00:00:00'
+                i_open_due_last: '2026-04-10 00:00:00'
+                i_open_amount_doc: '99.90'
+                i_late_count: 1
+                i_late_due_first: '2026-03-10 00:00:00'
+                i_late_due_last: '2026-03-10 00:00:00'
+                i_late_amount_doc: '99.90'
+                i_paid_count: 1
+                i_paid_due_first: '2026-02-10 00:00:00'
+                i_paid_due_last: '2026-02-10 00:00:00'
+                i_paid_credit_first: '2026-02-12 09:30:00'
+                i_paid_credit_last: '2026-02-12 09:30:00'
+                i_paid_amount_doc: '99.90'
+                i_paid_amount_paid: '99.90'
+                i_paid_pay_day: '2.0000000000000000'
+                i_paid_pay_due: null
+                i_off_count: 1
+                i_off_due_first: '2026-02-10 00:00:00'
+                i_off_due_last: '2026-02-10 00:00:00'
+                i_off_credit_first: '2026-02-12 09:30:00'
+                i_off_credit_last: '2026-02-12 09:30:00'
+                i_off_amount_doc: '99.90'
+                i_off_amount_paid: '99.90'
+                i_off_pay_day: '2.0000000000000000'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

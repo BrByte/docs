@@ -1,0 +1,68 @@
+post:
+  tags:
+    - Mensageria - Conversas
+  operationId: msgCtlMessengerContactVerify
+  summary: Confirmar a identificação do cliente do contato
+  description: |
+    O operador confirma que o contato é mesmo o cliente identificado pelo número.
+    A partir daí o atendimento automático pode informar ao contato dados do cliente, como faturas; antes disso, ele é tratado como desconhecido.
+    A confirmação vale para as próximas conversas e não pode ser desfeita por esta API.
+    Não verifica se o contato tem um cliente identificado.
+    Devolve o `contact_pk` confirmado em `results[0]`; quando o contato não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_contact/verify`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            contact_pk:
+              type: number
+              minimum: 1
+              description: Contato a confirmar.
+              example: 41
+          required:
+            - contact_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contact_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - contact_pk: 41
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: contact_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

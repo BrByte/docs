@@ -1,0 +1,56 @@
+post:
+  tags:
+    - Informações do Sistema
+  operationId: controllrctlInfoList
+  summary: Consultar os contadores de pendências
+  description: |
+    Devolve, em `results[0]`, os contadores de pendências da interface: interessados, mensagens do site não lidas e produtos em alerta de estoque.
+    Os números valem para toda a empresa, sem filtro de escritório, e são calculados na hora.
+    Não recebe parâmetros.
+
+    **Acesso:** área administrativa; permissão `controllrctl/info/list`.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    cli_total_interests:
+                      type: number
+                      description: Clientes não excluídos com a situação interessado.
+                    cli_total_new_interests:
+                      type: number
+                      description: Interessados em andamento, sem os cancelados e os finalizados com sucesso.
+                    message_contact_total_open:
+                      type: number
+                      description: Mensagens de contato do site ainda não lidas, incluindo as excluídas.
+                    product_alert:
+                      type: number
+                      description: Produtos ativos com a quantidade em estoque no mínimo de alerta ou abaixo.
+          example:
+            success: true
+            total: 1
+            results:
+              - cli_total_interests: 4
+                cli_total_new_interests: 45
+                message_contact_total_open: 3
+                product_alert: 2
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

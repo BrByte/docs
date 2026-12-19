@@ -1,0 +1,29 @@
+post:
+  tags:
+    - Consumo
+  operationId: aaaCtlUsageListCpe
+  summary: Consultar gráfico de consumo da conexão
+  description: |
+    Desativada: não lê nenhum parâmetro e responde sempre só `success` verdadeiro, sem dados.
+    Para o consumo de uma conexão use `/aaa_ctl/usage/list_day` ou `/aaa_ctl/usage/list_month` filtrando pela conexão.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/usage/list_cpe`.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

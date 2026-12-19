@@ -1,0 +1,155 @@
+post:
+  tags:
+    - Auth Zone - Registros
+  summary: Gerar
+  description: |
+    Gera em lote um registro para cada endereço IPv4 da faixa `ip_begin` a `ip_end` (inclusiva).
+    A faixa pode ter no máximo 256 endereços, e `ip_end` não pode ser menor que `ip_begin`.
+    A comparação usa o endereço como inteiro de 32 bits com sinal: o número na mensagem `Must be great than [...]` é `ip_begin` nesse formato (negativo a partir de `128.0.0.0`), e uma faixa que atravessa `127.255.255.255` / `128.0.0.0` é recusada.
+    A zona precisa existir e não pode ser secundária (ligada a um HUB); se ela ainda não tiver registros, `rec_type` precisa ser SOA (6).
+
+    ## Marcadores em `rec_fqdn` e `rec_value`
+
+    Para cada endereço, `rec_fqdn` e `rec_value` são montados substituindo os marcadores abaixo pelas partes do endereço atual:
+
+    | Marcador | Substituído por | Exemplo para `192.0.2.15` |
+    | -------- | --------------- | ------------------------- |
+    | `$0` | Endereço completo | `192.0.2.15` |
+    | `$1` | Primeiro octeto | `192` |
+    | `$2` | Segundo octeto | `0` |
+    | `$3` | Terceiro octeto | `2` |
+    | `$4` | Quarto octeto | `15` |
+
+    Um `$` seguido de outro caractere é trocado por esse caractere (`$$` vira `$`).
+    O resultado de cada substituição precisa caber em 127 caracteres.
+
+    Exemplos: registros A com `rec_fqdn` `host-$4` e `rec_value` `$0`; registros PTR em uma zona reversa com `rec_fqdn` `$4` e `rec_value` `host-$4.example.com.`.
+
+    ## Validação
+
+    Antes de gerar, os marcadores são substituídos uma vez usando o endereço de exemplo `1.2.3.4`, e o par resultante passa pelas regras de tipo, nome e valor descritas em `zone_auth_rec/create`.
+    Os endereços reais da faixa não são validados um a um.
+    Registros que já existem (mesmos nome, classe, tipo e valor) não são duplicados.
+    Falhas durante a geração de cada endereço não são devolvidas: depois da validação inicial, a resposta é sempre sucesso.
+
+    Regrava o arquivo da zona e marca a zona para transferência aos clientes HUB.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_auth_rec/generate`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name
+            - rec_fqdn
+            - rec_ttl
+            - rec_type
+            - rec_value
+            - ip_begin
+            - ip_end
+          properties:
+            zone_name:
+              type: string
+              minLength: 1
+              maxLength: 511
+              description: Nome da zona autoritativa. O ponto final é opcional.
+              example: example.com.
+            rec_fqdn:
+              type: string
+              minLength: 1
+              maxLength: 1023
+              description: Modelo do nome do registro, com marcadores `$0` a `$4`.
+              example: host-$4
+            rec_ttl:
+              type: integer
+              minimum: 1
+              maximum: 604800
+              description: TTL em segundos. Aqui o mínimo é 1.
+              example: 3600
+            rec_type:
+              type: integer
+              minimum: 1
+              maximum: 65534
+              description: Código do tipo do registro, conforme a tabela de `zone_auth_rec/create`.
+              example: 1
+            rec_class:
+              type: integer
+              enum: [1]
+              description: Classe do registro. Só aceita `1` (IN), que também é o padrão.
+              example: 1
+            rec_value:
+              type: string
+              minLength: 1
+              maxLength: 4095
+              description: Modelo do valor do registro, com marcadores `$0` a `$4`.
+              example: $0
+            ip_begin:
+              type: string
+              format: ipv4
+              description: Primeiro endereço IPv4 da faixa.
+              example: 192.0.2.1
+            ip_end:
+              type: string
+              format: ipv4
+              description: Último endereço IPv4 da faixa (no máximo 255 endereços depois de `ip_begin`).
+              example: 192.0.2.254
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            faixa:
+              summary: Faixa maior que 256 endereços
+              value:
+                success: false
+                errors:
+                  - id: ip_end
+                    msg: Too Big Range [512] - MAX 256
+                code: 3
+            ordem:
+              summary: ip_end menor que ip_begin
+              value:
+                success: false
+                errors:
+                  - id: ip_end
+                    msg: Must be great than [-1073741311]
+                code: 3
+            ip:
+              summary: Endereço inválido
+              value:
+                success: false
+                errors:
+                  - id: ip_begin
+                    msg: Invalid IPV4
+                code: 3
+            soa:
+              summary: Primeiro registro precisa ser SOA
+              value:
+                success: false
+                errors:
+                  - id: rec_type
+                    msg: Must be SOA
+                code: 3
+            valor:
+              summary: Valor de exemplo inválido para o tipo
+              value:
+                success: false
+                errors:
+                  - id: rec_value
+                    msg: Invalid IPv4
+                code: 3

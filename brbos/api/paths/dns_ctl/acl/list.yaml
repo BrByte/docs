@@ -1,0 +1,108 @@
+post:
+  tags:
+    - DNS ACL
+  summary: Listar
+  description: |
+    Obtem uma lista com as ACLs DNS (`access-control` do Unbound) cadastradas no sistema.
+    Sem parâmetros, retorna todas as ACLs.
+
+    Use `filter_type` para listar apenas as ACLs de uma ação (valor exato, conforme a tabela de `acl_type` descrita em `acl/create`).
+    Um valor ausente, negativo ou não numérico em `filter_type` é ignorado.
+    Também é possível filtrar com o par `search_term` / `search_value`.
+
+    Campos aceitos em `sort`: `acl_index`, `acl_cidr`, `acl_type`.
+    Campos aceitos em `search_term`: `acl_cidr` (parte do CIDR, sem diferenciar maiúsculas), `acl_index` e `acl_type` (valor exato).
+    Qualquer outro valor em `search_term`, com `search_value` preenchido, faz a lista retornar vazia.
+
+    O `acl_index` é atribuído em memória quando a ACL é carregada ou criada, começando em 0.
+    Ele não é gravado na configuração e pode mudar após reiniciar o serviço.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/acl/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            filter_type:
+              type: integer
+              minimum: 0
+              maximum: 5
+              description: Lista somente as ACLs com a ação informada.
+              example: 2
+            search_term:
+              type: string
+              enum: [acl_index, acl_cidr, acl_type]
+              description: Campo para busca.
+              example: acl_cidr
+            search_value:
+              type: string
+              description: Valor de busca.
+              example: "192.168"
+            start:
+              type: number
+              example: 0
+            limit:
+              type: number
+              example: 15
+            sort:
+              type: string
+              enum: [acl_index, acl_cidr, acl_type]
+              example: acl_index
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              example: ASC
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    acl_index:
+                      type: integer
+                      description: Índice da ACL em memória.
+                    acl_cidr:
+                      type: string
+                      description: Rede da ACL no formato endereço/máscara.
+                    acl_type:
+                      type: integer
+                      description: Ação da ACL, conforme a tabela de `acl/create`.
+                    hub_index:
+                      type: integer
+                      description: Índice do hub de origem da ACL. 0 para ACLs locais.
+          example:
+            success: true
+            total: 2
+            results:
+              - acl_index: 0
+                acl_cidr: 127.0.0.0/8
+                acl_type: 2
+                hub_index: 0
+              - acl_index: 1
+                acl_cidr: 192.168.1.0/24
+                acl_type: 2
+                hub_index: 0
+    400:
+      description: Falha na operação
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: Application Failure

@@ -1,0 +1,81 @@
+post:
+  tags:
+    - Itens do Combo
+  operationId: controllrctlComboItemDelete
+  summary: Remover item do combo
+  description: |
+    Remove um item de um combo de serviço de forma definitiva.
+    Os contratos em que o combo já foi aplicado não são alterados.
+    Para tirar o item do combo sem apagá-lo, use `/controllrctl/combo_item/update` com `item_enabled` falso.
+    Devolve o item removido em `results[0]`; quando `item_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/combo_item/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            item_pk:
+              type: number
+              description: Item a remover.
+              example: 8
+          required:
+            - item_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O item removido, com os mesmos campos devolvidos por `/controllrctl/combo_item/create`; abaixo os principais.
+                items:
+                  type: object
+                  properties:
+                    item_pk:
+                      type: number
+                    combo_pk:
+                      type: number
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                    item_type:
+                      type: number
+                    item_amount:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - item_pk: 8
+                combo_pk: 3
+                plan_pk: 12
+                item_type: 5
+                item_amount: '15.00'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: item_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

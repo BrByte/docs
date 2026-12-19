@@ -1,0 +1,91 @@
+post:
+  tags:
+    - Escritório
+  operationId: controllrctlOfficeSaveUser
+  summary: Vincular operador a escritório
+  description: |
+    Vincula um operador a um escritório.
+    A partir do primeiro vínculo, o operador passa a ver nas listas só os clientes, contratos e demais registros dos escritórios a que está vinculado; um operador do perfil administrador continua vendo tudo.
+    O efeito vale já na próxima consulta do operador.
+    O endpoint não confere se o vínculo já existe: repetir a chamada cria outro vínculo igual.
+    Devolve o vínculo criado em `results[0]`, com o `acl_user_offices_pk` que `/controllrctl/office/deleteuser` recebe.
+    Um operador ou escritório que não existe responde 400 com `code` 3.
+
+    **Acesso:** área administrativa; permissão `controllrctl/office/saveuser`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            user_pk:
+              type: number
+              description: Operador a vincular.
+              example: 7
+            offices_pk:
+              type: number
+              description: Escritório ao qual vincular o operador.
+              example: 2
+          required:
+            - user_pk
+            - offices_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    acl_user_offices_pk:
+                      type: number
+                      description: Identificador do vínculo.
+                    user_pk:
+                      type: number
+                      description: Operador.
+                    offices_pk:
+                      type: number
+                      description: Escritório.
+          example:
+            success: true
+            total: 1
+            results:
+              - acl_user_offices_pk: 15
+                user_pk: 7
+                offices_pk: 2
+    '400':
+      description: Parâmetros inválidos, ou operador ou escritório inexistente
+      content:
+        application/json:
+          examples:
+            invalido:
+              summary: Parâmetro ausente
+              value:
+                success: false
+                errors:
+                  - id: offices_pk
+                    msg: Required Field
+                code: 4
+            inexistente:
+              summary: Operador ou escritório inexistente
+              value:
+                success: false
+                code: 3
+                message: '23503'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,68 @@
+post:
+  tags:
+    - Frota
+  operationId: fleetCtlInfoDashboard
+  summary: Consultar estado e licença do serviço de frota
+  description: |
+    Devolve há quanto tempo o serviço de frota está no ar e a situação da licença do módulo de frota.
+    Não recebe parâmetros.
+    Dentro de `data`, `core_uptime` é o tempo no ar, em segundos, e `license` traz o nível da licença, os limites de rastreadores e de veículos e há quantos segundos o servidor de licenças foi contatado, respondeu e enviou a última marca de tempo.
+    O nível e os dois limites vêm como verdadeiro ou falso, não como números: `true` só indica que o valor é diferente de zero.
+    A resposta chega sem a última chave de fechamento, então um leitor de JSON estrito a recusa; acrescente `}` ao fim antes de interpretar.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              data:
+                type: object
+                properties:
+                  core_uptime:
+                    type: number
+                    description: Segundos desde que o serviço de frota foi iniciado.
+                  license:
+                    type: object
+                    properties:
+                      level:
+                        type: boolean
+                        description: Verdadeiro quando a licença tem um nível definido.
+                      tracker_limit:
+                        type: boolean
+                        description: Verdadeiro quando a licença define um limite de rastreadores.
+                      vehicle_limit:
+                        type: boolean
+                        description: Verdadeiro quando a licença define um limite de veículos.
+                      server_last_conn:
+                        type: number
+                        description: Segundos desde a última conexão com o servidor de licenças.
+                      server_last_resp:
+                        type: number
+                        description: Segundos desde a última resposta do servidor de licenças.
+                      server_last_ts:
+                        type: number
+                        description: Segundos desde a última marca de tempo recebida do servidor de licenças.
+          example:
+            success: true
+            data:
+              core_uptime: 864320
+              license:
+                level: true
+                tracker_limit: true
+                vehicle_limit: true
+                server_last_conn: 42
+                server_last_resp: 42
+                server_last_ts: 42
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

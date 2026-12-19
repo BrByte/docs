@@ -1,0 +1,148 @@
+post:
+  tags:
+    - Auth Zone
+  summary: Criar
+  description: |
+    Cria uma zona autoritativa no sistema, inicialmente sem registros.
+    O nome é gravado sempre terminado em ponto; se `zone_name` não terminar em ponto, ele é acrescentado.
+    O primeiro registro adicionado depois (em `zone_auth_rec/create`) precisa ser do tipo SOA.
+
+    Quando omitidos, os campos assumem os valores padrão: `zone_fallback` falso, `zone_for_downstream` verdadeiro, `zone_for_upstream` verdadeiro e `zone_ttl` 0 (sem `$TTL` no arquivo).
+
+    Com `hub_index` maior que zero, a zona fica ligada ao cliente HUB informado (app `hub`) e passa a ser uma zona secundária.
+    Zonas secundárias recebem os registros do HUB e não aceitam criar, alterar, gerar ou importar registros, nem assinatura DNSSEC.
+    `hub_index` vazio ou `0` cria a zona sem HUB.
+
+    Responde com a zona criada, salva a configuração e agenda o reload do Unbound.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_auth/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name
+          properties:
+            zone_name:
+              type: string
+              minLength: 1
+              maxLength: 511
+              description: Nome da zona (FQDN válido). Não pode já existir como zona autoritativa.
+              example: example.com.
+            zone_ttl:
+              type: integer
+              minimum: 0
+              maximum: 604800
+              description: TTL padrão da zona, gravado como `$TTL` no arquivo da zona. `0` não grava `$TTL`.
+              example: 3600
+            hub_index:
+              type: integer
+              minimum: 0
+              maximum: 65535
+              description: Índice do cliente HUB. Vazio ou `0` para zona sem HUB.
+              example: 0
+            zone_fallback:
+              type: boolean
+              description: Permite fallback para a resolução recursiva. Padrão falso.
+              example: false
+            zone_for_downstream:
+              type: boolean
+              description: A zona responde aos clientes (downstream). Padrão verdadeiro.
+              example: true
+            zone_for_upstream:
+              type: boolean
+              description: A zona é usada pelo próprio resolvedor (upstream). Padrão verdadeiro.
+              example: true
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                description: Contém a zona criada, com os mesmos campos de `zone_auth/list`.
+                items:
+                  type: object
+                  properties:
+                    zone_name:
+                      type: string
+                    zone_ttl:
+                      type: integer
+                    zone_recs:
+                      type: integer
+                    zone_primary:
+                      type: string
+                    hub_index:
+                      type: integer
+                    zone_allow_notify:
+                      type: string
+                    zone_fallback:
+                      type: boolean
+                    zone_for_downstream:
+                      type: boolean
+                    zone_for_upstream:
+                      type: boolean
+                    cli_socket_fd:
+                      type: integer
+                    cli_socket_state:
+                      type: integer
+          example:
+            success: true
+            total: 1
+            results:
+              - zone_name: example.com.
+                zone_ttl: 3600
+                zone_recs: 0
+                zone_primary: ""
+                hub_index: 0
+                zone_allow_notify: ""
+                zone_fallback: false
+                zone_for_downstream: true
+                zone_for_upstream: true
+                cli_socket_fd: 0
+                cli_socket_state: 0
+    400:
+      description: Erro de validação ou falha na operação
+      content:
+        application/json:
+          examples:
+            validacao:
+              summary: Erro de validação
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Duplicated
+                code: 3
+            fqdn:
+              summary: Nome inválido
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Invalid|exa mple.com
+                code: 3
+            hub:
+              summary: HUB inexistente
+              value:
+                success: false
+                errors:
+                  - id: hub_index
+                    msg: Not Found
+                code: 3
+            falha:
+              summary: Falha na operação
+              value:
+                success: false
+                code: 3
+                message: Application Failure

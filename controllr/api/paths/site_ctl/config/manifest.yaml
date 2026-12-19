@@ -1,0 +1,71 @@
+post:
+  tags:
+    - Site - Público
+  operationId: siteCtlConfigManifest
+  summary: Obter o manifesto do aplicativo web
+  description: |
+    Devolve o manifesto de aplicativo web (PWA) da área do cliente, para que o navegador ofereça instalar o portal como aplicativo.
+    Não recebe parâmetros.
+    A resposta é o próprio manifesto, com o tipo `application/manifest+json`, sem `success`.
+    Só `name` varia: é o título do site configurado em `/site_ctl/config/setwebsitetitle`.
+    Os demais valores são fixos: idioma `pt-br`, abertura em `/client`, cor `#2cbd00` e o logotipo do provedor como ícone de 512x512.
+    Um título com aspas duplas (`"`) ou barra invertida torna a resposta um JSON inválido.
+
+    **Acesso:** pública, sem login.
+  security: []
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/manifest+json:
+          schema:
+            type: object
+            properties:
+              lang:
+                type: string
+              name:
+                type: string
+                description: Título do site.
+              short_name:
+                type: string
+              description:
+                type: string
+              start_url:
+                type: string
+              background_color:
+                type: string
+              theme_color:
+                type: string
+              orientation:
+                type: string
+              display:
+                type: string
+              icons:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    src:
+                      type: string
+                    sizes:
+                      type: string
+          example:
+            lang: pt-br
+            name: Provedor Exemplo
+            short_name: Aplicativo do provedor
+            description: Aplicativo para visualizar seus cadastros
+            start_url: /client
+            background_color: '#2cbd00'
+            theme_color: '#2cbd00'
+            orientation: any
+            display: standalone
+            icons:
+              - src: /public/assets/uploaddir/logo/logo.png
+                sizes: 512x512
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

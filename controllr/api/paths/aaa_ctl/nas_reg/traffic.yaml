@@ -1,0 +1,106 @@
+post:
+  tags:
+    - Monitoramento do NAS
+  operationId: aaaCtlNasRegTraffic
+  summary: Consultar o tráfego de um registro de rádio
+  description: |
+    Devolve o tráfego de um cliente registrado numa interface sem fio de um NAS, como estava na última coleta: as taxas por segundo e os acumulados do registro.
+    Informe o NAS em `nas_pk` e o registro em `info_id`, o valor de `reg_id` de [Listar clientes registrados nos rádios dos NAS](#post-/aaa_ctl/nas_reg/list).
+    Chamado em intervalos, serve para desenhar o gráfico de tráfego do cliente.
+    A resposta traz um único item em `results`.
+    Responde 400 quando `nas_pk` não é um NAS cadastrado.
+    Quando o cliente já não está registrado, responde `success: false` com código 3.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/nas_reg/traffic`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            nas_pk:
+              type: number
+              minimum: 1
+              description: NAS do registro.
+              example: 1
+            info_id:
+              type: string
+              description: Identificador do registro no NAS, o `reg_id` da listagem.
+              example: '*2'
+          required:
+            - nas_pk
+            - info_id
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    rate_byte_rx:
+                      type: number
+                      description: Taxa de recepção, em bytes por segundo.
+                    rate_byte_tx:
+                      type: number
+                      description: Taxa de transmissão, em bytes por segundo.
+                    rate_packet_rx:
+                      type: number
+                      description: Taxa de recepção, em pacotes por segundo.
+                    rate_packet_tx:
+                      type: number
+                      description: Taxa de transmissão, em pacotes por segundo.
+                    stats_byte_rx:
+                      type: number
+                      description: Bytes recebidos desde o registro.
+                    stats_byte_tx:
+                      type: number
+                      description: Bytes enviados desde o registro.
+                    stats_packet_rx:
+                      type: number
+                      description: Pacotes recebidos desde o registro.
+                    stats_packet_tx:
+                      type: number
+                      description: Pacotes enviados desde o registro.
+          example:
+            success: true
+            total: 1
+            results:
+              - rate_byte_rx: 12500.0
+                rate_byte_tx: 98000.0
+                rate_packet_rx: 30.0
+                rate_packet_tx: 85.0
+                stats_byte_rx: 1610612736
+                stats_byte_tx: 12884901888
+                stats_packet_rx: 4300450
+                stats_packet_tx: 9800120
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: nas_pk
+                msg: NAS not found
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: NAS ID [1] has no statistic

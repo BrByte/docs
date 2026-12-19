@@ -1,0 +1,130 @@
+post:
+  tags:
+    - Telefone
+  summary: Excluir telefone de cliente
+  description: |
+    Exclui um telefone de cliente definitivamente.
+    Para só parar de enviar mensagens a ele, desative-o com `/controllrctl/phone/update`.
+    Devolve o telefone excluído em `results[0]`; quando `phone_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/phone/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            phone_pk:
+              type: number
+              description: Telefone a excluir.
+              example: 2211
+          required:
+            - phone_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O telefone excluído, com os mesmos campos de `/controllrctl/phone/create`.
+                items:
+                  type: object
+                  properties:
+                    phone_pk:
+                      type: number
+                    phone_identification:
+                      type: string
+                    phone_number:
+                      type: string
+                    client_pk:
+                      type: number
+                    phone_date_cad:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    phone_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    phone_operator:
+                      type:
+                        - string
+                        - 'null'
+                      description: Operadora.
+                    phone_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Usos do telefone, somados.
+                        `1` - SMS de marketing.
+                        `2` - SMS de faturas e cobranças.
+                        `4` - telefone de marketing.
+                        `8` - telefone de faturas e cobranças.
+                    phone_sva:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`1` quando o telefone é enviado às integrações de serviços adicionais (SVA).'
+                    phone_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        `0` - desativado.
+                        `1` - ativado; só telefones ativados recebem mensagens.
+                        `2` - removido pelo cliente.
+                    phone_valid:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`1` quando o telefone foi validado.'
+                    phone_code:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código de validação.
+          example:
+            success: true
+            total: 1
+            results:
+              - phone_pk: 2211
+                phone_date_cad: '2026-02-01 10:00:00'
+                phone_date_edt: '2026-03-05 16:20:11'
+                phone_identification: Celular
+                phone_number: '67999990000'
+                phone_operator: Claro
+                phone_type: 10
+                phone_sva: 1
+                phone_status: 1
+                phone_valid: 1
+                phone_code: ''
+                client_pk: 1042
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: phone_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

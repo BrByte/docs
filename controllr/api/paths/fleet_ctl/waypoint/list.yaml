@@ -1,0 +1,373 @@
+post:
+  tags:
+    - Ponto de Rota
+  operationId: fleetCtlWaypointList
+  summary: Listar pontos de rota
+  description: |
+    Lista os pontos gravados a partir das posições enviadas pelos rastreadores: local, velocidade, direção, sensores e o endereço aproximado, com a rota, o rastreador, o veículo e o operador de cada ponto.
+    É o histórico de deslocamento dos veículos e cresce rápido: filtre sempre com [where](#where), por exemplo por `route_pk` ou por `waypoint_date_gps`, e pagine com `start` e `limit`.
+    Para os pontos de um rastreador ou veículo use `fleet_route.tracker_pk` ou `fleet_route.vehicle_pk`; `tracker_pk`, `vehicle_pk`, `user_pk` e `model_pk` sem o prefixo são ambíguos e a consulta responde com erro.
+    Para ver a sequência do trajeto ordene por `waypoint_date_gps`; sem `sort` a ordem não é garantida.
+    Com `search_lat` e `search_lng`, cada ponto vem também com `distance`, a distância em metros até esse local, que pode ser usada em `sort` e no filtro para achar os pontos próximos de um endereço.
+    Latitudes, longitudes, velocidades, distâncias e sensores vêm como texto decimal.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/waypoint/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            search_lat:
+              type: number
+              description: Latitude de um local de referência. Com `search_lng`, acrescenta `distance` a cada ponto; os dois precisam ser diferentes de 0.
+              example: -23.5505
+            search_lng:
+              type: number
+              description: Longitude do local de referência. Com `search_lat`, acrescenta `distance` a cada ponto; os dois precisam ser diferentes de 0.
+              example: -46.6333
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"route_pk","oper":5,"value":1520}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 500
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: waypoint_date_gps
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de pontos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    waypoint_pk:
+                      type: number
+                      description: Identificador do ponto.
+                    waypoint_date_add:
+                      type: string
+                      description: Gravação no sistema, `AAAA-MM-DD HH:MM:SS`.
+                    waypoint_date_gps:
+                      type: string
+                      description: Data e hora da posição informada pelo rastreador, `AAAA-MM-DD HH:MM:SS`.
+                    waypoint_status:
+                      type: number
+                      enum: [0, 1, 2, 3, 4]
+                      description: |
+                        Estado do veículo no ponto.
+                        `0` - Offline.
+                        `1` - Online.
+                        `2` - Parado.
+                        `3` - Estacionado.
+                        `4` - Em movimento.
+                    waypoint_code:
+                      type: number
+                      description: |
+                        Tipo da mensagem enviada pelo rastreador.
+                        `0` - Desconhecida.
+                        `1` - Posição.
+                        `2` - Resposta a pedido de posição.
+                        `3` - Alarme de SOS.
+                        `4` - Alarme de impacto.
+                        `5` - Alarme de corte de alimentação.
+                        `6` - Alarme de porta aberta.
+                        `7` - Alarme de acidente.
+                        `8` - Alarme de capô.
+                        `9` - Alarme de freio.
+                        `10` - Alarme de ignição.
+                        `11` - Ignição ligada.
+                        `12` - Ignição desligada.
+                        `13` - Alarme de bateria fraca.
+                        `14` - Alarme de movimento.
+                        `15` - Alarme de excesso de velocidade.
+                        `16` - Alarme de cerca virtual.
+                        `17` - Alarme de combustível.
+                        `18` - Alarme de temperatura.
+                        `19` - Código de diagnóstico do veículo.
+                        `20` - Aviso de manutenção do veículo.
+                    waypoint_lat:
+                      type: string
+                      description: Latitude, como texto decimal.
+                    waypoint_lng:
+                      type: string
+                      description: Longitude, como texto decimal.
+                    waypoint_alt:
+                      type: string
+                      description: Altitude, em metros, como texto decimal.
+                    waypoint_speed:
+                      type: string
+                      description: Velocidade, em km/h, como texto decimal.
+                    waypoint_distance:
+                      type: string
+                      description: Distância desde o ponto anterior da rota, em metros, como texto decimal.
+                    waypoint_direction:
+                      type: string
+                      description: Direção do deslocamento, em graus de 0 a 360, como texto decimal.
+                    waypoint_oil_1:
+                      type: string
+                      description: Sensor de combustível 1, como texto decimal.
+                    waypoint_oil_2:
+                      type: string
+                      description: Sensor de combustível 2, como texto decimal.
+                    waypoint_temp:
+                      type: string
+                      description: Sensor de temperatura, como texto decimal.
+                    waypoint_acc_on:
+                      type:
+                        - boolean
+                        - 'null'
+                      description: Ignição ligada.
+                    waypoint_door_open:
+                      type:
+                        - boolean
+                        - 'null'
+                      description: Porta aberta.
+                    waypoint_address:
+                      type:
+                        - string
+                        - 'null'
+                      description: Endereço aproximado da posição, quando a consulta de endereço está ativa.
+                    distance:
+                      type: number
+                      description: Distância em metros até `search_lat`/`search_lng`. Só vem quando os dois são enviados.
+                    route_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Rota do ponto.
+                    route_date_add:
+                      type:
+                        - string
+                        - 'null'
+                      description: Início da rota, `AAAA-MM-DD HH:MM:SS`.
+                    route_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                    route_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`1` com alarme de SOS ativo na última atualização da rota.'
+                    route_lat_first:
+                      type:
+                        - string
+                        - 'null'
+                    route_lng_first:
+                      type:
+                        - string
+                        - 'null'
+                    route_lat_last:
+                      type:
+                        - string
+                        - 'null'
+                    route_lng_last:
+                      type:
+                        - string
+                        - 'null'
+                    route_lat_origin:
+                      type:
+                        - string
+                        - 'null'
+                    route_lng_origin:
+                      type:
+                        - string
+                        - 'null'
+                    route_lat_destination:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sempre `0.0`; o destino não é registrado.
+                    route_lng_destination:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sempre `0.0`; o destino não é registrado.
+                    route_distance:
+                      type:
+                        - string
+                        - 'null'
+                      description: Distância total da rota, em metros, como texto decimal.
+                    route_speed_min:
+                      type:
+                        - string
+                        - 'null'
+                      description: Em km/h, como texto decimal.
+                    route_speed_max:
+                      type:
+                        - string
+                        - 'null'
+                      description: Em km/h, como texto decimal.
+                    tracker_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Rastreador da rota.
+                    vehicle_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Veículo da rota.
+                    tracker_imei:
+                      type:
+                        - string
+                        - 'null'
+                    tracker_name:
+                      type:
+                        - string
+                        - 'null'
+                    tracker_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`1` ativo, `0` desativado.'
+                    tracker_active:
+                      type:
+                        - boolean
+                        - 'null'
+                    vehicle_name:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_color:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_odometer:
+                      type:
+                        - number
+                        - 'null'
+                      description: Quilometragem atual do veículo, em quilômetros.
+                    vehicle_license_plate:
+                      type:
+                        - string
+                        - 'null'
+                    model_pk:
+                      type:
+                        - number
+                        - 'null'
+                    model_name:
+                      type:
+                        - string
+                        - 'null'
+                    model_model:
+                      type:
+                        - string
+                        - 'null'
+                    model_potency:
+                      type:
+                        - string
+                        - 'null'
+                      description: Potência do modelo, como texto numérico.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador responsável pela rota.
+                    user_username:
+                      type:
+                        - string
+                        - 'null'
+                    user_name:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 148
+            results:
+              - waypoint_pk: 98231
+                waypoint_date_add: '2026-05-12 08:10:15'
+                waypoint_date_gps: '2026-05-12 08:10:12'
+                waypoint_status: 4
+                waypoint_code: 1
+                waypoint_lat: '-23.55061200'
+                waypoint_lng: '-46.63345100'
+                waypoint_alt: '760.50'
+                waypoint_speed: '32.40'
+                waypoint_distance: '18.72'
+                waypoint_direction: '187.40'
+                waypoint_oil_1: '0.00'
+                waypoint_oil_2: '0.00'
+                waypoint_temp: '0.00'
+                waypoint_acc_on: true
+                waypoint_door_open: false
+                waypoint_address: Rua Exemplo, Centro, São Paulo - SP
+                route_pk: 1520
+                route_date_add: '2026-05-12 08:10:12'
+                route_date_edt: '2026-05-12 08:52:40'
+                route_status: 0
+                route_lat_first: '-23.55052000'
+                route_lng_first: '-46.63330800'
+                route_lat_last: '-23.58710400'
+                route_lng_last: '-46.65780300'
+                route_lat_origin: '-23.55052000'
+                route_lng_origin: '-46.63330800'
+                route_lat_destination: '0.0'
+                route_lng_destination: '0.0'
+                route_distance: '6234.58000000'
+                route_speed_min: '8.40'
+                route_speed_max: '62.30'
+                tracker_pk: 3
+                vehicle_pk: 2
+                tracker_imei: '864000000000000'
+                tracker_name: Rastreador Strada 02
+                tracker_status: 1
+                tracker_active: true
+                vehicle_name: Strada 02
+                vehicle_color: Branco
+                vehicle_odometer: 84250
+                vehicle_license_plate: ABC1D23
+                model_pk: 1
+                model_name: Uno
+                model_model: Way 1.0
+                model_potency: '1.0'
+                user_pk: 5
+                user_username: operador
+                user_name: Operador Exemplo
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: search_lat
+                msg: Invalid Decimal
+            code: 4
+    default:
+      description: Erro, como um filtro com campo ambíguo
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'

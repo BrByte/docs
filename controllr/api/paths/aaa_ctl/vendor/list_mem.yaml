@@ -1,0 +1,68 @@
+post:
+  tags:
+    - Fabricantes RADIUS
+  operationId: aaaCtlVendorListMem
+  summary: Listar fabricantes do dicionário RADIUS
+  description: |
+    Lista os fabricantes conhecidos pelo dicionário RADIUS do serviço de autenticação, com o código de fabricante (Vendor-Id) e o nome.
+    O código é o valor de fabricante usado nos atributos de um perfil de atributos RADIUS.
+    A lista é fixa, vem na ordem do dicionário e aceita só a paginação com `start` e `limit`; não há filtro nem ordenação.
+    `total` é a quantidade de fabricantes, sem a paginação.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/vendor/list_mem`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de fabricantes no dicionário.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    code:
+                      type: number
+                      description: Código do fabricante (Vendor-Id) atribuído pela IANA.
+                    name:
+                      type: string
+                      description: Nome do fabricante no dicionário.
+          example:
+            success: true
+            total: 3
+            results:
+              - code: 9
+                name: Cisco
+              - code: 2011
+                name: Huawei
+              - code: 14988
+                name: Mikrotik
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

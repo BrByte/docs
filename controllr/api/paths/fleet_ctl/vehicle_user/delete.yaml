@@ -1,0 +1,93 @@
+post:
+  tags:
+    - Usuário de Veículo
+  operationId: fleetCtlVehicleUserDelete
+  summary: Remover permissão de operador sobre veículo
+  description: |
+    Remove a permissão de um operador sobre um veículo.
+    Sem ela o operador não consegue mais retirar nem devolver o veículo em `/fleet_ctl/vehicle/set_user`; um veículo que ele já retirou continua com ele.
+    Devolve a permissão removida em `results[0]`; quando `vehicle_user_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/vehicle_user/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            vehicle_user_pk:
+              type: number
+              description: Permissão a remover.
+              example: 5
+          required:
+            - vehicle_user_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    vehicle_user_pk:
+                      type: number
+                    vehicle_user_active:
+                      type: boolean
+                    vehicle_user_allow_use:
+                      type: boolean
+                    vehicle_user_allow_maintenance:
+                      type: boolean
+                    vehicle_user_allow_track:
+                      type: boolean
+                    vehicle_user_date_add:
+                      type: string
+                    vehicle_user_date_edt:
+                      type: string
+                    vehicle_pk:
+                      type:
+                        - number
+                        - 'null'
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - vehicle_user_pk: 5
+                vehicle_user_active: true
+                vehicle_user_allow_use: true
+                vehicle_user_allow_maintenance: false
+                vehicle_user_allow_track: false
+                vehicle_user_date_add: '2026-03-02 10:20:00'
+                vehicle_user_date_edt: '2026-04-15 16:02:31'
+                vehicle_pk: 12
+                user_pk: 7
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: vehicle_user_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

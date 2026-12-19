@@ -1,0 +1,72 @@
+post:
+  tags:
+    - Categorias de Cliente
+  summary: Excluir categoria de cliente
+  description: |
+    Exclui uma categoria de cliente: ela sai das listas de categorias e não pode mais ser escolhida.
+    Os clientes da categoria continuam ligados a ela e `/controllrctl/client/list` segue mostrando o nome dela; troque a categoria desses clientes antes, se for o caso, com `/controllrctl/client/set_multiple`.
+    Devolve a categoria excluída em `results[0]`; quando `category_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client_category/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            category_pk:
+              type: number
+              description: Categoria a excluir.
+              example: 3
+          required:
+            - category_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando a categoria foi excluída, 0 quando `category_pk` não existe.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: A categoria, com os mesmos campos da resposta de `/controllrctl/client_category/create`, agora com `category_deleted` verdadeiro.
+          example:
+            success: true
+            total: 1
+            results:
+              - category_pk: 3
+                category_name: Empresarial
+                category_desc: Clientes pessoa jurídica com contrato corporativo
+                category_color: '#0A689F'
+                category_active: true
+                category_deleted: true
+                category_date_cad: '2026-03-01 09:00:00'
+                category_date_last: '2026-03-01 09:00:00'
+                birth_mail_pk: 3
+                birth_msg_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: category_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

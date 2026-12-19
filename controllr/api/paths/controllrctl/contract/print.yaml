@@ -1,0 +1,88 @@
+get:
+  tags:
+    - Contrato
+  operationId: controllrctlContractPrint
+  summary: Imprimir contrato a partir de um layout
+  description: |
+    Gera o texto do contrato preenchido com os dados do contrato e do cliente sobre um layout de contrato e devolve uma página HTML que abre a impressão do navegador.
+    Os parâmetros vêm nos segmentos da URL, e não no corpo da requisição.
+    `value` é o valor de emissão impresso no contrato, com ponto decimal, como `120.00`; ele não altera nada no cadastro.
+    `client_pk` precisa ser informado, mas o texto usa sempre o cliente do contrato.
+
+    `contract_pk`, `client_pk` e `layout_pk` precisam ser números maiores que zero; fora disso a resposta é `404` em texto.
+    Quando o contrato não existe ou o layout está vazio, a resposta tem HTTP 200 e traz uma página com o título `404 Not Found`.
+    Use `pdf` igual a `0`.
+    Com `1` a resposta é um `202` que aponta para um arquivo PDF que não é gerado, então o download falha.
+
+    Na área do cliente a URL é `/controllrctl/contract/print/{contract_pk}/value/{value}/pdf/{pdf}`, e `value` e `pdf` podem ser omitidos.
+    Ali o cliente e o layout vêm do próprio contrato, e só saem contratos do cliente logado, não excluídos e marcados como visíveis e imprimíveis pelo cliente.
+    Um contrato fora disso redireciona para a página de contratos da área do cliente.
+    Na área do cliente a resposta é sempre HTML; `pdf` igual a `1` só troca os endereços das imagens por endereços completos.
+
+    **Acesso:** área administrativa e área do cliente; permissão `controllrctl/contract/print`.
+  parameters:
+    - name: contract_pk
+      in: path
+      required: true
+      description: Contrato a imprimir.
+      schema:
+        type: number
+      example: 150
+    - name: client_pk
+      in: path
+      required: true
+      description: Cliente do contrato. Precisa ser maior que zero, mas não muda o texto gerado.
+      schema:
+        type: number
+      example: 65
+    - name: layout_pk
+      in: path
+      required: true
+      description: Layout de contrato a aplicar.
+      schema:
+        type: number
+      example: 1
+    - name: value
+      in: path
+      required: true
+      description: Valor de emissão impresso no contrato, com ponto decimal. Envie apenas o número.
+      schema:
+        type: string
+      example: '120.00'
+    - name: pdf
+      in: path
+      required: true
+      description: |
+        Formato da resposta. Use `0`.
+        `0` - página HTML
+        `1` - PDF, que hoje não é gerado
+      schema:
+        type: number
+        enum:
+          - 0
+          - 1
+      example: 0
+  responses:
+    '200':
+      description: Página HTML com o contrato preenchido, ou a página `404 Not Found` quando o contrato não existe ou o layout está vazio.
+      content:
+        text/html:
+          schema:
+            type: string
+          example: '<html><head><title>Contrato</title></head><body onload="window.print()">CONTRATO DE PRESTAÇÃO DE SERVIÇOS - Cliente Exemplo - R$ 120,00</body></html>'
+    '202':
+      description: Com `pdf` igual a `1`, aponta para um arquivo PDF que não é gerado.
+    '302':
+      description: Só na área do cliente. O contrato não está disponível para o cliente logado e a resposta redireciona para a página de contratos.
+      headers:
+        Location:
+          schema:
+            type: string
+          example: /client/contract
+    '404':
+      description: '`contract_pk`, `client_pk` ou `layout_pk` ausente, zerado ou não numérico.'
+      content:
+        text/html:
+          schema:
+            type: string
+          example: Not Found 1

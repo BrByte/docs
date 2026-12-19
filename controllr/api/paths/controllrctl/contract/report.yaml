@@ -1,0 +1,207 @@
+post:
+  tags:
+    - Contrato
+  operationId: controllrctlContractReport
+  summary: Contar contratos por período
+  description: |
+    Agrupa os contratos não excluídos por período e devolve, para cada um, as contagens por situação, por tipo de item e por cobrança.
+    `load_key` escolhe a data que define o período (cadastro, ativação ou desativação) e `load_type` o tamanho do período (dia, semana, mês ou ano).
+    Contratos sem a data escolhida ficam de fora; com `load_key` 2, por exemplo, só entram os contratos que já foram desativados alguma vez.
+    Filtre com [where](#where) sobre os campos do contrato, ordene por um campo da resposta e pagine os períodos com `start` e `limit`.
+    O relatório conta todos os escritórios, mesmo para um operador vinculado a escritórios.
+
+    **Acesso:** área administrativa; permissão `controllrctl/contract/report`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            load_type:
+              type: number
+              enum: [1, 2, 3, 4]
+              description: |
+                Tamanho do período. Ausente ou outro valor, dia.
+                `1` - dia.
+                `2` - semana.
+                `3` - mês.
+                `4` - ano.
+              example: 3
+            load_key:
+              type: number
+              enum: [0, 1, 2]
+              description: |
+                Data que define o período. Ausente ou outro valor, cadastro.
+                `0` - data de cadastro.
+                `1` - data de ativação.
+                `2` - data da última desativação.
+              example: 1
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"offices_pk","oper":5,"value":1},{"field":"AND"},{"field":"contract_date_activation","oper":4,"value":"2026-01-01"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 12
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: contract_key_date
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de períodos, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contract_key_date:
+                      type: string
+                      description: Início do período, `AAAA-MM-DD`.
+                    contract_key_date_number:
+                      type: number
+                      description: Número do período dentro da unidade maior, como o dia do mês, a semana do ano, o mês ou o ano.
+                    contract_count:
+                      type: number
+                      description: Contratos no período.
+                    contract_free_count:
+                      type: number
+                      description: Cortesias.
+                    contract_no_amount_count:
+                      type: number
+                      description: Não cortesias com valor mensal 0 ou negativo.
+                    contract_payable_count:
+                      type: number
+                      description: Não cortesias com valor mensal maior que 0.
+                    contract_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores mensais dos contratos cobráveis.
+                    contract_avg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Média dos valores mensais dos contratos cobráveis.
+                    contract_disabled_count:
+                      type: number
+                      description: Na situação Desativado.
+                    contract_activated_count:
+                      type: number
+                      description: Na situação Ativado.
+                    contract_alerted_count:
+                      type: number
+                      description: Na situação Alertado.
+                    contract_pending_count:
+                      type: number
+                      description: Na situação Pendente.
+                    contract_block_count:
+                      type: number
+                      description: Na situação Bloqueado.
+                    contract_canceled_count:
+                      type: number
+                      description: Na situação Cancelado.
+                    contract_notice_count:
+                      type: number
+                      description: Marcados com aviso pela verificação automática de situação.
+                    contract_total_cpe:
+                      type:
+                        - string
+                        - 'null'
+                      description: Acessos de internet dos contratos do período.
+                    contract_total_charge:
+                      type:
+                        - string
+                        - 'null'
+                      description: Itens de cobrança.
+                    contract_total_discount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Itens de desconto.
+                    contract_total_integration:
+                      type:
+                        - string
+                        - 'null'
+                      description: Itens de integração.
+                    contract_total_equipment:
+                      type:
+                        - string
+                        - 'null'
+                      description: Itens de equipamento.
+          example:
+            success: true
+            total: 2
+            results:
+              - contract_key_date: '2026-01-01'
+                contract_key_date_number: 1
+                contract_count: 12
+                contract_free_count: 1
+                contract_no_amount_count: 2
+                contract_payable_count: 9
+                contract_amount: '899.10'
+                contract_avg: '99.9000000000000000'
+                contract_disabled_count: 0
+                contract_activated_count: 11
+                contract_alerted_count: 1
+                contract_pending_count: 0
+                contract_block_count: 0
+                contract_canceled_count: 0
+                contract_notice_count: 1
+                contract_total_cpe: '12'
+                contract_total_charge: '2'
+                contract_total_discount: '1'
+                contract_total_integration: '0'
+                contract_total_equipment: '10'
+              - contract_key_date: '2026-02-01'
+                contract_key_date_number: 2
+                contract_count: 8
+                contract_free_count: 0
+                contract_no_amount_count: 0
+                contract_payable_count: 8
+                contract_amount: '719.20'
+                contract_avg: '89.9000000000000000'
+                contract_disabled_count: 1
+                contract_activated_count: 7
+                contract_alerted_count: 0
+                contract_pending_count: 0
+                contract_block_count: 0
+                contract_canceled_count: 0
+                contract_notice_count: 0
+                contract_total_cpe: '8'
+                contract_total_charge: '0'
+                contract_total_discount: '0'
+                contract_total_integration: '1'
+                contract_total_equipment: '8'
+    default:
+      description: Erro
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: Internal Failure

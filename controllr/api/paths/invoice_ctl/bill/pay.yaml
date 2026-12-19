@@ -1,0 +1,179 @@
+post:
+  tags:
+    - Contas
+  operationId: invoiceCtlBillPay
+  summary: Registrar pagamento de conta a pagar
+  description: |
+    Registra um pagamento de uma conta a pagar e lança a saída correspondente no fluxo de caixa da conta bancária informada.
+    Uma conta pode receber vários pagamentos; cada chamada lança uma nova saída.
+    Depois do lançamento, o valor pago da conta passa a ser a soma das saídas válidas dela, a data do pagamento passa a ser `pay_date` e a situação passa a ser `financial_payables_status`.
+    A situação não é calculada: sem `financial_payables_status` a conta fica Pago mesmo quando o valor é menor que o da conta; para um pagamento parcial envie `3`.
+    Um valor negativo é gravado como positivo; `pay_date` ausente vale o momento da chamada.
+    Não há verificação de que o operador pode movimentar a conta bancária, nem de que a conta a pagar está no alcance dos escritórios dele.
+    Devolve em `results[0]` a saída lançada no fluxo de caixa; o campo `financial_payables_desc` dela repete `pay_desc`, e não a descrição da conta a pagar.
+    Uma conta a pagar inexistente, um valor zero ou `bank_account_pk` menor ou igual a 0 respondem HTTP 200 com `success` falso, `code` 3 e o motivo em `message`: `Pay not found|Null`, `Invalid Amount|Null` ou `Invalid Bank|Null`.
+    Uma conta bancária ou um escritório inexistente responde 400 com `code` 3 e o código do erro do banco em `message`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bill/pay`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            financial_payables_pk:
+              type: number
+              description: Conta a pagar que recebe o pagamento.
+              example: 812
+            bank_account_pk:
+              type: number
+              description: Conta bancária de onde sai o pagamento; veja `/invoice_ctl/bank/list`.
+              example: 4
+            offices_pk:
+              type: number
+              description: Escritório do lançamento no fluxo de caixa.
+              example: 1
+            pay_amount:
+              type: number
+              description: Valor pago, diferente de 0, com até duas casas decimais.
+              example: 350.75
+            pay_desc:
+              type: string
+              minLength: 1
+              maxLength: 255
+              description: Descrição do lançamento no fluxo de caixa.
+              example: Pagamento energia agosto
+            pay_date:
+              type: string
+              description: Data e hora do pagamento, `AAAA-MM-DD HH:MM:SS`. Ausente, vale o momento da chamada.
+              example: '2026-08-09 10:30:00'
+            financial_payables_status:
+              type: number
+              enum: [0, 1, 2, 3]
+              description: |
+                Situação que a conta passa a ter. Ausente, vale `1`.
+                `0` - Em aberto.
+                `1` - Pago.
+                `2` - Atrasado.
+                `3` - Pago parcialmente.
+              example: 1
+          required:
+            - financial_payables_pk
+            - bank_account_pk
+            - offices_pk
+            - pay_amount
+            - pay_desc
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    financial_cashflow_pk:
+                      type: number
+                      description: Identificador do lançamento no fluxo de caixa; é o que `/invoice_ctl/bill/unpay` recebe para estornar só este pagamento.
+                    financial_cashflow_desc:
+                      type: string
+                      description: '`pay_desc`.'
+                    financial_cashflow_amount:
+                      type: string
+                      description: Valor pago, como texto decimal, sempre positivo.
+                    financial_cashflow_annex:
+                      type:
+                        - string
+                        - 'null'
+                    financial_cashflow_user:
+                      type: string
+                      description: Login do operador.
+                    financial_cashflow_date:
+                      type: string
+                      description: Data do pagamento, `AAAA-MM-DD HH:MM:SS`.
+                    financial_cashflow_date_cad:
+                      type: string
+                      description: Registro do lançamento, `AAAA-MM-DD HH:MM:SS`.
+                    financial_cashflow_date_del:
+                      type: 'null'
+                    financial_cashflow_date_edt:
+                      type: 'null'
+                    financial_cashflow_recipe:
+                      type: boolean
+                    financial_cashflow_valid:
+                      type: number
+                      description: '`1`, lançamento válido.'
+                    financial_cashflow_type:
+                      type: number
+                      description: Sempre `1`, saída.
+                    financial_cashflow_code:
+                      type: number
+                      description: Sempre `5`, pagamento de conta lançado por operador.
+                    financial_cashflow_deleted:
+                      type: boolean
+                      description: Sempre falso.
+                    financial_payables_pk:
+                      type: number
+                      description: Conta a pagar paga.
+                    twin_pk:
+                      type: 'null'
+                    invoice_pk:
+                      type: 'null'
+                    offices_pk:
+                      type: number
+                    bank_account_pk:
+                      type: number
+                    financial_payables_desc:
+                      type: string
+                      description: Repete `pay_desc`.
+          example:
+            success: true
+            total: 1
+            results:
+              - financial_cashflow_pk: 9214
+                financial_cashflow_desc: Pagamento energia agosto
+                financial_cashflow_amount: '350.75'
+                financial_cashflow_annex: null
+                financial_cashflow_user: operador
+                financial_cashflow_date: '2026-08-09 10:30:00'
+                financial_cashflow_date_cad: '2026-08-09 10:31:02'
+                financial_cashflow_date_del: null
+                financial_cashflow_date_edt: null
+                financial_cashflow_recipe: false
+                financial_cashflow_valid: 1
+                financial_cashflow_type: 1
+                financial_cashflow_code: 5
+                financial_cashflow_deleted: false
+                financial_payables_pk: 812
+                twin_pk: null
+                invoice_pk: null
+                offices_pk: 1
+                bank_account_pk: 4
+                financial_payables_desc: Pagamento energia agosto
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: pay_desc
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

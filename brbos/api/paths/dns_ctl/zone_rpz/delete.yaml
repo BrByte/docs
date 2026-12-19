@@ -1,0 +1,59 @@
+post:
+  tags:
+    - RPZ Zone
+  summary: Deletar
+  description: |
+    Remove uma zona RPZ do sistema, junto com seus registros, o download agendado e o download em andamento.
+    O nome é localizado com ou sem ponto final, sem diferenciar maiúsculas; espaços no início são ignorados.
+    Salva a configuração e recarrega o Unbound.
+
+    Observe que o erro de zona não encontrada é reportado no campo `zone_name_old`, embora o parâmetro enviado seja `zone_name`.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_rpz/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name
+          properties:
+            zone_name:
+              type: string
+              minLength: 1
+              maxLength: 511
+              description: Nome da zona a remover.
+              example: rpz.example.
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    400:
+      description: Erro de validação ou falha na operação
+      content:
+        application/json:
+          examples:
+            validacao:
+              summary: Zona não encontrada
+              value:
+                success: false
+                errors:
+                  - id: zone_name_old
+                    msg: Zone rpz.example. not found
+                code: 3
+            falha:
+              summary: Falha na operação
+              value:
+                success: false
+                code: 3
+                message: Application Failure

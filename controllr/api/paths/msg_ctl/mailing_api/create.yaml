@@ -1,0 +1,248 @@
+post:
+  tags:
+    - E-mail Marketing - Contas
+  operationId: msgCtlMailingApiCreate
+  summary: Cadastrar conta de e-mail
+  description: |
+    Cadastra uma conta SMTP para enviar os e-mails das campanhas e dos avisos automáticos.
+    `api_key_0`, `api_key_1`, `api_from_name` e `api_from_ref` precisam ser enviados, mas podem ir vazios.
+    O nome e o endereço do remetente da conta valem para todos os e-mails enviados por ela.
+    A conta passa a valer no mesmo instante: ativada e com servidor e porta preenchidos, o serviço já se conecta ao servidor SMTP e começa a enviar as mensagens pendentes dela.
+    Sem servidor ou com porta 0 a conta fica parada, como se estivesse desativada.
+    Campos ausentes ficam com o padrão: situação desativada, porta 443, sem segurança, intervalo de 5 segundos e 5 mensagens por busca.
+    Devolve a conta criada em `results[0]`, com a senha em texto claro.
+    A senha enviada também aparece no registro de auditoria do sistema.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/mailing_api/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            api_name:
+              type: string
+              minLength: 1
+              maxLength: 63
+              description: Nome da conta.
+              example: smtp-mailing
+            api_desc:
+              type: string
+              maxLength: 127
+              description: Descrição.
+              example: Conta de envio de cobranças
+            api_status:
+              type: number
+              enum: [0, 1, 2]
+              description: |
+                Situação. Ausente vale `0`.
+                `0` - desativada.
+                `1` - ativada.
+                `2` - em teste; envia como uma conta ativada.
+              example: 1
+            api_type:
+              type: number
+              minimum: 0
+              maximum: 13
+              description: Tipo da conta; o envio trata toda conta como SMTP. Envie `1`.
+              example: 1
+            api_debug:
+              type: number
+              enum: [0, 1]
+              description: '`1` liga o registro detalhado da conta no log do serviço.'
+              example: 0
+            api_host:
+              type: string
+              maxLength: 511
+              description: Endereço do servidor SMTP. Vazio deixa a conta parada.
+              example: smtp.example.com
+            api_port:
+              type: number
+              minimum: 0
+              maximum: 32767
+              description: Porta do servidor SMTP, como 465 ou 587. Ausente vale 443; 0 deixa a conta parada.
+              example: 465
+            api_ssl:
+              type: number
+              enum: [0, 1, 2]
+              description: |
+                Segurança da conexão. Ausente vale `0`.
+                `0` - Desativada.
+                `1` - SSL.
+                `2` - TLS.
+              example: 1
+            api_method:
+              type: number
+              minimum: 0
+              maximum: 6
+              description: Gravado, mas não usado no envio SMTP.
+              example: 0
+            api_url:
+              type: string
+              maxLength: 247
+              description: Gravado, mas não usado no envio SMTP.
+              example: ''
+            api_key_0:
+              type: string
+              maxLength: 512
+              description: Usuário SMTP. Obrigatório, pode ser vazio.
+              example: envio@example.com
+            api_key_1:
+              type: string
+              maxLength: 512
+              description: Senha SMTP. Obrigatória, pode ser vazia.
+              example: senha-smtp
+            api_from_name:
+              type: string
+              maxLength: 512
+              description: Nome do remetente de todos os e-mails da conta. Obrigatório, pode ser vazio.
+              example: Provedor Exemplo
+            api_from_ref:
+              type: string
+              maxLength: 512
+              description: Endereço do remetente de todos os e-mails da conta. Obrigatório, pode ser vazio.
+              example: no-reply@example.com
+            api_send_delay:
+              type: number
+              minimum: 0
+              maximum: 32767
+              description: Intervalo entre buscas de novas mensagens para enviar, em segundos. Ausente ou 0 vale 5.
+              example: 5
+            api_send_limit:
+              type: number
+              minimum: 0
+              maximum: 32767
+              description: Quantidade de mensagens buscadas a cada intervalo. Ausente ou 0 vale 5.
+              example: 5
+          required:
+            - api_name
+            - api_key_0
+            - api_key_1
+            - api_from_name
+            - api_from_ref
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: A conta criada, com os mesmos campos de `/msg_ctl/mailing_api/list` sem os contadores `cnt_*`.
+                items:
+                  type: object
+                  properties:
+                    api_pk:
+                      type: number
+                      description: Identificador da conta criada.
+                    api_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    api_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sempre nula no cadastro.
+                    api_name:
+                      type: string
+                    api_desc:
+                      type:
+                        - string
+                        - 'null'
+                    api_status:
+                      type: number
+                    api_type:
+                      type: number
+                    api_debug:
+                      type: number
+                    api_method:
+                      type: number
+                    api_ssl:
+                      type: number
+                    api_port:
+                      type: number
+                    api_host:
+                      type:
+                        - string
+                        - 'null'
+                    api_url:
+                      type:
+                        - string
+                        - 'null'
+                    api_key_0:
+                      type: string
+                      description: Usuário SMTP.
+                    api_key_1:
+                      type: string
+                      description: Senha SMTP, em texto claro.
+                    api_key_2:
+                      type:
+                        - string
+                        - 'null'
+                      description: Não usado pelas contas de e-mail.
+                    api_key_3:
+                      type:
+                        - string
+                        - 'null'
+                      description: Não usado pelas contas de e-mail.
+                    api_from_name:
+                      type: string
+                    api_from_ref:
+                      type: string
+                    api_send_pool:
+                      type: number
+                      description: Não usado.
+                    api_send_delay:
+                      type: number
+                    api_send_limit:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - api_pk: 2
+                api_date_add: '2026-03-02 10:31:00'
+                api_date_edt: null
+                api_name: smtp-mailing
+                api_desc: Conta de envio de cobranças
+                api_status: 1
+                api_type: 1
+                api_debug: 0
+                api_method: 0
+                api_ssl: 1
+                api_port: 465
+                api_host: smtp.example.com
+                api_url: ''
+                api_key_0: envio@example.com
+                api_key_1: senha-smtp
+                api_key_2: null
+                api_key_3: null
+                api_from_name: Provedor Exemplo
+                api_from_ref: no-reply@example.com
+                api_send_pool: 1
+                api_send_delay: 5
+                api_send_limit: 5
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: api_from_ref
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,58 @@
+post:
+  tags:
+    - DNS Hub
+  summary: Deletar
+  description: |
+    Remove um HUB e encerra a conexão com ele.
+    ACLs, encaminhamentos e zonas copiados desse HUB não são apagados; eles apenas perdem o vínculo com o HUB.
+    Nas ACLs e nos encaminhamentos, o `hub_index` passa a `-1`.
+    Salva a configuração.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/hub/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - hub_index
+          properties:
+            hub_index:
+              type: integer
+              description: Identificador do HUB a remover.
+              example: 1
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            obrigatorio:
+              summary: Campo ausente
+              value:
+                success: false
+                errors:
+                  - id: hub_index
+                    msg: Required Field
+                code: 3
+            nao_encontrado:
+              summary: HUB não encontrado
+              value:
+                success: false
+                errors:
+                  - id: hub_index
+                    msg: Not Found
+                code: 3

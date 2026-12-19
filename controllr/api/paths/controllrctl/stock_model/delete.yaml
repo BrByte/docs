@@ -1,0 +1,136 @@
+post:
+  tags:
+    - Modelos
+  summary: Excluir modelo de equipamento
+  description: |
+    Remove definitivamente um modelo de equipamento do estoque.
+    Um modelo que tem equipamentos vinculados, mesmo equipamentos já excluídos, não pode ser removido: a chamada responde 400 com a mensagem `23503`.
+    Devolve o modelo removido, com todos os campos, em `results[0]`; quando `model_pk` não existe, `results` vem vazio e `total` é 0.
+    Um `model_pk` ausente, não numérico ou menor que 1 responde 400 com `code` 3, e não 4 como nos demais erros de validação.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_model/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            model_pk:
+              type: number
+              minimum: 1
+              description: Modelo a remover.
+              example: 14
+          required:
+            - model_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    model_pk:
+                      type: number
+                      description: Identificador do modelo.
+                    model_name:
+                      type:
+                        - string
+                        - 'null'
+                    model_description:
+                      type:
+                        - string
+                        - 'null'
+                    model_amount:
+                      type: string
+                      description: Valor de referência, número decimal em texto.
+                    model_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    model_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    model_cean:
+                      type: number
+                      description: Código de barras (GTIN/EAN); 0 quando não informado.
+                    model_ncm:
+                      type: number
+                      description: Código NCM; 0 quando não informado.
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Categoria de estoque.
+                    suppliers_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fornecedor.
+                    vendor_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fabricante.
+                    tax_trib_install_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tributação da nota fiscal de remessa.
+                    tax_trib_return_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tributação da nota fiscal de retorno.
+          example:
+            success: true
+            total: 1
+            results:
+              - model_pk: 14
+                model_name: Roteador Wi-Fi AC1200
+                model_description: Roteador dual band para planos residenciais
+                model_amount: '195.00'
+                model_date_add: '2026-05-04 09:12:30'
+                model_date_edt: '2026-06-10 16:40:00'
+                model_cean: 7891234567895
+                model_ncm: 85176277
+                category_pk: 3
+                suppliers_pk: 7
+                vendor_pk: 2
+                tax_trib_install_pk: 3
+                tax_trib_return_pk: 4
+    '400':
+      description: Parâmetro inválido ou modelo com equipamentos
+      content:
+        application/json:
+          examples:
+            parametro:
+              summary: model_pk ausente
+              value:
+                success: false
+                errors:
+                  - id: model_pk
+                    msg: Required Field
+                code: 3
+            em_uso:
+              summary: Modelo com equipamentos vinculados
+              value:
+                success: false
+                code: 3
+                message: '23503'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,150 @@
+post:
+  tags:
+    - RPZ Zone - Registros
+  summary: Importar
+  description: |
+    Importa registros para uma zona RPZ a partir de um texto (lista de domínios).
+
+    **Processamento assíncrono**
+
+    O conteúdo é processado em uma thread separada e a requisição HTTP fica aberta até o fim do processamento.
+    Só então a resposta `{"success":true}` é enviada, depois que os registros já foram incorporados à zona e o arquivo da zona foi gravado.
+    Se o cliente desconectar antes, a importação continua e termina normalmente, apenas sem resposta.
+    Enquanto o processamento não termina, a zona fica ocupada: outra importação e `zone_rpz/update` recusam com o erro `zone_thrd_id`.
+    Ao final, `counter_invalid` e `counter_dup` da zona (`zone_rpz/list`) mostram as linhas descartadas e repetidas desta importação.
+
+    **Formato de `zone_content`**
+
+    Um item por linha (separadas por `\n`; `\r` no fim da linha é ignorado).
+    Todo o conteúdo é convertido para minúsculas antes da leitura.
+    Cada linha pode estar em um destes formatos:
+
+    | Formato | Exemplo |
+    | ------- | ------- |
+    | Domínio | `malware.com` |
+    | Domínio com curinga | `*.malware.com` |
+    | Adblock | `\|\|malware.com^` |
+    | RPZ / arquivo de zona | `malware.com 300 IN CNAME .` (TTL e `IN` opcionais) |
+    | Unbound | `local-zone: "malware.com." always_nxdomain` |
+    | dnsmasq | `address=/malware.com/#` |
+    | Mikrotik | `add action=deny dst-host="malware.com" path="/"` |
+
+    No lugar do domínio também se aceita uma URL (`https://malware.com:8080/caminho`): apenas o nome do host é usado.
+    Pontos e caracteres que não são letras no fim do nome são removidos, então os nomes ficam relativos à zona.
+    Linhas que começam com algo diferente de `0-9`, `a-z`, `|` ou `*` (comentários, por exemplo) são descartadas como inválidas.
+    Linhas no formato de arquivo hosts (`0.0.0.0 malware.com`) também são descartadas como inválidas pelo parser atual.
+
+    **Tipo e valor dos registros**
+
+    Só as linhas no formato RPZ / arquivo de zona informam tipo e valor (e TTL); nas demais o tipo e o valor vêm dos parâmetros:
+
+    - com `import_override` desligado, linhas sem tipo recebem `import_type` (CNAME quando omitido) e linhas sem valor recebem `import_value`;
+    - com `import_override` ligado, todas as linhas recebem `import_type` e `import_value`, ignorando o que a linha informa;
+    - se ainda assim o valor ficar vazio, usa-se `127.0.0.1` para A, `fe80::1` para AAAA e `.` para os demais tipos (em RPZ, CNAME para `.` responde NXDOMAIN).
+
+    Na linha Unbound, o texto depois do nome (ex.: `always_nxdomain`) é tratado como valor quando `import_override` está desligado.
+    Linhas sem TTL geram registros com TTL `0`, que usam o `$TTL` da zona.
+
+    Diferente de `zone_rpz_rec/create`, os tipos e valores não passam pela validação por tipo.
+    Apenas registros cujo valor não pode ser gravado (caracteres fora do ASCII imprimível, `'`, `\` e `"` exceto em TXT e CAA) são descartados e contados em `counter_invalid`.
+    Registros iguais a um já existente (mesmo nome, tipo, classe e valor) não são duplicados.
+
+    Com `zone_clean` ligado, todos os registros da zona são removidos antes de incorporar os importados.
+
+    A zona não aceita importação quando tem download configurado (erro `Locked`).
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_rpz_rec/import`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name
+            - zone_content
+            - zone_clean
+          properties:
+            zone_name:
+              type: string
+              minLength: 1
+              maxLength: 511
+              description: Nome da zona RPZ.
+              example: rpz.example.
+            zone_content:
+              type: string
+              minLength: 1
+              description: Conteúdo a importar, um item por linha, nos formatos descritos acima. Sem limite de tamanho.
+              example: |
+                malware.com
+                *.malware.com
+                ||ads.example.net^
+                phishing.org CNAME rpz-drop.
+            zone_clean:
+              type: boolean
+              description: Se `true`, remove todos os registros da zona antes de importar.
+              example: false
+            import_type:
+              type: integer
+              minimum: 1
+              description: Tipo (código IANA, tabela em `zone_rpz_rec/create`) usado nas linhas sem tipo. Padrão 5 (CNAME).
+              example: 5
+            import_value:
+              type: string
+              maxLength: 4096
+              description: Valor usado nas linhas sem valor.
+              example: .
+            import_override:
+              type: boolean
+              description: Se `true`, `import_type` e `import_value` substituem o tipo e o valor de todas as linhas.
+              example: false
+  responses:
+    200:
+      description: OK, enviado somente quando o processamento termina
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            zona:
+              summary: Zona inexistente ou com download configurado
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Locked
+                code: 3
+            ocupada:
+              summary: Zona com processamento em andamento
+              value:
+                success: false
+                errors:
+                  - id: zone_thrd_id
+                    msg: "Thread|1"
+                code: 3
+            parser:
+              summary: Falha ao iniciar o processamento
+              value:
+                success: false
+                errors:
+                  - id: zone_content
+                    msg: Invalid Parser
+                code: 3
+            obrigatorio:
+              summary: Campo obrigatório
+              value:
+                success: false
+                errors:
+                  - id: zone_clean
+                    msg: Required Field
+                code: 3

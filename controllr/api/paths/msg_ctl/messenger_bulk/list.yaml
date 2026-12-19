@@ -1,0 +1,208 @@
+post:
+  tags:
+    - Mensageria - Campanhas
+  operationId: msgCtlMessengerBulkList
+  summary: Listar campanhas de mensagens
+  description: |
+    Lista as campanhas de mensagens, habilitadas ou não, cada uma com o nome e a situação do canal e a contagem das suas mensagens por situação.
+    `time_now` e `time_w` trazem a data, a hora e o dia da semana do servidor, para comparar com o período e a agenda da campanha.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+    No filtro, os identificadores precisam do prefixo da campanha: `messenger_bulk.bulk_pk` e `messenger_bulk.api_pk`; sem o prefixo a consulta falha por ambiguidade.
+    Não ordene por `api_pk`, que vem duas vezes na consulta: a ordenação falha.
+    Um filtro que não pode ser interpretado responde 400.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_bulk/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"bulk_status","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: bulk_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de campanhas que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    bulk_pk:
+                      type: number
+                      description: Identificador da campanha.
+                    bulk_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    bulk_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última alteração; nulo se nunca alterada.
+                    bulk_date_start:
+                      type:
+                        - string
+                        - 'null'
+                      description: Início do período de envio, `AAAA-MM-DD HH:MM:SS`; nulo sem início.
+                    bulk_date_expire:
+                      type:
+                        - string
+                        - 'null'
+                      description: Fim do período de envio; nulo sem fim.
+                    bulk_ontimes:
+                      type: string
+                      description: Agenda de envio; veja `bulk_ontimes` em `/msg_ctl/messenger_bulk/create`.
+                    bulk_send_expire:
+                      type: number
+                      description: Validade de cada mensagem, em minutos; 0 é sem validade.
+                    bulk_send_type:
+                      type: number
+                      description: Sem uso.
+                    bulk_type:
+                      type: number
+                      description: '`0` texto, `1` modelo do WhatsApp.'
+                    bulk_status:
+                      type: number
+                      description: '`1` habilitada, `0` desabilitada.'
+                    bulk_prio:
+                      type: number
+                      description: Prioridade; maior sai primeiro.
+                    bulk_name:
+                      type: string
+                    bulk_subject:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sem uso nesta API.
+                    bulk_lang:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sem uso nesta API.
+                    bulk_params:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sem uso nesta API.
+                    bulk_body:
+                      type: string
+                      description: Texto da campanha, com as variáveis.
+                    api_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Canal da campanha; nulo quando o canal foi excluído.
+                    api_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do canal.
+                    api_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: Situação do canal.
+                    time_now:
+                      type: string
+                      description: Data e hora do servidor na consulta, `AAAA-MM-DD HH:MM:SS`.
+                    time_w:
+                      type: string
+                      description: Dia da semana no servidor na consulta, de `0` (domingo) a `6` (sábado), como texto.
+                    cnt_initial:
+                      type: number
+                      description: Mensagens da campanha na situação Nenhuma (0).
+                    cnt_pending:
+                      type: number
+                      description: Mensagens pendentes (1).
+                    cnt_sended:
+                      type: number
+                      description: Mensagens enviadas (2).
+                    cnt_failed:
+                      type: number
+                      description: Mensagens que falharam (3).
+                    cnt_read:
+                      type: number
+                      description: Mensagens lidas (4).
+                    cnt_canceled:
+                      type: number
+                      description: Mensagens canceladas (5).
+          example:
+            success: true
+            total: 1
+            results:
+              - bulk_pk: 1003
+                bulk_date_add: '2026-03-02 09:15:00'
+                bulk_date_edt: '2026-03-05 14:20:00'
+                bulk_date_start: '2026-03-15 08:00:00'
+                bulk_date_expire: '2026-03-31 23:59:59'
+                bulk_ontimes: '7,08:00:00,18:00:00;6,08:00:00,12:00:00'
+                bulk_send_expire: 1440
+                bulk_send_type: 31
+                bulk_type: 0
+                bulk_status: 1
+                bulk_prio: 1
+                bulk_name: Aviso de manutenção
+                bulk_subject: null
+                bulk_lang: null
+                bulk_params: null
+                bulk_body: 'Olá {CLI_NAME}, haverá manutenção na rede no dia 20.'
+                api_pk: 3
+                api_name: WhatsApp Atendimento
+                api_status: 1
+                time_now: '2026-03-16 10:05:00'
+                time_w: '1'
+                cnt_initial: 0
+                cnt_pending: 40
+                cnt_sended: 812
+                cnt_failed: 3
+                cnt_read: 650
+                cnt_canceled: 0
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: where
+                msg: Malformed filter
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

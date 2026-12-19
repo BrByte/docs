@@ -1,0 +1,450 @@
+post:
+  tags:
+    - Formas de Pagamento
+  operationId: invoiceCtlBankList
+  summary: Listar formas de pagamento
+  description: |
+    Lista as formas de pagamento cadastradas e não excluídas: contas bancárias de boleto, gateways de pagamento e a carteira do próprio provedor.
+    Filtre com [where](#where) sobre os campos da resposta e pagine com `start` e `limit`.
+    Cada item traz o cadastro completo, o nome do escritório (`offices_identification`) e quantos contratos não excluídos usam a forma de pagamento (`total_contracts`).
+    Um operador vinculado a escritórios vê só as formas de pagamento desses escritórios; um operador sem escritório ou administrador vê todas.
+    Para filtrar pelo escritório, escreva o campo como no exemplo de `where`: o nome sem prefixo é ambíguo e a consulta responde com erro.
+    A resposta traz em texto puro as credenciais da integração (`bank_account_key_1` a `bank_account_key_4`, `bank_account_cli_key_1` e `bank_account_key_pix`): trate-a como um segredo e não a guarde em logs.
+    Para ver o estado das integrações em funcionamento use `/invoice_ctl/bank/list_mem`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bank/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"bank_account_active","oper":5,"value":1},{"field":"AND"},{"field":"bank_account.offices_pk","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: bank_account_identification
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de formas de pagamento que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    bank_account_pk:
+                      type: number
+                      description: Identificador da forma de pagamento.
+                    bank_account_code:
+                      type: string
+                      description: |
+                        Instituição, como enviada no cadastro.
+                        `0` - carteira do próprio provedor, sem integração.
+                        `001` Banco do Brasil, `033` Santander, `085` Ailos, `104` Caixa, `237` Bradesco, `323` Mercado Pago, `341` Itaú, `364` Efí, `422` Safra, `748` Sicredi, `756` Sicoob.
+                        `asaas`, `conekta`, `efi`, `femsa`, `galaxpay`, `iugu`, `juno`, `openpay`, `pagoralia`, `paypal`, `safe2pay`, `toku` - gateways.
+                    bank_account_identification:
+                      type: string
+                      description: Nome da forma de pagamento exibido no painel.
+                    bank_account_obs:
+                      type: string
+                      description: Observação interna.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório dono da forma de pagamento.
+                    offices_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do escritório.
+                    total_contracts:
+                      type: number
+                      description: Contratos não excluídos que cobram por esta forma de pagamento.
+                    bank_account_active:
+                      type: number
+                      description: '`1` habilitada, `0` desabilitada.'
+                    bank_account_default:
+                      type: number
+                      description: '`1` quando é a forma de pagamento padrão do sistema.'
+                    bank_account_run:
+                      type: number
+                      description: '`1` quando a integração está liberada para executar; `0` a mantém pausada.'
+                    bank_account_gateway:
+                      type: boolean
+                      description: Se a forma de pagamento usa a API da instituição (registro on-line de cobranças).
+                    bank_account_billet:
+                      type: boolean
+                      description: Emite boleto.
+                    bank_account_card:
+                      type: boolean
+                      description: Aceita cartão.
+                    bank_account_pix:
+                      type: boolean
+                      description: Emite cobrança Pix.
+                    bank_account_checkout:
+                      type: number
+                      description: '`1` quando oferece a página de pagamento (checkout) do gateway.'
+                    bank_account_sandbox:
+                      type: boolean
+                      description: Usa o ambiente de testes da instituição.
+                    bank_account_debug:
+                      type: boolean
+                      description: Registra o diálogo com a instituição no log do serviço.
+                    bank_account_send_invoice_mail:
+                      type: number
+                      description: '`1` quando a própria instituição envia a cobrança por e-mail ao cliente.'
+                    bank_account_cancel_onpay:
+                      type: boolean
+                      description: Cancela a cobrança na instituição quando a fatura é baixada manualmente.
+                    bank_account_pay_onsched:
+                      type: boolean
+                      description: Baixa a fatura já no aviso de pagamento agendado.
+                    bank_account_pay_reuse:
+                      type: number
+                      description: '`1` permite ao cliente salvar o cartão para pagamentos futuros.'
+                    bank_account_pay_method:
+                      type: number
+                      description: Meio de pagamento padrão, com os códigos de `bank_account_pay_method` em `/invoice_ctl/bank/create`.
+                    bank_account_auto_days:
+                      type: number
+                      description: Dias antes do vencimento para tentar a cobrança automática; 0 desliga.
+                    bank_account_auto_delay:
+                      type: number
+                      description: Intervalo entre as tentativas de cobrança automática.
+                    bank_account_key_1:
+                      type:
+                        - string
+                        - 'null'
+                      description: Primeira credencial da integração, em texto puro.
+                    bank_account_key_2:
+                      type:
+                        - string
+                        - 'null'
+                      description: Segunda credencial da integração, em texto puro.
+                    bank_account_key_3:
+                      type:
+                        - string
+                        - 'null'
+                      description: Terceira credencial da integração, em texto puro.
+                    bank_account_key_4:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quarta credencial da integração, em texto puro.
+                    bank_account_cli_key_1:
+                      type:
+                        - string
+                        - 'null'
+                      description: Chave pública que a área do cliente usa no pagamento com cartão.
+                    bank_account_key_pix:
+                      type:
+                        - string
+                        - 'null'
+                      description: Chave Pix que recebe os pagamentos.
+                    ssl_id_1:
+                      type: number
+                      description: Certificado digital usado na API de cobrança; 0 sem certificado.
+                    ssl_id_2:
+                      type: number
+                      description: Certificado digital usado na API Pix; 0 sem certificado.
+                    bank_account_agency:
+                      type:
+                        - string
+                        - 'null'
+                      description: Agência, sem o dígito.
+                    bank_account_agency_dv:
+                      type:
+                        - string
+                        - 'null'
+                      description: Dígito da agência; pode ser `X`.
+                    bank_account_account:
+                      type:
+                        - string
+                        - 'null'
+                      description: Conta, sem o dígito.
+                    bank_account_account_dv:
+                      type:
+                        - string
+                        - 'null'
+                      description: Dígito da conta.
+                    bank_account_num_convenio:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número do convênio ou código do beneficiário, sem o dígito.
+                    bank_account_num_convenio_dv:
+                      type:
+                        - string
+                        - 'null'
+                      description: Dígito do convênio.
+                    bank_account_wallet_num:
+                      type: number
+                      description: Número da carteira.
+                    bank_account_wallet_extra:
+                      type: number
+                      description: Variação ou modalidade da carteira.
+                    bank_account_wallet_code:
+                      type: number
+                      description: Código da carteira.
+                    bank_account_doc_specie:
+                      type: number
+                      description: Espécie do título.
+                    bank_account_aceite:
+                      type:
+                        - string
+                        - 'null'
+                      description: '`A` aceite ou `N` não aceite.'
+                    bank_account_beneficiary:
+                      type: number
+                      description: '`0` sem beneficiário final, `1` pessoa física, `2` pessoa jurídica.'
+                    bank_account_coop_post:
+                      type:
+                        - string
+                        - 'null'
+                      description: Posto da cooperativa (Sicredi).
+                    bank_account_coop_byte:
+                      type: number
+                      description: Byte de identificação (Sicredi).
+                    bank_account_protest_cod:
+                      type: number
+                      description: Código de protesto.
+                    bank_account_protest_days:
+                      type: number
+                      description: Dias para o protesto.
+                    bank_account_down_cod:
+                      type: number
+                      description: Código de baixa.
+                    bank_account_down_days:
+                      type: number
+                      description: Dias para a baixa.
+                    bank_account_batchfile_number:
+                      type: number
+                      description: Sequência do arquivo de remessa.
+                    bank_account_seq_remittance:
+                      type: number
+                      description: Sequência de remessa.
+                    bank_account_seq_extra:
+                      type:
+                        - string
+                        - 'null'
+                    bank_account_nosso_num:
+                      type: string
+                      description: Último nosso número usado.
+                    bank_account_localpayment:
+                      type:
+                        - string
+                        - 'null'
+                      description: Local de pagamento impresso no boleto.
+                    bank_account_instructions1:
+                      type:
+                        - string
+                        - 'null'
+                      description: Linha 1 das instruções do boleto; `instructions2` a `instructions4` seguem o mesmo formato.
+                    bank_account_instructions2:
+                      type:
+                        - string
+                        - 'null'
+                    bank_account_instructions3:
+                      type:
+                        - string
+                        - 'null'
+                    bank_account_instructions4:
+                      type:
+                        - string
+                        - 'null'
+                    bank_account_demonstrative1:
+                      type:
+                        - string
+                        - 'null'
+                      description: Linha 1 do demonstrativo do boleto; `demonstrative2` e `demonstrative3` seguem o mesmo formato.
+                    bank_account_demonstrative2:
+                      type:
+                        - string
+                        - 'null'
+                    bank_account_demonstrative3:
+                      type:
+                        - string
+                        - 'null'
+                    bank_account_layout:
+                      type:
+                        - string
+                        - 'null'
+                    bank_account_notification_url:
+                      type:
+                        - string
+                        - 'null'
+                    bank_add_cashflow:
+                      type: number
+                      description: |
+                        Lançamento no fluxo de caixa ao receber.
+                        `0` - não lança.
+                        `1` - só os pagamentos manuais.
+                        `2` - só os retornos do banco ou do gateway.
+                        `3` - ambos.
+                    bank_manual_pay:
+                      type: boolean
+                      description: Permite baixar faturas manualmente nesta forma de pagamento.
+                    bank_tariff_discount:
+                      type: boolean
+                      description: Desconta a tarifa ao lançar no fluxo de caixa.
+                    bank_tariff_amount:
+                      type: string
+                      description: Tarifa do gateway, decimal em texto.
+                    bank_account_flow_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição usada nos lançamentos do fluxo de caixa.
+                    bank_account_error_code:
+                      type: number
+                      description: Código do último erro da integração, em geral o status HTTP da instituição.
+                    bank_account_error_msg:
+                      type: string
+                      description: Mensagem do último erro da integração.
+                    bank_account_error_desc:
+                      type: string
+                      description: Detalhe do último erro da integração.
+                    bank_account_deleted:
+                      type: boolean
+                      description: Sempre `false` nesta lista.
+                    bank_account_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    bank_account_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    bank_account_date_del:
+                      type:
+                        - string
+                        - 'null'
+                    bank_account_lastupdate:
+                      type: string
+                      description: '`AAAA-MM-DD HH:MM:SS`.'
+          example:
+            success: true
+            total: 1
+            results:
+              - bank_account_pk: 3
+                bank_account_code: '756'
+                bank_account_identification: Sicoob - Cobrança
+                bank_account_obs: ''
+                offices_pk: 1
+                offices_identification: Matriz
+                total_contracts: 412
+                bank_account_active: 1
+                bank_account_default: 1
+                bank_account_run: 1
+                bank_account_gateway: true
+                bank_account_billet: true
+                bank_account_card: false
+                bank_account_pix: true
+                bank_account_checkout: 0
+                bank_account_sandbox: false
+                bank_account_debug: false
+                bank_account_send_invoice_mail: 0
+                bank_account_cancel_onpay: true
+                bank_account_pay_onsched: false
+                bank_account_pay_reuse: 0
+                bank_account_pay_method: 2
+                bank_account_auto_days: 0
+                bank_account_auto_delay: 0
+                bank_account_key_1: 00000000-0000-0000-0000-000000000000
+                bank_account_key_2: '0000000'
+                bank_account_key_3: null
+                bank_account_key_4: null
+                bank_account_cli_key_1: null
+                bank_account_key_pix: cobranca@example.com
+                ssl_id_1: 2
+                ssl_id_2: 0
+                bank_account_agency: '3001'
+                bank_account_agency_dv: '0'
+                bank_account_account: '123456'
+                bank_account_account_dv: '7'
+                bank_account_num_convenio: '98765'
+                bank_account_num_convenio_dv: '0'
+                bank_account_wallet_num: 1
+                bank_account_wallet_extra: 1
+                bank_account_wallet_code: 1
+                bank_account_doc_specie: 2
+                bank_account_aceite: N
+                bank_account_beneficiary: 2
+                bank_account_coop_post: null
+                bank_account_coop_byte: 0
+                bank_account_protest_cod: 3
+                bank_account_protest_days: 0
+                bank_account_down_cod: 0
+                bank_account_down_days: 0
+                bank_account_batchfile_number: 0
+                bank_account_seq_remittance: 0
+                bank_account_seq_extra: null
+                bank_account_nosso_num: '1520'
+                bank_account_localpayment: Pagável em qualquer banco
+                bank_account_instructions1: Não receber após 30 dias do vencimento.
+                bank_account_instructions2: null
+                bank_account_instructions3: null
+                bank_account_instructions4: null
+                bank_account_demonstrative1: Mensalidade de internet
+                bank_account_demonstrative2: null
+                bank_account_demonstrative3: null
+                bank_account_layout: null
+                bank_account_notification_url: null
+                bank_add_cashflow: 3
+                bank_manual_pay: true
+                bank_tariff_discount: false
+                bank_tariff_amount: '0'
+                bank_account_flow_desc: Recebimento Sicoob
+                bank_account_error_code: 0
+                bank_account_error_msg: ''
+                bank_account_error_desc: ''
+                bank_account_deleted: false
+                bank_account_date_cad: '2026-01-15 09:30:00'
+                bank_account_date_edt: '2026-03-02 14:10:22'
+                bank_account_date_del: null
+                bank_account_lastupdate: '2026-01-15 09:30:00'
+    '400':
+      description: Filtro inválido
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,118 @@
+post:
+  tags:
+    - Usuários da Forma de Pagamento
+  operationId: invoiceCtlBankUserListCombo
+  summary: Listar as formas de pagamento em que o operador tem permissão
+  description: |
+    Lista as permissões do próprio operador da sessão, uma por forma de pagamento ativa e não excluída, para preencher campos de seleção.
+    Cada item traz os campos da permissão e o código e o nome da forma de pagamento.
+    Permissões suspensas também aparecem; confira `bank_user_active` antes de oferecer a forma de pagamento.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bank_user/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"bank_account_pk","oper":5,"value":46}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: bank_account_identification
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de permissões que atendem ao filtro, sem considerar `start` e `limit`.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    bank_user_pk:
+                      type: number
+                      description: Chave da permissão.
+                    bank_user_method:
+                      type: number
+                      description: Sem uso; sempre `0`.
+                    bank_user_active:
+                      type: boolean
+                    bank_user_flow_in:
+                      type: boolean
+                    bank_user_flow_out:
+                      type: boolean
+                    bank_user_flow_retroactive:
+                      type: boolean
+                    bank_user_invoice_launch:
+                      type: boolean
+                    bank_user_invoice_method:
+                      type: number
+                    bank_user_invoice_discount:
+                      type: boolean
+                    bank_user_invoice_retroactive:
+                      type: boolean
+                    bank_account_pk:
+                      type: number
+                      description: Forma de pagamento.
+                    user_pk:
+                      type: number
+                      description: Operador.
+                    bank_account_code:
+                      type: string
+                      description: Código da instituição da forma de pagamento.
+                    bank_account_identification:
+                      type: string
+                      description: Nome da forma de pagamento.
+          example:
+            success: true
+            total: 1
+            results:
+              - bank_user_pk: 12
+                bank_user_method: 0
+                bank_user_active: true
+                bank_user_flow_in: true
+                bank_user_flow_out: false
+                bank_user_flow_retroactive: false
+                bank_user_invoice_launch: true
+                bank_user_invoice_method: 138
+                bank_user_invoice_discount: false
+                bank_user_invoice_retroactive: false
+                bank_account_pk: 46
+                user_pk: 7
+                bank_account_code: '0'
+                bank_account_identification: Caixa da loja
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,120 @@
+post:
+  tags:
+    - DNS Forwarder
+  summary: Atualizar
+  description: |
+    Altera um endereço de encaminhamento existente, localizado pelo par `old_fwd_name` + `old_fwd_addr`.
+    `fwd_name` e `fwd_addr` são os novos valores.
+
+    Se `old_fwd_name` for omitido, vale o valor de `fwd_name`; o mesmo vale para `old_fwd_addr` e `fwd_addr`.
+    É obrigatório enviar ao menos um dos dois campos `old_*`; omitir ambos gera o erro `Duplicated` em `fwd_name`.
+    Os nomes são comparados exatamente, então informe o nome com o ponto final, como aparece em `fwd/list`.
+
+    Retorna `Can't Update FWD!` quando o item antigo não existe ou quando o novo par já existe.
+    Enviar o mesmo par nos campos antigos e novos devolve o item sem alterações.
+    Ao mudar de zona, o endereço sai da zona antiga (removida se ficar vazia) e é adicionado à nova (criada se preciso).
+    Responde com o item alterado e salva a configuração.
+
+    Atenção: o Unbound só é atualizado para a zona antiga quando a zona muda.
+    Uma troca apenas de endereço, ou o endereço adicionado à nova zona, só passa a valer no Unbound na próxima recarga completa.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/fwd/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - fwd_name
+            - fwd_addr
+          properties:
+            old_fwd_name:
+              type: string
+              description: Nome atual da zona. Quando omitido, usa `fwd_name`.
+              example: example.com.
+            old_fwd_addr:
+              type: string
+              description: Endereço IP atual. Quando omitido, usa `fwd_addr`.
+              example: 8.8.8.8
+            fwd_name:
+              type: string
+              minLength: 1
+              description: Novo nome da zona (FQDN terminado em ponto, ou `.`).
+              example: example.com.
+            fwd_addr:
+              type: string
+              description: Novo endereço IPv4 ou IPv6.
+              example: 1.1.1.1
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    fwd_name:
+                      type: string
+                    fwd_addr:
+                      type: string
+                    ping:
+                      type: object
+                      properties:
+                        state:
+                          type: integer
+                        latency_ms:
+                          type: number
+                        packet_loss_pct:
+                          type: number
+                        request_sent:
+                          type: integer
+                        reply_recv:
+                          type: integer
+                        hop_count:
+                          type: integer
+                    hub_index:
+                      type: integer
+          example:
+            success: true
+            total: 1
+            results:
+              - fwd_name: example.com.
+                fwd_addr: 1.1.1.1
+                ping:
+                  state: 0
+                  latency_ms: 0
+                  packet_loss_pct: 0
+                  request_sent: 0
+                  reply_recv: 0
+                  hop_count: 0
+                hub_index: 0
+    400:
+      description: Erro de validação ou falha na operação
+      content:
+        application/json:
+          examples:
+            validacao:
+              summary: Campos antigos omitidos
+              value:
+                success: false
+                errors:
+                  - id: fwd_name
+                    msg: Duplicated
+                code: 3
+            falha:
+              summary: Item não encontrado ou duplicado
+              value:
+                success: false
+                code: 3
+                message: Can't Update FWD!

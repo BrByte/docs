@@ -1,0 +1,71 @@
+post:
+  tags:
+    - Contas
+  operationId: invoiceCtlBillDelete
+  summary: Excluir conta a pagar
+  description: |
+    Exclui definitivamente uma conta a pagar, junto com os arquivos anexados a ela.
+    Os pagamentos da conta deixam de valer: as saídas correspondentes são excluídas do fluxo de caixa.
+    Excluir uma parcela não exclui as outras.
+    Devolve o identificador e a descrição da conta excluída em `results[0]`; quando a conta não existe, ou quando `financial_payables_pk` não é enviado, `results` vem vazio e `total` é 0.
+    Uma conta ligada a uma manutenção de frota não pode ser excluída: responde 400 com `code` 3 e o código do erro do banco em `message`.
+    Os anexos são apagados mesmo quando a exclusão da conta falha.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bill/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            financial_payables_pk:
+              type: number
+              minimum: 0
+              description: Conta a excluir.
+              example: 812
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando a conta foi excluída, 0 quando não existe.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    financial_payables_pk:
+                      type: number
+                    financial_payables_desc:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - financial_payables_pk: 812
+                financial_payables_desc: Energia elétrica da sede
+    '400':
+      description: Parâmetros inválidos ou conta ligada a outro registro
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: financial_payables_pk
+                msg: Value must be greater than|0
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

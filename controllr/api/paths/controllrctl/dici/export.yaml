@@ -1,0 +1,79 @@
+post:
+  tags:
+    - DICI
+  operationId: controllrctlDiciExport
+  summary: Exportar declaração DICI em CSV
+  description: |
+    Gera o arquivo CSV de uma declaração DICI, no formato de envio à Anatel.
+    A resposta não é JSON: é o próprio arquivo, com o nome `<nome da declaração>.csv`, campos separados por `;` e uma linha por item.
+    A primeira linha é o cabeçalho `CNPJ;ANO;MES;COD_IBGE;TIPO_CLIENTE;TIPO_ATENDIMENTO;TIPO_MEIO;TIPO_PRODUTO;TIPO_TECNOLOGIA;VELOCIDADE;ACESSOS`.
+    Os códigos dos itens saem como os rótulos da Anatel: `PF`, `PJ` ou `UP`; `URBANO` ou `RURAL`; `cabo_coaxial`, `cabo_metalico`, `radio`, `satelite` ou `fibra`; `internet`, `linha_dedicada`, `m2m` ou `outros`; e o nome da tecnologia, como `FTTH`.
+    A tecnologia de código 33 (WIMAX) sai como `Wi-Fi` no arquivo.
+    O painel abre o arquivo por GET, com `dici_pk` na URL; POST também funciona.
+    `start` e `limit` cortam o arquivo: para a declaração completa, não os envie.
+    Uma declaração sem itens gera um arquivo só com o cabeçalho e sem o nome da declaração no nome do arquivo.
+    Um erro ao consultar o banco responde HTTP 404, sem corpo JSON.
+
+    **Acesso:** área administrativa; permissão `controllrctl/dici/export`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            dici_pk:
+              type: number
+              description: Declaração a exportar.
+              example: 4
+            sort:
+              type: string
+              description: Campo do item, como em `/controllrctl/dici/list_item`, pelo qual ordenar as linhas. Os nomes das colunas do arquivo, como `COD_IBGE`, não servem e fazem a chamada responder 404.
+              example: dici_item_ibge
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0. Pula itens do arquivo.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros. Corta o arquivo; não envie para exportar a declaração inteira.
+              example: 1000
+          required:
+            - dici_pk
+  responses:
+    '200':
+      description: Arquivo CSV da declaração
+      content:
+        text/csv:
+          schema:
+            type: string
+          example: |
+            CNPJ;ANO;MES;COD_IBGE;TIPO_CLIENTE;TIPO_ATENDIMENTO;TIPO_MEIO;TIPO_PRODUTO;TIPO_TECNOLOGIA;VELOCIDADE;ACESSOS
+            00000000000000;2026;3;3550308;PF;URBANO;fibra;internet;FTTH;300,00;412
+            00000000000000;2026;3;3550308;PJ;RURAL;radio;internet;Wi-Fi;50,00;37
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: dici_pk
+                msg: Required Field
+            code: 4
+    '404':
+      description: Falha ao consultar o banco de dados.
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

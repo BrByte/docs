@@ -1,0 +1,78 @@
+post:
+  tags:
+    - Contas
+  operationId: invoiceCtlBillAnnexUpload
+  summary: Anexar arquivo à conta a pagar
+  description: |
+    Anexa um arquivo a uma conta a pagar, como a fatura ou o comprovante do fornecedor.
+    Envie como `multipart/form-data`, com o arquivo no campo `file` e `financial_payables_pk` no mesmo formulário.
+    O arquivo é guardado com o nome com que foi enviado, de 1 a 128 caracteres, e qualquer tipo é aceito.
+    Um nome com barra, iniciado por ponto ou com caracteres de controle é recusado com a mensagem `Upload annex fail`.
+    Prefira nomes só com letras, números, ponto, hífen e sublinhado: um nome com `\`, aspas, `%`, `?` ou `#` é aceito aqui, mas não pode ser baixado por `/invoice_ctl/bill/annex_view`.
+    Um arquivo com o mesmo nome de um anexo já conhecido da conta responde 400 com a mensagem `Duplicated file`.
+    Depois de um reinício do serviço, um anexo antigo só é conhecido quando os anexos da conta foram listados antes; sem isso, um envio com o mesmo nome substitui o arquivo existente.
+    A existência da conta não é conferida: qualquer `financial_payables_pk` maior que 0 recebe o arquivo.
+    Em caso de erro o arquivo enviado é descartado.
+    Devolve o nome, o MD5 e o tamanho do arquivo recebido.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bill/annex_upload`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          properties:
+            file:
+              type: string
+              format: binary
+              description: Arquivo a anexar. O nome, de 1 a 128 caracteres, é o nome com que o arquivo fica guardado.
+            financial_payables_pk:
+              type: number
+              minimum: 1
+              description: Conta a pagar que recebe o anexo.
+              example: 812
+          required:
+            - file
+            - financial_payables_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              file_name:
+                type: string
+                description: Nome com que o arquivo foi guardado.
+              file_md5:
+                type: string
+                description: MD5 do conteúdo, em hexadecimal.
+              file_size:
+                type: number
+                description: Tamanho em bytes.
+          example:
+            success: true
+            file_name: fatura-energia-agosto.pdf
+            file_md5: 9e107d9d372bb6826bd81d3542a419d6
+            file_size: 184320
+    '400':
+      description: Parâmetros inválidos, nome repetido ou falha ao guardar o arquivo
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: file
+                msg: Duplicated file
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

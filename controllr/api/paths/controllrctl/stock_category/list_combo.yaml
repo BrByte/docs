@@ -1,0 +1,82 @@
+post:
+  tags:
+    - Categoria do Estoque
+  summary: Listar categorias de estoque para seleção
+  description: |
+    Lista só as categorias de estoque ativas, com o identificador, o nome e a cor, para preencher campos de seleção.
+    Filtre com [where](#where) sobre os campos da categoria e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_category/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"category_name","oper":10,"value":"%ON%"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: category_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de categorias ativas que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    category_pk:
+                      type: number
+                      description: Identificador da categoria.
+                    category_name:
+                      type: string
+                    category_color:
+                      type: string
+                      description: Cor de destaque no painel.
+          example:
+            success: true
+            total: 2
+            results:
+              - category_pk: 1
+                category_name: ONU
+                category_color: '#FF0016'
+              - category_pk: 3
+                category_name: Antena
+                category_color: '#646363'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

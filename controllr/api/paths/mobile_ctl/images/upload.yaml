@@ -1,0 +1,72 @@
+post:
+  tags:
+    - Aplicativo Mobile
+  operationId: mobileCtlImagesUpload
+  summary: Enviar imagem do aplicativo
+  description: |
+    Troca uma das três imagens de identidade visual do aplicativo do cliente: o logotipo, a tela de abertura ou o fundo.
+    Envie como `multipart/form-data`, com o arquivo no campo `file` e o tipo da imagem em `image_type`.
+    O nome do arquivo enviado tem de ter de 1 a 128 caracteres.
+    A imagem é publicada no site do provedor com nome fixo, substituindo a anterior: `/public/assets/uploaddir/mobile/logo.png`, `splash.png` ou `bg.png`.
+    O formato não é conferido nem convertido: envie uma imagem PNG.
+    O painel recomenda 250x200 pixels para o logotipo.
+    Responde só `success: true`.
+    Um `image_type` fora de 0, 1 e 2, ou uma falha ao gravar, responde 400 com o erro em `file_path`.
+    A imagem é trocada antes da validação dos demais campos: um nome de arquivo inválido responde 400 mesmo com a imagem já substituída.
+
+    **Acesso:** área administrativa; permissão `mobile_ctl/images/upload`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          properties:
+            file:
+              type: string
+              format: binary
+              description: Arquivo da imagem, em PNG. O nome do arquivo deve ter de 1 a 128 caracteres.
+            image_type:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Imagem a trocar.
+                `0` - logotipo.
+                `1` - tela de abertura (splash).
+                `2` - fundo.
+              example: 0
+          required:
+            - file
+            - image_type
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Parâmetros inválidos ou falha ao gravar a imagem
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: file_path
+                msg: Upload image fail
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

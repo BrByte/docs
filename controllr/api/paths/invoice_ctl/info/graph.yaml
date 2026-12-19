@@ -1,0 +1,85 @@
+post:
+  tags:
+    - Informações de Cobranças
+  operationId: invoiceCtlInfoGraph
+  summary: Consultar o resumo de faturas a vencer, vencidas e pagas
+  description: |
+    Devolve três linhas com a quantidade e o valor total das faturas em cada situação, para montar o gráfico do painel financeiro.
+    `Future Invoices` são as faturas não pagas com vencimento a partir de agora; `Late Invoices`, as não pagas com vencimento já passado; `Paid Invoices`, as pagas.
+    Uma fatura com vencimento hoje já conta como vencida, porque o vencimento é comparado com a data e hora atuais.
+    Faturas excluídas também entram na soma; para tirá-las, filtre por `invoice_deleted` em `where`.
+    Use `where` para restringir o período ou o cliente, com os campos de `/invoice_ctl/invoice/list`.
+    Só entram faturas de contratos das filiais a que o operador tem acesso ou de contratos sem filial.
+    Os valores em `amount` vêm como texto com duas casas decimais.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"invoice_date_due","oper":13,"value":"2026-01-01"},{"field":"invoice_deleted","oper":5,"value":false}]'
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre `3`.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    label_name:
+                      type: string
+                      enum:
+                        - Future Invoices
+                        - Late Invoices
+                        - Paid Invoices
+                      description: Situação das faturas da linha.
+                    count:
+                      type: number
+                      description: Quantidade de faturas.
+                    amount:
+                      type: string
+                      description: Soma do valor das faturas, com duas casas decimais.
+          example:
+            success: true
+            total: 3
+            results:
+              - label_name: Future Invoices
+                count: 412
+                amount: '41987.30'
+              - label_name: Late Invoices
+                count: 57
+                amount: '5823.10'
+              - label_name: Paid Invoices
+                count: 3290
+                amount: '332140.75'
+    '400':
+      description: Valor inválido em `where`, como texto em um campo numérico
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 22P02
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

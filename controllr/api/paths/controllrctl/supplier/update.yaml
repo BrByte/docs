@@ -1,0 +1,244 @@
+post:
+  tags:
+    - Fornecedor
+  summary: Alterar fornecedor
+  description: |
+    Altera o cadastro de um fornecedor.
+    O nome, o documento, o segundo documento, o telefone e o e-mail são obrigatórios também na alteração; os campos de endereço e as observações só mudam quando enviados.
+    Envie sempre `suppliers_siafi`: sem ele, o código da cidade é sobrescrito com -1.
+    Num provedor configurado para o Brasil, `suppliers_doc` precisa ser um CPF ou CNPJ válido.
+    Devolve o fornecedor alterado, com todos os campos, em `results[0]`; quando `suppliers_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/supplier/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            suppliers_pk:
+              type: number
+              description: Fornecedor a alterar.
+              example: 7
+            suppliers_name:
+              type: string
+              minLength: 1
+              maxLength: 120
+              description: Nome ou razão social.
+              example: Fornecedor Exemplo Ltda
+            suppliers_doc:
+              type: string
+              minLength: 1
+              maxLength: 30
+              description: |
+                CPF ou CNPJ.
+                Num provedor configurado para o Brasil precisa ser um CPF ou CNPJ válido; a pontuação é aceita e o valor é gravado como enviado.
+              example: '00000000000191'
+            suppliers_doc2:
+              type: string
+              minLength: 1
+              maxLength: 30
+              description: RG ou inscrição estadual.
+              example: ISENTO
+            suppliers_phone:
+              type: string
+              minLength: 1
+              maxLength: 50
+              description: Telefone.
+              example: '1100000000'
+            suppliers_mail:
+              type: string
+              minLength: 1
+              maxLength: 100
+              description: E-mail.
+              example: fornecedor@example.com
+            suppliers_cep:
+              type: string
+              maxLength: 9
+              description: CEP.
+              example: '01001000'
+            suppliers_address:
+              type: string
+              maxLength: 120
+              description: Logradouro.
+              example: Rua Exemplo
+            suppliers_number:
+              type: string
+              maxLength: 100
+              description: Número.
+              example: '200'
+            suppliers_completion:
+              type: string
+              maxLength: 22
+              description: Complemento.
+              example: Galpão 3
+            suppliers_neighborhood:
+              type: string
+              maxLength: 100
+              description: Bairro.
+              example: Centro
+            suppliers_province:
+              type: string
+              maxLength: 100
+              description: Cidade.
+              example: São Paulo
+            suppliers_state:
+              type: string
+              maxLength: 2
+              description: Sigla do estado (UF).
+              example: SP
+            suppliers_siafi:
+              type: number
+              description: Código SIAFI da cidade. Envie sempre; ausente, grava -1.
+              example: 7107
+            suppliers_observations:
+              type: string
+              maxLength: 255
+              description: Observações.
+              example: Fornecedor de cabos
+          required:
+            - suppliers_pk
+            - suppliers_name
+            - suppliers_doc
+            - suppliers_doc2
+            - suppliers_phone
+            - suppliers_mail
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    suppliers_pk:
+                      type: number
+                      description: Identificador do fornecedor.
+                    suppliers_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome ou razão social.
+                    suppliers_doc:
+                      type:
+                        - string
+                        - 'null'
+                      description: CPF ou CNPJ.
+                    suppliers_address:
+                      type:
+                        - string
+                        - 'null'
+                      description: Logradouro.
+                    suppliers_phone:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefone.
+                    suppliers_mail:
+                      type:
+                        - string
+                        - 'null'
+                      description: E-mail.
+                    suppliers_deleted:
+                      type: boolean
+                      description: Se o fornecedor está excluído.
+                    suppliers_doc2:
+                      type:
+                        - string
+                        - 'null'
+                      description: RG ou inscrição estadual.
+                    suppliers_cep:
+                      type:
+                        - string
+                        - 'null'
+                      description: CEP.
+                    suppliers_number:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número.
+                    suppliers_completion:
+                      type:
+                        - string
+                        - 'null'
+                      description: Complemento.
+                    suppliers_neighborhood:
+                      type:
+                        - string
+                        - 'null'
+                      description: Bairro.
+                    suppliers_province:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cidade.
+                    suppliers_siafi:
+                      type:
+                        - number
+                        - 'null'
+                      description: Código SIAFI da cidade; -1 quando não foi informado.
+                    suppliers_state:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sigla do estado (UF).
+                    suppliers_observations:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observações.
+                    suppliers_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    suppliers_date_last:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - suppliers_pk: 7
+                suppliers_name: Fornecedor Exemplo Ltda
+                suppliers_doc: '00000000000191'
+                suppliers_address: Rua Exemplo
+                suppliers_phone: '1100000000'
+                suppliers_mail: fornecedor@example.com
+                suppliers_deleted: false
+                suppliers_doc2: ISENTO
+                suppliers_cep: '01001000'
+                suppliers_number: '200'
+                suppliers_completion: Galpão 3
+                suppliers_neighborhood: Centro
+                suppliers_province: São Paulo
+                suppliers_siafi: 7107
+                suppliers_state: SP
+                suppliers_observations: Fornecedor de cabos
+                suppliers_date_cad: '2026-03-01 09:00:00'
+                suppliers_date_last: '2026-03-02 10:15:00'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: suppliers_mail
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

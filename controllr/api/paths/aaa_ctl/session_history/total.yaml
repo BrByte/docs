@@ -1,0 +1,71 @@
+post:
+  tags:
+    - Histórico de Sessões
+  operationId: aaaCtlSessionHistoryTotal
+  summary: Totalizar o tráfego do histórico de sessões
+  description: |
+    Soma o tráfego das sessões encerradas e conta quantas delas têm consumo registrado.
+    Aceita o mesmo [where](#where) de [Listar o histórico de sessões](#post-/aaa_ctl/session_history/list), para totalizar exatamente o que a lista mostra; sem `where`, soma todo o histórico.
+    Um `where` malformado é ignorado e o total sai sem filtro.
+    Não envie `sort` nem `start`: com `sort` a consulta falha e com `start` maior que 0 `results` vem vazio.
+
+    A resposta traz uma única linha em `results`, e `total` vale 1.
+    `total_upload` e `total_download` vêm como texto, em bytes; `total_online` é a quantidade de sessões com consumo registrado, não de sessões conectadas.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/session_history/total`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"cpe_pk","oper":5,"value":25}]'
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    total_upload:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos bytes enviados pelos clientes (upload), em texto; nulo quando nenhuma sessão atende ao filtro.
+                    total_download:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos bytes recebidos pelos clientes (download), em texto; nulo quando nenhuma sessão atende ao filtro.
+                    total_online:
+                      type: number
+                      description: Quantidade de sessões encerradas com consumo registrado.
+          example:
+            success: true
+            total: 1
+            results:
+              - total_upload: '52613349376'
+                total_download: '420906795008'
+                total_online: 48
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

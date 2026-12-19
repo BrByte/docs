@@ -1,0 +1,223 @@
+post:
+  tags:
+    - Reserva
+  operationId: supportCtlBookList
+  summary: Listar reservas de produtos das tarefas
+  description: |
+    Lista as reservas de produtos, cada uma com os dados do produto do estoque e o nome e a cor da tarefa.
+    Para ver as reservas de uma tarefa, filtre por `task_pk` com [where](#where); pagine com `start` e `limit`.
+    Os campos `product_*` são do cadastro do produto: `product_qnt` é o saldo atual em estoque, não a quantidade reservada, que vem em `book_qnt`.
+    Os valores numéricos de quantidade e preço vêm como texto.
+
+    **Acesso:** área administrativa; permissão `support_ctl/book/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"task_pk","oper":5,"value":3}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: book_pk
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de reservas que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    book_pk:
+                      type: number
+                      description: Identificador da reserva.
+                    book_date_cad:
+                      type: string
+                      description: Criação, `AAAA-MM-DD HH:MM:SS`.
+                    book_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    book_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição do item na reserva.
+                    book_qnt:
+                      type: string
+                      description: Quantidade prevista.
+                    book_min:
+                      type: string
+                      description: Quantidade mínima aceita no lançamento; `0` é sem mínimo.
+                    book_max:
+                      type: string
+                      description: Quantidade máxima aceita no lançamento; `0` é sem máximo.
+                    book_type:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        Sentido do lançamento.
+                        `0` - recolher: o produto volta ao estoque.
+                        `1` - instalar: o produto sai do estoque.
+                    task_pk:
+                      type: number
+                    task_name:
+                      type:
+                        - string
+                        - 'null'
+                    task_color:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cor da tarefa, como `#00A859`.
+                    product_pk:
+                      type: number
+                    product_name:
+                      type:
+                        - string
+                        - 'null'
+                    product_description:
+                      type:
+                        - string
+                        - 'null'
+                    product_color:
+                      type:
+                        - string
+                        - 'null'
+                    product_amount_sale:
+                      type:
+                        - string
+                        - 'null'
+                      description: Preço de venda.
+                    product_amount_paid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Preço de custo.
+                    product_qnt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Saldo atual do produto em estoque, somando todos os depósitos.
+                    product_unit:
+                      type: number
+                      description: Código da unidade de medida do produto, como `58` unidade.
+                    product_condition:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: |
+                        `0` - novo.
+                        `1` - usado.
+                        `2` - recondicionado.
+                    product_min_alert:
+                      type:
+                        - string
+                        - 'null'
+                      description: Saldo abaixo do qual o estoque do produto é sinalizado.
+                    product_active:
+                      type: boolean
+                    product_barcode:
+                      type:
+                        - string
+                        - 'null'
+                    product_batch:
+                      type:
+                        - string
+                        - 'null'
+                      description: Lote.
+                    product_nf:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número da nota fiscal de entrada.
+                    product_nf_serie:
+                      type:
+                        - string
+                        - 'null'
+                      description: Série da nota fiscal de entrada.
+                    product_date_add:
+                      type: string
+                      description: Cadastro do produto, `AAAA-MM-DD HH:MM:SS`.
+                    product_date_edt:
+                      type: string
+                      description: Última alteração do produto, `AAAA-MM-DD HH:MM:SS`.
+                    suppliers_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fornecedor do produto.
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Categoria de estoque do produto.
+          example:
+            success: true
+            total: 1
+            results:
+              - book_pk: 12
+                book_date_cad: '2026-07-02 10:15:00'
+                book_date_edt: '2026-07-02 10:15:00'
+                book_desc: Roteador Wi-Fi
+                book_qnt: '1'
+                book_min: '1'
+                book_max: '2'
+                book_type: 1
+                task_pk: 3
+                task_name: Instalação
+                task_color: '#00A859'
+                product_pk: 7
+                product_name: Roteador Wi-Fi
+                product_description: Roteador dual band
+                product_color: '#000000'
+                product_amount_sale: '250.00'
+                product_amount_paid: '180.00'
+                product_qnt: '42'
+                product_unit: 58
+                product_condition: 0
+                product_min_alert: '5'
+                product_active: true
+                product_barcode: null
+                product_batch: null
+                product_nf: null
+                product_nf_serie: null
+                product_date_add: '2026-03-10 09:00:00'
+                product_date_edt: '2026-06-28 16:22:41'
+                suppliers_pk: null
+                category_pk: 2
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,88 @@
+post:
+  tags:
+    - Contrato
+  summary: Aplicar combo de serviços aos contratos
+  description: |
+    Acrescenta aos contratos informados os itens ativos de um combo: planos de internet, cobranças, descontos, integrações e equipamentos.
+    Um item de internet cria um acesso no endereço do contrato; os demais viram itens do contrato com o valor, o desconto e a descrição definidos no combo.
+    O que acontece com cada contrato segue a regra de verificação do combo:
+    Importar todos acrescenta todos os itens.
+    Somente vazios só altera contratos que ainda não têm itens e pula os demais.
+    Evitar duplicados por tipo ou por serviço pula os itens cujo tipo ou plano o contrato já tem.
+    Atualizar serviço só atualiza os itens do contrato com o mesmo plano, sem criar nada.
+    Criar faltantes e atualizar serviço atualiza os itens com o mesmo plano e cria os que faltam.
+    Informe os contratos em `contract_pk`, identificadores separados por vírgula.
+    Um combo inexistente ou um contrato inexistente ou excluído responde com `success` falso e `code` 3, e nenhum contrato é alterado.
+    Devolve em `results` uma linha por item criado ou atualizado, com o item em `return_value` no formato de registro do banco: os valores entre parênteses, separados por vírgula.
+
+    **Acesso:** área administrativa; permissão `controllrctl/contract/apply_combo`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            combo_pk:
+              type: number
+              description: Combo a aplicar.
+              example: 2
+            contract_pk:
+              type: string
+              minLength: 1
+              description: Contratos que recebem o combo, identificadores separados por vírgula.
+              example: 55,56
+          required:
+            - combo_pk
+            - contract_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de itens criados ou atualizados.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    return_value:
+                      type: string
+                      description: |
+                        O item, como registro entre parênteses, com estes valores na ordem:
+                        identificador do item (0 num acesso de internet), situação, estado da integração, processamento, tipo, gera nota, nome, valor, desconto, outros valores, visível ao cliente, cortesia, excluído, aluguel, contrato, plano, acesso, equipamento, identificador de seleção, nome do plano e etiqueta do plano.
+          example:
+            success: true
+            total: 1
+            results:
+              - return_value: '(812,1,0,1,2,0,"Taxa de instalação",120.00,0,0,t,f,f,f,55,21,,,812,"","",)'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: contract_pk
+                msg: Invalid ID [abc]
+            code: 4
+    default:
+      description: Combo ou contrato inexistente
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Internal Failure
+            errors:
+              - id: combo_pk
+                msg: Combo|Not Found|9

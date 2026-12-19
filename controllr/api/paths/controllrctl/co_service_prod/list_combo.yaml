@@ -1,0 +1,92 @@
+post:
+  tags:
+    - Serviços
+  operationId: controllrctlCoServiceProdListCombo
+  summary: Listar produtos da integração
+  description: |
+    Lista os produtos que o parceiro de uma integração publica, para escolher o produto de um item de contrato de integração.
+    A lista é a que o servidor obteve do parceiro; cada integração guarda até 10 produtos.
+    Um serviço que não existe, ou que é plano de Internet, responde 400 com a mensagem `FAILURE: Manager PK [N] not found`.
+    Um serviço sem produtos devolve a lista vazia.
+    Pagine com `start` e `limit`; `total` é o número de produtos do serviço, sem a paginação.
+
+    **Acesso:** área administrativa; permissão `controllrctl/co_service_prod/list_combo`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            plan_pk:
+              type: number
+              description: Serviço de integração.
+              example: 14
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 100
+          required:
+            - plan_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de produtos do serviço.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    plan_prod_key:
+                      type: string
+                      description: Código do produto no parceiro.
+                    plan_prod_name:
+                      type: string
+                      description: Nome do produto.
+          example:
+            success: true
+            total: 2
+            results:
+              - plan_prod_key: LINHA_RES
+                plan_prod_name: Linha residencial
+              - plan_prod_key: LINHA_COM
+                plan_prod_name: Linha comercial
+    '400':
+      description: Parâmetros inválidos ou serviço não encontrado
+      content:
+        application/json:
+          examples:
+            invalido:
+              summary: Parâmetro ausente
+              value:
+                success: false
+                errors:
+                  - id: plan_pk
+                    msg: Required Field
+                code: 4
+            nao_encontrado:
+              summary: Serviço não encontrado
+              value:
+                success: false
+                code: 3
+                message: 'FAILURE: Manager PK [99] not found'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

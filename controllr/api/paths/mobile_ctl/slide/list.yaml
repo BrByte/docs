@@ -1,0 +1,131 @@
+post:
+  tags:
+    - Aplicativo Mobile
+  operationId: mobileCtlSlideList
+  summary: Listar slides do aplicativo
+  description: |
+    Lista os slides do carrossel do aplicativo do cliente.
+    Filtre com [where](#where) sobre qualquer campo da resposta e pagine com `start` e `limit`; sem `limit`, devolve todos.
+    Para os slides de uma etiqueta, filtre `slide_tags` com o operador de contém e o valor `{etiqueta}`, como faz o aplicativo.
+
+    Na área administrativa vêm os slides ativos e inativos, com a identificação do escritório.
+
+    Na área do cliente vêm só os slides ativos, sem a identificação do escritório.
+    O escritório do slide não restringe quem o vê: o cliente recebe os slides de todos os escritórios.
+
+    **Acesso:** área administrativa e área do cliente; permissão `mobile_ctl/slide/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"slide_status","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: slide_pk
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de slides que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    slide_pk:
+                      type: number
+                    slide_name:
+                      type: string
+                    slide_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição.
+                    slide_filename:
+                      type: string
+                      description: Caminho da imagem no site do provedor; o aplicativo junta o endereço do servidor a ele.
+                    slide_href:
+                      type: string
+                      description: Destino aberto ao tocar no slide.
+                    slide_tags:
+                      type: string
+                      description: Etiquetas no formato `{etiqueta1,etiqueta2}`.
+                    slide_status:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        Situação.
+                        `1` - ativo, aparece no aplicativo.
+                        `0` - inativo.
+                    slide_type:
+                      type: number
+                      description: Sempre 0.
+                    slide_date_create:
+                      type: string
+                      description: Data de cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    slide_date_last:
+                      type: string
+                      description: Data da última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório do slide.
+                    offices_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificação do escritório. Só na área administrativa.
+          example:
+            success: true
+            total: 1
+            results:
+              - slide_pk: 4
+                slide_name: Fibra 500 Mega
+                slide_desc: Plano de 500 Mega com desconto
+                slide_filename: /public/assets/uploaddir/slides/fibra-500.png
+                slide_href: https://www.example.com/planos
+                slide_tags: '{home,promo}'
+                slide_status: 1
+                slide_type: 0
+                slide_date_create: '2026-07-01 09:12:00'
+                slide_date_last: '2026-07-03 11:40:00'
+                offices_pk: 1
+                offices_identification: Matriz
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

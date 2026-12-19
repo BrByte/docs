@@ -1,0 +1,148 @@
+post:
+  tags:
+    - Localização
+  operationId: fleetCtlLocationSendLocation
+  summary: Enviar posição do aparelho rastreado
+  description: |
+    Recebe uma posição GPS enviada pelo próprio aparelho rastreado, como um celular com o aplicativo de rastreamento, sem login.
+    É para o aparelho, não para o painel: quem autentica a chamada é o `tracker_token`, obtido uma vez por um operador em `/fleet_ctl/tracker/send_location` e guardado no aparelho.
+    Aqui o token não muda: a resposta devolve o mesmo token, que continua valendo nas chamadas seguintes.
+    O token deixa de valer quando um operador chama `/fleet_ctl/tracker/send_location` de novo para o mesmo rastreador e quando o serviço de frota é reiniciado; nos dois casos a chamada responde 400 com `tracker_token` `Not Found` e o aparelho precisa de um token novo.
+
+    `tracker_token`, `tracker_imei`, `wp_lat`, `wp_lng` e `wp_date` são obrigatórios; o rastreador é encontrado só pelo token, e o IMEI enviado não é conferido.
+    A posição entra no histórico de rotas do veículo como uma posição recebida do rastreador GPRS e atualiza a posição atual do rastreador.
+    Posições fora de ordem são aceitas, mas não uma mais antiga que a posição atrasada mais antiga já aceita: essa responde 400 com o erro em `wp_ts`.
+    Altitude, velocidade e combustível iguais a zero ou negativos são ignorados.
+    Os campos `dev_*` descrevem o aparelho e substituem, a cada chamada, a descrição mostrada em `tracker_info` no estado ao vivo do rastreador.
+    `tracker_name` só é usado quando o rastreador ainda não tem nome.
+
+    **Acesso:** área administrativa.
+  security: []
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tracker_token:
+              type: string
+              maxLength: 32
+              description: Token do rastreador, entregue por `/fleet_ctl/tracker/send_location`.
+              example: 9f1c0a4b7d2e6f8a3b5c7d9e1f0a2b4c
+            tracker_imei:
+              type: string
+              maxLength: 32
+              description: IMEI ou identificador do aparelho. Obrigatório, mas não é usado para encontrar o rastreador.
+              example: '868324028510328'
+            tracker_name:
+              type: string
+              maxLength: 32
+              description: Nome do rastreador; usado só quando ele ainda não tem nome.
+              example: Celular Técnico 01
+            wp_lat:
+              type: number
+              maximum: 90
+              description: Latitude, em graus decimais, de -90 a 90.
+              example: -23.55052
+            wp_lng:
+              type: number
+              maximum: 180
+              description: Longitude, em graus decimais, de -180 a 180.
+              example: -46.633308
+            wp_date:
+              type: string
+              description: Data e hora em que a posição foi obtida, `AAAA-MM-DD HH:MM:SS`.
+              example: '2026-05-14 08:31:05'
+            wp_alt:
+              type: number
+              description: Altitude, em metros; ignorada quando 0 ou negativa.
+              example: 760.5
+            wp_speed:
+              type: number
+              description: Velocidade, em km/h; ignorada quando 0 ou negativa.
+              example: 42.7
+            wp_direction:
+              type: number
+              maximum: 360
+              description: Direção do deslocamento, em graus de 0 a 360.
+              example: 187.4
+            wp_oil_1:
+              type: number
+              description: Leitura do sensor de combustível 1; ignorada quando 0 ou negativa.
+              example: 68
+            wp_oil_2:
+              type: number
+              description: Leitura do sensor de combustível 2; ignorada quando 0 ou negativa.
+              example: 0
+            dev_os:
+              type: string
+              maxLength: 128
+              description: Sistema operacional do aparelho.
+              example: Android
+            dev_os_version:
+              type: string
+              maxLength: 32
+              description: Versão do sistema operacional.
+              example: '14'
+            dev_brand:
+              type: string
+              maxLength: 64
+              description: Marca do aparelho.
+              example: Samsung
+            dev_model:
+              type: string
+              maxLength: 64
+              description: Modelo do aparelho.
+              example: SM-A546E
+            dev_year:
+              type: number
+              description: Ano do aparelho.
+              example: 2023
+            dev_platform:
+              type: number
+              description: Aceito, mas sem efeito.
+              example: 1
+            dev_type:
+              type: number
+              description: Aceito, mas sem efeito.
+              example: 1
+          required:
+            - tracker_token
+            - tracker_imei
+            - wp_lat
+            - wp_lng
+            - wp_date
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              token:
+                type: string
+                description: O token do rastreador, o mesmo que foi enviado.
+          example:
+            success: true
+            token: 9f1c0a4b7d2e6f8a3b5c7d9e1f0a2b4c
+    '400':
+      description: Parâmetros inválidos, token desconhecido ou posição antiga demais
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tracker_token
+                msg: Not Found
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

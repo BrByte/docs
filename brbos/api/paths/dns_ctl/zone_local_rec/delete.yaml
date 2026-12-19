@@ -1,0 +1,78 @@
+post:
+  tags:
+    - Zona Local - Registros
+  summary: Deletar
+  description: |
+    Remove um ou mais registros de uma zona local, identificados por `rec_signature` (obtido em `zone_local_rec/list`).
+    Informe `view_name` quando a zona pertencer a uma view.
+
+    Para remover vários registros de uma vez, envie as assinaturas em um único campo `rec_signature`, separadas por `;` (ex.: `rec_signature=sig1;sig2;sig3`).
+    Somente a primeira ocorrência do campo `rec_signature` no corpo é lida; repetir o campo não remove os demais.
+
+    Assinaturas que não correspondem a nenhum registro são ignoradas sem erro.
+    Sem `rec_signature`, nenhum registro é removido e a resposta também é de sucesso.
+
+    Salva a configuração e recarrega o Unbound.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_local_rec/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name
+          properties:
+            view_name:
+              type: string
+              maxLength: 32
+              description: View da zona. Vazio ou omitido para zona global.
+              example: ""
+            zone_name:
+              type: string
+              minLength: 1
+              maxLength: 511
+              description: Nome da zona local.
+              example: example.com.
+            rec_signature:
+              type: string
+              minLength: 1
+              description: Uma ou mais assinaturas de registros, separadas por `;`.
+              example: 4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f90;a1b2c3d4e5f60718293a4b5c6d7e8f90
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            zona:
+              summary: Zona inexistente
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Invalid Zone
+                code: 3
+            view:
+              summary: View inexistente
+              value:
+                success: false
+                errors:
+                  - id: view_name
+                    msg: "Not Found|clientes"
+                  - id: zone_name
+                    msg: Invalid Zone
+                code: 3

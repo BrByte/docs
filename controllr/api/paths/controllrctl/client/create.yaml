@@ -1,0 +1,278 @@
+post:
+  tags:
+    - Cliente
+  summary: Cadastrar cliente
+  description: |
+    Cadastra um cliente e devolve o registro criado em `results[0]`.
+    O nome completo é montado pelo sistema: nome e sobrenome para pessoa física, só o nome para pessoa jurídica.
+    Endereços, telefones e e-mails são cadastrados depois, em `/controllrctl/addresses/create`, `/controllrctl/phone/create` e `/controllrctl/email/create`.
+
+    Para definir a senha da área do cliente envie `client_password` e a confirmação `client_password1`, iguais; uma senha vazia é ignorada.
+    Quando o provedor liga a validação de documento, `client_doc1` precisa ser um CPF válido para pessoa física ou um CNPJ válido para pessoa jurídica.
+    Quando o provedor usa um script de validação do formulário de cliente, é o script que valida os campos, e ele pode recusar o cadastro com mensagens próprias.
+
+    O cadastro é recusado com HTTP 400 e o erro `license` quando a quantidade de clientes ativos já passou do limite da licença.
+    Também é recusado, com `success` falso e `code` 3, quando o login já pertence a outro cliente ativo, quando o RG já pertence a outro cliente ativo (vazio e `ISENTO` são aceitos) ou quando o CPF/CNPJ já pertence a qualquer cliente não excluído; o campo repetido vem em `errors[0].id`.
+    A resposta traz a senha como foi gravada, em texto puro.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            client_type:
+              type: number
+              minimum: 0
+              maximum: 2
+              description: |
+                `0` - pessoa física.
+                `1` - pessoa jurídica.
+                `2` é aceito e tratado como pessoa jurídica.
+              example: 0
+            client_status:
+              type: number
+              enum: [0, 1]
+              description: |
+                Situação inicial; ausente vale `0`.
+                `0` - Ativo.
+                `1` - Desativado.
+              example: 0
+            client_app:
+              type: number
+              enum: [0, 1]
+              description: '`1` permite que o cliente use o aplicativo do assinante; `0` não permite. Ausente vale `1`.'
+              example: 1
+            client_name:
+              type: string
+              maxLength: 255
+              description: Nome, ou razão social de pessoa jurídica.
+              example: Cliente
+            client_lastname:
+              type: string
+              maxLength: 100
+              description: Sobrenome; para pessoa jurídica pode ir vazio.
+              example: Exemplo
+            client_username:
+              type: string
+              minLength: 4
+              maxLength: 100
+              description: Login do cliente na área do cliente; pode ir vazio.
+              example: cliente.exemplo
+            client_password:
+              type: string
+              minLength: 3
+              maxLength: 32
+              description: Senha da área do cliente; pode ir vazia, e então não é definida.
+              example: senha123
+            client_password1:
+              type: string
+              minLength: 3
+              maxLength: 32
+              description: Confirmação da senha; obrigatória quando `client_password` é enviado, e precisa ser igual.
+              example: senha123
+            client_doc1:
+              type: string
+              maxLength: 32
+              description: CPF ou CNPJ.
+              example: '00000000000'
+            client_doc2:
+              type: string
+              maxLength: 32
+              description: RG ou inscrição estadual.
+              example: ''
+            client_doc3:
+              type: string
+              maxLength: 32
+              description: Terceiro documento, de uso livre.
+              example: ''
+            client_date_birth:
+              type: string
+              description: Data de nascimento ou de fundação, `AAAA-MM-DD`.
+              example: '1990-05-20'
+            client_date_cad:
+              type: string
+              description: Data do cadastro, `AAAA-MM-DD`; ausente vale a data de hoje.
+              example: '2026-03-02'
+            client_observations:
+              type: string
+              maxLength: 5120
+              description: Observações livres.
+              example: Cliente indicado por outro assinante.
+            offices_pk:
+              type: number
+              minimum: 0
+              description: Escritório do cliente.
+              example: 1
+            category_pk:
+              type: number
+              minimum: 0
+              description: Categoria do cliente; `0` ou vazio deixa sem categoria.
+              example: 1
+            group_pk:
+              type: number
+              minimum: 0
+              description: Perfil de acesso do cliente na área do cliente.
+              example: 1
+          required:
+            - client_type
+            - client_name
+            - client_lastname
+            - offices_pk
+            - group_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  description: O cadastro completo do cliente, com os campos de `/controllrctl/client/list` que pertencem ao próprio cliente e mais os listados aqui.
+                  properties:
+                    client_pk:
+                      type: number
+                      description: Identificador do cliente criado.
+                    client_status:
+                      type: number
+                    client_type:
+                      type: number
+                    client_app:
+                      type:
+                        - number
+                        - 'null'
+                    client_name:
+                      type: string
+                    client_lastname:
+                      type:
+                        - string
+                        - 'null'
+                    client_complete_name:
+                      type: string
+                    client_username:
+                      type:
+                        - string
+                        - 'null'
+                    client_password:
+                      type:
+                        - string
+                        - 'null'
+                      description: Senha da área do cliente, em texto puro.
+                    client_passtext:
+                      type:
+                        - string
+                        - 'null'
+                    client_doc1:
+                      type:
+                        - string
+                        - 'null'
+                    client_doc2:
+                      type:
+                        - string
+                        - 'null'
+                    client_doc3:
+                      type:
+                        - string
+                        - 'null'
+                    client_observations:
+                      type:
+                        - string
+                        - 'null'
+                    client_reason:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo registrado na última mudança de situação.
+                    client_date_cad:
+                      type: string
+                      description: '`AAAA-MM-DD HH:MM:SS`.'
+                    client_date_birth:
+                      type:
+                        - string
+                        - 'null'
+                      description: '`AAAA-MM-DD`.'
+                    client_date_deactivation:
+                      type:
+                        - string
+                        - 'null'
+                    client_date_deleted:
+                      type:
+                        - string
+                        - 'null'
+                    client_date_last:
+                      type: string
+                    client_deleted:
+                      type: boolean
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                    group_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - client_pk: 65
+                client_status: 0
+                client_type: 0
+                client_app: 1
+                client_name: Cliente
+                client_lastname: Exemplo
+                client_complete_name: Cliente Exemplo
+                client_username: cliente.exemplo
+                client_password: senha123
+                client_passtext: null
+                client_doc1: '00000000000'
+                client_doc2: ''
+                client_doc3: ''
+                client_observations: Cliente indicado por outro assinante.
+                client_reason: ''
+                client_date_cad: '2026-03-02 00:00:00'
+                client_date_birth: '1990-05-20'
+                client_date_deactivation: null
+                client_date_deleted: null
+                client_date_last: '2026-03-02 10:15:00'
+                client_deleted: false
+                offices_pk: 1
+                category_pk: 1
+                group_pk: 1
+    '400':
+      description: Parâmetros inválidos ou limite da licença
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: client_password
+                msg: Passwords do not match
+            code: 4
+    default:
+      description: Erro, como um documento ou login repetido
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '23505'
+            message: Can't create duplicated entry
+            errors:
+              - id: client_doc1
+                msg: Client|DOC1|Duplicated|00000000000|Cliente Exemplo|Outro Cliente

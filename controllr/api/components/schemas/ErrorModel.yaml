@@ -1,0 +1,15 @@
+description: Erro
+content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          success:
+            type: boolean
+            example: false
+          code:
+            type: number
+            example: 0
+          message:
+            type: string
+            example: Server busy

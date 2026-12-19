@@ -1,0 +1,116 @@
+post:
+  tags:
+    - Monitoramento do NAS
+  operationId: aaaCtlNasBgpTraffic
+  summary: Consultar tráfego de uma sessão BGP
+  description: |
+    Devolve o tráfego de uma sessão BGP de um NAS: as taxas atuais e os contadores acumulados.
+    A sessão é indicada por `info_id`, o `bgp_id` devolvido por `/aaa_ctl/nas_bgp/list`.
+    Os valores vêm da coleta periódica do equipamento e mudam a cada ciclo.
+    Para os contadores de prefixos, use `/aaa_ctl/nas_bgp/list`.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/nas_bgp/traffic`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            nas_pk:
+              type: number
+              minimum: 0
+              description: NAS da sessão.
+              example: 3
+            info_id:
+              type: string
+              description: Identificador da sessão no equipamento, o `bgp_id` de `/aaa_ctl/nas_bgp/list`.
+              example: '*1'
+          required:
+            - nas_pk
+            - info_id
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - success
+              - total
+              - results
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                description: Uma única linha com o tráfego da sessão.
+                items:
+                  type: object
+                  properties:
+                    rate_byte_rx:
+                      type: number
+                      description: Bytes recebidos por segundo.
+                    rate_byte_tx:
+                      type: number
+                      description: Bytes enviados por segundo.
+                    rate_packet_rx:
+                      type: number
+                      description: Pacotes recebidos por segundo.
+                    rate_packet_tx:
+                      type: number
+                      description: Pacotes enviados por segundo.
+                    stats_byte_rx:
+                      type: number
+                      description: Bytes recebidos, acumulado.
+                    stats_byte_tx:
+                      type: number
+                      description: Bytes enviados, acumulado.
+                    stats_packet_rx:
+                      type: number
+                      description: Pacotes recebidos, acumulado.
+                    stats_packet_tx:
+                      type: number
+                      description: Pacotes enviados, acumulado.
+          example:
+            success: true
+            total: 1
+            results:
+              - rate_byte_rx: 1284.00
+                rate_byte_tx: 942.00
+                rate_packet_rx: 4.00
+                rate_packet_tx: 3.00
+                stats_byte_rx: 498212
+                stats_byte_tx: 412880
+                stats_packet_rx: 18342
+                stats_packet_tx: 18101
+    '400':
+      description: Parâmetro ausente, NAS inexistente ou sessão inexistente
+      content:
+        application/json:
+          examples:
+            sem_nas:
+              summary: NAS inexistente
+              value:
+                success: false
+                errors:
+                  - id: nas_pk
+                    msg: NAS not found
+                code: 4
+            sem_sessao:
+              summary: Sessão BGP inexistente no NAS
+              value:
+                success: false
+                code: 3
+                message: NAS ID [3] has no statistic
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

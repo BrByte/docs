@@ -1,0 +1,164 @@
+post:
+  tags:
+    - Aplicativo Mobile
+  operationId: mobileCtlMenuList
+  summary: Listar itens de menu do aplicativo
+  description: |
+    Lista os itens dos menus do aplicativo.
+    `menu_pk` traz os itens que estão dentro daquele item, não o próprio item.
+    Filtre com [where](#where) sobre qualquer campo da resposta e pagine com `start` e `limit`; sem `limit`, devolve todos.
+
+    Na área administrativa vêm os itens ativos e inativos, e `menu_pk` é opcional: sem ele, ou com um valor inválido, vêm todos os itens.
+
+    Na área do cliente `menu_pk` é obrigatório e a resposta depende de `menu_v2`.
+    Com `menu_v2` verdadeiro, como o aplicativo envia, vem a lista dos itens ativos dentro de `menu_pk`, no formato da área administrativa.
+    Sem `menu_v2`, ou com ele falso, vem a árvore a partir de `menu_pk`, no formato de `/mobile_ctl/menu/list_tree`: um único nó em `results`, com os itens ativos em `menu_children`, sem `total`, e sem aplicar `where`, `start`, `limit`, `sort` e `dir`.
+    Nesse modo um `menu_pk` que não existe responde 400 com `Not found!`, e um item inativo com `Not Active!`.
+
+    **Acesso:** área administrativa e área do cliente; permissão `mobile_ctl/menu/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            menu_pk:
+              type: number
+              minimum: 1
+              description: Item cujos itens internos listar. Obrigatório na área do cliente.
+              example: 500
+            menu_v2:
+              type: boolean
+              description: Só na área do cliente. Verdadeiro devolve a lista; ausente ou falso devolve a árvore.
+              example: true
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"menu_type","oper":5,"value":4}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: menu_order
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK. Na área do cliente sem `menu_v2`, a resposta tem o formato de `/mobile_ctl/menu/list_tree`.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de itens que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    menu_pk:
+                      type: number
+                    menu_name:
+                      type: string
+                    menu_type:
+                      type: number
+                      description: |
+                        Tipo do item.
+                        `0` - Menu.
+                        `1` - Link interno.
+                        `2` - Link externo.
+                        `3` - Deeplink.
+                        `4` - Ação.
+                        `5` - Texto.
+                        `6` - Slide.
+                        `7` - Painel.
+                    menu_value:
+                      type:
+                        - string
+                        - 'null'
+                      description: Destino ou conteúdo do item, conforme `menu_type`.
+                    menu_color:
+                      type:
+                        - string
+                        - 'null'
+                    menu_icon_name:
+                      type:
+                        - string
+                        - 'null'
+                    menu_icon_color:
+                      type:
+                        - string
+                        - 'null'
+                    menu_order:
+                      type: number
+                      description: Posição entre os itens do mesmo pai.
+                    menu_active:
+                      type: boolean
+                    menu_deleted:
+                      type: boolean
+                      description: Sempre falso; a exclusão é definitiva.
+                    menu_father_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Item dentro do qual este está; nulo na raiz.
+          example:
+            success: true
+            total: 2
+            results:
+              - menu_pk: 501
+                menu_name: WhatsApp Técnicos
+                menu_type: 3
+                menu_value: https://wa.me/+5511900000000
+                menu_color: '#4fce5d'
+                menu_icon_name: message-circle
+                menu_icon_color: '#4fce5d'
+                menu_order: 1
+                menu_active: true
+                menu_deleted: false
+                menu_father_pk: 500
+              - menu_pk: 505
+                menu_name: Planos
+                menu_type: 3
+                menu_value: /plans
+                menu_color: '#5f5f5f'
+                menu_icon_name: radio
+                menu_icon_color: '#5f5f5f'
+                menu_order: 5
+                menu_active: true
+                menu_deleted: false
+                menu_father_pk: 500
+    '400':
+      description: Parâmetros inválidos ou item não encontrado
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: menu_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

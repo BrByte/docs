@@ -1,0 +1,256 @@
+post:
+  tags:
+    - Interessados
+  operationId: controllrctlClientInterestAdd
+  summary: Registrar interesse de cliente cadastrado
+  description: |
+    Cria um interessado a partir de vínculos já existentes: lead, plano, cliente e endereço, sem dados pessoais.
+    `lead_pk` precisa ser enviado e existir: sem ele a chamada responde `success: false` com a mensagem `Lead|Not Found`.
+    `interest_pk` é obrigatório mas não é usado; envie `0`.
+    `interest_ref_code` é obrigatório e pode ser vazio.
+    `interest_obs` é aceito mas não é gravado.
+    O interessado é criado na situação Novo; com `client_pk`, recebe o nome do cliente.
+    As mesmas criações automáticas de `/controllrctl/client_interest/create` valem aqui, conforme a configuração do lead: cliente, endereço, telefone, e-mail e ticket.
+    Devolve o interessado criado em `results[0]`.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            interest_pk:
+              type: number
+              description: Obrigatório, mas não é usado; envie `0`.
+              example: 0
+            lead_pk:
+              type: number
+              description: Lead de origem. Precisa existir.
+              example: 1
+            plan_pk:
+              type: number
+              description: Plano de interesse.
+              example: 3
+            client_pk:
+              type: number
+              description: Cliente a vincular.
+              example: 1042
+            address_pk:
+              type: number
+              description: Endereço do cliente a vincular.
+              example: 1310
+            interest_ref_code:
+              type: string
+              maxLength: 32
+              description: Código de referência, como o de uma campanha ou indicação; pode ser vazio.
+              example: LOJA2026
+            interest_obs:
+              type: string
+              maxLength: 255
+              description: Aceito, mas não é gravado.
+              example: ''
+          required:
+            - interest_pk
+            - interest_ref_code
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O interessado criado, com os mesmos campos `interest_*` e os vínculos de `/controllrctl/client_interest/list`.
+                items:
+                  type: object
+                  properties:
+                    interest_pk:
+                      type: number
+                      description: Identificador do interessado criado.
+                    interest_status:
+                      type: number
+                      description: '`1`, Novo.'
+                    interest_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do cliente vinculado.
+                    interest_ref_code:
+                      type: string
+                    lead_pk:
+                      type: number
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                    address_pk:
+                      type:
+                        - number
+                        - 'null'
+                    phone_pk:
+                      type:
+                        - number
+                        - 'null'
+                    email_pk:
+                      type:
+                        - number
+                        - 'null'
+                    ticket_pk:
+                      type:
+                        - number
+                        - 'null'
+                    interest_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    interest_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    interest_date_contact:
+                      type:
+                        - string
+                        - 'null'
+                    interest_date_sched:
+                      type:
+                        - string
+                        - 'null'
+                    interest_date_convert:
+                      type:
+                        - string
+                        - 'null'
+                    interest_lastname:
+                      type:
+                        - string
+                        - 'null'
+                    interest_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observação.
+                    interest_type:
+                      type: number
+                      description: |
+                        `0` - pessoa física.
+                        `1` - pessoa jurídica.
+                    interest_doc1:
+                      type:
+                        - string
+                        - 'null'
+                      description: CPF ou CNPJ.
+                    interest_doc2:
+                      type:
+                        - string
+                        - 'null'
+                      description: RG ou inscrição estadual.
+                    interest_phone_number:
+                      type:
+                        - string
+                        - 'null'
+                    interest_email_addr:
+                      type:
+                        - string
+                        - 'null'
+                    interest_addr_address:
+                      type:
+                        - string
+                        - 'null'
+                    interest_addr_number:
+                      type:
+                        - string
+                        - 'null'
+                    interest_addr_neighborhood:
+                      type:
+                        - string
+                        - 'null'
+                    interest_addr_state:
+                      type:
+                        - string
+                        - 'null'
+                    interest_addr_province:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cidade.
+                    interest_addr_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Complemento do endereço.
+                    interest_addr_zipcode:
+                      type:
+                        - string
+                        - 'null'
+                    interest_addr_siafi:
+                      type:
+                        - number
+                        - 'null'
+                      description: Código SIAFI da cidade.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório do interessado.
+          example:
+            success: true
+            total: 1
+            results:
+              - interest_pk: 49
+                interest_date_cad: '2026-03-12 10:02:11'
+                interest_date_edt: '2026-03-12 10:02:11'
+                interest_date_contact: null
+                interest_date_sched: null
+                interest_date_convert: null
+                interest_status: 1
+                interest_name: Cliente
+                interest_lastname: Exemplo
+                interest_obs: ''
+                interest_type: 0
+                interest_doc1: null
+                interest_doc2: null
+                interest_phone_number: null
+                interest_email_addr: null
+                interest_addr_address: null
+                interest_addr_number: null
+                interest_addr_neighborhood: null
+                interest_addr_state: null
+                interest_addr_province: null
+                interest_addr_obs: null
+                interest_addr_zipcode: null
+                interest_addr_siafi: null
+                interest_ref_code: LOJA2026
+                lead_pk: 1
+                offices_pk: null
+                client_pk: 1042
+                plan_pk: 3
+                address_pk: 1310
+                phone_pk: null
+                email_pk: null
+                ticket_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: interest_ref_code
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

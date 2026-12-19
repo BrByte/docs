@@ -1,0 +1,160 @@
+post:
+  tags:
+    - Perfis de Provisionamento
+  operationId: aaaCtlNasProvListCombo
+  summary: Listar perfis de provisionamento para seleção
+  description: |
+    Lista os perfis de provisionamento com os campos que a tela da CPE copia ao escolher um perfil.
+    Serve para preencher caixas de seleção.
+    Filtre com [where](#where) sobre os campos do perfil e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/nas_prov/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"prov_enabled","oper":7,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              enum:
+                - prov_pk
+                - prov_name
+                - prov_enabled
+                - prov_auth_type
+                - prov_mac_status
+                - prov_v4_ip_status
+                - prov_v6_px_status
+                - prov_v6_pd_status
+                - pool_v4_pk
+                - pool_v6_px_pk
+                - pool_v6_pd_pk
+                - attributes_pk
+              example: prov_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - success
+              - total
+              - results
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de perfis que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                description: Perfis encontrados.
+                items:
+                  type: object
+                  properties:
+                    prov_pk:
+                      type: number
+                      description: Identificador do perfil.
+                    prov_name:
+                      type: string
+                      description: Nome do perfil.
+                    prov_enabled:
+                      type: boolean
+                      description: 'Se o perfil está habilitado. Só informativo: a validação da CPE não confere este campo.'
+                    prov_auth_type:
+                      type: number
+                      enum: [0, 1, 2, 3, 4, 5]
+                      description: |
+                        Tipo de autenticação sugerido para a CPE.
+                        `0` - DHCP.
+                        `1` - IP x MAC.
+                        `2` - Hotspot.
+                        `3` - PPPoE.
+                        `4` - IPoE (Circuit ID).
+                        `5` - BGP.
+                    prov_mac_status:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: |
+                        Tipo de MAC sugerido para a CPE.
+                        `0` - dinâmico.
+                        `1` - fixo.
+                        `2` - automático.
+                    prov_v4_ip_status:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: Tipo de endereço IPv4 sugerido para a CPE, com os códigos de `prov_mac_status`.
+                    prov_v6_px_status:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: Tipo de prefixo IPv6 sugerido para a CPE, com os códigos de `prov_mac_status`.
+                    prov_v6_pd_status:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: Tipo de prefixo IPv6 delegado (PD) sugerido para a CPE, com os códigos de `prov_mac_status`.
+                    attributes_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Conjunto de atributos RADIUS sugerido para a CPE.
+                    pool_v4_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool IPv4 sugerido para a CPE.
+                    pool_v6_px_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool de prefixos IPv6 sugerido para a CPE.
+                    pool_v6_pd_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool de prefixos IPv6 delegados (PD) sugerido para a CPE.
+          example:
+            success: true
+            total: 1
+            results:
+              - prov_pk: 3
+                prov_name: Fibra PPPoE
+                prov_enabled: true
+                prov_auth_type: 3
+                prov_mac_status: 0
+                prov_v4_ip_status: 0
+                prov_v6_px_status: 2
+                prov_v6_pd_status: 2
+                attributes_pk: null
+                pool_v4_pk: 2
+                pool_v6_px_pk: 5
+                pool_v6_pd_pk: 6
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

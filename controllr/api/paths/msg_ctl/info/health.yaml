@@ -1,0 +1,105 @@
+post:
+  tags:
+    - Mensageria - Serviço
+  operationId: msgCtlInfoHealth
+  summary: Consultar a saúde da mensageria
+  description: |
+    Devolve o estado atual do serviço de mensageria: há quanto tempo está no ar e quais contas de e-mail e canais de mensagens estão ligados mas não conseguem funcionar.
+    É o que o painel mostra no quadro de alarmes da mensageria.
+    Não recebe parâmetros.
+    A resposta vem em `data`, não em `results`.
+    `alarm_list` traz um item por conta ou canal com problema, no máximo um alarme por item; `alarm_total` é o tamanho da lista.
+    Contas e canais desativados de propósito não geram alarme e não entram em `mailing_api_enabled` nem em `messenger_api_enabled`.
+    Uma conta de e-mail sem servidor ou sem porta é tratada como desativada.
+    Um canal em reconexão normal não gera alarme; o alarme aparece quando a conexão falhou ou quando a conta de e-mail acumulou dez tentativas seguidas sem sucesso.
+    Para o WhatsApp também alarma a falta do identificador do número ou do token, a identidade ainda não confirmada pela Meta e a classificação de qualidade do número diferente de verde.
+    `alarm_str` é um texto técnico em inglês, como devolvido pelo provedor quando ele informou o motivo.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/info/health`.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              data:
+                type: object
+                properties:
+                  core_uptime:
+                    type: number
+                    description: Tempo desde o início do serviço de mensageria, em segundos.
+                  alarm_list:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        api_kind:
+                          type: number
+                          enum: [0, 1]
+                          description: |
+                            De onde vem o alarme.
+                            `0` - conta de e-mail; `api_pk` é a conta de `/msg_ctl/mailing_api/list`.
+                            `1` - canal de mensagens; `api_pk` é o canal de `/msg_ctl/messenger_api/list`.
+                        api_type:
+                          type: number
+                          description: |
+                            Tipo da conta ou do canal.
+                            Para contas de e-mail é sempre `1`, SMTP.
+                            Para canais de mensagens: `1` Genérico, `2` Voipr, `3` GoIP, `4` Megadedicados, `5` SmsGateway.me, `6` Khal PlaySMS, `7` Zenvia, `8` VirtusHost, `9` OwenBrasil, `10` MyZAP, `11` APIBrasil, `12` WhatsApp, `13` chat do site.
+                        api_pk:
+                          type: number
+                          description: Identificador da conta ou do canal.
+                        alarm_code:
+                          type: number
+                          enum: [1, 2, 3, 4, 5]
+                          description: |
+                            Motivo do alarme.
+                            `1` - Não inicializado: ligado, mas não chegou a iniciar.
+                            `2` - Transporte fora: a conexão com o servidor ou o provedor falhou.
+                            `3` - Credenciais ausentes: WhatsApp sem o identificador do número ou sem o token.
+                            `4` - Identidade não confirmada: o provedor ainda não confirmou o número do WhatsApp, ou recusou as credenciais.
+                            `5` - Alerta de qualidade: a Meta classificou o número com qualidade diferente de verde.
+                        alarm_str:
+                          type: string
+                          description: Detalhe técnico do alarme, em inglês.
+                  alarm_total:
+                    type: number
+                    description: Quantidade de alarmes em `alarm_list`.
+                  mailing_api_total:
+                    type: number
+                    description: Contas de e-mail carregadas no serviço.
+                  mailing_api_enabled:
+                    type: number
+                    description: Contas de e-mail ligadas, as únicas verificadas.
+                  messenger_api_total:
+                    type: number
+                    description: Canais de mensagens carregados no serviço.
+                  messenger_api_enabled:
+                    type: number
+                    description: Canais de mensagens ligados, os únicos verificados.
+          example:
+            success: true
+            data:
+              core_uptime: 864321
+              alarm_list:
+                - api_kind: 1
+                  api_type: 12
+                  api_pk: 3
+                  alarm_code: 4
+                  alarm_str: provider has not confirmed this channel identity
+              alarm_total: 1
+              mailing_api_total: 2
+              mailing_api_enabled: 1
+              messenger_api_total: 4
+              messenger_api_enabled: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

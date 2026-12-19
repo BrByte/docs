@@ -1,0 +1,103 @@
+post:
+  tags:
+    - Cobranças
+  operationId: invoiceCtlInvoiceUpdateMetadata
+  summary: Reenviar os dados da fatura à instituição
+  description: |
+    Coloca faturas já registradas na fila para reenviar à instituição (banco ou gateway de pagamento) os dados atuais do título, como vencimento, valor, desconto, multa e juros.
+    Use depois de alterar uma fatura registrada, para que o boleto ou a cobrança na instituição acompanhe a alteração.
+    O envio acontece depois, em segundo plano; acompanhe pelo `invoice_schedule_status` em `/invoice_ctl/invoice/list_info`, que fica 10 (Metadados - Aguardando) e muda para 2 quando a instituição aceita ou 11 quando recusa.
+    Só entram faturas registradas (situação de registro 2), com nosso número, não pagas e não excluídas; as demais são ignoradas sem erro e não aparecem na resposta.
+    Devolve uma linha por fatura colocada na fila, com todos os campos da fatura e `return_value` 10.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice/update_metadata`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_pk:
+              type: string
+              minLength: 1
+              description: Faturas, números separados por vírgula, sem espaços.
+              example: 1201,1202
+          required:
+            - invoice_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de faturas colocadas na fila.
+              results:
+                type: array
+                description: Uma linha por fatura colocada na fila, com todos os campos da fatura; os principais estão listados.
+                items:
+                  type: object
+                  properties:
+                    invoice_pk:
+                      type: number
+                      description: Número da fatura.
+                    invoice_nosso_num:
+                      type: string
+                      description: Nosso número.
+                    invoice_date_due:
+                      type: string
+                      description: Vencimento, `AAAA-MM-DD`.
+                    invoice_amount_document:
+                      type: string
+                      description: Valor da fatura, em reais.
+                    invoice_schedule_status:
+                      type: number
+                      description: Situação de registro na instituição; 10 depois desta chamada.
+                    bank_account_pk:
+                      type: number
+                      description: Forma de pagamento da fatura.
+                    client_pk:
+                      type: number
+                      description: Cliente.
+                    contract_pk:
+                      type: number
+                      description: Contrato.
+                    return_value:
+                      type: number
+                      description: Sempre 10.
+          example:
+            success: true
+            total: 1
+            results:
+              - invoice_pk: 1201
+                invoice_nosso_num: '000000000001201'
+                invoice_date_due: '2026-07-10'
+                invoice_amount_document: '99.90'
+                invoice_schedule_status: 10
+                bank_account_pk: 4
+                client_pk: 15
+                contract_pk: 21
+                return_value: 10
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: invoice_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

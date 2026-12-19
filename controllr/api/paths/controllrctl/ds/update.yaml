@@ -1,0 +1,143 @@
+post:
+  tags:
+    - Setor de Distribuição
+  summary: Alterar setor de distribuição
+  description: |
+    Altera um setor de distribuição.
+    Só os campos enviados mudam; a data da última alteração é sempre atualizada.
+    Devolve o setor alterado, com todos os campos, em `results[0]`; quando `ds_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/ds/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            ds_pk:
+              type: number
+              description: Setor a alterar.
+              example: 8
+            ds_name:
+              type: string
+              minLength: 1
+              maxLength: 64
+              description: Nome do setor.
+              example: FIBRA 01
+            ds_type:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Tipo do setor.
+                `0` - Rack.
+                `1` - Parede.
+                `2` - Subterrâneo.
+              example: 2
+            ds_status:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                `0` - Desabilitado.
+                `1` - Habilitado.
+              example: 1
+            ds_limit:
+              type: number
+              description: Limite de clientes do setor. Negativo é ignorado.
+              example: 2048
+            ds_color:
+              type: string
+              minLength: 1
+              maxLength: 32
+              description: Cor do setor no mapa, como `#11EFFF`.
+              example: '#11EFFF'
+            ds_desc:
+              type: string
+              minLength: 1
+              maxLength: 256
+              description: Descrição. Quando enviada, não pode ser vazia.
+              example: Projeto de fibra do centro
+          required:
+            - ds_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    ds_pk:
+                      type: number
+                    ds_deleted:
+                      type: boolean
+                    ds_status:
+                      type: number
+                    ds_type:
+                      type: number
+                    ds_color:
+                      type: string
+                    ds_name:
+                      type: string
+                    ds_desc:
+                      type:
+                        - string
+                        - 'null'
+                    ds_limit:
+                      type: number
+                    ds_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    ds_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    ds_date_del:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - ds_pk: 8
+                ds_deleted: false
+                ds_status: 1
+                ds_type: 2
+                ds_color: '#11EFFF'
+                ds_name: FIBRA 01
+                ds_desc: Projeto de fibra do centro
+                ds_limit: 2048
+                ds_date_add: '2026-03-10 09:15:00'
+                ds_date_edt: '2026-04-02 11:02:45'
+                ds_date_del: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: ds_desc
+                msg: Invalid Value Size|0|Min:1
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

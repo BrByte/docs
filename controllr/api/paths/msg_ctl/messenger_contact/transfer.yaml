@@ -1,0 +1,87 @@
+post:
+  tags:
+    - Mensageria - Conversas
+  operationId: msgCtlMessengerContactTransfer
+  summary: Transferir a conversa do contato para outro operador
+  description: |
+    Passa a conversa com o contato para o operador em `user_pk`, como se ele a tivesse assumido.
+    O atendimento automático deixa de responder ao contato, mantendo a etapa e as variáveis.
+    O ticket mais recente do contato, se não estiver fechado, passa a ter esse operador como responsável.
+    Não verifica se o operador está ativo ou se pode atender conversas; um `user_pk` inexistente responde `success: false`.
+    A resposta traz pares `aux_key`/`aux_value` em `results`: `contact_pk`, `user_pk` e `ticket_pk`, este nulo quando nenhum ticket foi alterado.
+    Quando o contato não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_contact/transfer`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            contact_pk:
+              type: number
+              minimum: 1
+              description: Contato cuja conversa é transferida.
+              example: 41
+            user_pk:
+              type: number
+              minimum: 1
+              description: Operador que recebe a conversa.
+              example: 5
+          required:
+            - contact_pk
+            - user_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    aux_key:
+                      type: string
+                      description: '`contact_pk`, `user_pk` ou `ticket_pk`.'
+                    aux_value:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 3
+            results:
+              - aux_key: contact_pk
+                aux_value: '41'
+              - aux_key: user_pk
+                aux_value: '5'
+              - aux_key: ticket_pk
+                aux_value: '107'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: user_pk
+                msg: Invalid User
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '23503'

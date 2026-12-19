@@ -1,0 +1,111 @@
+post:
+  tags:
+    - Fabricante
+  summary: Cadastrar fabricante
+  description: |
+    Cadastra um fabricante de equipamentos, usado nos modelos do estoque.
+    `vendor_name` e `vendor_active` são obrigatórios.
+    Devolve o fabricante criado, com todos os campos, em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_vendor/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            vendor_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome do fabricante.
+              example: Fabricante Exemplo
+            vendor_description:
+              type: string
+              maxLength: 250
+              description: Descrição, até 250 caracteres.
+              example: Equipamentos de rede
+            vendor_active:
+              type: boolean
+              description: Se o fabricante está ativo; só os ativos aparecem na lista para seleção. Aceita `1`/`0` ou `true`/`false`.
+              example: true
+          required:
+            - vendor_name
+            - vendor_active
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    vendor_pk:
+                      type: number
+                      description: Identificador do fabricante.
+                    vendor_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do fabricante.
+                    vendor_description:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição.
+                    vendor_active:
+                      type: boolean
+                      description: Se o fabricante está ativo; só os ativos aparecem na lista para seleção.
+                    vendor_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    vendor_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    vendor_date_del:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sempre nulo.
+                    vendor_deleted:
+                      type: boolean
+                      description: Sempre falso.
+          example:
+            success: true
+            total: 1
+            results:
+              - vendor_pk: 9
+                vendor_name: Fabricante Exemplo
+                vendor_description: Equipamentos de rede
+                vendor_active: true
+                vendor_date_add: '2026-04-01 08:00:00'
+                vendor_date_edt: '2026-04-01 08:00:00'
+                vendor_date_del: null
+                vendor_deleted: false
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: vendor_active
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

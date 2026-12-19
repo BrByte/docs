@@ -1,0 +1,119 @@
+post:
+  tags:
+    - Assinatura de Contrato
+  operationId: controllrctlSignContractSubmit
+  summary: Assinar contrato eletronicamente
+  description: |
+    Registra a assinatura eletrônica do cliente num contrato: grava o desenho da assinatura, a data, o IP de origem e a requisição completa como prova.
+    Não exige login: envie o token do link de assinatura (`sign_data` ou `sd`), o `sign_delta` devolvido por `/controllrctl/sign/contract_check` com a conferência, já decodificado, e o código de assinatura do contrato.
+    Um contrato só pode ser assinado uma vez.
+    Devolve o contrato assinado em `results[0]`, com todos os campos do contrato.
+    Quando o contrato já estava assinado ou `sign_code` não confere, nada muda e a resposta é `success: true` com `results` vazio e `total` 0.
+    Um token inválido responde 400 com o erro em `sign_data` ou `sign_delta`; sem o IP de origem, que o servidor recebe do proxy, responde 400 com o erro em `X-Forwarded-For`.
+
+    **Acesso:** área do cliente.
+  security: []
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            sign_data:
+              type: string
+              minLength: 1
+              description: Token do link de assinatura. Obrigatório quando `sd` não é enviado.
+              example: QkFTRTY0LVRPS0VOLURFLUVYRU1QTE8=
+            sd:
+              type: string
+              minLength: 1
+              description: Nome curto de `sign_data`; quando enviado, `sign_data` não é lido.
+              example: QkFTRTY0LVRPS0VOLURFLUVYRU1QTE8=
+            sign_delta:
+              type: string
+              minLength: 1
+              description: O `sign_delta` devolvido por `/controllrctl/sign/contract_check`, decodificado da URL.
+              example: ZGVsdGEtZGUtZXhlbXBsbw==
+            sign_draw:
+              type: string
+              minLength: 1
+              description: O desenho da assinatura, sem limite de tamanho; a página de assinatura envia os traços do desenho em SVG, um por linha.
+              example: M10,20 L30,40 L50,25
+            sign_code:
+              type: number
+              minimum: 0
+              description: Código de assinatura do contrato; `0` para um contrato sem código.
+              example: 4821
+          required:
+            - sign_delta
+            - sign_draw
+            - sign_code
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: '`1` quando o contrato foi assinado, `0` quando nada mudou.'
+              results:
+                type: array
+                description: O contrato assinado, com todos os campos do contrato; abaixo, os da assinatura.
+                items:
+                  type: object
+                  properties:
+                    contract_pk:
+                      type: number
+                    client_pk:
+                      type: number
+                    contract_number:
+                      type: number
+                    contract_status:
+                      type: number
+                    contract_sign_date:
+                      type: string
+                      description: Data da assinatura, `AAAA-MM-DD HH:MM:SS`.
+                    contract_sign_ip:
+                      type: string
+                      description: IP de onde o contrato foi assinado.
+                    contract_sign_draw:
+                      type: string
+                      description: O desenho da assinatura enviado.
+                    contract_sign_info:
+                      type: string
+                      description: A requisição de assinatura completa, guardada como prova.
+          example:
+            success: true
+            total: 1
+            results:
+              - contract_pk: 130
+                client_pk: 1042
+                contract_number: 130
+                contract_status: 1
+                contract_sign_date: '2026-03-01 10:22:31'
+                contract_sign_ip: 203.0.113.20
+                contract_sign_draw: M10,20 L30,40 L50,25
+                contract_sign_info: "POST /controllrctl/sign/contract_submit HTTP/1.1\r\n..."
+    '400':
+      description: Token inválido ou parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: sign_delta
+                msg: Decode Failure - -4
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

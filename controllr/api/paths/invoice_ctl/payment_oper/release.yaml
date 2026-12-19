@@ -1,0 +1,95 @@
+post:
+  tags:
+    - Operações de Pagamento
+  operationId: invoiceCtlPaymentOperRelease
+  summary: Liberar operações de pagamento para registro
+  description: |
+    Libera operações de pagamento para o registro na instituição: o sistema envia cada uma ao banco ou gateway em seguida e grava a resposta na própria operação.
+    Só mudam as operações aguardando liberação (situação 0) ou com erro no registro (situação 3), que assim são reenviadas; as demais são ignoradas sem erro.
+    Devolve em `results` só as operações liberadas, com os mesmos campos da operação em `/invoice_ctl/payment_oper/list` na área administrativa, sem os dados da forma de pagamento, da carteira, da fatura e do cliente.
+    Uma lista sem nenhuma operação liberável devolve `total` 0.
+    Uma operação excluída que estava aguardando liberação também é liberada e registrada.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/payment_oper/release`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            oper_pk:
+              type: string
+              description: Operações a liberar, separadas por vírgula.
+              example: 501,502
+          required:
+            - oper_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantas operações foram liberadas.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    oper_pk:
+                      type: number
+                    oper_type:
+                      type: number
+                    oper_state_sched:
+                      type: number
+                      description: Sempre `1`, registro aguardando.
+                    oper_date_edt:
+                      type: string
+                    oper_amount_doc:
+                      type: string
+                    oper_deleted:
+                      type: boolean
+                    bank_account_pk:
+                      type: number
+                    wallet_pk:
+                      type:
+                        - number
+                        - 'null'
+                    invoice_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - oper_pk: 501
+                oper_type: 7
+                oper_state_sched: 1
+                oper_date_edt: '2026-06-25 08:10:00'
+                oper_amount_doc: '99.90'
+                oper_deleted: false
+                bank_account_pk: 9
+                wallet_pk: null
+                invoice_pk: 1201
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: oper_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

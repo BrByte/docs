@@ -1,0 +1,321 @@
+post:
+  tags:
+    - Item de Cobrança
+  operationId: invoiceCtlInvoiceDetailList
+  summary: Listar itens de faturas
+  description: |
+    Lista os itens das faturas, cada um com o plano ou serviço, os dados principais da fatura, do contrato e do cliente.
+    Para os itens de uma fatura, filtre por `invoice_pk` com [where](#where); sem filtro a lista traz os itens de todas as faturas, inclusive das excluídas.
+    Um campo que existe em mais de uma origem, como `plan_pk` ou `client_pk`, deve ser escrito como no exemplo.
+    Um filtro com JSON malformado é ignorado e a lista vem sem filtro.
+    Os itens de desconto vêm com `invoice_details_amount` negativo.
+    A lista não é restrita pelos escritórios do operador.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice_detail/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"invoice_pk","oper":5,"value":20871},{"field":"AND"},{"field":"invoice_details.plan_pk","oper":5,"value":7}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: invoice_details_pk
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de itens que atendem ao filtro, sem considerar `start` e `limit`.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    invoice_details_pk:
+                      type: number
+                      description: Identificador do item.
+                    invoice_details_name:
+                      type: string
+                      description: Descrição do item, como aparece na fatura.
+                    invoice_details_amount:
+                      type: string
+                      description: Valor do item, como texto decimal; negativo nos itens de desconto.
+                    invoice_details_discount:
+                      type: string
+                      description: Desconto aplicado ao item, como texto decimal.
+                    invoice_details_others:
+                      type: string
+                      description: Outros acréscimos do item, como texto decimal.
+                    invoice_details_valid:
+                      type: boolean
+                      description: Se o item é válido e aparece na impressão da fatura.
+                    invoice_details_proportional:
+                      type: boolean
+                      description: Se o valor do item é proporcional ao período.
+                    invoice_details_code:
+                      type: number
+                      description: |
+                        Tipo do item.
+                        `0` - nenhum.
+                        `1` - Internet.
+                        `2` - Acréscimo.
+                        `3` - Desconto.
+                        `4` - Integração.
+                        `5` - Equipamento.
+                        `6` - Ordem de serviço.
+                        `7` - Suporte.
+                        `8` - Multa/Juros.
+                        `9` - Desconto do sistema.
+                        `10` - Valor excedente.
+                        `11` - Valor inferior.
+                        `12` - Outros.
+                        `13` - Produto.
+                        `14` - Prefixo.
+                        `15` - Telefonia.
+                        `16` - TV.
+                    invoice_details_gen_nf:
+                      type: number
+                      description: |
+                        Modelo da nota fiscal em que o item entra; `0` não entra em nota.
+                        `21` - NFSC (Internet).
+                        `22` - NFST (Telefonia).
+                        `51` - NFSe (ISS).
+                        `55` - NFe (Produto).
+                        `62` - NFCom (Internet).
+                        `99` - Fatura (Débito).
+                    invoice_pk:
+                      type: number
+                      description: Fatura do item.
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Plano ou serviço do item.
+                    tax_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Nota fiscal que já inclui o item; enquanto não é nulo o item não pode ser alterado.
+                    plan_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do plano ou serviço.
+                    plan_color:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cor do plano ou serviço no painel.
+                    bank_account_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Forma de pagamento da fatura.
+                    invoice_type:
+                      type: number
+                      enum: [0, 1, 2, 3]
+                      description: |
+                        Tipo da fatura.
+                        `0` - Contratual.
+                        `1` - Avulsa.
+                        `2` - Suporte.
+                        `3` - Venda.
+                    invoice_deleted:
+                      type: boolean
+                      description: Se a fatura foi excluída.
+                    invoice_proportional:
+                      type: boolean
+                      description: Se a fatura é proporcional.
+                    invoice_document_number:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número do documento da fatura.
+                    invoice_nosso_num:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nosso número do boleto.
+                    invoice_amount_document:
+                      type: string
+                      description: Valor total da fatura, como texto decimal.
+                    invoice_amount_paid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor pago, como texto decimal; nulo enquanto não paga.
+                    invoice_date_document:
+                      type: string
+                      description: Emissão da fatura, `AAAA-MM-DD HH:MM:SS`.
+                    invoice_date_due:
+                      type: string
+                      description: Vencimento, `AAAA-MM-DD`.
+                    invoice_date_credit:
+                      type:
+                        - string
+                        - 'null'
+                      description: Pagamento, `AAAA-MM-DD HH:MM:SS`; nulo enquanto não paga.
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Contrato da fatura.
+                    contract_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Situação do contrato.
+                        `0` - Desativado.
+                        `1` - Ativado.
+                        `2` - Alertado.
+                        `3` - Pendente.
+                        `4` - Bloqueado.
+                        `5` - Cancelado.
+                    contract_number:
+                      type:
+                        - number
+                        - 'null'
+                      description: Número do contrato.
+                    client_pk:
+                      type: number
+                      description: Cliente da fatura.
+                    client_status:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        Situação do cliente.
+                        `0` - Ativo.
+                        `1` - Desativado.
+                    client_type:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        `0` - Pessoa física.
+                        `1` - Pessoa jurídica.
+                    client_complete_name:
+                      type: string
+                      description: Nome completo ou razão social do cliente.
+                    client_date_cad:
+                      type: string
+                      description: Cadastro do cliente, `AAAA-MM-DD HH:MM:SS`.
+                    client_date_deactivation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Desativação do cliente, `AAAA-MM-DD HH:MM:SS`.
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Categoria do cliente.
+          example:
+            success: true
+            total: 2
+            results:
+              - invoice_details_pk: 51230
+                invoice_details_name: Plano Fibra 300 Mega
+                invoice_details_amount: '99.90'
+                invoice_details_discount: '0'
+                invoice_details_others: '0'
+                invoice_details_valid: true
+                invoice_details_proportional: false
+                invoice_details_code: 1
+                invoice_details_gen_nf: 62
+                invoice_pk: 20871
+                plan_pk: 7
+                tax_pk: null
+                plan_name: Fibra 300 Mega
+                plan_color: '#00a859'
+                bank_account_pk: 3
+                invoice_type: 0
+                invoice_deleted: false
+                invoice_proportional: false
+                invoice_document_number: '20871'
+                invoice_nosso_num: '20871'
+                invoice_amount_document: '89.90'
+                invoice_amount_paid: null
+                invoice_date_document: '2026-11-25 08:00:00'
+                invoice_date_due: '2026-12-10'
+                invoice_date_credit: null
+                contract_pk: 1042
+                contract_status: 1
+                contract_number: 1042
+                client_pk: 315
+                client_status: 0
+                client_type: 0
+                client_complete_name: Cliente Exemplo
+                client_date_cad: '2026-01-15 10:20:00'
+                client_date_deactivation: null
+                category_pk: 1
+              - invoice_details_pk: 51231
+                invoice_details_name: Desconto de fidelidade
+                invoice_details_amount: '-10.00'
+                invoice_details_discount: '0'
+                invoice_details_others: '0'
+                invoice_details_valid: true
+                invoice_details_proportional: false
+                invoice_details_code: 3
+                invoice_details_gen_nf: 0
+                invoice_pk: 20871
+                plan_pk: 12
+                tax_pk: null
+                plan_name: Desconto
+                plan_color: '#EFBB27'
+                bank_account_pk: 3
+                invoice_type: 0
+                invoice_deleted: false
+                invoice_proportional: false
+                invoice_document_number: '20871'
+                invoice_nosso_num: '20871'
+                invoice_amount_document: '89.90'
+                invoice_amount_paid: null
+                invoice_date_document: '2026-11-25 08:00:00'
+                invoice_date_due: '2026-12-10'
+                invoice_date_credit: null
+                contract_pk: 1042
+                contract_status: 1
+                contract_number: 1042
+                client_pk: 315
+                client_status: 0
+                client_type: 0
+                client_complete_name: Cliente Exemplo
+                client_date_cad: '2026-01-15 10:20:00'
+                client_date_deactivation: null
+                category_pk: 1
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

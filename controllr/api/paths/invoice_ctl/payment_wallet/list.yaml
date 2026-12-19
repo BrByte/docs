@@ -1,0 +1,234 @@
+post:
+  tags:
+    - Carteira de Pagamento
+  operationId: invoiceCtlPaymentWalletList
+  summary: Listar meios de pagamento salvos
+  description: |
+    Lista os meios de pagamento salvos que não foram excluídos: cartões guardados como token do gateway e autorizações de recorrência PIX Automático.
+    O número do cartão vem sempre mascarado; o dado completo fica com o gateway.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+
+    Na área administrativa a lista traz os meios de pagamento de todos os clientes, com a forma de pagamento, a situação na instituição, o QR Code e o valor mínimo da recorrência e a última mensagem de erro devolvida pela instituição.
+    O contrato não vem na resposta, mas pode ser usado no filtro, como no exemplo; é assim que o painel mostra a recorrência de um contrato.
+    `client_pk` e `client_complete_name` vêm nulos nos meios de pagamento cadastrados pelo painel, que ficam ligados ao contrato e não ao cliente.
+
+    Na área do cliente a lista traz só os cartões do cliente logado que podem ser usados de novo (`wallet_reuse`) e cuja forma de pagamento aceita cartão, com menos campos.
+
+    **Acesso:** área administrativa e área do cliente; permissão `invoice_ctl/payment_wallet/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"contract_pk","oper":5,"value":77},{"field":"AND"},{"field":"wallet_type","oper":5,"value":7}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: wallet_date_cad
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de meios de pagamento que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    wallet_pk:
+                      type: number
+                      description: Identificador do meio de pagamento salvo.
+                    wallet_type:
+                      type: number
+                      description: |
+                        Tipo.
+                        `1` - dinheiro.
+                        `2` - cartão de crédito.
+                        `3` - cartão de débito.
+                        `7` - recorrência PIX Automático.
+                    wallet_deleted:
+                      type: boolean
+                      description: Sempre falso. Só na área administrativa.
+                    wallet_active:
+                      type: number
+                      description: '`1` ativo, `0` inativo.'
+                    wallet_auto:
+                      type: number
+                      description: '`1` quando o meio de pagamento é usado na cobrança automática, `0` quando não.'
+                    wallet_reuse:
+                      type: number
+                      description: '`1` quando pode ser usado de novo. Só na área administrativa.'
+                    wallet_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição exibida ao cliente.
+                    wallet_token:
+                      type:
+                        - string
+                        - 'null'
+                      description: Token do cartão no gateway. Só na área administrativa.
+                    wallet_status:
+                      type: number
+                      enum: [0, 1, 2, 3, 4, 5, 6, 12, 13]
+                      description: |
+                        Situação na instituição. Só na área administrativa.
+                        `0` - nenhuma, sem integração.
+                        `1` - criação aguardando.
+                        `2` - criada.
+                        `3` - falha na criação.
+                        `4` - cancelamento aguardando.
+                        `5` - cancelada.
+                        `6` - falha no cancelamento.
+                        `12` - consulta aguardando.
+                        `13` - falha na consulta.
+                    wallet_code:
+                      type: number
+                      description: Na recorrência, `1` quando permite novas tentativas de cobrança (até 3 em 7 dias) e `0` quando não. Só na área administrativa.
+                    wallet_qrcode:
+                      type:
+                        - string
+                        - 'null'
+                      description: Na recorrência, o QR Code que o cliente usa para autorizar o PIX Automático no banco dele. Só na área administrativa.
+                    wallet_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Na recorrência, o valor mínimo de cada cobrança. Só na área administrativa.
+                    wallet_error_msg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última mensagem de erro devolvida pela instituição. Só na área administrativa.
+                    wallet_holder:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do titular; na recorrência, o nome do cliente do contrato.
+                    wallet_brand:
+                      type: number
+                      description: |
+                        Bandeira do cartão.
+                        `0` - não identificada.
+                        `1` - Visa.
+                        `2` - Mastercard.
+                        `3` - American Express.
+                        `7` - Elo.
+                    wallet_number:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número do cartão mascarado.
+                    wallet_exp_y:
+                      type:
+                        - number
+                        - 'null'
+                      description: Ano de validade do cartão.
+                    wallet_exp_m:
+                      type:
+                        - number
+                        - 'null'
+                      description: Mês de validade do cartão.
+                    wallet_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    wallet_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    wallet_date_auth:
+                      type:
+                        - string
+                        - 'null'
+                      description: Na recorrência, quando o cliente autorizou o PIX Automático, `AAAA-MM-DD HH:MM:SS`. Só na área administrativa.
+                    bank_account_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Forma de pagamento que guarda o meio de pagamento.
+                    bank_account_code:
+                      type:
+                        - string
+                        - 'null'
+                      description: Instituição da forma de pagamento, como `efi`.
+                    bank_account_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome da forma de pagamento. Só na área administrativa.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Cliente; nulo nos meios de pagamento cadastrados pelo painel. Só na área administrativa.
+                    client_complete_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+          example:
+            success: true
+            total: 1
+            results:
+              - wallet_pk: 61
+                wallet_type: 7
+                wallet_deleted: false
+                wallet_active: 1
+                wallet_auto: 0
+                wallet_reuse: 0
+                wallet_desc: null
+                wallet_token: null
+                wallet_status: 2
+                wallet_code: 1
+                wallet_qrcode: 00020101021226930014br.gov.bcb.pix...
+                wallet_amount: '99.90'
+                wallet_error_msg: null
+                wallet_holder: Cliente Exemplo
+                wallet_brand: 0
+                wallet_number: null
+                wallet_exp_y: null
+                wallet_exp_m: null
+                wallet_date_cad: '2026-03-02 10:22:00'
+                wallet_date_edt: '2026-03-02 10:22:00'
+                wallet_date_auth: '2026-03-02 10:40:12'
+                bank_account_pk: 9
+                bank_account_code: efi
+                bank_account_identification: Efí - PIX
+                client_pk: null
+                client_complete_name: null
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

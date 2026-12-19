@@ -1,0 +1,119 @@
+post:
+  tags:
+    - Cidades
+  operationId: controllrctlCitiesImportCsv
+  summary: Importar cidades de arquivo CSV
+  description: |
+    Cadastra cidades em lote a partir de um arquivo CSV.
+    Envie como `multipart/form-data`, com o arquivo no campo `file` e os demais campos no mesmo formulário.
+    Hoje o servidor web não recebe arquivos nesta rota: o envio chega sem os dados do arquivo e responde 400 com `Required Field`.
+
+    O arquivo pode ter até 10 MB e é apagado do servidor depois do processamento.
+    Cada linha é uma cidade, com 5 colunas separadas por `;`: identificador (vazio usa o próximo disponível), nome, código SIAFI, UF e código IBGE.
+    Linhas podem terminar em `\r\n` ou `\n` e linhas vazias são ignoradas; a primeira linha só é pulada quando `header` é verdadeiro.
+    Uma cidade com o mesmo nome de outra já cadastrada é recusada, mesmo que seja de outra UF; a comparação ignora maiúsculas.
+    As colunas de código SIAFI, UF e código IBGE não são gravadas: a cidade é cadastrada só com o nome, e por isso não pode ser usada em endereços.
+    Com `cities_remove_current` 1 todas as cidades são apagadas antes da importação; os endereços já cadastrados não mudam.
+
+    Devolve uma linha de resultado por linha do arquivo, com `status` `1` para as cidades cadastradas e `0` para as recusadas, com o motivo em `observation`.
+    Um identificador que não é número faz a importação inteira falhar, sem apagar nem cadastrar nada.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          properties:
+            file:
+              type: string
+              format: binary
+              description: Arquivo CSV com as cidades, até 10 MB.
+            cities_remove_current:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                `1` - apaga todas as cidades antes de importar.
+                `0` - mantém as cidades cadastradas.
+              example: 0
+            header:
+              type: boolean
+              description: Verdadeiro pula a primeira linha do arquivo, o cabeçalho. Omitido, a primeira linha é importada.
+              example: true
+          required:
+            - file
+            - cities_remove_current
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Número de linhas processadas.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Cidade cadastrada; nulo quando a linha foi recusada.
+                    number:
+                      type: number
+                      description: Posição da linha no arquivo, a partir de 0, contando o cabeçalho.
+                    name:
+                      type: string
+                      description: Nome da cidade lido da linha.
+                    status:
+                      type: number
+                      enum:
+                        - 0
+                        - 1
+                      description: '`1` cadastrada, `0` recusada.'
+                    observation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo da recusa, como `A City with this name already exists`.
+          example:
+            success: true
+            total: 2
+            results:
+              - pk: 5571
+                number: 1
+                name: Cidade Exemplo
+                status: 1
+                observation: null
+              - pk: null
+                number: 2
+                name: Campo Grande
+                status: 0
+                observation: A City with this name already exists
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: file_name
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

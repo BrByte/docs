@@ -1,0 +1,79 @@
+post:
+  tags:
+    - Configuração do Sistema
+  operationId: controllrctlConfigAddressesUpdate
+  summary: Alterar os endereços do servidor
+  description: |
+    Grava os endereços do servidor e a chave do servidor.
+    Só os campos enviados mudam; um campo enviado vazio apaga o valor.
+    Responde sucesso antes de gravar, por isso uma falha na gravação não aparece na resposta; confira com `/controllrctl/config/addresses_list`.
+    Os endereços de notificação MTLS que a mesma tela do painel envia não são lidos por este endpoint.
+    Trocar `server_key` faz a integração com os concentradores MikroTik que usam a chave anterior deixar de ser aceita.
+
+    **Acesso:** área administrativa; permissão `controllrctl/config/addresses_update`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            server_address:
+              type: string
+              maxLength: 128
+              description: Endereço do servidor na rede interna, como `https://192.168.0.10:8443`.
+              example: https://192.168.0.10:8443
+            server_client_address:
+              type: string
+              maxLength: 128
+              description: Endereço da área do cliente na rede interna.
+              example: https://192.168.0.10
+            server_external_address:
+              type: string
+              maxLength: 128
+              description: Endereço externo do servidor.
+              example: https://painel.example.com
+            server_client_external_address:
+              type: string
+              maxLength: 128
+              description: Endereço externo da área do cliente.
+              example: https://cliente.example.com
+            server_notify_external_address:
+              type: string
+              maxLength: 128
+              description: Endereço externo que recebe as notificações dos parceiros, como gateways de pagamento.
+              example: https://notifica.example.com
+            server_key:
+              type: string
+              maxLength: 120
+              description: Chave do servidor usada na integração com os concentradores MikroTik.
+              example: 3f8a2b1c9d4e5f60
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: server_address
+                msg: Invalid Value Size|140|Max:128
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

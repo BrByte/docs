@@ -1,0 +1,166 @@
+post:
+  tags:
+    - Avisos de Contrato
+  operationId: controllrctlContractNoticeList
+  summary: Listar avisos de contrato
+  description: |
+    Um aviso é criado pela verificação automática dos contratos cada vez que um contrato muda de situação por causa de uma fatura, para que o cliente seja avisado na área do cliente.
+    Só o aviso mais recente de cada contrato fica ativo (`notice_enabled`), e só quando o perfil de cobrança do contrato envia avisos; o cliente o marca como lido ao vê-lo.
+    Lista os avisos com a fatura que os causou, o contrato e o cliente.
+    Filtre com [where](#where), ordene com `sort` e `dir` e pagine com `start` e `limit`.
+    `contract_pk`, `invoice_pk` e `client_pk` existem em mais de uma tabela da consulta: no filtro, escreva-os da forma de `contract_pk` no exemplo.
+    `contract_pk` na resposta vem da fatura: é nulo num aviso sem fatura.
+    Um `where` inválido é ignorado e a lista vem sem esse filtro.
+    Não há restrição por escritório.
+
+    **Acesso:** área administrativa; permissão `controllrctl/contract_notice/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"notice_enabled","oper":7,"value":true},{"field":"AND"},{"field":"co_contract_notice.contract_pk","oper":5,"value":49}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: notice_date_cad
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de avisos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    notice_pk:
+                      type: number
+                      description: Identificador do aviso.
+                    notice_date_cad:
+                      type: string
+                      description: Criação, `AAAA-MM-DD HH:MM:SS`.
+                    notice_type:
+                      type: number
+                      description: |
+                        Situação para a qual o contrato mudou.
+                        `1` - Ativado.
+                        `2` - Em alerta.
+                        `3` - Pendente.
+                        `4` - Bloqueado.
+                        `5` - Cancelado.
+                    notice_read_date:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quando o cliente leu, `AAAA-MM-DD HH:MM:SS`; nulo enquanto não lido.
+                    notice_read_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`1` lido pelo cliente na área do cliente; nulo enquanto não lido.'
+                    notice_enabled:
+                      type: boolean
+                      description: Se é o aviso vigente do contrato.
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fatura que levou à mudança de situação.
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Contrato da fatura.
+                    invoice_nosso_num:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nosso número do boleto da fatura.
+                    invoice_date_due:
+                      type:
+                        - string
+                        - 'null'
+                      description: Vencimento da fatura, `AAAA-MM-DD`.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                    contract_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: Situação atual do contrato, nos mesmos códigos de `notice_type`, mais `0` desativado.
+                    contract_number:
+                      type:
+                        - number
+                        - 'null'
+                    client_complete_name:
+                      type:
+                        - string
+                        - 'null'
+                    client_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`0` cliente ativo, `1` desativado.'
+                    client_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`0` pessoa física, `1` pessoa jurídica.'
+          example:
+            success: true
+            total: 1
+            results:
+              - notice_pk: 812
+                notice_date_cad: '2026-05-11 03:00:12'
+                notice_type: 4
+                notice_read_date: '2026-05-11 08:41:30'
+                notice_read_type: 1
+                notice_enabled: true
+                invoice_pk: 9921
+                contract_pk: 49
+                invoice_nosso_num: '000123456'
+                invoice_date_due: '2026-04-30'
+                client_pk: 65
+                contract_status: 4
+                contract_number: 359
+                client_complete_name: Cliente Exemplo
+                client_status: 0
+                client_type: 0
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

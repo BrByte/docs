@@ -1,0 +1,77 @@
+post:
+  tags:
+    - Formas de Pagamento
+  operationId: invoiceCtlBankConsultPayments
+  summary: Consultar pagamentos na instituição
+  description: |
+    Pede ao serviço de cobrança que consulte na instituição os pagamentos recebidos pela forma de pagamento e baixe as faturas pagas.
+    A consulta roda em segundo plano, alguns segundos depois da resposta; o resultado aparece nas faturas e no estado da integração em `/invoice_ctl/bank/list_mem`.
+    A forma de pagamento precisa estar com a integração liberada para executar (`bank_account_run`) e ter a primeira credencial cadastrada; caso contrário a resposta é 400.
+
+    Sem datas, a consulta usa o período padrão da integração.
+    Para um período, envie as duas datas: o início não pode ser anterior a 90 dias atrás, o fim não pode passar de hoje e não pode ser anterior ao início.
+    Só o início responde 400; nunca envie só `consult_date_end`, porque a chamada fica sem resposta e interrompe o serviço de cobrança.
+    O período só é aceito quando não há outra consulta por período pendente na forma de pagamento; nesse caso as datas são ignoradas.
+    `consult_charge_type` escolhe se a consulta é de boletos ou de cobranças Pix; ausente, vale o tipo usado na consulta anterior.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bank/consult_payments`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bank_account_pk:
+              type: number
+              description: Forma de pagamento a consultar.
+              example: 3
+            consult_date_start:
+              type: string
+              description: Início do período, `AAAA-MM-DD`; no máximo 90 dias atrás. Envie junto com `consult_date_end`.
+              example: '2026-03-01'
+            consult_date_end:
+              type: string
+              description: Fim do período, `AAAA-MM-DD`; no máximo hoje. Envie junto com `consult_date_start`.
+              example: '2026-03-15'
+            consult_charge_type:
+              type: number
+              enum: [1, 2]
+              description: |
+                Tipo de cobrança consultada.
+                `1` - boletos.
+                `2` - cobranças Pix.
+              example: 1
+          required:
+            - bank_account_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: consult_date_start
+                msg: value must be greater or equal to 3 months ago
+              - id: bank_account_pk
+                msg: Bank PK [3] not run
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

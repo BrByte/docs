@@ -1,0 +1,55 @@
+post:
+  tags:
+    - Webhooks de Pagamento
+  operationId: invoiceCtlCieloCallback
+  summary: Receber o retorno do pagamento com cartão na Cielo
+  description: |
+    Recebe o navegador do cliente de volta da Cielo depois de um pagamento com cartão e o redireciona para a página de pagamento da fatura na área do cliente.
+    É o endereço de retorno usado pela Cielo: não é feito para ser chamado por integradores.
+    Não é uma notificação de pagamento: não grava nada, não altera a fatura e não baixa pagamento.
+
+    Envie `PaymentId`, o identificador do pagamento na Cielo.
+    O sistema procura a operação de cartão com esse identificador e responde HTTP 302 para `<endereço da área do cliente>/client/invoice/pay/<fatura>`.
+    Não há verificação de assinatura nem de origem; quem conhece um `PaymentId` só descobre o número da fatura pelo endereço do redirecionamento.
+    Responde 400 quando `PaymentId` falta ou passa de 37 caracteres.
+    Um `PaymentId` que não corresponde a nenhuma operação de cartão não tem resposta definida.
+
+    **Acesso:** pública, sem login.
+  security: []
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            PaymentId:
+              type: string
+              minLength: 1
+              maxLength: 37
+              description: Identificador do pagamento na Cielo.
+              example: 8f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b
+          required:
+            - PaymentId
+  responses:
+    '302':
+      description: Redireciona para a página de pagamento da fatura na área do cliente, como `https://cliente.example.com/client/invoice/pay/224`.
+    '400':
+      description: '`PaymentId` ausente ou com mais de 37 caracteres.'
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: PaymentId
+                msg: Required Field
+            code: 4
+    default:
+      description: Falha de banco de dados.
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 'FAILURE: DataBase Connection'

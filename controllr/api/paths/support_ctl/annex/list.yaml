@@ -1,0 +1,86 @@
+post:
+  tags:
+    - Anexo do Suporte
+  operationId: supportCtlAnnexList
+  summary: Listar anexos do ticket
+  description: |
+    Lista os arquivos anexados a um ticket, com o nome, o tamanho e as datas de cada um.
+    `file_name` é o nome com que o arquivo foi guardado, o mesmo de `op_file` na linha do tempo, e é o que `/support_ctl/annex/view` e `/support_ctl/annex/delete` recebem.
+    A lista vem inteira: não há filtro nem paginação.
+    Um ticket que não existe, que não tem anexos ou que está fora do alcance de quem consulta responde com a lista vazia, sem erro.
+
+    Na área administrativa o alcance é o do operador: um operador vinculado a escritórios só vê anexos de tickets de clientes desses escritórios, e um operador restrito só dos tickets que abriu ou nos quais tem alguma operação.
+    `ticket_pk` menor que 1 é recusado.
+
+    Na área do cliente só são listados anexos de tickets do próprio cliente.
+
+    **Acesso:** área administrativa e área do cliente; permissão `support_ctl/annex/list`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            ticket_pk:
+              type: number
+              minimum: 1
+              description: Ticket cujos anexos listar.
+              example: 62
+          required:
+            - ticket_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de arquivos.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    file_name:
+                      type: string
+                      description: Nome do arquivo guardado; nos anexos enviados pela API, o MD5 do conteúdo seguido da extensão.
+                    file_st_size:
+                      type: number
+                      description: Tamanho em bytes.
+                    file_st_btim:
+                      type: number
+                      description: Criação do arquivo, em segundos desde 1970-01-01 (Unix).
+                    file_st_mtim:
+                      type: number
+                      description: Última modificação do arquivo, em segundos desde 1970-01-01 (Unix).
+          example:
+            success: true
+            total: 1
+            results:
+              - file_name: 805114bfb6b764a003926d7c3c052454.webp
+                file_st_size: 9574
+                file_st_btim: 1773660919
+                file_st_mtim: 1773660919
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: ticket_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

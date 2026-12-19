@@ -1,0 +1,117 @@
+post:
+  tags:
+    - Venda
+  summary: Cadastrar venda
+  description: |
+    Abre uma venda de produtos do estoque para um cliente; os produtos entram depois, um a um, por Adicionar item à venda.
+    A venda começa com valor 0 e fica registrada em nome do operador logado.
+    `contract_pk` liga a venda a um contrato do cliente; ele não é conferido aqui, mas, ao gerar a fatura, um contrato que não é do cliente é ignorado.
+    `invoice_pk` liga a venda a uma fatura que já existe; enquanto essa fatura não for excluída, a venda não aceita itens nem uma nova fatura.
+    Devolve a venda criada, com todos os campos, em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_sale/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            client_pk:
+              type: number
+              description: Cliente da venda.
+              example: 5
+            contract_pk:
+              type: number
+              description: Contrato do cliente a que a venda se refere; define a conta bancária, a multa e os juros da fatura.
+              example: 45
+            invoice_pk:
+              type: number
+              description: Fatura já existente a ligar à venda. Normalmente não é enviada; a fatura é gerada por Gerar fatura da venda.
+              example: 1520
+            sale_date:
+              type: string
+              description: Data da venda, `AAAA-MM-DD HH:MM:SS`. Ausente vale o momento do cadastro.
+              example: '2026-06-02 10:00:00'
+          required:
+            - client_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    sale_pk:
+                      type: number
+                      description: Identificador da venda.
+                    sale_date:
+                      type: string
+                      description: Data da venda, `AAAA-MM-DD HH:MM:SS`.
+                    sale_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    sale_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    sale_amount:
+                      type: string
+                      description: Valor total da venda, a soma dos itens não cancelados, número decimal em texto.
+                    client_pk:
+                      type: number
+                      description: Cliente da venda.
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Contrato da venda.
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fatura da venda; nula enquanto não gerada.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que registrou a venda.
+          example:
+            success: true
+            total: 1
+            results:
+              - sale_pk: 88
+                sale_date: '2026-06-02 10:00:00'
+                sale_date_cad: '2026-06-02 10:00:00'
+                sale_date_edt: '2026-06-02 10:00:00'
+                sale_amount: '0.00'
+                client_pk: 5
+                contract_pk: 45
+                invoice_pk: null
+                user_pk: 2
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: sale_date
+                msg: Invalid DateTime
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

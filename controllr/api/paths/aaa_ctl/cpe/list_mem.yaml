@@ -1,0 +1,593 @@
+post:
+  tags:
+    - CPE
+  operationId: aaaCtlCpeListMem
+  summary: Listar CPEs em uso na autenticação
+  description: |
+    Lista as CPEs carregadas no serviço de autenticação, com o estado em tempo real: sessões, endereços em uso, tempos desde a última autenticação e o consumo.
+    A lista vem da memória do serviço, não aceita `where` e pode ser filtrada com os filtros `filter_*` e com `search_term` e `search_value`.
+    Os filtros numéricos omitidos não são aplicados; os de sim ou não recebem `0` ou `1`.
+    A busca por texto só vale com `search_term` e `search_value` juntos: `cpe_pk` compara o número exato, e `cpe_username`, `cpe_mac`, `cpe_v4_ip`, `cpe_v6_px` e `cpe_v6_pd` procuram o texto em qualquer parte, sem diferenciar maiúsculas; nos endereços, tanto o fixo quanto o em uso.
+    Outro campo que comece com `cpe_` não filtra; um campo com outro prefixo devolve a lista vazia.
+    Não há restrição por escritório: um operador vinculado a escritórios vê as CPEs de todos; use `filter_offices_pk` para limitar.
+    A senha da autenticação e a senha de acesso ao equipamento vêm em texto aberto.
+    `total` é a quantidade depois dos filtros e antes de `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/cpe/list_mem`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            filter_cpe_pk:
+              type: number
+              description: Só a CPE com este identificador.
+              example: 812
+            filter_nas_pk:
+              type: number
+              description: Só CPEs deste NAS.
+              example: 2
+            filter_plan_pk:
+              type: number
+              description: Só CPEs deste plano.
+              example: 5
+            filter_pool_pk:
+              type: number
+              description: Só CPEs que usam este pool no IPv4 ou em um dos prefixos IPv6.
+              example: 1
+            filter_attributes_pk:
+              type: number
+              description: Só CPEs com este conjunto de atributos RADIUS.
+              example: 3
+            filter_dp_pk:
+              type: number
+              description: Só CPEs deste ponto de distribuição.
+              example: 7
+            filter_offices_pk:
+              type: number
+              description: Só CPEs de contratos deste escritório.
+              example: 1
+            filter_contract_status:
+              type: number
+              description: |
+                Situações do contrato aceitas, como soma de bits: some o valor de cada situação.
+                `1` - Desativado.
+                `2` - Ativado.
+                `4` - Alertado.
+                `8` - Pendente.
+                `16` - Bloqueado.
+                `32` - Cancelado.
+                Omitido ou `0`, não filtra.
+              example: 18
+            filter_cpe_status:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                `1` - só CPEs ativas.
+                `0` - só CPEs desativadas.
+              example: 1
+            filter_auth_type:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+                - 3
+                - 4
+                - 5
+              description: |
+                Só CPEs com esta autenticação.
+                `0` - DHCP.
+                `1` - IP x MAC.
+                `2` - Hotspot.
+                `3` - PPPoE.
+                `4` - IPoE.
+                `5` - BGP.
+              example: 3
+            filter_mac_status:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Só CPEs com este modo de MAC.
+                `0` - dinâmico.
+                `1` - fixo.
+                `2` - automático.
+              example: 1
+            filter_v4_ip_status:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: Só CPEs com este modo de IPv4 (`0` dinâmico, `1` fixo, `2` automático).
+              example: 1
+            filter_v6_px_status:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: Só CPEs com este modo de prefixo IPv6 da conexão (`0` dinâmico, `1` fixo, `2` automático).
+              example: 0
+            filter_v6_pd_status:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: Só CPEs com este modo de prefixo IPv6 delegado (`0` dinâmico, `1` fixo, `2` automático).
+              example: 0
+            filter_cpe_session:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                `1` - só CPEs com sessão ativa.
+                `0` - só CPEs sem sessão.
+              example: 1
+            filter_cpe_free:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                `1` - só CPEs de serviço gratuito.
+                `0` - só CPEs cobradas.
+              example: 0
+            filter_pool_v4:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                `1` - só CPEs com pool IPv4.
+                `0` - só CPEs sem pool IPv4.
+              example: 1
+            filter_pool_v6_px:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                `1` - só CPEs com pool de prefixo IPv6 da conexão.
+                `0` - só CPEs sem esse pool.
+              example: 1
+            filter_pool_v6_pd:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                `1` - só CPEs com pool de prefixo IPv6 delegado.
+                `0` - só CPEs sem esse pool.
+              example: 1
+            search_term:
+              type: string
+              enum:
+                - cpe_pk
+                - cpe_username
+                - cpe_mac
+                - cpe_v4_ip
+                - cpe_v6_px
+                - cpe_v6_pd
+              description: |
+                Campo da busca; só tem efeito junto com `search_value`.
+                `cpe_pk` - igual ao identificador informado.
+                `cpe_username` - usuário que contém o texto.
+                `cpe_mac` - MAC fixo que contém o texto.
+                `cpe_v4_ip` - IPv4 fixo ou em uso que contém o texto.
+                `cpe_v6_px` - prefixo IPv6 da conexão, fixo ou em uso, que contém o texto.
+                `cpe_v6_pd` - prefixo IPv6 delegado, fixo ou em uso, que contém o texto.
+              example: cpe_username
+            search_value:
+              type: string
+              description: Valor procurado no campo indicado em `search_term`.
+              example: cliente
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              enum:
+                - cpe_pk
+                - contract_pk
+                - contract_status
+                - cpe_sessions
+                - cpe_status
+                - cpe_auth_type
+                - cpe_username
+                - cpe_password
+                - cpe_mac_status
+                - cpe_mac
+                - cpe_v4_ip_status
+                - cpe_v4_ip
+                - pool_v4_pk
+                - pool_v4_name
+                - cpe_v6_px_status
+                - cpe_v6_pd_status
+                - cpe_v6_px_nw
+                - cpe_v6_pd_nw
+                - cpe_pool_v6_px_pk
+                - cpe_pool_v6_pd_pk
+                - pool_v6_px_name
+                - pool_v6_pd_name
+                - cpe_v6_px_last
+                - cpe_v6_pd_last
+                - cpe_free
+                - plan_pk
+                - plan_name
+                - usage.info_0.rx_byte
+                - usage.info_0.tx_byte
+                - usage.info_1.rx_byte
+                - usage.info_1.tx_byte
+                - usage.info_2.rx_byte
+                - usage.info_2.tx_byte
+                - usage.info_3.rx_byte
+                - usage.info_3.tx_byte
+              description: |
+                Campo da resposta pelo qual ordenar; sem ele, a lista sai na ordem de `cpe_pk`.
+                `cpe_v6_px_nw` e `cpe_v6_pd_nw` ordenam pelos prefixos fixos `cpe_v6_px` e `cpe_v6_pd`; `cpe_pool_v6_px_pk` e `cpe_pool_v6_pd_pk` pelos pools IPv6.
+                Os campos `usage.info_N` ordenam pelo consumo da hora (`0`), do dia (`1`), da semana (`2`) ou do mês (`3`).
+                Ordenar por `pool_v4_name`, `pool_v6_px_name`, `pool_v6_pd_name` ou `plan_name` quando há CPEs sem pool ou sem plano pode deixar o serviço de autenticação fora do ar; evite.
+              example: cpe_username
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de CPEs depois dos filtros, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    cpe_pk:
+                      type: number
+                    cpe_tm_last_ts:
+                      type: number
+                      description: Momento da última contabilização (accounting), em segundos Unix; `0` se nunca.
+                    cpe_tm_last_sec:
+                      type: number
+                      description: Segundos desde a última contabilização; `-1` se nunca.
+                    cpe_tm_save_ts:
+                      type: number
+                      description: Momento da última gravação do estado da CPE, em segundos Unix.
+                    cpe_tm_save_sec:
+                      type: number
+                      description: Segundos desde a última gravação; `-1` se nunca.
+                    cpe_tm_auth_ts:
+                      type: number
+                      description: Momento da última autenticação, em segundos Unix.
+                    cpe_tm_auth_sec:
+                      type: number
+                      description: Segundos desde a última autenticação; `-1` se nunca.
+                    cpe_tm_load_ts:
+                      type: number
+                      description: Momento em que o cadastro foi carregado no serviço, em segundos Unix.
+                    cpe_tm_load_sec:
+                      type: number
+                      description: Segundos desde a carga do cadastro; `-1` se nunca.
+                    cpe_dp_port:
+                      type: number
+                    cpe_sessions:
+                      type: number
+                      description: Quantidade de sessões ativas.
+                    cpe_status:
+                      type: number
+                      description: |
+                        `1` - ativa.
+                        `0` - desativada.
+                    cpe_enabled:
+                      type: boolean
+                      description: O mesmo que `cpe_status`, como booleano.
+                    cpe_auth_type:
+                      type: number
+                      description: |
+                        `0` - DHCP.
+                        `1` - IP x MAC.
+                        `2` - Hotspot.
+                        `3` - PPPoE.
+                        `4` - IPoE.
+                        `5` - BGP.
+                    cpe_username:
+                      type: string
+                    cpe_password:
+                      type: string
+                      description: Senha da autenticação, em texto aberto.
+                    cpe_mac_status:
+                      type: number
+                      description: Modo do MAC (`0` dinâmico, `1` fixo, `2` automático).
+                    cpe_mac:
+                      type: string
+                    cpe_v4_ip_status:
+                      type: number
+                      description: Modo do IPv4 (`0` dinâmico, `1` fixo, `2` automático).
+                    cpe_v4_ip:
+                      type: string
+                      description: IPv4 fixo do cadastro.
+                    cpe_v4_ip_last:
+                      type: string
+                      description: IPv4 em uso ou o último usado.
+                    pool_v4_pk:
+                      type: number
+                      description: Pool IPv4 do cadastro; `0` se nenhum.
+                    pool_v4_name:
+                      type: string
+                    pool_v4_last_pk:
+                      type: number
+                      description: Pool de onde veio o IPv4 em uso.
+                    cpe_v6_px_status:
+                      type: number
+                    cpe_v6_px:
+                      type: string
+                    cpe_v6_px_last:
+                      type: string
+                    pool_v6_px_pk:
+                      type: number
+                    pool_v6_px_name:
+                      type: string
+                    pool_v6_px_last_pk:
+                      type: number
+                    cpe_v6_pd_status:
+                      type: number
+                    cpe_v6_pd:
+                      type: string
+                    cpe_v6_pd_last:
+                      type: string
+                    pool_v6_pd_pk:
+                      type: number
+                    pool_v6_pd_name:
+                      type: string
+                    pool_v6_pd_last_pk:
+                      type: number
+                    cpe_free:
+                      type: boolean
+                      description: Serviço gratuito.
+                    cpe_wait_save:
+                      type: boolean
+                      description: Há alteração de estado aguardando gravação.
+                    cpe_wait_sql:
+                      type: boolean
+                      description: Há uma gravação em andamento.
+                    cpe_v4_dup:
+                      type: boolean
+                      description: O IPv4 em uso está duplicado com outra CPE.
+                    cpe_v6_px_dup:
+                      type: boolean
+                      description: O prefixo IPv6 da conexão está duplicado com outra CPE.
+                    cpe_v6_pd_dup:
+                      type: boolean
+                      description: O prefixo IPv6 delegado está duplicado com outra CPE.
+                    cpe_ip_is_aux:
+                      type: boolean
+                      description: O IP em uso veio de um pool diferente do pool do cadastro.
+                    cpe_load_cnt:
+                      type: number
+                      description: Quantas vezes o cadastro foi carregado no serviço.
+                    cpe_usage_limit:
+                      type: boolean
+                      description: A CPE atingiu o limite de consumo do plano.
+                    cpe_usage_code:
+                      type: number
+                      description: Tipo do limite de consumo atingido; `0` quando nenhum.
+                    cpe_access_port:
+                      type: number
+                    cpe_access_login:
+                      type: string
+                    cpe_access_password:
+                      type: string
+                    plan_pk:
+                      type: number
+                    plan_name:
+                      type: string
+                    dp_pk:
+                      type: number
+                      description: Ponto de distribuição.
+                    offices_pk:
+                      type: number
+                      description: Escritório do contrato.
+                    contract_pk:
+                      type: number
+                    contract_number:
+                      type: number
+                    contract_status:
+                      type: number
+                      description: |
+                        `0` - Desativado.
+                        `1` - Ativado.
+                        `2` - Alertado.
+                        `3` - Pendente.
+                        `4` - Bloqueado.
+                        `5` - Cancelado.
+                    contract_notice:
+                      type: number
+                      description: Marca de aviso de cobrança do contrato; maior que 0 quando o cliente é redirecionado para a tela de aviso.
+                    usage:
+                      type: object
+                      description: Consumo acumulado em `info_0` (hora), `info_1` (dia), `info_2` (semana) e `info_3` (mês).
+                      additionalProperties:
+                        type: object
+                        properties:
+                          type:
+                            type: number
+                            description: Período (`0` hora, `1` dia, `2` semana, `3` mês).
+                          rx_byte:
+                            type: number
+                            description: Bytes recebidos no período.
+                          tx_byte:
+                            type: number
+                            description: Bytes enviados no período.
+                          rx_pkt:
+                            type: number
+                          tx_pkt:
+                            type: number
+                          time:
+                            type: number
+                            description: Tempo contado no período, em segundos.
+                          running:
+                            type: boolean
+                            description: Se o período está em contagem.
+                    rate:
+                      type: object
+                      description: Taxa atual, com os mesmos períodos e campos de `usage`.
+          example:
+            success: true
+            total: 1
+            results:
+              - cpe_pk: 812
+                cpe_tm_last_ts: 1777881672
+                cpe_tm_last_sec: 120
+                cpe_tm_save_ts: 1777881600
+                cpe_tm_save_sec: 192
+                cpe_tm_auth_ts: 1777878072
+                cpe_tm_auth_sec: 3720
+                cpe_tm_load_ts: 1777800000
+                cpe_tm_load_sec: 81792
+                cpe_dp_port: 4
+                cpe_sessions: 1
+                cpe_status: 1
+                cpe_auth_type: 3
+                cpe_username: cliente.exemplo
+                cpe_password: senha-exemplo
+                cpe_mac_status: 2
+                cpe_mac: ''
+                cpe_v4_ip_last: 100.64.0.10
+                cpe_v4_ip: ''
+                cpe_v4_ip_status: 0
+                pool_v4_pk: 1
+                pool_v4_name: clientes-v4
+                pool_v4_last_pk: 1
+                cpe_v6_px_last: ''
+                cpe_v6_px: ''
+                cpe_v6_px_status: 0
+                pool_v6_px_pk: 0
+                pool_v6_px_name: ''
+                pool_v6_px_last_pk: 0
+                cpe_v6_pd_last: ''
+                cpe_v6_pd: ''
+                cpe_v6_pd_status: 0
+                pool_v6_pd_pk: 0
+                pool_v6_pd_name: ''
+                pool_v6_pd_last_pk: 0
+                cpe_enabled: true
+                cpe_free: false
+                cpe_wait_save: false
+                cpe_wait_sql: false
+                cpe_v4_dup: false
+                cpe_v6_px_dup: false
+                cpe_v6_pd_dup: false
+                cpe_ip_is_aux: false
+                cpe_load_cnt: 3
+                cpe_usage_limit: false
+                cpe_usage_code: 0
+                cpe_access_port: 8080
+                cpe_access_login: admin
+                cpe_access_password: senha-equipamento
+                plan_pk: 5
+                plan_name: Fibra 300M
+                dp_pk: 7
+                offices_pk: 1
+                contract_pk: 340
+                contract_number: 1021
+                contract_status: 1
+                contract_notice: 0
+                usage:
+                  info_0:
+                    type: 0
+                    rx_byte: 52428800
+                    tx_byte: 5242880
+                    rx_pkt: 40000
+                    tx_pkt: 20000
+                    time: 3600
+                    running: true
+                  info_1:
+                    type: 1
+                    rx_byte: 1073741824
+                    tx_byte: 104857600
+                    rx_pkt: 800000
+                    tx_pkt: 400000
+                    time: 43200
+                    running: true
+                  info_2:
+                    type: 2
+                    rx_byte: 5368709120
+                    tx_byte: 524288000
+                    rx_pkt: 4000000
+                    tx_pkt: 2000000
+                    time: 302400
+                    running: true
+                  info_3:
+                    type: 3
+                    rx_byte: 21474836480
+                    tx_byte: 2147483648
+                    rx_pkt: 16000000
+                    tx_pkt: 8000000
+                    time: 1209600
+                    running: true
+                rate:
+                  info_0:
+                    type: 0
+                    rx_byte: 14563
+                    tx_byte: 1456
+                    rx_pkt: 11
+                    tx_pkt: 5
+                    time: 0
+                    running: true
+                  info_1:
+                    type: 1
+                    rx_byte: 0
+                    tx_byte: 0
+                    rx_pkt: 0
+                    tx_pkt: 0
+                    time: 0
+                    running: false
+                  info_2:
+                    type: 2
+                    rx_byte: 0
+                    tx_byte: 0
+                    rx_pkt: 0
+                    tx_pkt: 0
+                    time: 0
+                    running: false
+                  info_3:
+                    type: 3
+                    rx_byte: 0
+                    tx_byte: 0
+                    rx_pkt: 0
+                    tx_pkt: 0
+                    time: 0
+                    running: false
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

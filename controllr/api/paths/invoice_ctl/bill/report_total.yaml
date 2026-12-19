@@ -1,0 +1,114 @@
+post:
+  tags:
+    - Contas
+  operationId: invoiceCtlBillReportTotal
+  summary: Totalizar relatório de contas a pagar
+  description: |
+    Devolve os totais do relatório de contas a pagar, numa linha só em `results[0]`.
+    Recebe o mesmo `where` de `/invoice_ctl/bill/report`, sobre os mesmos registros: cada conta entra com o valor na data de vencimento e com o valor pago na data do último pagamento.
+    Aqui o registro do pagamento tem a situação `-1`: um filtro por `financial_payables_status` descarta os pagamentos e `amount_paid` vem nulo, a menos que o filtro inclua `-1`.
+    As contagens por situação consideram só o registro do vencimento, uma vez por conta; as contagens distintas de escritórios, fornecedores e categorias consideram os dois registros.
+    Os valores vêm como texto decimal e ficam nulos quando nenhum registro entra na soma.
+    Um operador vinculado a escritórios totaliza só as contas desses escritórios.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bill/report_total`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"date","oper":4,"value":"2026-01-01"},{"field":"AND"},{"field":"date","oper":3,"value":"2026-12-31"}]'
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    amount_late:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor das contas Em aberto com o vencimento já passado.
+                    amount_open:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor das contas Em aberto, vencidas ou não.
+                    amount_due:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor de todas as contas.
+                    amount_paid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor pago.
+                    count_offices:
+                      type: number
+                      description: Escritórios distintos.
+                    count_suppliers:
+                      type: number
+                      description: Fornecedores distintos.
+                    count_category:
+                      type: number
+                      description: Categorias distintas.
+                    count_late:
+                      type: number
+                      description: Contas Em aberto com o vencimento já passado.
+                    count_bill:
+                      type: number
+                      description: Quantidade de contas.
+                    count_opened:
+                      type: number
+                      description: Contas Em aberto.
+                    count_paid:
+                      type: number
+                      description: Contas na situação Pago.
+                    count_paid_late:
+                      type: number
+                      description: Contas na situação Atrasado.
+                    count_paid_parcial:
+                      type: number
+                      description: Contas na situação Pago parcialmente.
+          example:
+            success: true
+            total: 1
+            results:
+              - amount_late: '1180.50'
+                amount_open: '4930.20'
+                amount_due: '18450.20'
+                amount_paid: '12890.00'
+                count_offices: 2
+                count_suppliers: 9
+                count_category: 4
+                count_late: 3
+                count_bill: 42
+                count_opened: 10
+                count_paid: 29
+                count_paid_late: 0
+                count_paid_parcial: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

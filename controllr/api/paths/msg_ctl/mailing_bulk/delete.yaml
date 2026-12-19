@@ -1,0 +1,73 @@
+post:
+  tags:
+    - E-mail Marketing - Campanhas
+  operationId: msgCtlMailingBulkDelete
+  summary: Excluir campanha de e-mail
+  description: |
+    Exclui uma campanha de e-mail criada pelo provedor, com todas as suas mensagens, enviadas ou não.
+    As campanhas que acompanham o sistema, de número até 1000, como Envio de Cobranças e Aniversário do Cliente, não são excluídas: a chamada responde com sucesso, `total` 0 e `results` vazio, como para uma campanha que não existe.
+    Os avisos automáticos que usavam a campanha, no perfil, na categoria de cliente ou nos agendamentos de envio, ficam sem campanha e deixam de enviar e-mail.
+    A campanha sai do envio na hora.
+    Devolve o identificador e o nome da campanha excluída em `results[0]`.
+    Os erros de validação respondem 400 com `code` 3.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/mailing_bulk/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bulk_pk:
+              type: number
+              minimum: 1
+              description: Campanha a excluir; só campanhas de número acima de 1000 são excluídas.
+              example: 1003
+          required:
+            - bulk_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando a campanha foi excluída, 0 quando não existe ou é uma campanha do sistema.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    bulk_pk:
+                      type: number
+                    bulk_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - bulk_pk: 1003
+                bulk_name: Aviso de manutenção
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: bulk_pk
+                msg: Required Field
+            code: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

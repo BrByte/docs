@@ -1,0 +1,69 @@
+post:
+  tags:
+    - Auth Zone - Registros
+  summary: Deletar
+  description: |
+    Remove um ou mais registros de uma zona autoritativa, identificados por `rec_signature` (obtido em `zone_auth_rec/list`).
+    Para remover vários registros de uma vez, envie as assinaturas em um único `rec_signature`, separadas por `;` (por exemplo `rec_signature=sig1;sig2;sig3`).
+
+    Assinaturas que não correspondem a nenhum registro são ignoradas sem erro.
+    Sem `rec_signature`, nada é removido e a resposta também é sucesso.
+    Diferente das outras ações de registro, esta ação também é aceita em zonas secundárias (ligadas a um HUB).
+
+    Regrava o arquivo da zona e marca a zona para transferência aos clientes HUB.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_auth_rec/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name
+          properties:
+            zone_name:
+              type: string
+              minLength: 1
+              maxLength: 511
+              description: Nome da zona autoritativa. O ponto final é opcional.
+              example: example.com.
+            rec_signature:
+              type: string
+              minLength: 1
+              description: Uma ou mais assinaturas de registro, separadas por `;`.
+              example: 5d41402abc4b2a76b9719d911017c592;9e107d9d372bb6826bd81d3542a419d6
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            zona:
+              summary: Zona inexistente
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Invalid Zone
+                code: 3
+            vazio:
+              summary: rec_signature enviado vazio
+              value:
+                success: false
+                errors:
+                  - id: rec_signature
+                    msg: Invalid Value Size|0|Min:1
+                code: 3

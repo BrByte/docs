@@ -1,0 +1,214 @@
+post:
+  tags:
+    - Auth Zone - Registros
+  summary: Criar
+  description: |
+    Cria um registro em uma zona autoritativa.
+    A zona precisa existir e não pode ser secundária (ligada a um HUB).
+    Se a zona ainda não tiver registros, o primeiro registro precisa ser do tipo SOA (`rec_type` 6).
+
+    Responde com o registro criado, regrava o arquivo da zona e marca a zona para transferência aos clientes HUB.
+
+    Se já existir um registro com os mesmos `rec_fqdn`, `rec_class`, `rec_type` e `rec_value` (o TTL não entra na comparação), nenhum registro novo é criado.
+    Nesse caso a resposta é sucesso e traz o registro já existente, com o TTL dele (o `rec_ttl` enviado não é aplicado).
+
+    ## Identificação do registro (`rec_signature`)
+
+    Cada registro é identificado por `rec_signature`, o MD5 (32 caracteres hexadecimais) da linha `fqdn<TAB>ttl<TAB>classe<TAB>tipo<TAB>valor`.
+    O cliente obtém a assinatura na resposta de `zone_auth_rec/list` (ou na resposta de `create` / `update`).
+    Como ela é calculada a partir do conteúdo, a assinatura muda sempre que o registro é alterado: use a assinatura retornada por `update` nas chamadas seguintes.
+
+    ## Tipos de registro (`rec_type`)
+
+    `rec_type` é o código numérico do tipo (códigos IANA, constantes `LDNS_RR_TYPE_*` da ldns).
+    O framework aceita de 1 a 65534, mas o validador só aceita os tipos da tabela abaixo; qualquer outro é recusado com `Invalid Type|<código>`.
+    Todos os tipos da tabela passam por validação de `rec_value`, com o formato descrito na seção seguinte.
+
+    | Código | Tipo | Validação de `rec_value` |
+    | ------ | ---- | ------------------------ |
+    | 1 | A | Endereço IPv4 |
+    | 2 | NS | Nome de host |
+    | 5 | CNAME | Nome de host |
+    | 6 | SOA | 7 campos |
+    | 12 | PTR | Nome de host |
+    | 15 | MX | Prioridade e nome de host |
+    | 16 | TXT | Somente caracteres |
+    | 28 | AAAA | Endereço IPv6 |
+    | 33 | SRV | 4 campos |
+    | 43 | DS | 4 campos ou mais |
+    | 46 | RRSIG | 9 campos ou mais |
+    | 48 | DNSKEY | 4 campos ou mais |
+    | 50 | NSEC3 | 5 campos ou mais |
+    | 99 | SPF | Somente caracteres, até 255 |
+    | 257 | CAA | Flag, tag e valor |
+
+    ## Formato de `rec_fqdn` e dos nomes de host
+
+    O arquivo da zona é gravado com `$ORIGIN` igual ao nome da zona.
+    Por isso, um nome sem ponto final é relativo à zona (`www` vira `www.example.com.`) e um nome terminado em ponto é absoluto.
+    `@` não é aceito; para o próprio nome da zona, use o nome absoluto (`example.com.`).
+
+    `rec_fqdn` e todo campo descrito como "nome de host" abaixo precisam casar com a expressão (sem diferenciar maiúsculas):
+    `^\*?((_?[a-zA-Z0-9]|_?[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9])\.?|\.)*$`.
+    Ou seja: rótulos com letras, dígitos e `-` (sem `-` no início ou no fim), cada rótulo podendo começar com `_`, separados por ponto, com um `*` opcional no início (curinga, por exemplo `*` ou `*.app`).
+
+    ## Formato de `rec_value` por tipo
+
+    Os campos são separados por um espaço.
+
+    - **A**: endereço IPv4, por exemplo `192.0.2.10`.
+    - **AAAA**: endereço IPv6, por exemplo `2001:db8::10`.
+    - **NS**, **CNAME**, **PTR**: um nome de host, por exemplo `ns1.example.com.`.
+    - **MX**: `prioridade nome`, por exemplo `10 mail.example.com.`. É obrigatório haver um espaço; apenas o nome (tudo depois do primeiro espaço) é validado, a prioridade não é conferida.
+    - **SOA**: exatamente 7 campos, `ns email serial refresh retry expire minimum`, por exemplo `ns1.example.com. admin.example.com. 2026102501 7200 3600 1209600 3600`. `ns` e `email` são nomes de host (o e-mail usa ponto no lugar de `@`); `serial` de 1 a 4294967295; `refresh`, `retry`, `expire` e `minimum` de 1 a 2147483647.
+    - **SRV**: exatamente 4 campos, `prioridade peso porta alvo`, por exemplo `10 5 5060 sip.example.com.`. Prioridade e peso numéricos não negativos; porta de 0 a 65535; alvo é um nome de host.
+    - **TXT**: texto livre em ASCII imprimível (0x20 a 0x7E), sem aspas simples (`'`) e sem barra invertida (`\`); aspas duplas são permitidas. Na criação, espaços fora de aspas duplas são removidos e as aspas são retiradas, então envie o texto entre aspas duplas para preservar os espaços, por exemplo `"v=spf1 mx -all"`. O texto é dividido em blocos de 255 caracteres ao gravar o arquivo.
+    - **SPF**: ASCII imprimível, sem `'`, `\` e `"`, com no máximo 255 caracteres.
+    - **CAA**: `flag tag "valor"`, por exemplo `0 issue "letsencrypt.org"`. A flag precisa ser numérica; depois do primeiro espaço, o restante precisa casar com `^([a-zA-Z0-9]{1,}) "([a-zA-Z0-9;@:=-\/. *]{1,})"$`.
+    - **DS**: `key-tag algoritmo tipo-digest digest`, por exemplo `12345 8 2 49FD46E6C4B45C55D4AC...`. `key-tag` de 0 a 65535; `algoritmo` e `tipo-digest` de 0 a 255; `digest` em hexadecimal com quantidade par de dígitos, podendo vir quebrado em vários campos separados por espaço.
+    - **DNSKEY**: `flags protocolo algoritmo chave-pública`, por exemplo `257 3 8 AwEAAa...`. `flags` de 0 a 65535; `protocolo` precisa ser 3; `algoritmo` de 0 a 255; chave em base64, podendo vir quebrada em vários campos.
+    - **RRSIG**: `tipo-coberto algoritmo rótulos ttl-original expiração início key-tag assinante assinatura`. `tipo-coberto` é um mnemônico alfanumérico (por exemplo `A` ou `TYPE65`); `algoritmo` e `rótulos` de 0 a 255; `ttl-original` de 0 a 4294967295; `expiração` e `início` no formato `AAAAMMDDHHmmSS` (14 dígitos) ou em segundos (até 10 dígitos); `key-tag` de 0 a 65535; `assinante` é um nome de host; assinatura em base64, podendo vir quebrada em vários campos.
+    - **NSEC3**: `algoritmo-hash flags iterações salt próximo-hash [tipos...]`. `algoritmo-hash` e `flags` de 0 a 255; `iterações` de 0 a 65535; `salt` em hexadecimal ou `-` quando ausente; `próximo-hash` em base32hex (letras, dígitos e `=`); os tipos opcionais são mnemônicos (letras, dígitos e `-`).
+
+    Para DS, DNSKEY, RRSIG, NSEC3, TXT e SPF, o valor também precisa ser ASCII imprimível, sem `'` e sem `\` (e, exceto em TXT, sem `"`).
+
+    ## TTL
+
+    `rec_ttl` vai de 0 a 604800 segundos.
+    Com `0`, o TTL não é escrito na linha do registro e vale o `$TTL` da zona (`zone_ttl`).
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_auth_rec/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name
+            - rec_fqdn
+            - rec_ttl
+            - rec_type
+            - rec_value
+          properties:
+            zone_name:
+              type: string
+              minLength: 1
+              maxLength: 511
+              description: Nome da zona autoritativa. O ponto final é opcional.
+              example: example.com.
+            rec_fqdn:
+              type: string
+              minLength: 1
+              maxLength: 1023
+              description: Nome do registro, relativo à zona ou absoluto (terminado em ponto).
+              example: www
+            rec_ttl:
+              type: integer
+              minimum: 0
+              maximum: 604800
+              description: TTL em segundos. `0` usa o `$TTL` da zona.
+              example: 3600
+            rec_type:
+              type: integer
+              minimum: 1
+              maximum: 65534
+              description: Código do tipo do registro, conforme a tabela acima.
+              example: 1
+            rec_class:
+              type: integer
+              enum: [1]
+              description: Classe do registro. Só aceita `1` (IN), que também é o padrão.
+              example: 1
+            rec_value:
+              type: string
+              minLength: 1
+              maxLength: 4095
+              description: Valor do registro, no formato exigido pelo tipo (ver acima).
+              example: 192.0.2.10
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    rec_signature:
+                      type: string
+                      description: Identificador do registro (MD5 hexadecimal do conteúdo).
+                    rec_fqdn:
+                      type: string
+                    rec_ttl:
+                      type: integer
+                    rec_type:
+                      type: integer
+                    rec_class:
+                      type: integer
+                    rec_value:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - rec_signature: 5d41402abc4b2a76b9719d911017c592
+                rec_fqdn: www
+                rec_ttl: 3600
+                rec_type: 1
+                rec_class: 1
+                rec_value: 192.0.2.10
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            zona:
+              summary: Zona inexistente
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Invalid Zone
+                code: 3
+            secundaria:
+              summary: Zona secundária
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Secondary Zone
+                code: 3
+            soa:
+              summary: Primeiro registro precisa ser SOA
+              value:
+                success: false
+                errors:
+                  - id: rec_type
+                    msg: Must be SOA
+                code: 3
+            valor:
+              summary: Valor inválido para o tipo
+              value:
+                success: false
+                errors:
+                  - id: rec_value
+                    msg: Invalid IPv4
+                code: 3
+            tipo:
+              summary: Tipo não suportado
+              value:
+                success: false
+                errors:
+                  - id: rec_type
+                    msg: Invalid Type|52
+                code: 3

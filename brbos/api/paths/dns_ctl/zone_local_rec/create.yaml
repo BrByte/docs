@@ -1,0 +1,186 @@
+post:
+  tags:
+    - Zona Local - Registros
+  summary: Criar
+  description: |
+    Cria um registro em uma zona local.
+    Sem `view_name` a zona é procurada entre as zonas globais; com `view_name` ela é procurada dentro da view informada.
+    Responde com o registro criado, salva a configuração e recarrega o Unbound.
+
+    **Identificação do registro (`rec_signature`)**
+
+    Cada registro é identificado por `rec_signature`, devolvido em `zone_local_rec/list` e nas respostas de criação e alteração.
+    É o MD5 (32 dígitos hexadecimais minúsculos) da linha `fqdn<TAB>ttl<TAB>classe<TAB>tipo<TAB>valor` do registro.
+    Por isso a assinatura muda sempre que o nome, o TTL, o tipo ou o valor do registro mudam: use a assinatura devolvida pela última resposta.
+
+    **Registro repetido**
+
+    Um registro é considerado igual a outro quando nome, tipo, classe e valor coincidem (o TTL não é comparado, e a comparação diferencia maiúsculas).
+    Se o registro igual foi carregado da configuração quando o daemon iniciou, a resposta é o erro `Can't create duplicate entry!` (code 4).
+    Se o registro igual foi criado depois que o daemon iniciou, a resposta é o registro existente, sem criar outro nem alterar o TTL.
+
+    **Nome (`rec_fqdn`)**
+
+    Rótulos com letras, dígitos e `-` (não no início nem no fim do rótulo), opcionalmente começando com `_`, separados por `.`.
+    Curinga (`*`) não é aceito em zonas locais.
+    O nome é gravado como está em `local-data` do Unbound, então informe o nome completo com ponto final (ex.: `www.example.com.`).
+
+    **Tipos aceitos em `rec_type` e formato de `rec_value`**
+
+    `rec_type` é o código numérico IANA do tipo de registro.
+    Só os tipos abaixo são aceitos; qualquer outro código responde `Invalid Type|<código>`.
+
+    | Código | Tipo | Formato de `rec_value` |
+    | ------ | ---- | ---------------------- |
+    | 1 | A | Endereço IPv4. |
+    | 2 | NS | Nome do servidor (FQDN, mesmas regras de `rec_fqdn`). |
+    | 5 | CNAME | Nome de destino (FQDN). |
+    | 6 | SOA | `ns email serial refresh retry expire minimo`: exatamente 7 campos separados por espaço; `ns` e `email` FQDN; `serial` de 1 a 4294967295; os demais de 1 a 2147483647. |
+    | 12 | PTR | Nome de destino (FQDN). |
+    | 15 | MX | `prioridade destino`: o texto até o primeiro espaço é a prioridade (não é conferida); o restante deve ser FQDN. |
+    | 16 | TXT | Texto ASCII imprimível; aceita `"`, mas não `'` nem `\`. |
+    | 28 | AAAA | Endereço IPv6. |
+    | 33 | SRV | `prioridade peso porta destino`: exatamente 4 campos; prioridade, peso e porta números não negativos; porta de 0 a 65535; destino FQDN. |
+    | 43 | DS | `key-tag algoritmo digest-type digest`: key-tag de 0 a 65535; algoritmo e digest-type de 0 a 255; digest hexadecimal com quantidade par de dígitos (pode vir dividido em vários campos). |
+    | 46 | RRSIG | `tipo-coberto algoritmo labels ttl-original expiracao inicio key-tag assinante assinatura`: tipo-coberto alfanumérico (ex.: `A`, `TYPE65`); algoritmo e labels de 0 a 255; ttl-original de 0 a 4294967295; expiracao e inicio no formato `YYYYMMDDHHmmSS` (14 dígitos) ou em segundos (até 10 dígitos); key-tag de 0 a 65535; assinante FQDN; assinatura em base64 (pode vir dividida). |
+    | 48 | DNSKEY | `flags protocolo algoritmo chave`: flags de 0 a 65535; protocolo obrigatoriamente 3; algoritmo de 0 a 255; chave em base64 (pode vir dividida). |
+    | 50 | NSEC3 | `hash flags iteracoes salt proximo [tipos]`: hash e flags de 0 a 255; iterações de 0 a 65535; salt hexadecimal ou `-`; próximo nome em base32hex (letras, dígitos e `=`); lista opcional de tipos (letras, dígitos e `-`). |
+    | 99 | SPF | Texto ASCII imprimível de no máximo 255 caracteres, sem `'`, `\` e `"`. |
+    | 257 | CAA | `flag tag "valor"`: flag numérico; tag alfanumérica; valor entre aspas duplas com letras, dígitos, espaço e `; : = > ? @ [ \ / . *` (não aceita `-`). |
+
+    Para DS, RRSIG, DNSKEY e NSEC3 o valor também precisa ser ASCII imprimível, sem `'`, `\` e `"`.
+    Nos campos numéricos, sinal negativo é recusado.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_local_rec/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name
+            - rec_fqdn
+            - rec_ttl
+            - rec_type
+            - rec_value
+          properties:
+            view_name:
+              type: string
+              maxLength: 32
+              description: View da zona (comparação exata, diferencia maiúsculas). Vazio ou omitido para zona global.
+              example: ""
+            zone_name:
+              type: string
+              minLength: 1
+              maxLength: 511
+              description: Nome da zona local (com ou sem ponto final, sem diferenciar maiúsculas).
+              example: example.com.
+            rec_fqdn:
+              type: string
+              minLength: 1
+              maxLength: 1023
+              description: Nome do registro, conforme as regras acima.
+              example: www.example.com.
+            rec_ttl:
+              type: integer
+              minimum: 1
+              maximum: 604800
+              description: TTL do registro em segundos.
+              example: 3600
+            rec_class:
+              type: integer
+              minimum: 1
+              maximum: 1
+              description: Classe do registro. Só aceita `1` (IN), que também é o padrão.
+              example: 1
+            rec_type:
+              type: integer
+              minimum: 1
+              description: Código do tipo do registro, conforme a tabela acima.
+              example: 1
+            rec_value:
+              type: string
+              minLength: 1
+              maxLength: 4095
+              description: Valor do registro, no formato exigido pelo tipo.
+              example: 192.168.0.10
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    rec_signature:
+                      type: string
+                      description: Identificador do registro (MD5 em hexadecimal).
+                    rec_fqdn:
+                      type: string
+                    rec_ttl:
+                      type: integer
+                    rec_type:
+                      type: integer
+                    rec_class:
+                      type: integer
+                      description: Classe do registro (`1` = IN).
+                    rec_value:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - rec_signature: 4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f90
+                rec_fqdn: www.example.com.
+                rec_ttl: 3600
+                rec_type: 1
+                rec_class: 1
+                rec_value: 192.168.0.10
+    400:
+      description: Erro de validação ou registro repetido
+      content:
+        application/json:
+          examples:
+            validacao:
+              summary: Erro de validação
+              value:
+                success: false
+                errors:
+                  - id: rec_fqdn
+                    msg: Invalid FQDN [*.example.com.]
+                code: 3
+            zona:
+              summary: Zona ou view inexistente
+              value:
+                success: false
+                errors:
+                  - id: view_name
+                    msg: "Not Found|clientes"
+                  - id: zone_name
+                    msg: Invalid Zone
+                code: 3
+            tipo:
+              summary: Tipo não suportado
+              value:
+                success: false
+                errors:
+                  - id: rec_type
+                    msg: "Invalid Type|44"
+                code: 3
+            repetido:
+              summary: Registro repetido
+              value:
+                success: false
+                code: 4
+                message: Can't create duplicate entry!

@@ -1,0 +1,184 @@
+post:
+  tags:
+    - Telefone
+  operationId: getPhoneList
+  summary: Listar telefones de clientes
+  description: |
+    Lista os telefones cadastrados nos clientes, com o nome, a situação, o tipo e a categoria do cliente.
+    A lista inclui também os clientes sem nenhum telefone, uma linha por cliente com os campos `phone_*` nulos; essas linhas somem quando o filtro exige um valor num campo `phone_*`, como no exemplo.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+    Para filtrar pelo cliente, use o nome com o prefixo da tabela, como no exemplo de `where`: `client_pk` sozinho é ambíguo e a chamada falha.
+    A lista não é restrita pelos escritórios do operador e inclui clientes excluídos.
+
+    **Acesso:** área administrativa; permissão `controllrctl/phone/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"client.client_pk","oper":5,"value":1042},{"field":"AND"},{"field":"phone_status","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: phone_pk
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de linhas que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    phone_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Identificador do telefone; nulo na linha de um cliente sem telefone.
+                    phone_date_cad:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    phone_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    phone_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificação do telefone.
+                    phone_number:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número, só com dígitos.
+                    phone_operator:
+                      type:
+                        - string
+                        - 'null'
+                      description: Operadora.
+                    phone_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Usos do telefone, somados.
+                        `1` - SMS de marketing.
+                        `2` - SMS de faturas e cobranças.
+                        `4` - telefone de marketing.
+                        `8` - telefone de faturas e cobranças.
+                    phone_sva:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`1` quando o telefone é enviado às integrações de serviços adicionais (SVA).'
+                    phone_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        `0` - desativado.
+                        `1` - ativado; só telefones ativados recebem mensagens.
+                        `2` - removido pelo cliente.
+                    phone_valid:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`1` quando o telefone foi validado.'
+                    phone_code:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código de validação.
+                    client_pk:
+                      type: number
+                    client_name:
+                      type: string
+                    client_lastname:
+                      type:
+                        - string
+                        - 'null'
+                    client_complete_name:
+                      type: string
+                    client_status:
+                      type: number
+                      description: '`0` cliente ativado, `1` desativado.'
+                    client_type:
+                      type: number
+                      description: '`0` pessoa física, `1` pessoa jurídica.'
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Categoria do cliente.
+                    category_name:
+                      type:
+                        - string
+                        - 'null'
+                    category_color:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - phone_pk: 2211
+                phone_date_cad: '2026-02-01 10:00:00'
+                phone_date_edt: null
+                phone_identification: Celular
+                phone_number: '67999990000'
+                phone_operator: Vivo
+                phone_type: 15
+                phone_sva: 1
+                phone_status: 1
+                phone_valid: 1
+                phone_code: null
+                client_pk: 1042
+                client_name: Cliente
+                client_lastname: Exemplo
+                client_complete_name: Cliente Exemplo
+                client_status: 0
+                client_type: 0
+                category_pk: 1
+                category_name: Residencial
+                category_color: '#0A689F'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

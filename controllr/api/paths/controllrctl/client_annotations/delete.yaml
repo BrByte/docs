@@ -1,0 +1,80 @@
+post:
+  tags:
+    - Anotações do Cliente
+  summary: Excluir anotação do cliente
+  description: |
+    Apaga definitivamente uma anotação do cliente e devolve em `results[0]` o que ela era.
+    Apagar uma anotação de anexo (`annotation_subject` 1 ou 5) não apaga o arquivo: remova-o depois com `/controllrctl/client_annotations/annex_delete`, usando o `annotation_text` devolvido como `file_name`.
+    Quando `annotation_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client_annotations/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            annotation_pk:
+              type: number
+              description: Anotação a apagar.
+              example: 310
+          required:
+            - annotation_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando a anotação foi apagada, 0 quando não existe.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    annotation_pk:
+                      type: number
+                    annotation_date_cad:
+                      type: string
+                      description: '`AAAA-MM-DD HH:MM:SS`.'
+                    annotation_text:
+                      type: string
+                      description: Texto da anotação; numa anotação de anexo, o nome do arquivo.
+                    annotation_subject:
+                      type: number
+                      description: Assunto, como em `/controllrctl/client_annotations/list`.
+                    client_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - annotation_pk: 311
+                annotation_date_cad: '2026-03-05 15:01:44'
+                annotation_text: comprovante-residencia.pdf
+                annotation_subject: 1
+                client_pk: 65
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: annotation_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

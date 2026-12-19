@@ -1,0 +1,82 @@
+post:
+  tags:
+    - Cobranças Observação
+  operationId: invoiceCtlObservationDelete
+  summary: Excluir a observação da fatura
+  description: |
+    Exclui uma observação de fatura.
+    A observação é marcada como excluída e continua aparecendo em `/invoice_ctl/observation/list` com `obs_deleted` verdadeiro.
+    A situação da observação não muda, mas a fatura deixa de estar liberada: ela volta a contar para o bloqueio automático.
+
+    Depois de gravar, o sistema reavalia na hora a situação do contrato da fatura e expira as observações vencidas de todos os contratos.
+    Excluir uma observação ativa pode, portanto, bloquear o contrato na mesma chamada.
+    A resposta é o resultado dessa reavaliação: `obs_pk`, `invoice_pk`, o contrato em `aux_key` e a mudança de situação em `aux_value` (`anterior|nova`, vazio quando nada mudou).
+    Excluir de novo uma observação já excluída é aceito.
+    Quando `obs_pk` não existe, a chamada responde com erro.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/observation/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            obs_pk:
+              type: number
+              description: Observação a excluir.
+              example: 7
+          required:
+            - obs_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    obs_pk:
+                      type: number
+                    invoice_pk:
+                      type: number
+                    aux_key:
+                      type: string
+                      description: Contrato reavaliado; vazio quando o contrato não está sob controle automático de bloqueio.
+                    aux_value:
+                      type: string
+                      description: Mudança de situação do contrato, `anterior|nova`, ou vazio quando não mudou.
+          example:
+            success: true
+            total: 1
+            results:
+              - obs_pk: 7
+                invoice_pk: 619
+                aux_key: '23'
+                aux_value: '1|4'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: obs_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

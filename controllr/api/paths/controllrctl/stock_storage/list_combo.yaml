@@ -1,0 +1,102 @@
+post:
+  tags:
+    - Depósito
+  summary: Listar depósitos para seleção
+  description: |
+    Lista os depósitos ativos que o operador da sessão pode usar, só com o identificador, o nome e a cor, para preencher uma lista de seleção.
+    Vêm os depósitos em que o operador está vinculado com o vínculo ativo, mesmo que ele não seja restrito aos seus depósitos; um operador do grupo de acesso Root vê todos os depósitos ativos.
+    `storage_from` restringe aos depósitos em que o operador pode fazer retiradas, e `storage_to` aos depósitos em que pode fazer entradas, como na origem e no destino de uma transferência; para o grupo Root os dois não mudam nada.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_storage/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            storage_from:
+              type: boolean
+              description: Com `true`, só os depósitos em que o operador tem permissão de retirada.
+              example: true
+            storage_to:
+              type: boolean
+              description: Com `true`, só os depósitos em que o operador tem permissão de entrada.
+              example: false
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"storage_name","oper":10,"value":"%Centro%"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: storage_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de depósitos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    storage_pk:
+                      type: number
+                      description: Identificador do depósito.
+                    storage_name:
+                      type: string
+                    storage_color:
+                      type: string
+                      description: Cor de destaque, como `#0A689F`.
+          example:
+            success: true
+            total: 2
+            results:
+              - storage_pk: 4
+                storage_name: Depósito Centro
+                storage_color: '#0A689F'
+              - storage_pk: 1
+                storage_name: Estoque Geral
+                storage_color: '#000000'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: storage_from
+                msg: Invalid Boolean
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

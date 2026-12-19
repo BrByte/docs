@@ -1,0 +1,327 @@
+post:
+  tags:
+    - Área do Cliente
+  operationId: aaaCtlConnectionHistory
+  summary: Listar o histórico de conexões do cliente
+  description: |
+    Lista as sessões de internet já encerradas das conexões do cliente logado, com o tráfego e a duração de cada uma.
+    Só entram as conexões que o provedor deixou visíveis ao cliente e com o consumo liberado (`cpe_client_show_usage` em `/aaa_ctl/connection/list`).
+    Uma sessão cujo concentrador (NAS) foi excluído do cadastro não aparece.
+    Filtre com [where](#where) sobre qualquer campo da resposta, como `cpe_pk` ou `session_date_close`, e pagine com `start` e `limit`.
+    Sem `sort`, a ordem não é garantida; ordene por `session_date_close` para ver as mais recentes primeiro.
+
+    **Acesso:** área do cliente; permissão `aaa_ctl/connection/history`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"session_date_close","oper":4,"value":"2026-01-01"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 15
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: session_date_close
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de sessões que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    session_key:
+                      type: string
+                      description: Identificador da sessão no Controllr.
+                    session_date_add:
+                      type: string
+                      description: Registro da sessão, `AAAA-MM-DD HH:MM:SS`.
+                    session_date_last:
+                      type: string
+                      description: Última atualização recebida do concentrador, `AAAA-MM-DD HH:MM:SS`.
+                    session_date_start:
+                      type: string
+                      description: Início da sessão, `AAAA-MM-DD HH:MM:SS`.
+                    session_date_close:
+                      type:
+                        - string
+                        - 'null'
+                      description: Encerramento da sessão, `AAAA-MM-DD HH:MM:SS`.
+                    session_state:
+                      type: number
+                      description: Código de estado da sessão no servidor.
+                    session_auth_type:
+                      type: number
+                      enum: [0, 1, 2, 3, 4, 5]
+                      description: |
+                        Forma de autenticação da conexão.
+                        `0` - DHCP.
+                        `1` - IP x MAC.
+                        `2` - Hotspot.
+                        `3` - PPPoE.
+                        `4` - IPoE.
+                        `5` - BGP.
+                    session_service_type:
+                      type: number
+                      description: Service-Type RADIUS informado pelo concentrador.
+                    session_framed_proto:
+                      type: number
+                      description: Framed-Protocol RADIUS informado pelo concentrador.
+                    session_nas_port:
+                      type: number
+                      description: NAS-Port RADIUS.
+                    session_nas_port_type:
+                      type: number
+                      description: NAS-Port-Type RADIUS.
+                    session_nas_port_id:
+                      type:
+                        - string
+                        - 'null'
+                      description: NAS-Port-Id RADIUS, como a interface ou VLAN.
+                    session_nas_identifier:
+                      type:
+                        - string
+                        - 'null'
+                      description: NAS-Identifier RADIUS do concentrador.
+                    session_nas_ip:
+                      type:
+                        - string
+                        - 'null'
+                      description: Endereço IP do concentrador.
+                    session_authentic:
+                      type: number
+                      description: Acct-Authentic RADIUS.
+                    session_ev_ts:
+                      type: number
+                      description: Event-Timestamp RADIUS do último registro, em segundos desde 1970.
+                    session_acct_time:
+                      type: number
+                      description: Duração da sessão, em segundos.
+                    session_acct_interval:
+                      type: number
+                      description: Intervalo de atualização de contabilização, em segundos.
+                    session_acct_delay:
+                      type: number
+                      description: Acct-Delay-Time RADIUS, em segundos.
+                    session_terminate_cause:
+                      type: number
+                      description: Motivo do encerramento, no código Acct-Terminate-Cause RADIUS, como 1 pedido do usuário, 2 perda de portadora, 4 tempo ocioso, 6 desconexão pelo provedor.
+                    session_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Login usado na sessão.
+                    session_group:
+                      type:
+                        - string
+                        - 'null'
+                    session_realm:
+                      type:
+                        - string
+                        - 'null'
+                    session_id:
+                      type:
+                        - string
+                        - 'null'
+                      description: Acct-Session-Id RADIUS dado pelo concentrador.
+                    session_v4_ip:
+                      type:
+                        - string
+                        - 'null'
+                      description: IPv4 usado na sessão.
+                    session_v6_px:
+                      type:
+                        - string
+                        - 'null'
+                      description: Prefixo IPv6 usado na sessão.
+                    session_v6_pd:
+                      type:
+                        - string
+                        - 'null'
+                      description: Prefixo IPv6 delegado usado na sessão.
+                    session_v4_ip_status:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: |
+                        Como o IPv4 foi atribuído.
+                        `0` - dinâmico.
+                        `1` - fixo.
+                        `2` - automático.
+                    session_v6_px_status:
+                      type: number
+                      description: Como o prefixo IPv6 foi atribuído, com os mesmos códigos de `session_v4_ip_status`.
+                    session_v6_pd_status:
+                      type: number
+                      description: Como o prefixo IPv6 delegado foi atribuído, com os mesmos códigos de `session_v4_ip_status`.
+                    session_mac:
+                      type:
+                        - string
+                        - 'null'
+                      description: MAC do equipamento na sessão.
+                    session_mac_status:
+                      type: number
+                    session_calledid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Called-Station-Id RADIUS.
+                    session_callingid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Calling-Station-Id RADIUS, normalmente o MAC do equipamento.
+                    session_rx_byte:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tráfego de upload da sessão, em bytes.
+                    session_tx_byte:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tráfego de download da sessão, em bytes.
+                    session_rx_pkt:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pacotes de upload.
+                    session_tx_pkt:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pacotes de download.
+                    cpe_pk:
+                      type: number
+                      description: Conexão da sessão.
+                    staff_pk:
+                      type:
+                        - number
+                        - 'null'
+                    nas_pk:
+                      type: number
+                      description: Concentrador da sessão.
+                    nas_name:
+                      type: string
+                      description: Nome do concentrador.
+                    cpe_username:
+                      type: string
+                      description: Login da conexão.
+                    cpe_v4_ip:
+                      type:
+                        - string
+                        - 'null'
+                      description: IPv4 fixo da conexão.
+                    cpe_v6_px:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_v6_pd:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_mac:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_mac_last:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_client_show_usage:
+                      type: boolean
+                      description: Sempre verdadeiro.
+                    cpe_date_start:
+                      type:
+                        - string
+                        - 'null'
+                      description: Início da conexão, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - session_key: 3b5d5c3712955042212316173ccf37be
+                session_date_add: '2026-01-16 21:03:11'
+                session_date_last: '2026-01-17 06:41:52'
+                session_date_start: '2026-01-16 21:03:11'
+                session_date_close: '2026-01-17 06:41:52'
+                session_state: 0
+                session_auth_type: 3
+                session_service_type: 2
+                session_framed_proto: 1
+                session_nas_port: 15728711
+                session_nas_port_type: 15
+                session_nas_port_id: vlan100
+                session_nas_identifier: concentrador-01
+                session_nas_ip: 192.0.2.1
+                session_authentic: 1
+                session_ev_ts: 1768642912
+                session_acct_time: 34721
+                session_acct_interval: 300
+                session_acct_delay: 0
+                session_terminate_cause: 2
+                session_username: cliente.exemplo
+                session_group: null
+                session_realm: null
+                session_id: 81a0f3c2
+                session_v4_ip: 100.64.4.31
+                session_v6_px: null
+                session_v6_pd: null
+                session_v4_ip_status: 0
+                session_v6_px_status: 0
+                session_v6_pd_status: 0
+                session_mac: 'AA:BB:CC:DD:EE:FF'
+                session_mac_status: 0
+                session_calledid: pppoe-server
+                session_callingid: 'AA:BB:CC:DD:EE:FF'
+                session_rx_byte: 912345678
+                session_tx_byte: 8123456789
+                session_rx_pkt: 1234567
+                session_tx_pkt: 6543210
+                cpe_pk: 1201
+                staff_pk: null
+                nas_pk: 3
+                nas_name: Concentrador 01
+                cpe_username: cliente.exemplo
+                cpe_v4_ip: null
+                cpe_v6_px: null
+                cpe_v6_pd: null
+                cpe_mac: null
+                cpe_mac_last: 'AA:BB:CC:DD:EE:FF'
+                cpe_client_show_usage: true
+                cpe_date_start: '2026-05-02 10:00:00'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

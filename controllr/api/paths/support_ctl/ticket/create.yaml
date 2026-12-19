@@ -1,0 +1,361 @@
+post:
+  tags:
+    - Suporte Técnico
+  operationId: supportCtlTicketCreate
+  summary: Abrir ticket
+  description: |
+    Abre um ticket com a situação Novo e um protocolo gerado no formato `AAAAMMDD` seguido de uma sequência de 7 dígitos.
+    Quando o ticket fica sem contrato e o cliente tem exatamente um contrato não excluído, esse contrato é vinculado ao ticket.
+
+    Na área administrativa o ticket é aberto pelo operador logado, para o cliente em `client_pk`.
+    `client_pk`, `topic_pk` e `ticket_sla` são obrigatórios; envie `topic_pk` 0 para abrir sem assunto.
+    Um `contract_pk` que não é do cliente é ignorado.
+    Sem `ticket_client_show` o cliente não vê o ticket, e sem `ticket_client_active` ele não pode responder.
+    Nenhuma mensagem é criada na linha do tempo: a descrição fica só no ticket.
+    Devolve em `results[0]` o `ticket_pk`, o `ticket_protocol`, o `client_pk` e o `contract_pk` vinculado.
+    A abertura não verifica o escritório do cliente nem restringe o operador restrito.
+    Cliente, categoria ou assunto inexistentes respondem com falha (`success` falso) e a mensagem `23503`.
+
+    Na área do cliente o ticket é aberto para o cliente logado, e `client_pk`, `contract_pk`, `topic_pk`, `ticket_sla`, `ticket_client_show` e `ticket_client_active` são ignorados.
+    O prazo fica no padrão de 2880 minutos, e a visibilidade e a permissão de resposta seguem a configuração do provedor.
+    A descrição entra também como a primeira mensagem do ticket, visível para o cliente.
+    Devolve em `results[0]` essa primeira mensagem, não o ticket: o ticket novo está em `ticket_pk`; para o protocolo, consulte `/support_ctl/ticket/list`.
+    Quando o cliente já abriu o máximo de tickets permitido pelo provedor no período configurado, nenhum ticket é aberto e a resposta vem com sucesso, mas com `op_pk` -2.
+    Responde com erro de permissão quando o provedor não permite que o cliente abra tickets.
+
+    **Acesso:** área administrativa e área do cliente; permissão `support_ctl/ticket/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            client_pk:
+              type: number
+              minimum: 0
+              description: Cliente do ticket. Obrigatório na área administrativa; ignorado na área do cliente.
+              example: 48
+            contract_pk:
+              type: number
+              description: Contrato do cliente ligado ao ticket. Só na área administrativa; um contrato de outro cliente é ignorado.
+              example: 58
+            category_pk:
+              type: number
+              minimum: 0
+              description: Categoria do ticket, de `/support_ctl/category/list`.
+              example: 1
+            topic_pk:
+              type: number
+              minimum: 0
+              description: Assunto do ticket, de `/support_ctl/topic/list`. Obrigatório na área administrativa, onde 0 abre sem assunto; ignorado na área do cliente.
+              example: 0
+            ticket_title:
+              type: string
+              maxLength: 256
+              description: |
+                Título.
+                Na área administrativa, de 1 a 255 caracteres.
+                Na área do cliente, de 4 a 256 caracteres.
+              example: Sem conexão
+            ticket_desc:
+              type: string
+              maxLength: 2048
+              description: |
+                Descrição do problema, até 2048 caracteres.
+                Na área administrativa pode ser vazia; na área do cliente precisa de pelo menos 4 caracteres.
+              example: A conexão caiu ontem à noite e não voltou.
+            ticket_obs:
+              type: string
+              maxLength: 1024
+              description: |
+                Observação.
+                Na área administrativa é interna e aceita até 512 caracteres.
+                Na área do cliente aceita até 1024 caracteres.
+              example: Melhor horário para contato é pela manhã.
+            ticket_priority:
+              type: number
+              minimum: 0
+              maximum: 10
+              description: |
+                Prioridade.
+                Na área administrativa, de 0 a 10.
+                Na área do cliente, de 1 a 10.
+              example: 5
+            ticket_sla:
+              type: number
+              minimum: 0
+              description: Prazo de atendimento em minutos; 0 é sem prazo. Obrigatório na área administrativa; ignorado na área do cliente.
+              example: 2880
+            ticket_client_show:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Só na área administrativa. Ausente vale `0`.
+                `0` - o cliente não vê o ticket.
+                `1` - vê como ticket.
+                `2` - vê como conversa.
+              example: 1
+            ticket_client_active:
+              type: boolean
+              description: |
+                Só na área administrativa. Se o cliente pode responder no ticket; ausente vale falso.
+                Aceita `true`/`false`, `1`/`0` ou `on`/`off`.
+              example: true
+          required:
+            - category_pk
+            - ticket_title
+            - ticket_desc
+            - ticket_priority
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    ticket_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Ticket aberto. Na área do cliente vem nulo quando o limite de abertura foi atingido.
+                    ticket_protocol:
+                      type: string
+                      description: Protocolo do ticket. Só na área administrativa.
+                    client_pk:
+                      type: number
+                      description: Só na área administrativa.
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Contrato vinculado; nulo quando nenhum foi. Só na área administrativa.
+                    op_pk:
+                      type: number
+                      description: |
+                        Só na área do cliente. A primeira mensagem do ticket.
+                        `-1` - a abertura pelo cliente está desativada; nada foi criado.
+                        `-2` - o cliente atingiu o limite de abertura do período; nada foi criado.
+                    op_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área do cliente. `0`, mensagem.
+                    op_code:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área do cliente.
+                    op_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área do cliente.
+                    op_deleted:
+                      type:
+                        - boolean
+                        - 'null'
+                      description: Só na área do cliente.
+                    op_date_create:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data da mensagem, `AAAA-MM-DD HH:MM:SS`. Só na área do cliente.
+                    op_date_last:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área do cliente.
+                    op_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Texto da mensagem, igual à descrição do ticket. Só na área do cliente.
+                    op_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área do cliente.
+                    op_client_show:
+                      type:
+                        - boolean
+                        - 'null'
+                      description: Sempre verdadeiro numa mensagem criada. Só na área do cliente.
+                    op_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área do cliente.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Sempre nulo, a mensagem é do cliente. Só na área do cliente.
+                    staff_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área do cliente.
+                    op_number:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área do cliente; nulo numa mensagem.
+                    op_priority:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área do cliente.
+                    op_sla:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área do cliente.
+                    op_date_sched:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área do cliente; nulo numa mensagem.
+                    op_date_answer:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área do cliente; nulo numa mensagem.
+                    op_date_start:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área do cliente; nulo numa mensagem.
+                    op_date_finish:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área do cliente; nulo numa mensagem.
+                    op_date_close:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área do cliente; nulo numa mensagem.
+                    op_date_cancel:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área do cliente; nulo numa mensagem.
+                    op_file:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área do cliente; nulo numa mensagem.
+                    op_origin:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área do cliente.
+                    op_dispatch:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área do cliente.
+                    op_pos_lat:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área do cliente; nulo numa mensagem.
+                    op_pos_lng:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área do cliente; nulo numa mensagem.
+                    op_pos_accuracy:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área do cliente; nulo numa mensagem.
+                    op_pos_dir:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área do cliente; nulo numa mensagem.
+                    op_pos_alt:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área do cliente; nulo numa mensagem.
+                    op_pos_spd:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área do cliente; nulo numa mensagem.
+                    op_os_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área do cliente; nulo numa mensagem.
+                    task_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área do cliente; nulo numa mensagem.
+                    op_invoice_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área do cliente.
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área do cliente; nulo numa mensagem.
+                    invoice_details_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área do cliente; nulo numa mensagem.
+                    address_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área do cliente; nulo numa mensagem.
+                    cpe_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área do cliente; nulo numa mensagem.
+          example:
+            success: true
+            total: 1
+            results:
+              - client_pk: 48
+                contract_pk: 58
+                ticket_pk: 110
+                ticket_protocol: '202603100000004'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: ticket_title
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

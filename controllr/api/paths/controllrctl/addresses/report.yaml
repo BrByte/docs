@@ -1,0 +1,102 @@
+post:
+  tags:
+    - Endereço
+  operationId: controllrctlAddressesReport
+  summary: Contar endereços por cidade, bairro ou logradouro
+  description: |
+    Conta os endereços de clientes agrupados por cidade, por cidade e bairro ou por cidade, bairro e logradouro, conforme `list_type`.
+    Filtre os endereços contados com [where](#where) sobre os campos de `/controllrctl/addresses/list`, como `address_state`.
+    Endereços com o campo de agrupamento vazio ficam fora da contagem.
+    Os nomes vêm com a inicial de cada palavra em maiúscula, mas o agrupamento diferencia maiúsculas: `CENTRO` e `Centro` aparecem como duas linhas iguais, com contagens separadas.
+    `total` é o número de linhas desta página, não o total de grupos.
+
+    **Acesso:** área administrativa; permissão `controllrctl/addresses/report`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            list_type:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Agrupamento. Ausente ou qualquer outro valor vale `0`.
+                `0` - por cidade.
+                `1` - por cidade e bairro.
+                `2` - por cidade, bairro e logradouro.
+              example: 1
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"address_state","oper":5,"value":"MS"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: report_count
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de linhas devolvidas nesta página.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    address_province:
+                      type: string
+                      description: Cidade.
+                    address_neighborhood:
+                      type: string
+                      description: Bairro. Só com `list_type` 1 ou 2.
+                    address:
+                      type: string
+                      description: Logradouro. Só com `list_type` 2.
+                    report_count:
+                      type: number
+                      description: Quantidade de endereços no grupo.
+          example:
+            success: true
+            total: 2
+            results:
+              - address_province: Campo Grande
+                address_neighborhood: Centro
+                report_count: 132
+              - address_province: Campo Grande
+                address_neighborhood: Jardim Dos Estados
+                report_count: 47
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

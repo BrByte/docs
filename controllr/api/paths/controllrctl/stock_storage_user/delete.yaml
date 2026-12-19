@@ -1,0 +1,72 @@
+post:
+  tags:
+    - Usuário do Depósito
+  summary: Desvincular operador do depósito
+  description: |
+    Exclui definitivamente o vínculo entre um operador e um depósito.
+    A partir daí o depósito some da lista de seleção do operador, deixa de aceitar as movimentações dele se ele for restrito aos seus depósitos e deixa de aceitar itens de venda dele se ele não for do grupo de acesso Root; as movimentações já lançadas continuam.
+    Para suspender o acesso sem perder as permissões, desative o vínculo com `/controllrctl/stock_storage_user/update`.
+    Devolve o vínculo excluído em `results[0]`; quando `storage_user_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_storage_user/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            storage_user_pk:
+              type: number
+              description: Vínculo a excluir.
+              example: 9
+          required:
+            - storage_user_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando o vínculo foi excluído, 0 quando `storage_user_pk` não existe.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: O vínculo excluído, com os mesmos campos da resposta de `/controllrctl/stock_storage_user/create`.
+          example:
+            success: true
+            total: 1
+            results:
+              - storage_user_pk: 9
+                storage_user_active: true
+                storage_user_in: true
+                storage_user_withdraw: true
+                storage_user_sale: false
+                storage_user_negative: false
+                storage_user_retroactive: false
+                storage_pk: 4
+                user_pk: 12
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: storage_user_pk
+                msg: Invalid Number
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

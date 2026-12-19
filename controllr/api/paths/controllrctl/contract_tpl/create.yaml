@@ -1,0 +1,113 @@
+post:
+  tags:
+    - Modelos de Contrato
+  summary: Cadastrar modelo de contrato
+  description: |
+    Cadastra um modelo de contrato, o texto HTML usado para imprimir o contrato e para a página de assinatura eletrônica.
+    Os textos aceitam as variáveis do painel, como `{CLI_NAME}`, `{CLI_CPF_CNPJ}` e `{CONT_NUMBER}`, que são trocadas pelos dados do cliente e do contrato na impressão e na assinatura.
+    `contract_layouts_sign` é o texto que o cliente vê na página de assinatura antes de assinar; `contract_layouts_signed` é o texto que ele vê depois de assinar.
+    Devolve o modelo criado, com todos os campos, em `results[0]`.
+    Não há verificação de título repetido: dois modelos podem ter o mesmo título.
+
+    **Acesso:** área administrativa; permissão `controllrctl/contract_tpl/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            contract_layouts_title:
+              type: string
+              minLength: 1
+              maxLength: 150
+              description: Título do modelo, exibido na escolha do modelo no contrato.
+              example: Contrato de Internet Residencial
+            contract_layouts_text:
+              type: string
+              description: Texto do contrato em HTML, com as variáveis do modelo.
+              example: '<p>Contrato Nº <strong>{CONT_NUMBER}</strong> - Cliente: <strong>{CLI_NAME}</strong></p>'
+            contract_layouts_sign:
+              type: string
+              description: Texto em HTML exibido ao cliente na página de assinatura eletrônica, antes de assinar.
+              example: '<p>Leia o contrato abaixo e confirme a assinatura.</p>'
+            contract_layouts_signed:
+              type: string
+              description: Texto em HTML exibido ao cliente na página de assinatura eletrônica depois que ele assina.
+              example: '<p>Contrato assinado com sucesso. Obrigado!</p>'
+          required:
+            - contract_layouts_title
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contract_layouts_pk:
+                      type: number
+                      description: Identificador do modelo criado.
+                    contract_layouts_title:
+                      type: string
+                    contract_layouts_text:
+                      type:
+                        - string
+                        - 'null'
+                    contract_layouts_sign:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nulo quando não enviado.
+                    contract_layouts_signed:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nulo quando não enviado.
+                    contract_layouts_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    contract_layouts_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    contract_layouts_deleted:
+                      type: boolean
+                      description: Sempre falso.
+          example:
+            success: true
+            total: 1
+            results:
+              - contract_layouts_pk: 3
+                contract_layouts_title: Contrato de Internet Residencial
+                contract_layouts_text: '<p>Contrato Nº <strong>{CONT_NUMBER}</strong> - Cliente: <strong>{CLI_NAME}</strong></p>'
+                contract_layouts_sign: '<p>Leia o contrato abaixo e confirme a assinatura.</p>'
+                contract_layouts_signed: '<p>Contrato assinado com sucesso. Obrigado!</p>'
+                contract_layouts_date_cad: '2026-03-10 09:15:00'
+                contract_layouts_date_edt: '2026-03-10 09:15:00'
+                contract_layouts_deleted: false
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: contract_layouts_title
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

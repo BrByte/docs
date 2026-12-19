@@ -1,0 +1,69 @@
+post:
+  tags:
+    - Mensageria - Modelos
+  operationId: msgCtlMessengerTplDelete
+  summary: Excluir modelo de mensagem
+  description: |
+    Exclui definitivamente um modelo de mensagem.
+    As campanhas que já usaram o modelo não são afetadas, porque guardam a própria cópia do texto.
+    Devolve o identificador e o nome do modelo excluído em `results[0]`; quando `tpl_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_tpl/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tpl_pk:
+              type: number
+              minimum: 1
+              description: Modelo a excluir.
+              example: 1002
+          required:
+            - tpl_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tpl_pk:
+                      type: number
+                    tpl_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - tpl_pk: 1002
+                tpl_name: Aviso de vencimento
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tpl_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

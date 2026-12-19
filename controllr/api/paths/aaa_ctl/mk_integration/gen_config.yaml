@@ -1,0 +1,101 @@
+post:
+  tags:
+    - Integração MikroTik
+  operationId: aaaCtlMkIntegrationGenConfig
+  summary: Gerar o script de integração de um MikroTik com o Controllr
+  description: |
+    Gera o script RouterOS que prepara um NAS MikroTik para trabalhar com o Controllr; o script é colado no terminal do MikroTik.
+    O script cadastra o Controllr como servidor RADIUS do NAS com o segredo compartilhado do NAS, liga o RADIUS incoming na porta de desconexão do NAS e recria as regras de firewall (filter, NAT e mangle), as address lists de IPs liberados, o agendador da redução de velocidade e o interim-update do PPP.
+    Com `check` verdadeiro, o script também cria os redirecionamentos para as telas de aviso de cobrança (alerta, pendência, bloqueio e cancelamento).
+    Não usa login: a autorização é a chave de integração do servidor, enviada em `key` ou em `server_key`; sem a chave certa responde 403 com o corpo vazio, antes de validar os outros campos.
+    A resposta é `text/plain` com o script, e o script traz o segredo RADIUS do NAS em texto aberto.
+
+    **Acesso:** área administrativa.
+  security: []
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            key:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Chave de integração do servidor. Envie esta ou `server_key`.
+              example: chave-de-integracao
+            server_key:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Chave de integração do servidor, lida só quando `key` não é enviada.
+              example: chave-de-integracao
+            nas_pk:
+              type: number
+              minimum: 1
+              description: NAS MikroTik a configurar; o script usa o endereço, o segredo RADIUS e a porta de desconexão dele.
+              example: 3
+            ip_controllr:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Endereço IP do Controllr visto pelo NAS, usado como servidor RADIUS e destino dos redirecionamentos.
+              example: 10.0.0.10
+            ip_public:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Endereço IP público do Controllr. Quando é diferente de `ip_controllr`, o script cria o encaminhamento (dst-nat) das portas do Controllr para o acesso de fora da rede; quando é igual, não cria.
+              example: 203.0.113.10
+            check:
+              type: boolean
+              description: |
+                Se o script cria os redirecionamentos das telas de aviso de cobrança e as regras para os perfis com aviso.
+                `true` - cria.
+                `false` ou ausente - não cria.
+                Aceita também `1` e `0`.
+              example: true
+          required:
+            - nas_pk
+            - ip_controllr
+            - ip_public
+  responses:
+    '200':
+      description: Script RouterOS gerado
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: |
+            {
+            ######## Substituir os VALUE="XXXX" com as informacoes corretas, para a integracao do MK com o Controllr ########
+            :global name="IpControllr" value="10.0.0.10";
+            :global name="IpControllrPublico" value="203.0.113.10";
+            :global name="IpNas" value="10.0.0.1";
+            :global name="PortaIncoming" value="3799";
+            :global name="Senha" value="segredo-radius";
+            # Se tiver perfis notifica ira usar Check "sim"
+            :global name="Check" value="sim";
+            ...
+            :log warning "Configuracoes setadas com sucesso";
+            }
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: nas_pk
+                msg: NAS Not Found
+            code: 4
+    '403':
+      description: Chave de integração ausente ou incorreta; corpo vazio.
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

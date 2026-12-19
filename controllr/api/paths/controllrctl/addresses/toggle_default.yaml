@@ -1,0 +1,93 @@
+post:
+  tags:
+    - Endereço
+  operationId: controllrctlAddressesToggleDefault
+  summary: Alternar o endereço padrão do cliente
+  description: |
+    Marca ou desmarca um endereço como o padrão do cliente.
+    Envie em `address_cur_status` a marca atual do endereço, o `address_default` de `/controllrctl/addresses/list`: `0` torna o endereço o padrão e `1` (ou qualquer valor maior) o desmarca.
+    O servidor não lê a marca gravada: ele grava o inverso do valor enviado.
+    Tornar um endereço o padrão tira a marca dos outros endereços do mesmo cliente.
+    Desmarcar o endereço padrão é recusado quando o cliente não tem outro endereço padrão, com `success: false` e a mensagem `Address MUST BE Default|<endereço>|<cliente>`; na prática, para trocar o padrão, marque o novo endereço.
+    Devolve o endereço alterado em `results[0]`; um `address_pk` inexistente devolve `results` vazio e `total` 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/addresses/toggle_default`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            address_pk:
+              type: number
+              minimum: 0
+              description: Endereço a alternar.
+              example: 1288
+            address_cur_status:
+              type: number
+              minimum: 0
+              description: |
+                Marca atual do endereço.
+                `0` - não é o padrão; passa a ser.
+                `1` - é o padrão; deixa de ser.
+              example: 0
+          required:
+            - address_pk
+            - address_cur_status
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O endereço alterado, com os mesmos campos de `/controllrctl/addresses/list` menos `total_contracts`.
+                items:
+                  type: object
+          example:
+            success: true
+            total: 1
+            results:
+              - address_pk: 1288
+                address_identification: Trabalho
+                address: Avenida Afonso Pena
+                address_number: '1500'
+                address_neighborhood: Centro
+                address_siafi: 9051
+                address_province: Campo Grande
+                address_state: MS
+                address_zipcode: '79002070'
+                address_completation: null
+                address_default: 1
+                address_latitude: '0'
+                address_longitude: '0'
+                client_pk: 35
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: address_cur_status
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Address MUST BE Default|1287|35
+            info: Internal Failure

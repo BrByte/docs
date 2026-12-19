@@ -1,0 +1,150 @@
+post:
+  tags:
+    - Endereço
+  operationId: controllrctlAddressesCreate
+  summary: Cadastrar endereço do cliente
+  description: |
+    Cadastra um endereço para um cliente; um cliente pode ter vários endereços.
+    A cidade é identificada por `address_siafi`, o código SIAFI da cidade em `/controllrctl/cities/list` (`cities_cod_siafi`).
+    Quando `address_province` ou `address_state` vêm vazios ou ausentes, são preenchidos com o nome e a UF da cidade desse código.
+    O CEP é gravado só com os dígitos; o tamanho é conferido no texto enviado, antes de tirar os separadores.
+    Em instalações no Brasil o CEP tem exatamente 8 caracteres, então envie só os dígitos (`72904152`, não `72904-152`); em outros países aceita de 5 a 8.
+    Quebras de linha e tabulações no complemento viram espaços.
+    Latitude e longitude são gravadas com a precisão de cerca de 7 dígitos significativos, e o valor lido de volta traz casas a mais, como `-20.4696998596191406` para `-20.4697`.
+
+    O primeiro endereço de um cliente vira o endereço padrão mesmo com `address_default` 0.
+    Cadastrar um endereço com `address_default` 1 tira a marca de padrão dos outros endereços do mesmo cliente.
+    Repetir a identificação de outro endereço do mesmo cliente é recusado com `success: false`.
+
+    Devolve o endereço criado em `results[0]`, com todos os campos de `/controllrctl/addresses/list` menos `total_contracts`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/addresses/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            client_pk:
+              type: number
+              description: Cliente dono do endereço.
+              example: 35
+            address_identification:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome do endereço para o cliente, como `Casa` ou `Trabalho`; único entre os endereços do mesmo cliente.
+              example: Casa
+            address:
+              type: string
+              minLength: 4
+              maxLength: 256
+              description: Logradouro.
+              example: Rua das Palmeiras
+            address_number:
+              type: string
+              maxLength: 64
+              description: Número.
+              example: '120'
+            address_completation:
+              type: string
+              description: Complemento.
+              example: Apto 31
+            address_neighborhood:
+              type: string
+              maxLength: 128
+              description: Bairro.
+              example: Centro
+            address_siafi:
+              type: number
+              description: Código SIAFI da cidade, o `cities_cod_siafi` de `/controllrctl/cities/list`.
+              example: 9051
+            address_province:
+              type: string
+              maxLength: 128
+              description: Nome da cidade. Vazio ou ausente, usa o nome da cidade de `address_siafi`.
+              example: Campo Grande
+            address_state:
+              type: string
+              maxLength: 128
+              description: UF. Vazio ou ausente, usa a UF da cidade de `address_siafi`.
+              example: MS
+            address_zipcode:
+              type: string
+              minLength: 5
+              maxLength: 8
+              description: CEP; aceita vazio. Em instalações no Brasil, exatamente 8 dígitos sem separador.
+              example: '79002000'
+            address_default:
+              type: boolean
+              description: |
+                Se é o endereço padrão do cliente; aceita `1`/`0` ou `true`/`false`.
+                Verdadeiro tira a marca de padrão dos outros endereços do cliente.
+              example: true
+            address_latitude:
+              type: string
+              description: Latitude em graus decimais, de -90 a 90.
+              example: '-20.4697'
+            address_longitude:
+              type: string
+              description: Longitude em graus decimais, de -180 a 180.
+              example: '-54.6201'
+          required:
+            - client_pk
+            - address_identification
+            - address
+            - address_siafi
+            - address_default
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O endereço criado, com os mesmos campos de `/controllrctl/addresses/list` menos `total_contracts`.
+                items:
+                  type: object
+          example:
+            success: true
+            total: 1
+            results:
+              - address_pk: 1287
+                address_identification: Casa
+                address: Rua das Palmeiras
+                address_number: '120'
+                address_neighborhood: Centro
+                address_siafi: 9051
+                address_province: Campo Grande
+                address_state: MS
+                address_zipcode: '79002000'
+                address_completation: Apto 31
+                address_default: 1
+                address_latitude: '-20.4696998596191406'
+                address_longitude: '-54.6200981140136719'
+                client_pk: 35
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: address_latitude
+                msg: value must be between -90 and 90
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

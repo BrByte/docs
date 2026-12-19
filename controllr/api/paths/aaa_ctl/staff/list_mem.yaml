@@ -1,0 +1,164 @@
+post:
+  tags:
+    - Funcionário
+  operationId: aaaCtlStaffListMem
+  summary: Listar funcionários com acesso aos equipamentos MikroTik
+  description: |
+    Lista os funcionários que o serviço de autenticação conhece, com o acesso deles aos equipamentos MikroTik pelo RADIUS.
+    É o acesso configurado no cadastro do funcionário: login, senha, grupo, sub-rede de origem e horários permitidos.
+    A lista vem da memória do serviço de autenticação, não aceita `where` e pode ser filtrada com `search_term` e `search_value` e com os filtros `filter_*`.
+    Um funcionário cadastrado ou alterado aparece aqui depois que o serviço recarrega os funcionários; um funcionário excluído continua na lista até o serviço ser reiniciado.
+    A senha de acesso vem em texto aberto em `staff_mk_access_password`.
+    `total` é a quantidade depois dos filtros e antes de `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/staff/list_mem`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            filter_staff_enabled:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Ausente, não filtra pela situação do funcionário.
+                `1` - só funcionários ativos.
+                `0` - só funcionários inativos.
+              example: 1
+            filter_staff_mk_access_enabled:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Ausente, não filtra pelo acesso MikroTik.
+                `1` - só funcionários com o acesso MikroTik habilitado.
+                `0` - só funcionários com o acesso MikroTik desabilitado.
+              example: 1
+            filter_staff_ontime_enabled:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Ausente, não filtra pelo horário.
+                `1` - só funcionários que estão agora dentro de um dos horários permitidos.
+                `0` - só funcionários fora dos horários permitidos.
+              example: 1
+            search_term:
+              type: string
+              enum:
+                - staff_pk
+                - staff_name
+              description: |
+                Campo da busca; só tem efeito junto com `search_value`.
+                `staff_pk` - igual ao identificador informado.
+                `staff_name` - nome que contém o texto, sem diferenciar maiúsculas.
+                Outro campo que comece com `staff_` é ignorado; um campo sem esse prefixo devolve a lista vazia.
+              example: staff_name
+            search_value:
+              type: string
+              description: Valor procurado no campo indicado em `search_term`.
+              example: Pereira
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              enum:
+                - staff_pk
+                - staff_name
+                - staff_mk_access_subnet
+                - staff_mk_access_login
+                - staff_mk_access_password
+                - staff_mk_access_groupname
+                - staff_mk_access_enabled
+                - staff_ontime_enabled
+              description: |
+                Campo da resposta pelo qual ordenar; sem ele, a lista sai na ordem de `staff_pk`.
+                `staff_mk_access_enabled` ordena, na prática, pela situação do funcionário (`staff_enabled`).
+              example: staff_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de funcionários depois dos filtros, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    staff_pk:
+                      type: number
+                      description: Identificador do funcionário.
+                    staff_name:
+                      type: string
+                    staff_enabled:
+                      type: boolean
+                      description: Se o funcionário está ativo.
+                    staff_mk_access_enabled:
+                      type: boolean
+                      description: Se o acesso aos equipamentos MikroTik está habilitado.
+                    staff_mk_access_login:
+                      type: string
+                      description: Login usado no equipamento MikroTik.
+                    staff_mk_access_password:
+                      type: string
+                      description: Senha do acesso MikroTik, em texto aberto.
+                    staff_mk_access_groupname:
+                      type: string
+                      description: Grupo de usuários do MikroTik aplicado no login, como `full` ou `read`.
+                    staff_mk_access_subnet:
+                      type: string
+                      description: Sub-rede de origem de onde o login é aceito.
+                    staff_mk_access_ontimes:
+                      type: string
+                      description: Horários em que o login é permitido, no formato do cadastro do funcionário.
+                    staff_ontime_enabled:
+                      type: boolean
+                      description: Se o momento atual está dentro de um dos horários permitidos.
+          example:
+            success: true
+            total: 1
+            results:
+              - staff_pk: 3
+                staff_name: Funcionário Exemplo
+                staff_mk_access_subnet: 192.168.0.0/24
+                staff_mk_access_login: operador
+                staff_mk_access_password: senha-exemplo
+                staff_mk_access_groupname: full
+                staff_mk_access_ontimes: ''
+                staff_enabled: true
+                staff_mk_access_enabled: true
+                staff_ontime_enabled: false
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

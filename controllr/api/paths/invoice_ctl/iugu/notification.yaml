@@ -1,0 +1,109 @@
+post:
+  tags:
+    - Webhooks de Pagamento
+  operationId: invoiceCtlIuguNotification
+  summary: Receber notificação de pagamento da Iugu
+  description: |
+    Recebe os gatilhos (webhooks) que a Iugu envia quando uma fatura dela muda de situação.
+    É o endereço que o sistema informa à Iugu ao emitir cada cobrança, `/service/iugu/notification?bank_pk=<conta>&invoice_pk=<fatura>`: não é feito para ser chamado por integradores.
+
+    A Iugu envia um formulário com `event` (obrigatório; o nome do evento, como a mudança de situação da fatura) e os campos `data[...]`, dos quais valem `data[id]` (a fatura na Iugu) e `data[order_id]`.
+    O sistema não verifica o token dos gatilhos da Iugu nem a origem da chamada: todo formulário com `event` é registrado.
+
+    Nada é baixado com base no corpo recebido: em alguns segundos o sistema consulta na Iugu, com as credenciais da conta, a fatura `data[id]` e age conforme a resposta.
+    A fatura do sistema é a que tem `data[id]` como chave no gateway; quando nenhuma tem, vale o `invoice_pk` recebido ou, sem ele, o `order_id` informado pela Iugu.
+    Com a situação `paid` ou `partially_paid`, a fatura é baixada com o total pago e a data de pagamento informados pela Iugu, e as taxas da Iugu como tarifa.
+    A baixa só vale para uma fatura emitida pela mesma conta e ainda sem pagamento; se o valor pago for menor que o da fatura, a diferença é lançada como desconto.
+    `expired` e `canceled` só ficam registrados na notificação; a fatura não muda.
+    O `bank_pk` da URL só é considerado quando o formulário também traz `bank_pk`; sem ele, a notificação é atribuída à conta da fatura `invoice_pk` e, sem fatura, à primeira conta Iugu carregada.
+    Cada notificação e o resultado da consulta aparecem em `/invoice_ctl/invoice_notice/list`.
+
+    Responde 200 com o número da notificação gravada em `results[0].notice_pk`.
+    Uma notificação com o mesmo `data[id]` de outra ainda não processada não é gravada e recebe 200 com `success: false`.
+    Responde HTTP 404 sem corpo, com a linha de status `404 Not Found`, quando falta `event`.
+
+    **Acesso:** pública, sem login.
+  security: []
+  parameters:
+    - name: bank_pk
+      in: query
+      required: false
+      description: Conta bancária (Iugu) a que a notificação pertence; só é considerada quando o formulário também traz `bank_pk`.
+      schema:
+        type: number
+      example: 42
+    - name: invoice_pk
+      in: query
+      required: false
+      description: Fatura a que a notificação se refere, quando o formulário não traz `invoice_pk`; o sistema a inclui no endereço que informa por cobrança.
+      schema:
+        type: number
+      example: 224
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            event:
+              type: string
+              description: Gatilho da Iugu.
+              example: invoice.status_changed
+            data[id]:
+              type: string
+              description: Identificador da fatura na Iugu; é a fatura consultada.
+              example: 1757E1D7FD5E410A9C563024250015BF
+            data[order_id]:
+              type: string
+              description: Pedido informado à Iugu; fica registrado.
+              example: '224'
+            data[status]:
+              type: string
+              description: Situação enviada pela Iugu; não é usada, a situação vem da consulta.
+              example: paid
+            invoice_pk:
+              type: number
+              description: Fatura do sistema; tem prioridade sobre o `invoice_pk` da URL.
+              example: 224
+            bank_pk:
+              type: number
+              description: Quando presente, faz valer o `bank_pk` da URL.
+              example: 42
+          required:
+            - event
+  responses:
+    '200':
+      description: Notificação gravada; a consulta à Iugu acontece depois.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    notice_pk:
+                      type: number
+                      description: Número da notificação, o mesmo de `/invoice_ctl/invoice_notice/list`.
+          example:
+            success: true
+            total: 1
+            results:
+              - notice_pk: 15874
+    '404':
+      description: Sem corpo; a linha de status é `404 Not Found`. Faltou `event`.
+    default:
+      description: Falha de banco de dados.
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 'FAILURE: DataBase Connection'

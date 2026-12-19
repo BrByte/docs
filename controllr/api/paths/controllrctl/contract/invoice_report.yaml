@@ -1,0 +1,304 @@
+post:
+  tags:
+    - Contrato
+  operationId: controllrctlContractInvoiceReport
+  summary: Listar contratos com o resumo das faturas
+  description: |
+    Lista os contratos não excluídos com o cliente e um resumo financeiro das faturas não excluídas de cada um: quantidade, valores e datas, separados em sem baixa, em aberto, vencidas, pagas e pagas com atraso.
+    Os campos do resumo começam com `i_`; um contrato sem faturas traz todos eles nulos.
+    Uma fatura conta como paga quando tem data de crédito, e como vencida quando está sem baixa e o vencimento já passou.
+    Filtre com [where](#where) sobre os campos da resposta, por exemplo `i_late_count` para achar contratos com faturas vencidas, e pagine com `start` e `limit`.
+    O identificador do cliente existe também no cadastro do cliente: escreva `client_pk` no `where` com o prefixo, como no exemplo, ou a consulta responde com erro.
+    A lista inclui todos os escritórios, mesmo para um operador vinculado a escritórios.
+
+    **Acesso:** área administrativa; permissão `controllrctl/contract/invoice_report`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"i_late_count","oper":2,"value":0},{"field":"AND"},{"field":"contract.client_pk","oper":5,"value":65}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: i_late_amount_doc
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de contratos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contract_pk:
+                      type: number
+                    contract_number:
+                      type: number
+                    contract_pay_day:
+                      type: number
+                      description: Dia de vencimento.
+                    contract_amount:
+                      type: string
+                      description: Valor mensal.
+                    contract_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    contract_status:
+                      type: number
+                      description: Situação, de `0` Desativado a `5` Cancelado.
+                    i_contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Contrato do resumo; nulo quando o contrato não tem faturas.
+                    i_total_count:
+                      type:
+                        - number
+                        - 'null'
+                      description: Faturas não excluídas do contrato, de qualquer tipo.
+                    i_total_amount_doc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores das faturas.
+                    i_total_amount_paid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores pagos.
+                    i_date_due_first:
+                      type:
+                        - string
+                        - 'null'
+                      description: Primeiro vencimento, `AAAA-MM-DD`.
+                    i_date_due_last:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último vencimento.
+                    i_pend_count:
+                      type:
+                        - number
+                        - 'null'
+                      description: Faturas sem baixa (em aberto ou vencidas).
+                    i_pend_due_first:
+                      type:
+                        - string
+                        - 'null'
+                      description: Primeiro vencimento sem baixa.
+                    i_pend_due_last:
+                      type:
+                        - string
+                        - 'null'
+                    i_pend_amount_doc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor das faturas sem baixa.
+                    i_open_count:
+                      type:
+                        - number
+                        - 'null'
+                      description: Faturas sem baixa e ainda não vencidas.
+                    i_open_due_first:
+                      type:
+                        - string
+                        - 'null'
+                    i_open_due_last:
+                      type:
+                        - string
+                        - 'null'
+                    i_open_amount_doc:
+                      type:
+                        - string
+                        - 'null'
+                    i_late_count:
+                      type:
+                        - number
+                        - 'null'
+                      description: Faturas sem baixa e vencidas.
+                    i_late_due_first:
+                      type:
+                        - string
+                        - 'null'
+                    i_late_due_last:
+                      type:
+                        - string
+                        - 'null'
+                    i_late_amount_doc:
+                      type:
+                        - string
+                        - 'null'
+                    i_paid_count:
+                      type:
+                        - number
+                        - 'null'
+                      description: Faturas com baixa.
+                    i_paid_due_first:
+                      type:
+                        - string
+                        - 'null'
+                    i_paid_due_last:
+                      type:
+                        - string
+                        - 'null'
+                    i_paid_credit_first:
+                      type:
+                        - string
+                        - 'null'
+                      description: Primeira data de crédito.
+                    i_paid_credit_last:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última data de crédito.
+                    i_paid_amount_doc:
+                      type:
+                        - string
+                        - 'null'
+                    i_paid_amount_paid:
+                      type:
+                        - string
+                        - 'null'
+                    i_paid_pay_day:
+                      type:
+                        - string
+                        - 'null'
+                      description: Média de dias entre o vencimento e o crédito das faturas pagas; negativa quando pagas antes.
+                    i_paid_pay_due:
+                      type:
+                        - string
+                        - 'null'
+                      description: Média de dias de antecedência das faturas pagas até o vencimento.
+                    i_off_count:
+                      type:
+                        - number
+                        - 'null'
+                      description: Faturas pagas depois do vencimento.
+                    i_off_due_first:
+                      type:
+                        - string
+                        - 'null'
+                    i_off_due_last:
+                      type:
+                        - string
+                        - 'null'
+                    i_off_credit_first:
+                      type:
+                        - string
+                        - 'null'
+                    i_off_credit_last:
+                      type:
+                        - string
+                        - 'null'
+                    i_off_amount_doc:
+                      type:
+                        - string
+                        - 'null'
+                    i_off_amount_paid:
+                      type:
+                        - string
+                        - 'null'
+                    i_off_pay_day:
+                      type:
+                        - string
+                        - 'null'
+                      description: Média de dias de atraso das faturas pagas depois do vencimento.
+                    client_pk:
+                      type: number
+                    client_name:
+                      type: string
+                    client_lastname:
+                      type:
+                        - string
+                        - 'null'
+                    client_complete_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - contract_pk: 55
+                contract_number: 1013
+                contract_pay_day: 10
+                contract_amount: '99.90'
+                contract_date_cad: '2026-01-02 14:43:58'
+                contract_status: 1
+                i_contract_pk: 55
+                i_total_count: 14
+                i_total_amount_doc: '1398.60'
+                i_total_amount_paid: '1198.80'
+                i_date_due_first: '2026-01-10'
+                i_date_due_last: '2027-02-10'
+                i_pend_count: 2
+                i_pend_due_first: '2026-12-10'
+                i_pend_due_last: '2027-01-10'
+                i_pend_amount_doc: '199.80'
+                i_open_count: 1
+                i_open_due_first: '2027-01-10'
+                i_open_due_last: '2027-01-10'
+                i_open_amount_doc: '99.90'
+                i_late_count: 1
+                i_late_due_first: '2026-12-10'
+                i_late_due_last: '2026-12-10'
+                i_late_amount_doc: '99.90'
+                i_paid_count: 12
+                i_paid_due_first: '2026-01-10'
+                i_paid_due_last: '2026-11-10'
+                i_paid_credit_first: '2026-01-09 00:00:00'
+                i_paid_credit_last: '2026-11-12 00:00:00'
+                i_paid_amount_doc: '1198.80'
+                i_paid_amount_paid: '1198.80'
+                i_paid_pay_day: '-0.5833333333333333'
+                i_paid_pay_due: '1.1000000000000000'
+                i_off_count: 2
+                i_off_due_first: '2026-04-10'
+                i_off_due_last: '2026-11-10'
+                i_off_credit_first: '2026-04-12 00:00:00'
+                i_off_credit_last: '2026-11-12 00:00:00'
+                i_off_amount_doc: '199.80'
+                i_off_amount_paid: '199.80'
+                i_off_pay_day: '2.0000000000000000'
+                client_pk: 65
+                client_name: Cliente
+                client_lastname: Exemplo
+                client_complete_name: Cliente Exemplo
+    default:
+      description: Erro, como um campo ambíguo no `where`
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: column reference "client_pk" is ambiguous

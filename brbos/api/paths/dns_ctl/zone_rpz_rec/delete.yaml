@@ -1,0 +1,71 @@
+post:
+  tags:
+    - RPZ Zone - Registros
+  summary: Deletar
+  description: |
+    Remove um ou mais registros de uma zona RPZ, identificados por `rec_signature` (obtido em `zone_rpz_rec/list`).
+
+    Para remover vários registros de uma vez, envie as assinaturas em um único campo `rec_signature`, separadas por `;` (ex.: `rec_signature=sig1;sig2;sig3`).
+    Somente a primeira ocorrência do campo `rec_signature` no corpo é lida; repetir o campo não remove os demais.
+
+    Assinaturas que não correspondem a nenhum registro são ignoradas sem erro.
+    Sem `rec_signature`, nenhum registro é removido e a resposta também é de sucesso.
+
+    A zona não aceita edição manual quando tem download configurado (erro `Locked`).
+    Grava o arquivo da zona e pede ao Unbound para recarregar a zona.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_rpz_rec/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name
+          properties:
+            zone_name:
+              type: string
+              minLength: 1
+              maxLength: 511
+              description: Nome da zona RPZ.
+              example: rpz.example.
+            rec_signature:
+              type: string
+              minLength: 1
+              description: Uma ou mais assinaturas de registros, separadas por `;`.
+              example: 9b2f4c1d7e8a3b5c6d0e1f2a3b4c5d6e;0c7d1e2f3a4b5c6d7e8f9a0b1c2d3e4f
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            zona:
+              summary: Zona inexistente
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Invalid Zone
+                code: 3
+            bloqueada:
+              summary: Zona com download configurado
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Locked
+                code: 3

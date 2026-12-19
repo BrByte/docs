@@ -1,0 +1,65 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxGenerateXml
+  summary: Baixar o XML da nota fiscal
+  description: |
+    Devolve o arquivo XML de uma nota fiscal, como download; não é uma resposta JSON.
+    Não envia nada à autoridade fiscal e não altera a nota.
+    O nome do arquivo segue o modelo: `nfcom_<número>.xml` para NFCom, `nfse_<número>.xml` para NFS-e e `nfe_<número>.xml` para NF-e e para os demais modelos.
+    Para uma nota ainda não enviada, aguardando criação ou com falha na criação, o XML é montado na hora com os dados atuais da nota e não tem a assinatura nem o protocolo da autoridade fiscal.
+    Para as demais, é o XML guardado do último envio, com o protocolo de autorização quando houver.
+    As notas de NF modelo 21 e 22 também saem como `nfe_<número>.xml`, montadas no leiaute da NF-e, que não é o documento fiscal delas.
+    Quando a nota está sendo transmitida neste momento, o arquivo vem com o nome `tax.xml` e o conteúdo do envio em andamento.
+
+    O painel abre este endereço por GET, com `tax_pk` na consulta; por POST, envie `tax_pk` no corpo.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax/generate_xml`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tax_pk:
+              type: number
+              description: Nota cujo XML será baixado, como em `/invoice_ctl/tax/list`.
+              example: 27841
+          required:
+            - tax_pk
+  responses:
+    '200':
+      description: O XML da nota, como anexo com o nome do arquivo.
+      content:
+        application/xml:
+          schema:
+            type: string
+            format: binary
+    '400':
+      description: Parâmetro ausente ou inválido.
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tax_pk
+                msg: Required Field
+            code: 4
+    '404':
+      description: Nota inexistente, sem itens ou de emissor excluído; página HTML de erro.
+      content:
+        text/html:
+          example: <head><title>404 Not Found</title></head><body bgcolor="white"><center><h1>404 Not Found</h1></center></body>
+    '500':
+      description: Falha ao ler a nota, ou nota em transmissão sem conteúdo ainda; página HTML de erro.
+      content:
+        text/html:
+          example: <center><h1>505 Internal Server Error</h1></center>
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

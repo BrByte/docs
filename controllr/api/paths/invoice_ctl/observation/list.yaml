@@ -1,0 +1,205 @@
+post:
+  tags:
+    - Cobranças Observação
+  operationId: invoiceCtlObservationList
+  summary: Listar faturas em observação
+  description: |
+    Lista as observações de fatura, inclusive as excluídas, as expiradas e as de faturas já pagas.
+    Filtre com [where](#where) sobre os campos da resposta e pagine com `start` e `limit`; para ver só as válidas, filtre `obs_deleted` falso e `obs_status` 0.
+    No filtro, o contrato e o cliente precisam ser escritos como no exemplo; sem o prefixo a consulta falha por ambiguidade.
+
+    Cada observação vem com todos os campos da fatura, do contrato da fatura e do cliente; o schema abaixo lista os mais usados.
+    `obs_status` diz em que pé está a observação: as expiradas e as de fatura paga são marcadas pelo sistema.
+    Um operador vinculado a escritórios vê só as observações de contratos desses escritórios.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/observation/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"obs_deleted","oper":5,"value":false},{"field":"AND"},{"field":"invoice_obs.contract_pk","oper":5,"value":23}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: obs_date_cad
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de observações que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    obs_pk:
+                      type: number
+                      description: Identificador da observação.
+                    obs_text:
+                      type: string
+                      description: Motivo da observação.
+                    obs_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    obs_date_end:
+                      type:
+                        - string
+                        - 'null'
+                      description: Fim da liberação, `AAAA-MM-DD HH:MM:SS`.
+                    obs_status:
+                      type: number
+                      enum: [0, 1, 2, 3]
+                      description: |
+                        Situação.
+                        `0` - ativa.
+                        `1` - desativada.
+                        `2` - expirada.
+                        `3` - fatura paga.
+                    obs_origin:
+                      type: number
+                      enum: [0, 1, 2, 3]
+                      description: |
+                        Quem colocou a fatura em observação.
+                        `0` - um operador.
+                        `1` - o cliente, pela área do cliente.
+                        `2` - o cliente, por telefone.
+                        `3` - uma integração pela API.
+                    obs_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Login do operador que cadastrou.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que cadastrou.
+                    obs_deleted:
+                      type: boolean
+                    obs_date_deleted:
+                      type:
+                        - string
+                        - 'null'
+                      description: Exclusão, `AAAA-MM-DD HH:MM:SS`.
+                    invoice_pk:
+                      type: number
+                    contract_pk:
+                      type: number
+                    client_pk:
+                      type: number
+                    invoice_nosso_num:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nosso número do boleto.
+                    invoice_document_number:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_amount_document:
+                      type: string
+                      description: Valor da fatura.
+                    invoice_amount_paid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor pago; nulo enquanto em aberto.
+                    invoice_date_due:
+                      type: string
+                      description: Vencimento, `AAAA-MM-DD`.
+                    invoice_date_credit:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data do pagamento, `AAAA-MM-DD`; nula enquanto em aberto.
+                    invoice_deleted:
+                      type: boolean
+                    contract_number:
+                      type: number
+                    contract_status:
+                      type: number
+                      description: Situação do contrato, como em `/controllrctl/contract/list`.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório do contrato.
+                    client_complete_name:
+                      type: string
+                    client_name:
+                      type: string
+                    client_lastname:
+                      type: string
+                    client_doc1:
+                      type: string
+                      description: CPF ou CNPJ.
+                    client_status:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - obs_pk: 6
+                obs_text: Cliente informou que já pagou e pediu a liberação do acesso.
+                obs_date_cad: '2026-03-16 17:09:33'
+                obs_date_end: '2026-03-18 16:25:13'
+                obs_status: 0
+                obs_origin: 0
+                obs_username: operador
+                user_pk: 2
+                obs_deleted: false
+                obs_date_deleted: null
+                invoice_pk: 16
+                contract_pk: 2
+                client_pk: 5
+                invoice_nosso_num: '000000000000016'
+                invoice_document_number: null
+                invoice_amount_document: '100.00'
+                invoice_amount_paid: null
+                invoice_date_due: '2026-03-10'
+                invoice_date_credit: null
+                invoice_deleted: false
+                contract_number: 2
+                contract_status: 1
+                offices_pk: 1
+                client_complete_name: Cliente Exemplo
+                client_name: Cliente
+                client_lastname: Exemplo
+                client_doc1: '00000000000'
+                client_status: 1
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

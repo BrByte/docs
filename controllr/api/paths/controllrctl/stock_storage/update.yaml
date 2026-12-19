@@ -1,0 +1,108 @@
+post:
+  tags:
+    - Depósito
+  summary: Alterar depósito
+  description: |
+    Altera o nome, a descrição, a cor, a situação ou as regras de entrada, retirada e venda de um depósito.
+    Só os campos enviados mudam; envie ao menos um além de `storage_pk`, porque só com ele a resposta é HTTP 400 com `code` 3.
+    Desativar o depósito o tira de `/controllrctl/stock_storage/list_combo`; o saldo e as movimentações dele continuam.
+    A data de alteração (`storage_date_edt`) não é atualizada.
+    Devolve o depósito alterado em `results[0]`; quando `storage_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_storage/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            storage_pk:
+              type: number
+              description: Depósito a alterar.
+              example: 4
+            storage_name:
+              type: string
+              minLength: 3
+              maxLength: 150
+              description: Nome do depósito.
+              example: Depósito Centro
+            storage_desc:
+              type: string
+              minLength: 3
+              maxLength: 250
+              description: Descrição; não pode ser esvaziada.
+              example: Almoxarifado da sede
+            storage_color:
+              type: string
+              minLength: 1
+              maxLength: 32
+              description: Cor de destaque no painel, como `#0A689F`.
+              example: '#0A689F'
+            storage_active:
+              type: boolean
+              description: Se o depósito está ativo.
+              example: true
+            storage_allow_in:
+              type: boolean
+              description: Se o depósito aceita entradas de produtos.
+              example: true
+            storage_allow_withdraw:
+              type: boolean
+              description: Se o depósito aceita retiradas de produtos.
+              example: false
+            storage_allow_sale:
+              type: boolean
+              description: Se o depósito aceita itens de venda de operadores fora do grupo de acesso Root.
+              example: true
+          required:
+            - storage_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando o depósito foi alterado, 0 quando `storage_pk` não existe.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: O depósito, com os mesmos campos da resposta de `/controllrctl/stock_storage/create`.
+          example:
+            success: true
+            total: 1
+            results:
+              - storage_pk: 4
+                storage_name: Depósito Centro
+                storage_desc: Almoxarifado da sede
+                storage_color: '#0A689F'
+                storage_active: true
+                storage_allow_in: true
+                storage_allow_withdraw: false
+                storage_allow_sale: true
+                storage_date_add: '2026-03-10 09:15:00'
+                storage_date_edt: '2026-03-10 09:15:00'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: storage_allow_withdraw
+                msg: Invalid Boolean
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

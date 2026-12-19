@@ -1,0 +1,104 @@
+post:
+  tags:
+    - OLT
+  operationId: fiberCtlOltListCommands
+  summary: Listar os comandos trocados com a OLT
+  description: |
+    Lista as últimas linhas trocadas com a OLT pela conexão telnet: os comandos enviados e as respostas recebidas.
+    O serviço guarda as 1024 linhas mais recentes de cada OLT.
+    O histórico é apagado por `/fiber_ctl/olt/clear_commands`, por `/fiber_ctl/olt/reconnect` e por uma alteração que reconecta a OLT em `/fiber_ctl/olt/update`.
+    As linhas só são guardadas quando o registro de comandos da OLT está ligado (`olt_debug` diferente de 0) e com destino na lista (`olt_debug_log` 0 ou 2); com o registro desligado a lista vem vazia.
+    Para acompanhar a conversa, envie em `min_id` o maior `message_id` já recebido: voltam só as linhas mais novas.
+    Pagine com `start` e `limit`; `total` é a quantidade antes da paginação.
+    `sort` e `dir` não têm efeito: ordene pelo `message_id`.
+    Uma OLT inexistente, ou trazida de um gerenciador de fibra, responde 400 com a mensagem `Olt PK [N] not found` no campo `olt_pk`.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/olt/list_commands`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            olt_pk:
+              type: number
+              minimum: 1
+              description: OLT cujas linhas listar.
+              example: 7
+            min_id:
+              type: number
+              description: Devolve só as linhas com `message_id` maior que este. Ausente ou 0 devolve todas.
+              example: 15230
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 200
+          required:
+            - olt_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Linhas guardadas que atendem a `min_id`, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    message_id:
+                      type: number
+                      description: Número sequencial da linha, crescente.
+                    message_date:
+                      type: string
+                      description: Momento da linha, `AAAA-MM-DD HH:MM:SS`.
+                    message_msg:
+                      type: string
+                      description: Texto da linha, até 255 caracteres.
+                    message_is_out:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        `1` - comando enviado à OLT.
+                        `0` - resposta recebida da OLT.
+          example:
+            success: true
+            total: 2
+            results:
+              - message_id: 15231
+                message_date: '2026-05-12 10:41:07'
+                message_msg: show gpon onu state gpon-olt_1/2/3
+                message_is_out: 1
+              - message_id: 15232
+                message_date: '2026-05-12 10:41:07'
+                message_msg: 'gpon-onu_1/2/3:1   enable   enable   operation   working'
+                message_is_out: 0
+    '400':
+      description: Parâmetros inválidos ou OLT não encontrada
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: olt_pk
+                msg: Olt PK [99] not found
+            code: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

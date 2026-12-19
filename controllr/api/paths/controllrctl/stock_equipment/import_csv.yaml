@@ -1,0 +1,144 @@
+post:
+  tags:
+    - Equipamentos
+  operationId: controllrctlStockEquipmentImportCsv
+  summary: Importar equipamentos de arquivo CSV
+  description: |
+    Cadastra equipamentos em lote a partir de um arquivo CSV, todos com o mesmo escritório, modelo, categoria, fornecedor e data de compra.
+    Envie como `multipart/form-data`, com o arquivo no campo `file` e os demais campos no mesmo formulário.
+    O arquivo pode ter até 10 MB e é apagado do servidor depois do processamento.
+
+    Cada linha é um equipamento, com 8 colunas separadas por `;`: identificador (vazio usa o próximo disponível), nome, MAC, número de patrimônio, lote, número da nota fiscal, série da nota fiscal e observação.
+    Nome, MAC, patrimônio, lote e observação são obrigatórios; a nota fiscal e a série podem ficar vazias.
+    Linhas podem terminar em `\r\n` ou `\n` e linhas vazias são ignoradas; a primeira linha só é pulada quando `header` é verdadeiro.
+    Os equipamentos entram na situação Em estoque, sem contrato.
+
+    Devolve uma linha de resultado por linha do arquivo, com `status` `1` para os equipamentos cadastrados e `0` para as linhas recusadas, com o motivo em `observation`.
+    Uma linha com número de colunas diferente de 8 é recusada, mas o resultado dela repete o identificador, o número e o nome da linha anterior.
+    Alguns erros fazem a importação inteira falhar, sem cadastrar nada: um identificador que não é número, um MAC com mais de 17 caracteres ou já usado por outro equipamento, um texto maior que o campo, ou um escritório, modelo, categoria ou fornecedor que não existe.
+    O MAC do arquivo não tem o formato conferido.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_equipment/import_csv`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          properties:
+            file:
+              type: string
+              format: binary
+              description: Arquivo CSV com os equipamentos, até 10 MB.
+            offices_pk:
+              type: number
+              description: Escritório dos equipamentos.
+              example: 1
+            model_pk:
+              type: number
+              minimum: 1
+              description: Modelo dos equipamentos.
+              example: 4
+            category_pk:
+              type: number
+              description: Categoria de estoque dos equipamentos.
+              example: 1
+            suppliers_pk:
+              type: number
+              description: Fornecedor dos equipamentos.
+              example: 2
+            equipment_date_buy:
+              type: string
+              description: Data da compra, `AAAA-MM-DD`.
+              example: '2026-03-02'
+            header:
+              type: boolean
+              description: Verdadeiro pula a primeira linha do arquivo, o cabeçalho. Omitido, a primeira linha é importada.
+              example: true
+          required:
+            - file
+            - offices_pk
+            - model_pk
+            - category_pk
+            - suppliers_pk
+            - equipment_date_buy
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Número de linhas processadas.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Identificador do equipamento cadastrado; nulo nas linhas recusadas.
+                    number:
+                      type:
+                        - number
+                        - 'null'
+                      description: Posição da linha no arquivo, a partir de 0, contando o cabeçalho.
+                    name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do equipamento na linha.
+                    status:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        `1` - cadastrado.
+                        `0` - recusado.
+                    observation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo da recusa, como `Equipment mac must be informed` ou `ID already registered in the system (15)`.
+          example:
+            success: true
+            total: 2
+            results:
+              - pk: 313
+                number: 1
+                name: ONU Huawei EG8145V5
+                status: 1
+                observation: null
+              - pk: null
+                number: 2
+                name: ONU Huawei EG8145V5
+                status: 0
+                observation: Equipment batch must be informed
+    '400':
+      description: Parâmetros inválidos, ou erro que desfaz a importação
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: file_name
+                msg: Invalid Size ~ 10 MB
+            code: 4
+    default:
+      description: MAC já usado por outro equipamento
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '23505'
+            message: duplicate key value violates unique constraint "equipment_mac_unique"
+            info: Can't create duplicated entry

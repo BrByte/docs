@@ -1,0 +1,109 @@
+post:
+  tags:
+    - Odômetro
+  operationId: fleetCtlOdometerListCombo
+  summary: Listar leituras de odômetro para seleção
+  description: |
+    Lista as leituras de odômetro com poucos campos, para preencher uma caixa de seleção: a descrição, o veículo e o operador que registrou.
+    Todas as leituras entram; filtre com [where](#where), por exemplo por `vehicle_pk`, e pagine com `start` e `limit`.
+    No filtro, use `fleet_odometer.user_pk` para o operador: `user_pk` sozinho é ambíguo e a consulta responde com erro.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/odometer/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"vehicle_pk","oper":5,"value":2}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: odometer_pk
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de leituras que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    odometer_pk:
+                      type: number
+                      description: Identificador da leitura.
+                    odometer_desc:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_pk:
+                      type:
+                        - number
+                        - 'null'
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que registrou a leitura.
+                    vehicle_name:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_license_plate:
+                      type:
+                        - string
+                        - 'null'
+                      description: Placa do veículo.
+                    user_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do operador que registrou.
+          example:
+            success: true
+            total: 1
+            results:
+              - odometer_pk: 31
+                odometer_desc: Saída para instalação no bairro Centro
+                vehicle_pk: 2
+                user_pk: 5
+                vehicle_name: Strada 02
+                vehicle_license_plate: ABC1D23
+                user_name: Operador Exemplo
+    default:
+      description: Erro, como um filtro com campo ambíguo
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'

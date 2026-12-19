@@ -1,0 +1,21 @@
+#!/bin/sh
+# controllr, the Controllr command line: s2cmd with controllr.yaml, which sits next to this script.
+# Runs the installed s2cmd, or fetches it with npx when none is installed.
+set -eu
+
+# Follow symlinks, so a link to this script from a bin directory still finds the document.
+self=$0
+while [ -L "$self" ]; do
+  link=$(readlink -- "$self")
+  case $link in
+    /*) self=$link ;;
+    *) self=$(dirname -- "$self")/$link ;;
+  esac
+done
+document=$(CDPATH= cd -- "$(dirname -- "$self")" && pwd)/controllr.yaml
+
+if command -v s2cmd >/dev/null 2>&1; then
+  exec s2cmd --document "$document" "$@"
+fi
+# 0.4 is any 0.4.x: the first with the login prompt and saved settings that controllr.yaml uses.
+exec npx --yes s2cmd@0.4 --document "$document" "$@"

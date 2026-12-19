@@ -1,0 +1,110 @@
+post:
+  tags:
+    - Alertas DDoS
+  operationId: aaaCtlAlertNotify
+  summary: Receber aviso de ataque DDoS do serviço de mitigação
+  description: |
+    Recebe o aviso de início ou de fim de um ataque DDoS enviado pelo serviço de mitigação contratado pelo provedor e o registra como alerta.
+    É o endereço configurado no serviço de mitigação (webhook): não é feito para ser chamado por integradores.
+    Não usa login; o acesso é controlado só pelo `token` na URL, que deve começar com a chave do servidor configurada em `/aaa_ctl/config/set_data`.
+    Enquanto a chave não é configurada, o endpoint aceita um token padrão de fábrica; configure a chave antes de expor o endereço.
+
+    O serviço deve enviar um objeto JSON cujo campo `text` traz o aviso; os demais campos são ignorados.
+    O começo do texto diz o formato e se o ataque começou ou terminou:
+    - `started targeting ` e `completed targeting `: `<alvo> - <ASN>`, uma quebra de linha e `<data> UTC - <prefixo> - <descrição> - <duração> seconds - <volume> - <taxa>`.
+    - `Detected an attack against ` e `Attack against `: o endereço entre dois `*`, as datas como `<!date^<segundos desde 1970>^...>` e a taxa depois de `Bytes:* `.
+    - `DDOS attack started ` e `DDOS attack completed `: `(<alvo>): <taxa> against IP <prefixo>: <descrição>`, uma linha em branco e `<início> UTC / <fim> UTC: <duração> seconds`.
+
+    O início do ataque é gravado no horário de Brasília no primeiro formato e em UTC nos outros dois.
+    No segundo formato um endereço terminado em `.0` é gravado como `/24` e os demais como `/32`.
+    Taxas e volumes são convertidos com múltiplos de 1024: `207 Mbps` vira 217055232.
+    O prefixo atacado é procurado nos blocos IP dos contratos; quando encontrado, o alerta fica ligado ao item de contrato e aparece para o cliente.
+    O aviso de fim de um ataque atualiza o alerta aberto pelo aviso de início, de mesmo prefixo e mesmo início, em vez de criar outro.
+
+    Responde 200 com o alerta criado em `results[0]`, como em `/aaa_ctl/alert/create`; quando o aviso atualizou um alerta existente, `results` vem vazio e `total` é 0.
+    Responde 403 com o texto `Forbidden` quando o token não confere e 400 com o texto `Bad Request` quando o corpo não é JSON, não tem `text` ou o texto não segue nenhum dos formatos.
+
+    **Acesso:** pública, sem login.
+  security: []
+  parameters:
+    - name: token
+      in: query
+      required: true
+      description: Chave do servidor configurada em `/aaa_ctl/config/set_data`; o token precisa começar com ela.
+      schema:
+        type: string
+      example: chave-do-servidor
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            text:
+              type: string
+              description: Texto do aviso, num dos três formatos descritos acima.
+          required:
+            - text
+        example:
+          text: |-
+            started targeting Provedor Exemplo - AS64500
+            17 Jan 2026 06:08 UTC - 198.51.100.0/24 - Fragmented UDP Flood; ICMP Flood; TCP SYN Flood - 60 seconds - 1.6 GB - 207 Mbps
+  responses:
+    '200':
+      description: Aviso registrado
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando um alerta foi criado, 0 quando o aviso atualizou um alerta existente.
+              results:
+                type: array
+                description: O alerta criado, com os mesmos campos de `/aaa_ctl/alert/create`.
+                items:
+                  type: object
+          example:
+            success: true
+            total: 1
+            results:
+              - alert_pk: 812
+                alert_date_add: '2026-01-17 06:08:31'
+                alert_date_edt: '2026-01-17 06:08:31'
+                alert_date_start: '2026-01-17 03:08:00'
+                alert_prefix: 198.51.100.0/24
+                alert_target: Provedor Exemplo
+                alert_asn: AS64500
+                alert_desc: Fragmented UDP Flood; ICMP Flood; TCP SYN Flood
+                alert_status: 2
+                alert_type: 0
+                alert_level: 0
+                alert_time: 60
+                alert_peak: 217055232
+                alert_vol: 1717986918
+                cpe_pk: null
+                contract_item_pk: 4412
+    '400':
+      description: Corpo que não é JSON, sem `text` ou fora dos formatos aceitos
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Bad Request
+    '403':
+      description: Token ausente ou que não começa com a chave do servidor
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Forbidden
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

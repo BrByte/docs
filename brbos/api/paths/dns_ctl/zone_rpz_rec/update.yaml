@@ -1,0 +1,134 @@
+post:
+  tags:
+    - RPZ Zone - Registros
+  summary: Atualizar
+  description: |
+    Altera um registro de uma zona RPZ, localizado por `rec_signature` (obtido em `zone_rpz_rec/list`).
+    Todos os campos do registro são substituídos pelos valores enviados.
+
+    Como a assinatura é calculada a partir do nome, TTL, tipo e valor, ela muda após a alteração: a resposta traz a nova assinatura.
+    O daemon não confere se a alteração deixa o registro igual a outro já existente.
+
+    A zona não aceita edição manual quando tem download configurado (erro `Locked`).
+    As regras de `rec_fqdn`, a tabela de `rec_type` e o formato de `rec_value` estão descritos em `zone_rpz_rec/create`.
+    Responde com o registro alterado, grava o arquivo da zona e pede ao Unbound para recarregar a zona.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_rpz_rec/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name
+            - rec_signature
+            - rec_fqdn
+            - rec_ttl
+            - rec_type
+            - rec_value
+          properties:
+            zone_name:
+              type: string
+              minLength: 1
+              maxLength: 511
+              description: Nome da zona RPZ.
+              example: rpz.example.
+            rec_signature:
+              type: string
+              minLength: 1
+              maxLength: 63
+              description: Assinatura atual do registro (comparação exata).
+              example: 9b2f4c1d7e8a3b5c6d0e1f2a3b4c5d6e
+            rec_fqdn:
+              type: string
+              minLength: 1
+              maxLength: 1023
+              description: Nome do registro.
+              example: "*.malware.com"
+            rec_ttl:
+              type: integer
+              minimum: 0
+              maximum: 604800
+              description: TTL em segundos. `0` usa o `$TTL` da zona.
+              example: 300
+            rec_type:
+              type: integer
+              minimum: 1
+              description: Código do tipo do registro.
+              example: 1
+            rec_value:
+              type: string
+              minLength: 1
+              maxLength: 4095
+              description: Valor do registro.
+              example: 10.0.0.10
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    rec_signature:
+                      type: string
+                    rec_fqdn:
+                      type: string
+                    rec_ttl:
+                      type: integer
+                    rec_type:
+                      type: integer
+                    rec_class:
+                      type: integer
+                    rec_value:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - rec_signature: 5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b
+                rec_fqdn: "*.malware.com"
+                rec_ttl: 300
+                rec_type: 1
+                rec_class: 1
+                rec_value: 10.0.0.10
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            registro:
+              summary: Registro não encontrado
+              value:
+                success: false
+                errors:
+                  - id: rec_signature
+                    msg: Invalid Record
+                code: 3
+            zona:
+              summary: Zona com download configurado
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Locked
+                code: 3
+            valor:
+              summary: Valor inválido
+              value:
+                success: false
+                errors:
+                  - id: rec_value
+                    msg: Invalid IPv4
+                code: 3

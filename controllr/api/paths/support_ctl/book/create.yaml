@@ -1,0 +1,140 @@
+post:
+  tags:
+    - Reserva
+  operationId: supportCtlBookCreate
+  summary: Reservar produto para a tarefa
+  description: |
+    Reserva um produto do estoque para uma tarefa: toda ordem de serviço dessa tarefa passa a listar o produto entre os seus itens, pronto para ser lançado com `/support_ctl/book/item_submit`.
+    `book_type` diz o sentido do lançamento: `1` instalar, o produto sai do estoque; `0` recolher, o produto volta ao estoque.
+    `book_min` e `book_max` limitam a quantidade aceita no lançamento, e 0 é sem limite.
+    O sentido e os limites só valem quando a tarefa não aceita itens fora da reserva; numa tarefa que aceita, o lançamento ignora a reserva.
+    `book_qnt` é a quantidade prevista, que o painel sugere ao lançar o item.
+    As quantidades são números inteiros.
+    Cada produto só pode ser reservado uma vez por tarefa: repetir o par responde com erro de registro duplicado.
+    Devolve a reserva criada em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `support_ctl/book/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            task_pk:
+              type: number
+              description: Tarefa que recebe a reserva.
+              example: 3
+            product_pk:
+              type: number
+              description: Produto do estoque reservado.
+              example: 7
+            book_desc:
+              type: string
+              maxLength: 128
+              description: Descrição do item na reserva.
+              example: Roteador Wi-Fi
+            book_qnt:
+              type: number
+              minimum: 0
+              description: Quantidade prevista, um número inteiro. Ausente vale 0.
+              example: 1
+            book_min:
+              type: number
+              minimum: 0
+              description: Quantidade mínima aceita no lançamento, um número inteiro; 0 é sem mínimo. Ausente vale 0.
+              example: 1
+            book_max:
+              type: number
+              minimum: 0
+              description: Quantidade máxima aceita no lançamento, um número inteiro; 0 é sem máximo. Ausente vale 0.
+              example: 2
+            book_type:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Sentido do lançamento. Ausente vale `1`.
+                `0` - recolher: o produto volta ao estoque.
+                `1` - instalar: o produto sai do estoque.
+              example: 1
+          required:
+            - task_pk
+            - product_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    book_pk:
+                      type: number
+                      description: Identificador da reserva.
+                    book_date_cad:
+                      type: string
+                      description: Criação, `AAAA-MM-DD HH:MM:SS`.
+                    book_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    book_desc:
+                      type:
+                        - string
+                        - 'null'
+                    book_qnt:
+                      type: string
+                      description: Quantidade prevista, em texto.
+                    book_min:
+                      type: string
+                      description: Quantidade mínima, em texto; `0` é sem mínimo.
+                    book_max:
+                      type: string
+                      description: Quantidade máxima, em texto; `0` é sem máximo.
+                    book_type:
+                      type: number
+                      description: '`1` instalar, `0` recolher.'
+                    product_pk:
+                      type: number
+                    task_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - book_pk: 12
+                book_date_cad: '2026-07-02 10:15:00'
+                book_date_edt: '2026-07-02 10:15:00'
+                book_desc: Roteador Wi-Fi
+                book_qnt: '1'
+                book_min: '1'
+                book_max: '2'
+                book_type: 1
+                product_pk: 7
+                task_pk: 3
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            errors:
+              - id: product_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

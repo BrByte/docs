@@ -1,0 +1,79 @@
+post:
+  tags:
+    - Fabricante
+  summary: Listar fabricantes para seleção
+  description: |
+    Lista só o identificador e o nome dos fabricantes ativos e não excluídos, para preencher campos de seleção.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_vendor/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"vendor_name","oper":10,"value":"%Exemplo%"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: vendor_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de fabricantes que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    vendor_pk:
+                      type: number
+                      description: Identificador do fabricante.
+                    vendor_name:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 2
+            results:
+              - vendor_pk: 2
+                vendor_name: MikroTik
+              - vendor_pk: 9
+                vendor_name: Fabricante Exemplo
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

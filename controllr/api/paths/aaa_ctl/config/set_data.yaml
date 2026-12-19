@@ -1,0 +1,55 @@
+post:
+  tags:
+    - Configuração AAA
+  operationId: aaaCtlConfigSetData
+  summary: Alterar a chave do servidor AAA
+  description: |
+    Troca a chave do servidor, a credencial que o RouterOS usa para baixar a configuração e o backup gerados para ele e que o serviço de mitigação de DDoS usa para enviar avisos a `/aaa_ctl/alert/notify`.
+    A troca vale em seguida: os scripts do RouterOS e o endereço configurado no serviço de mitigação com a chave anterior deixam de funcionar.
+    Sem `server_key`, nada muda.
+    Uma chave vazia desliga o download pelo RouterOS e faz os avisos de DDoS voltarem a aceitar o token padrão de fábrica; não use.
+    Responde `success` verdadeiro antes de gravar e mesmo quando a gravação falha; confira o resultado em `/aaa_ctl/config/list`.
+    Não use aspas simples na chave: a gravação falha.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/config/set_data`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            server_key:
+              type: string
+              maxLength: 128
+              description: Nova chave do servidor; use um texto longo e aleatório, sem aspas simples.
+              example: 4f2c9a1be7d34f0a
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: server_key
+                msg: Invalid Value Size|130|Max:128
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

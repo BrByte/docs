@@ -1,0 +1,233 @@
+post:
+  tags:
+    - Prefixo IP
+  operationId: aaaCtlPrefixDelete
+  summary: Excluir prefixos IP do contrato
+  description: |
+    Exclui um ou mais prefixos IP de contratos.
+    Envie em `item_pk` os identificadores separados por vírgula; um valor que não é número recusa a chamada inteira, com o erro no campo `contract_item_pk_arr`.
+    Identificadores que não são prefixos IP são ignorados.
+    O valor dos contratos é recalculado e os prefixos deixam de ser considerados pelo serviço de autenticação.
+    Devolve os itens excluídos em `results`.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/prefix/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            item_pk:
+              type: string
+              description: Identificadores dos prefixos, separados por vírgula.
+              example: 1520,1521
+          required:
+            - item_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contract_item_pk:
+                      type: number
+                      description: Identificador do prefixo (item do contrato).
+                    contract_item_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    contract_item_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    contract_item_date_up:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_date_down:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_type:
+                      type: number
+                      description: Sempre `14`, prefixo IP.
+                    contract_item_status:
+                      type: number
+                      description: '`1` habilitado ou `0` desabilitado.'
+                    contract_item_state:
+                      type: number
+                      description: Estado do processamento do item; `2` criado e `5` alterado.
+                    contract_item_process:
+                      type: number
+                    contract_item_client_show:
+                      type: boolean
+                      description: Se o cliente vê o item na área do cliente.
+                    contract_item_deleted:
+                      type: boolean
+                    contract_item_free:
+                      type: boolean
+                    contract_item_rent:
+                      type: boolean
+                    contract_item_gen_nf:
+                      type: number
+                      description: Modelo do documento fiscal do item.
+                    contract_item_amount:
+                      type: string
+                      description: Valor mensal.
+                    contract_item_discount:
+                      type: string
+                      description: Desconto mensal.
+                    contract_item_others:
+                      type: string
+                      description: Acréscimos mensais.
+                    contract_item_description:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_tag:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_aux:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_ref_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Item do contrato ao qual este se refere.
+                    contract_item_user:
+                      type:
+                        - string
+                        - 'null'
+                      description: O prefixo, em notação CIDR.
+                    contract_item_pass:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_cid:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_did:
+                      type:
+                        - string
+                        - 'null'
+                    item_key_1:
+                      type:
+                        - string
+                        - 'null'
+                    item_key_2:
+                      type:
+                        - string
+                        - 'null'
+                    item_key_3:
+                      type:
+                        - string
+                        - 'null'
+                    item_key_4:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_err:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_msg:
+                      type:
+                        - string
+                        - 'null'
+                    contract_pk:
+                      type: number
+                      description: Contrato do prefixo.
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Serviço do tipo prefixo IP que define o item.
+                    cpe_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Conexão que recebe o prefixo.
+                    equipment_pk:
+                      type:
+                        - number
+                        - 'null'
+                    tax_install_pk:
+                      type:
+                        - number
+                        - 'null'
+                    tax_return_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - contract_item_pk: 1520
+                contract_item_date_cad: '2026-04-01 14:10:00'
+                contract_item_date_edt: '2026-04-01 14:10:00'
+                contract_item_date_up: null
+                contract_item_date_down: null
+                contract_item_type: 14
+                contract_item_status: 1
+                contract_item_state: 5
+                contract_item_process: 0
+                contract_item_client_show: true
+                contract_item_deleted: true
+                contract_item_free: false
+                contract_item_rent: false
+                contract_item_gen_nf: 0
+                contract_item_amount: '50.00'
+                contract_item_discount: '0.00'
+                contract_item_others: '0.00'
+                contract_item_description: Bloco /29 fixo
+                contract_item_tag: ''
+                contract_item_aux: ''
+                contract_item_ref_pk: null
+                contract_item_user: 203.0.113.8/29
+                contract_item_pass: ''
+                contract_item_cid: ''
+                contract_item_did: ''
+                item_key_1: null
+                item_key_2: null
+                item_key_3: null
+                item_key_4: null
+                contract_item_err: null
+                contract_item_msg: null
+                contract_pk: 310
+                plan_pk: 45
+                cpe_pk: 57
+                equipment_pk: null
+                tax_install_pk: null
+                tax_return_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+                - id: contract_item_pk_arr
+                  msg: Invalid IDs
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

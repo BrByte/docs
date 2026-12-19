@@ -1,0 +1,56 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlPublicPrintNf
+  summary: Imprimir a nota fiscal por link assinado
+  description: |
+    Devolve a página HTML pronta para impressão de uma nota fiscal, sem login.
+    É a página que abre no link curto `/p/tax?sd=<código>` enviado ao cliente: o link `tax_url_cli` de `/invoice_ctl/tax/list`, que vai nos envios de `/invoice_ctl/tax/send_mail` e `/invoice_ctl/tax/send_msg`.
+
+    A nota é identificada só pelo código assinado do link, em `sd` ou `sign_data`.
+    O link não expira e serve para quem o tiver.
+    A página traz a nota no modelo de impressão do sistema, com o código de barras da chave de acesso e o QR code de consulta, quando a nota tem esses dados.
+
+    Responde HTML, não JSON.
+    Quando o código não é de nenhuma nota, responde 404 com uma página HTML "404 - Not Found".
+    Sem `sd` nem `sign_data` a resposta é o JSON `FAILURE: Need SignedData`; um código que não pode ser lido responde `FAILURE: Decode SignedData`.
+
+    **Acesso:** área do cliente.
+  security: []
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            sd:
+              type: string
+              description: Código assinado do link, que identifica a nota fiscal; obrigatório, ou envie `sign_data`.
+              example: xV4tldhY425+dUwbO+IKIp6uXxtIa8XpuMhA/DKNcGpueNOzkeJ12p/ZEUpKzd2jzVHetLPVnvHCj6JANg==
+            sign_data:
+              type: string
+              description: Nome longo de `sd`; usado quando `sd` não vem.
+              example: xV4tldhY425+dUwbO+IKIp6uXxtIa8XpuMhA/DKNcGpueNOzkeJ12p/ZEUpKzd2jzVHetLPVnvHCj6JANg==
+  responses:
+    '200':
+      description: Página HTML da nota fiscal, pronta para impressão.
+      content:
+        text/html:
+          schema:
+            type: string
+    '404':
+      description: Nenhuma nota com esse código; página HTML "404 - Not Found".
+      content:
+        text/html:
+          schema:
+            type: string
+    default:
+      description: Código ausente ou ilegível, ou falha de banco de dados.
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 'FAILURE: Decode SignedData'

@@ -1,0 +1,308 @@
+post:
+  tags:
+    - Equipamentos
+  summary: Cadastrar equipamento
+  description: |
+    Cadastra um equipamento no estoque, como uma ONU ou um roteador.
+    O equipamento não é ligado a contrato aqui: o comodato no contrato é feito pelos itens de equipamento do contrato.
+    `equipment_mac` precisa estar no formato `AA:BB:CC:DD:EE:FF` e não pode repetir o MAC de outro equipamento não excluído; um MAC repetido responde HTTP 200 com `success` falso, `code` 3 e `state` `23505`.
+    Sem MAC, o equipamento fica com `00:00:00:00:00:00`, que pode repetir.
+    Sem `offices_pk`, o equipamento fica sem escritório e aparece para todos os operadores.
+    Sem `category_pk`, `model_pk` ou `suppliers_pk`, o equipamento fica sem categoria, modelo ou fornecedor; um identificador que não existe responde HTTP 400 com `code` 3.
+    Valores negativos em `equipment_buy_amount` e `equipment_rent_amount` são ignorados.
+    Não envie `equipment_gen_nf`: com ele a gravação falha com HTTP 400, `code` 3 e `message` `42804`.
+    Devolve o equipamento cadastrado em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_equipment/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            equipment_name:
+              type: string
+              minLength: 3
+              maxLength: 150
+              description: Nome do equipamento.
+              example: ONU Huawei EG8145V5
+            equipment_state:
+              type: number
+              enum: [0, 1, 2, 3, 4, 5]
+              description: |
+                Situação.
+                `0` - Em estoque.
+                `1` - Instalado.
+                `2` - Roubado.
+                `3` - Danificado.
+                `4` - Recuperar.
+                `5` - Outro.
+              example: 0
+            equipment_mac:
+              type: string
+              description: MAC no formato `AA:BB:CC:DD:EE:FF`; único entre os equipamentos não excluídos.
+              example: 'E0:CC:7A:00:00:01'
+            equipment_sn:
+              type: string
+              maxLength: 32
+              description: Número de série.
+              example: '4857544300000001'
+            equipment_number:
+              type: string
+              maxLength: 32
+              description: Número de patrimônio.
+              example: PAT-0001
+            equipment_batch:
+              type: string
+              maxLength: 32
+              description: Lote.
+              example: L2026-03
+            equipment_nf:
+              type: string
+              maxLength: 32
+              description: Número da nota fiscal de compra.
+              example: '1204'
+            equipment_nf_serie:
+              type: string
+              maxLength: 32
+              description: Série da nota fiscal de compra.
+              example: '1'
+            equipment_buy_amount:
+              type: number
+              minimum: 0
+              description: Valor de compra.
+              example: 189.9
+            equipment_rent_amount:
+              type: number
+              minimum: 0
+              description: Valor de aluguel cobrado no contrato.
+              example: 10
+            equipment_observation:
+              type: string
+              maxLength: 250
+              description: Observação.
+              example: Recebido na caixa lacrada
+            equipment_date_buy:
+              type: string
+              description: Data da compra, `AAAA-MM-DD`.
+              example: '2026-03-02'
+            category_pk:
+              type: number
+              description: Categoria de estoque.
+              example: 1
+            model_pk:
+              type: number
+              description: Modelo.
+              example: 4
+            suppliers_pk:
+              type: number
+              description: Fornecedor.
+              example: 2
+            offices_pk:
+              type: number
+              description: Escritório dono do equipamento.
+              example: 1
+            equipment_client_show:
+              type: boolean
+              description: Se o equipamento aparece para o cliente na área do cliente. Omitido, não aparece.
+              example: false
+            equipment_gen_nf:
+              type: boolean
+              description: Não envie; qualquer valor faz a gravação falhar.
+          required:
+            - equipment_name
+            - equipment_state
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    equipment_pk:
+                      type: number
+                      description: Identificador do equipamento.
+                    equipment_name:
+                      type: string
+                    equipment_mac:
+                      type: string
+                    equipment_sn:
+                      type:
+                        - string
+                        - 'null'
+                    equipment_number:
+                      type:
+                        - string
+                        - 'null'
+                    equipment_batch:
+                      type:
+                        - string
+                        - 'null'
+                    equipment_nf:
+                      type:
+                        - string
+                        - 'null'
+                    equipment_nf_serie:
+                      type:
+                        - string
+                        - 'null'
+                    equipment_status:
+                      type: number
+                      description: Sem uso; sempre 0.
+                    equipment_state:
+                      type: number
+                      description: Situação; veja `equipment_state` no corpo.
+                    equipment_bydiscover:
+                      type: number
+                      description: Sem uso; sempre 0.
+                    equipment_buy_amount:
+                      type: string
+                      description: Valor de compra, como texto decimal.
+                    equipment_rent_amount:
+                      type: string
+                      description: Valor de aluguel, como texto decimal.
+                    equipment_observation:
+                      type:
+                        - string
+                        - 'null'
+                    equipment_date_buy:
+                      type:
+                        - string
+                        - 'null'
+                      description: Compra, `AAAA-MM-DD HH:MM:SS`.
+                    equipment_date_install:
+                      type:
+                        - string
+                        - 'null'
+                      description: Instalação, `AAAA-MM-DD HH:MM:SS`.
+                    equipment_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    equipment_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    equipment_date_last:
+                      type: string
+                    equipment_date_del:
+                      type:
+                        - string
+                        - 'null'
+                      description: Exclusão, `AAAA-MM-DD HH:MM:SS`.
+                    equipment_gen_nf:
+                      type: number
+                      description: |
+                        Modelo de nota fiscal em que o aluguel é incluído.
+                        `0` - nenhum.
+                        `21` - NFSC.
+                        `22` - NFST.
+                        `51` - NFSe.
+                        `55` - NFe.
+                        `62` - NFCom.
+                        `99` - Fatura.
+                    equipment_client_show:
+                      type: boolean
+                    equipment_deleted:
+                      type: boolean
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Plano usado no item de equipamento do contrato.
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                    model_pk:
+                      type:
+                        - number
+                        - 'null'
+                    suppliers_pk:
+                      type:
+                        - number
+                        - 'null'
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Contrato em que o equipamento está em comodato.
+                    last_contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Último contrato de onde o equipamento foi desvinculado.
+                    cpe_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: CPE (login) ligada ao equipamento.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - equipment_pk: 310
+                equipment_name: ONU Huawei EG8145V5
+                equipment_mac: 'E0:CC:7A:00:00:01'
+                equipment_sn: '4857544300000001'
+                equipment_number: PAT-0001
+                equipment_batch: L2026-03
+                equipment_nf: '1204'
+                equipment_nf_serie: '1'
+                equipment_status: 0
+                equipment_state: 0
+                equipment_bydiscover: 0
+                equipment_buy_amount: '189.90'
+                equipment_rent_amount: '10.00'
+                equipment_observation: Recebido na caixa lacrada
+                equipment_date_buy: '2026-03-02 00:00:00'
+                equipment_date_install: null
+                equipment_date_add: '2026-03-10 09:15:00'
+                equipment_date_edt: '2026-03-10 09:15:00'
+                equipment_date_last: '2026-03-10 09:15:00'
+                equipment_date_del: null
+                equipment_gen_nf: 0
+                equipment_client_show: false
+                equipment_deleted: false
+                plan_pk: null
+                category_pk: 1
+                model_pk: 4
+                suppliers_pk: 2
+                contract_pk: null
+                last_contract_pk: null
+                cpe_pk: null
+                offices_pk: 1
+    '400':
+      description: Parâmetros inválidos, ou categoria, modelo, fornecedor ou escritório inexistente
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: equipment_mac
+                msg: Invalid MAC Address
+            code: 4
+    default:
+      description: MAC repetido
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '23505'
+            message: duplicate key value violates unique constraint "equipment_mac_unique"
+            info: Can't create duplicated entry

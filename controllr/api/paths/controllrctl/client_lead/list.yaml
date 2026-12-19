@@ -1,0 +1,141 @@
+post:
+  tags:
+    - Cliente Lead
+  summary: Listar leads
+  description: |
+    Lista os leads, as origens que agrupam os interessados, como uma campanha ou o formulário do site.
+    O lead também define o que é criado automaticamente quando um interessado é cadastrado nele: cliente, endereço, telefone, e-mail e ticket.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+    Cada lead vem com `count_total`, a quantidade de interessados que tem.
+    A lista não é restrita pelos escritórios do operador.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client_lead/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"lead_status","oper":5,"value":1},{"field":"AND"},{"field":"client_lead.offices_pk","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: lead_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de leads que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    lead_pk:
+                      type: number
+                      description: Identificador do lead.
+                    lead_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    lead_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    lead_name:
+                      type: string
+                    lead_desc:
+                      type:
+                        - string
+                        - 'null'
+                    lead_color:
+                      type: string
+                      description: Cor de destaque, como `#008080`.
+                    lead_status:
+                      type: number
+                      description: '`1` ativo, `0` inativo.'
+                    lead_create_client:
+                      type: number
+                      description: '`1` quando um interessado sem cliente gera um cliente novo.'
+                    lead_create_address:
+                      type: number
+                      description: '`1` quando o endereço do interessado é cadastrado no cliente.'
+                    lead_create_phone:
+                      type: number
+                      description: '`1` quando o telefone do interessado é cadastrado no cliente.'
+                    lead_create_email:
+                      type: number
+                      description: '`1` quando o e-mail do interessado é cadastrado no cliente.'
+                    lead_create_support:
+                      type: number
+                      description: '`1` quando cada interessado abre um ticket.'
+                    client_category_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Categoria dos clientes criados pelo lead.
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Categoria de suporte dos tickets abertos pelo lead.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório dos clientes criados pelo lead.
+                    count_total:
+                      type: number
+                      description: Quantidade de interessados do lead.
+          example:
+            success: true
+            total: 1
+            results:
+              - lead_pk: 2
+                lead_date_cad: '2026-01-05 09:00:00'
+                lead_date_edt: '2026-02-10 14:21:07'
+                lead_name: HOTSITE
+                lead_desc: Formulário do site
+                lead_color: '#008080'
+                lead_status: 1
+                lead_create_client: 1
+                lead_create_address: 1
+                lead_create_phone: 1
+                lead_create_email: 0
+                lead_create_support: 1
+                client_category_pk: 1
+                category_pk: 4
+                offices_pk: 1
+                count_total: 37
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

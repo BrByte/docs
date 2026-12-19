@@ -1,0 +1,165 @@
+post:
+  tags:
+    - Layout de Cobrança
+  operationId: invoiceCtlInvoiceLayoutCreate
+  summary: Cadastrar layout de impressão de fatura
+  description: |
+    Cadastra um layout de impressão de fatura, com os modelos HTML usados para imprimir a fatura, o título, o recibo, o carnê, a capa e a página de consulta.
+    Os modelos usam variáveis entre chaves, como `{CLI_NAME}` e `{COB_DATE_VENC}`, que são trocadas pelos dados da fatura na impressão; envie o HTML codificado como um campo de formulário comum.
+    Um modelo não enviado fica vazio.
+    Para que o layout seja usado, ligue-o ao perfil do contrato.
+    Devolve o layout cadastrado em `results[0]`, com os campos de `/invoice_ctl/invoice_layout/list`.
+    Um nome com mais de 100 caracteres responde 400 com `code` 3 e o código do erro do banco em `message`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice_layout/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            layout_name:
+              type: string
+              minLength: 1
+              maxLength: 100
+              description: Nome do layout.
+              example: Carnê simplificado
+            layout_desc:
+              type: string
+              minLength: 4
+              maxLength: 256
+              description: Descrição do layout.
+              example: Carnê com três parcelas por folha
+            layout_active:
+              type: boolean
+              description: Marca de ativo exibida no painel.
+              example: true
+            layout_text:
+              type: string
+              description: Modelo HTML da fatura (boleto).
+              example: '<table width="100%"><tr><td>{ISP_LOGO}</td><td>Vencimento: {COB_DATE_VENC}</td></tr></table>'
+            layout_slip:
+              type: string
+              description: Modelo HTML do título.
+              example: ''
+            layout_receipt:
+              type: string
+              description: Modelo HTML do recibo.
+              example: '<p>Recebemos de {CLI_NAME} o valor de {COB_VAL_PAG}.</p>'
+            layout_carnet:
+              type: string
+              description: Modelo HTML do carnê.
+              example: ''
+            layout_cover:
+              type: string
+              description: Modelo HTML da capa do carnê.
+              example: ''
+            layout_consult:
+              type: string
+              description: Modelo HTML da página de consulta da fatura.
+              example: ''
+            layout_open:
+              type: string
+              maxLength: 256
+              description: Texto impresso no lugar do valor e da data de pagamento enquanto a fatura não foi paga.
+              example: Pendente
+          required:
+            - layout_name
+            - layout_desc
+            - layout_active
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O layout cadastrado, com os campos de `/invoice_ctl/invoice_layout/list`.
+                items:
+                  type: object
+                  properties:
+                    layout_pk:
+                      type: number
+                    layout_name:
+                      type: string
+                    layout_desc:
+                      type: string
+                      description: Descrição.
+                    layout_active:
+                      type: boolean
+                      description: Marca de ativo exibida no painel; um layout inativo continua sendo usado pelos perfis que o têm.
+                    layout_text:
+                      type:
+                        - string
+                        - 'null'
+                      description: Modelo HTML da fatura (boleto), com variáveis entre chaves como `{COB_DATE_VENC}`.
+                    layout_slip:
+                      type:
+                        - string
+                        - 'null'
+                      description: Modelo HTML do título.
+                    layout_receipt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Modelo HTML do recibo.
+                    layout_carnet:
+                      type:
+                        - string
+                        - 'null'
+                      description: Modelo HTML do carnê.
+                    layout_cover:
+                      type:
+                        - string
+                        - 'null'
+                      description: Modelo HTML da capa do carnê.
+                    layout_consult:
+                      type:
+                        - string
+                        - 'null'
+                      description: Modelo HTML da página de consulta da fatura.
+                    layout_open:
+                      type:
+                        - string
+                        - 'null'
+                      description: Texto impresso no lugar do valor e da data de pagamento enquanto a fatura não foi paga.
+          example:
+            success: true
+            total: 1
+            results:
+              - layout_pk: 2
+                layout_name: Carnê simplificado
+                layout_desc: Carnê com três parcelas por folha
+                layout_active: true
+                layout_text: '<table width="100%"><tr><td>{ISP_LOGO}</td><td>Vencimento: {COB_DATE_VENC}</td></tr></table>'
+                layout_slip: ''
+                layout_receipt: '<p>Recebemos de {CLI_NAME} o valor de {COB_VAL_PAG}.</p>'
+                layout_carnet: ''
+                layout_cover: ''
+                layout_consult: ''
+                layout_open: Pendente
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: layout_desc
+                msg: Invalid Value Size|2|Min:4
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

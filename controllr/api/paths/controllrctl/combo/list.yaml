@@ -1,0 +1,178 @@
+post:
+  tags:
+    - Combos de Serviço
+  summary: Listar combos
+  description: |
+    Lista os combos de serviço: pacotes de itens (plano de Internet, cobranças, descontos, integrações, equipamentos) que se aplicam de uma vez a contratos com `/controllrctl/contract/apply_combo`.
+    Cada combo vem com o resumo dos seus itens ativos: a quantidade e a soma dos valores líquidos por tipo de item.
+    Os campos de resumo vêm nulos num combo sem itens ativos.
+    Itens gratuitos entram na contagem mas não nas somas; o valor de um item de Internet é o valor do plano menos o desconto mais os acréscimos do item.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/combo/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"combo_status","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: combo_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de combos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    combo_pk:
+                      type: number
+                      description: Identificador do combo.
+                    combo_name:
+                      type: string
+                    combo_desc:
+                      type:
+                        - string
+                        - 'null'
+                    combo_color:
+                      type: string
+                      description: Cor de exibição no painel.
+                    combo_status:
+                      type: number
+                      description: '`1` ativo, `0` inativo.'
+                    combo_invoice:
+                      type: number
+                      description: Sem uso; sempre `0`.
+                    combo_contract_check:
+                      type: number
+                      description: Como o combo é aplicado a um contrato; veja `combo_contract_check` em `/controllrctl/combo/create`.
+                    combo_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    combo_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`; nula enquanto não alterado.
+                    count_total:
+                      type:
+                        - number
+                        - 'null'
+                      description: Itens ativos do combo.
+                    count_internet:
+                      type:
+                        - number
+                        - 'null'
+                      description: Itens ativos de Internet.
+                    count_charge:
+                      type:
+                        - number
+                        - 'null'
+                      description: Itens ativos de cobrança.
+                    count_discount:
+                      type:
+                        - number
+                        - 'null'
+                      description: Itens ativos de desconto.
+                    count_integration:
+                      type:
+                        - number
+                        - 'null'
+                      description: Itens ativos de integração.
+                    count_equipment:
+                      type:
+                        - number
+                        - 'null'
+                      description: Itens ativos de equipamento.
+                    amount_internet:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos itens de Internet, como texto decimal.
+                    amount_charge:
+                      type:
+                        - string
+                        - 'null'
+                    amount_discont:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos itens de desconto, negativa. O nome do campo é este mesmo.
+                    amount_integration:
+                      type:
+                        - string
+                        - 'null'
+                    amount_equipment:
+                      type:
+                        - string
+                        - 'null'
+                    amount_total:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma de todos os itens ativos não gratuitos.
+          example:
+            success: true
+            total: 1
+            results:
+              - combo_pk: 3
+                combo_name: Combo Residencial 300 Mega
+                combo_desc: Internet com roteador em comodato
+                combo_color: '#0078FF'
+                combo_status: 1
+                combo_invoice: 0
+                combo_contract_check: 1
+                combo_date_cad: '2026-01-15 10:20:00'
+                combo_date_edt: '2026-02-01 08:45:12'
+                count_total: 3
+                count_internet: 1
+                count_charge: 1
+                count_discount: 1
+                count_integration: 0
+                count_equipment: 0
+                amount_internet: '99.90'
+                amount_charge: '15.00'
+                amount_discont: '-10.00'
+                amount_integration: '0'
+                amount_equipment: '0'
+                amount_total: '104.90'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

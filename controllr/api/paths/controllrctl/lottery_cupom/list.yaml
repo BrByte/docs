@@ -1,0 +1,139 @@
+post:
+  tags:
+    - Loteria Cupom
+  operationId: controllrctlLotteryCupomList
+  summary: Listar cupons de promoção
+  description: |
+    Lista os cupons de sorteio de todas as promoções, com o nome da promoção, o nome do cliente, o número do contrato e o nosso número da fatura de cada cupom.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+    Para filtrar pela promoção, pelo cliente, pelo contrato ou pela fatura, escreva o campo como no exemplo de `where`; com o nome simples a consulta falha porque o campo existe em mais de um cadastro.
+    Pela mesma razão, ordene por campos do cupom, como `cupom_number`, e não por `promotion_pk`, `client_pk`, `contract_pk` ou `invoice_pk`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/lottery_cupom/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"lottery_cupom.promotion_pk","oper":5,"value":4},{"field":"AND"},{"field":"cupom_status","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: cupom_number
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de cupons que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    cupom_pk:
+                      type: number
+                      description: Identificador do cupom.
+                    cupom_number:
+                      type: number
+                      description: Número do cupom na promoção.
+                    cupom_active:
+                      type: boolean
+                    cupom_status:
+                      type: number
+                      enum: [0, 1, 2, 3]
+                      description: |
+                        `0` - Inválido.
+                        `1` - Válido.
+                        `2` - Sorteado.
+                        `3` - Premiado.
+                    cupom_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    cupom_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                    promotion_pk:
+                      type: number
+                    promotion_name:
+                      type: string
+                      description: Nome da promoção.
+                    client_complete_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome completo do cliente.
+                    contract_number:
+                      type:
+                        - number
+                        - 'null'
+                      description: Número do contrato.
+                    invoice_nosso_num:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nosso número da fatura.
+          example:
+            success: true
+            total: 1
+            results:
+              - cupom_pk: 87
+                cupom_number: 13
+                cupom_active: true
+                cupom_status: 1
+                cupom_date_cad: '2026-03-10 14:22:05'
+                cupom_date_edt: '2026-03-10 14:22:05'
+                client_pk: 65
+                contract_pk: 120
+                invoice_pk: 5310
+                promotion_pk: 4
+                promotion_name: Sorteio de Aniversário
+                client_complete_name: Cliente Exemplo
+                contract_number: 120
+                invoice_nosso_num: '00000005310'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

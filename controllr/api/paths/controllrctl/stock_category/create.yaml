@@ -1,0 +1,105 @@
+post:
+  tags:
+    - Categoria do Estoque
+  summary: Cadastrar categoria de estoque
+  description: |
+    Cadastra uma categoria de estoque, usada para agrupar equipamentos, modelos e produtos.
+    `category_active` é obrigatório: envie `true` para a categoria aparecer nas listas de seleção.
+    Sem `category_color`, a categoria fica com a cor `#000000`.
+    Devolve a categoria cadastrada em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_category/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            category_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome da categoria.
+              example: ONU
+            category_desc:
+              type: string
+              maxLength: 256
+              description: Descrição.
+              example: Terminais ópticos instalados no cliente
+            category_color:
+              type: string
+              maxLength: 16
+              description: Cor de destaque no painel, como `#45964E`.
+              example: '#45964E'
+            category_active:
+              type: boolean
+              description: Se a categoria está ativa; só as ativas aparecem em `/controllrctl/stock_category/list_combo`.
+              example: true
+          required:
+            - category_name
+            - category_active
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    category_pk:
+                      type: number
+                      description: Identificador da categoria.
+                    category_name:
+                      type: string
+                    category_desc:
+                      type:
+                        - string
+                        - 'null'
+                    category_color:
+                      type: string
+                    category_active:
+                      type: boolean
+                    category_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    category_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - category_pk: 6
+                category_name: ONU
+                category_desc: Terminais ópticos instalados no cliente
+                category_color: '#45964E'
+                category_active: true
+                category_date_add: '2026-03-10 09:15:00'
+                category_date_edt: '2026-03-10 09:15:00'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: category_active
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,110 @@
+post:
+  tags:
+    - Carteira de Pagamento
+  operationId: invoiceCtlPaymentWalletPay
+  summary: Pagar fatura com cartão salvo
+  description: |
+    Gera, para uma fatura do cliente logado, a cobrança no meio de pagamento escolhido, de preferência um cartão salvo.
+    É a mesma ação de `/invoice_ctl/payment_oper/pay`, com os mesmos parâmetros e a mesma resposta.
+    O sistema registra a cobrança na instituição logo depois da resposta; o resultado aparece em seguida em `/invoice_ctl/payment_oper/list`.
+
+    Para pagar com um cartão salvo, envie `wallet_pk`: o meio é sempre cartão, na forma de pagamento do cartão, e `bank_account_pk` e `type` são ignorados.
+    O cartão precisa estar vinculado ao cliente logado; um cartão de outro cliente, ou sem cliente vinculado, faz a chamada responder `success: false`.
+    Sem cartão, `bank_account_pk` e `type` são obrigatórios, e a forma de pagamento precisa oferecer o meio pedido; caso contrário a chamada responde 400 com `Service|Invalid` em `bank_account_pk`.
+    Uma fatura que não é do cliente logado não é paga: a chamada responde com erro.
+
+    A fatura precisa estar em aberto, e só pode haver uma cobrança em andamento por forma de pagamento: pedir de novo na mesma forma de pagamento responde `success: false` com o erro de duplicidade.
+    Devolve a operação criada em `results[0]`.
+
+    **Acesso:** área do cliente; permissão `invoice_ctl/payment_wallet/pay`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_pk:
+              type: number
+              description: Fatura a pagar; precisa ser do cliente logado.
+              example: 1201
+            wallet_pk:
+              type: number
+              description: Cartão salvo do cliente a usar. Quando enviado, o meio é cartão e `bank_account_pk` e `type` são ignorados.
+              example: 55
+            bank_account_pk:
+              type: number
+              description: Forma de pagamento escolhida. Obrigatória sem `wallet_pk`.
+              example: 9
+            type:
+              type: number
+              enum:
+                - 2
+                - 3
+                - 5
+                - 7
+              description: |
+                Meio de pagamento. Obrigatório sem `wallet_pk`.
+                `2` - boleto.
+                `3` - cartão.
+                `5` - link de pagamento (checkout).
+                `7` - PIX.
+              example: 3
+          required:
+            - invoice_pk
+  responses:
+    '200':
+      description: |
+        OK.
+        Uma recusa pela fatura, pelo cartão ou por duplicidade responde `success: false` com `code: 3` e a mensagem do erro.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    oper_pk:
+                      type: number
+                      description: Operação criada; use em `/invoice_ctl/payment_oper/list` para acompanhar a cobrança.
+                    invoice_pk:
+                      type: number
+                    bank_account_pk:
+                      type: number
+                      description: Forma de pagamento usada; com cartão salvo, a do cartão.
+                    wallet_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - oper_pk: 502
+                invoice_pk: 1201
+                bank_account_pk: 9
+                wallet_pk: 55
+    '400':
+      description: Parâmetros inválidos, forma de pagamento desconhecida ou meio de pagamento não oferecido por ela
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: bank_account_pk
+                msg: Service|Invalid
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,227 @@
+post:
+  tags:
+    - Carteira de Pagamento
+  operationId: invoiceCtlPaymentWalletCreate
+  summary: Cadastrar cartão salvo ou recorrência PIX Automático
+  description: |
+    Cadastra um meio de pagamento salvo numa forma de pagamento: um cartão já tokenizado no gateway ou, só na área administrativa, uma recorrência PIX Automático do contrato.
+    A forma de pagamento precisa estar carregada no serviço de cobrança; senão a chamada responde 400 com `Not Found` em `bank_account_pk`.
+    Quando a forma de pagamento não permite reaproveitar o meio de pagamento, `wallet_reuse` e `wallet_auto` são gravados como falsos, qualquer que seja o valor enviado.
+    A bandeira é reconhecida pelo início do texto de `wallet_brand`: `visa`, `master`, `amex` ou `elo`.
+    Os nomes dos campos do cartão mudam com a área: na administrativa terminam em `_str` (`wallet_token_str`, ...), na do cliente não (`wallet_token`, ...).
+    Devolve em `results[0]` o identificador criado, o cliente e a forma de pagamento.
+
+    Na área administrativa `contract_pk` e `bank_account_pk` são obrigatórios e o resultado depende de `wallet_code` e `wallet_type`.
+    Com `wallet_code` enviado, com qualquer valor, ou com `wallet_type` 7, é criada uma recorrência PIX Automático mensal: os campos do cartão são ignorados, o pagador é o cliente do contrato e a recorrência fica com a situação `1` (criação aguardando).
+    O serviço de cobrança registra então a recorrência na instituição e gera o QR Code que o cliente usa para autorizá-la no banco dele; acompanhe por `/invoice_ctl/payment_wallet/list`.
+    Só a Efí aceita recorrência: em outra forma de pagamento a recorrência vai para a situação `3` (falha na criação) com a mensagem `Bank not supported`.
+    `wallet_amount` é o valor mínimo de cada cobrança e precisa ser maior que zero; sem ele a criação falha na instituição com `Invalid Amount`.
+    Cada contrato só pode ter uma recorrência não excluída; uma segunda responde `success: false` com `Contract|Wallet|AlreadyExists|<contrato>` em `contract_pk`.
+    Sem `wallet_code` e com outro `wallet_type`, os dados do cartão são só gravados: nada é enviado ao gateway.
+
+    Na área do cliente o meio de pagamento seria ligado ao cliente logado; os campos do cartão e `wallet_type` são obrigatórios, e `wallet_type` precisa ser um meio que a forma de pagamento oferece, senão a resposta é 400 com `Service|Invalid` ou `Invalid` em `bank_account_pk`.
+    Na versão atual o cadastro pela área do cliente é sempre recusado depois da validação: a resposta é `success: false` com `Contract|Invalid` em `contract_pk`, porque esta área não informa o contrato.
+
+    **Acesso:** área administrativa e área do cliente; permissão `invoice_ctl/payment_wallet/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bank_account_pk:
+              type: number
+              minimum: 1
+              description: Forma de pagamento que guarda o meio de pagamento; para recorrência, uma forma de pagamento da Efí.
+              example: 9
+            contract_pk:
+              type: number
+              minimum: 1
+              description: Contrato do meio de pagamento. Só na área administrativa, onde é obrigatório.
+              example: 77
+            wallet_type:
+              type: number
+              description: |
+                Na área administrativa, o tipo; ausente vale `0`.
+                `1` - dinheiro.
+                `2` - cartão de crédito.
+                `3` - cartão de débito.
+                `7` - recorrência PIX Automático.
+                Na área do cliente, obrigatório, o meio que a forma de pagamento precisa oferecer.
+                `2` - boleto.
+                `3` - cartão.
+                `5` - link de pagamento (checkout).
+                `7` - PIX.
+              example: 7
+            wallet_code:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Só na área administrativa. Enviado, com qualquer valor, cria uma recorrência PIX Automático.
+                `1` - permite novas tentativas de cobrança, até 3 em 7 dias.
+                `0` - não permite.
+              example: 1
+            wallet_amount:
+              type: number
+              minimum: 0
+              description: Só na área administrativa. Valor mínimo de cada cobrança da recorrência, em reais; precisa ser maior que zero.
+              example: 99.9
+            wallet_reuse:
+              type: boolean
+              description: Se o cartão pode ser usado de novo. Ausente vale falso; é gravado falso quando a forma de pagamento não permite.
+              example: true
+            wallet_auto:
+              type: boolean
+              description: Se o cartão é usado na cobrança automática. Ausente vale falso; é gravado falso sem `wallet_reuse`.
+              example: true
+            wallet_token_str:
+              type: string
+              minLength: 1
+              maxLength: 64
+              description: Só na área administrativa. Token do cartão devolvido pelo gateway.
+              example: tok_9f8a7b6c5d4e
+            wallet_holder_str:
+              type: string
+              minLength: 1
+              maxLength: 25
+              description: Só na área administrativa. Nome impresso no cartão.
+              example: CLIENTE EXEMPLO
+            wallet_brand_str:
+              type: string
+              minLength: 1
+              maxLength: 25
+              description: Só na área administrativa. Bandeira do cartão; reconhece `visa`, `master`, `amex` e `elo` e grava as demais como não identificada.
+              example: visa
+            wallet_number_str:
+              type: string
+              minLength: 14
+              maxLength: 19
+              description: Só na área administrativa. Número do cartão mascarado.
+              example: 411111******1111
+            wallet_token:
+              type: string
+              minLength: 1
+              maxLength: 64
+              description: Só na área do cliente, obrigatório. Token do cartão devolvido pelo gateway.
+              example: tok_9f8a7b6c5d4e
+            wallet_holder:
+              type: string
+              minLength: 1
+              maxLength: 25
+              description: Só na área do cliente, obrigatório. Nome impresso no cartão.
+              example: CLIENTE EXEMPLO
+            wallet_brand:
+              type: string
+              minLength: 1
+              maxLength: 25
+              description: Só na área do cliente, obrigatório. Bandeira do cartão; precisa começar por `visa`, `master`, `amex` ou `elo`, senão a resposta é 400 com `Invalid` em `wallet_brand`.
+              example: visa
+            wallet_number:
+              type: string
+              minLength: 14
+              maxLength: 19
+              description: Só na área do cliente, obrigatório. Número do cartão mascarado; também vira a descrição do cartão.
+              example: 411111******1111
+            wallet_exp_y:
+              type: number
+              minimum: 2023
+              description: Ano de validade do cartão. Obrigatório na área do cliente.
+              example: 2028
+            wallet_exp_m:
+              type: number
+              minimum: 1
+              maximum: 12
+              description: Mês de validade do cartão. Obrigatório na área do cliente.
+              example: 5
+            wallet_cvv:
+              type: number
+              minimum: 0
+              maximum: 9999
+              description: Código de segurança do cartão. Obrigatório na área do cliente.
+              example: 123
+          required:
+            - bank_account_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    wallet_pk:
+                      type: number
+                      description: Identificador do meio de pagamento criado.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Nulo no cadastro pelo painel, que liga o meio de pagamento ao contrato.
+                    bank_account_pk:
+                      type:
+                        - number
+                        - 'null'
+              code:
+                type: number
+                description: Presente quando `success` é falso; `3` é uma recusa do banco de dados.
+              message:
+                type: string
+                description: Motivo da recusa; `Internal Failure` quando o motivo está em `errors`.
+              errors:
+                type: array
+                description: Campos recusados, cada um com `id` e `msg`.
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    msg:
+                      type: string
+          examples:
+            criado:
+              summary: Recorrência criada
+              value:
+                success: true
+                total: 1
+                results:
+                  - wallet_pk: 61
+                    client_pk: null
+                    bank_account_pk: 9
+            duplicada:
+              summary: Contrato que já tem recorrência
+              value:
+                success: false
+                code: 3
+                message: Internal Failure
+                errors:
+                  - id: contract_pk
+                    msg: Contract|Wallet|AlreadyExists|77
+    '400':
+      description: Parâmetros inválidos, forma de pagamento não carregada ou meio não oferecido por ela
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: bank_account_pk
+                msg: Not Found
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

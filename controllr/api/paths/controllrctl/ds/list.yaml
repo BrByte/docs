@@ -1,0 +1,130 @@
+post:
+  tags:
+    - Setor de Distribuição
+  summary: Listar setores de distribuição
+  description: |
+    Lista os setores de distribuição não excluídos, inclusive os desabilitados.
+    Filtre com [where](#where) sobre qualquer campo da resposta e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/ds/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"ds_status","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: ds_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de setores que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    ds_pk:
+                      type: number
+                      description: Identificador do setor.
+                    ds_deleted:
+                      type: boolean
+                      description: Sempre falso.
+                    ds_status:
+                      type: number
+                      description: |
+                        `0` - Desabilitado.
+                        `1` - Habilitado.
+                    ds_type:
+                      type: number
+                      description: |
+                        `0` - Rack.
+                        `1` - Parede.
+                        `2` - Subterrâneo.
+                    ds_color:
+                      type: string
+                      description: Cor no mapa.
+                    ds_name:
+                      type: string
+                    ds_desc:
+                      type:
+                        - string
+                        - 'null'
+                    ds_limit:
+                      type: number
+                      description: Limite de clientes do setor.
+                    ds_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    ds_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    ds_date_del:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sempre nulo.
+          example:
+            success: true
+            total: 2
+            results:
+              - ds_pk: 1
+                ds_deleted: false
+                ds_status: 1
+                ds_type: 0
+                ds_color: '#000000'
+                ds_name: FIBRA 01
+                ds_desc: Projeto de fibra do centro
+                ds_limit: 500
+                ds_date_add: '2026-01-12 10:38:03'
+                ds_date_edt: '2026-01-12 10:38:03'
+                ds_date_del: null
+              - ds_pk: 3
+                ds_deleted: false
+                ds_status: 1
+                ds_type: 1
+                ds_color: '#FF0E00'
+                ds_name: POP TORRE 01
+                ds_desc: Antenas do bairro
+                ds_limit: 2048
+                ds_date_add: '2026-02-02 14:37:31'
+                ds_date_edt: '2026-02-02 14:37:31'
+                ds_date_del: null
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

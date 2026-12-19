@@ -1,0 +1,144 @@
+post:
+  tags:
+    - Aplicativo Mobile
+  operationId: mobileCtlSlideCreate
+  summary: Cadastrar slide do aplicativo
+  description: |
+    Cadastra um slide do carrossel do aplicativo do cliente.
+    Não recebe a imagem: `slide_filename` é o caminho de uma imagem que já está no site do provedor, normalmente na pasta `/public/assets/uploaddir/slides`.
+    O aplicativo mostra os slides ativos nos itens de menu do tipo Slide cujas etiquetas coincidem com `slide_tags`.
+    `slide_tags` vai no formato `{etiqueta1,etiqueta2}`; um texto sem as chaves é recusado com `success: false`.
+    O escritório é gravado no slide, mas não limita quais clientes o veem.
+    Um `offices_pk` que não existe responde `success: false`.
+    Devolve o slide cadastrado completo em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `mobile_ctl/slide/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            slide_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome do slide.
+              example: Fibra 500 Mega
+            slide_filename:
+              type: string
+              minLength: 1
+              maxLength: 1024
+              description: Caminho da imagem no site do provedor.
+              example: /public/assets/uploaddir/slides/fibra-500.png
+            slide_href:
+              type: string
+              minLength: 1
+              maxLength: 512
+              description: Destino aberto ao tocar no slide, como um endereço `https://`.
+              example: https://www.example.com/planos
+            slide_status:
+              type: number
+              enum: [0, 1]
+              description: |
+                Situação.
+                `1` - ativo, aparece no aplicativo.
+                `0` - inativo.
+              example: 1
+            offices_pk:
+              type: number
+              description: Escritório do slide.
+              example: 1
+            slide_tags:
+              type: string
+              maxLength: 512
+              description: Etiquetas no formato `{etiqueta1,etiqueta2}`. Ausente, o slide fica sem etiquetas.
+              example: '{home,promo}'
+            slide_desc:
+              type: string
+              maxLength: 512
+              description: Descrição.
+              example: Plano de 500 Mega com desconto
+          required:
+            - slide_name
+            - slide_filename
+            - slide_href
+            - slide_status
+            - offices_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    slide_pk:
+                      type: number
+                      description: Identificador do slide.
+                    slide_name:
+                      type: string
+                    slide_desc:
+                      type: string
+                    slide_filename:
+                      type: string
+                    slide_href:
+                      type: string
+                    slide_tags:
+                      type: string
+                      description: Etiquetas no formato `{etiqueta1,etiqueta2}`.
+                    slide_status:
+                      type: number
+                    slide_type:
+                      type: number
+                      description: Sempre 0.
+                    slide_date_create:
+                      type: string
+                      description: Data de cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    slide_date_last:
+                      type: string
+                      description: Data da última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    offices_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - slide_pk: 4
+                slide_name: Fibra 500 Mega
+                slide_desc: Plano de 500 Mega com desconto
+                slide_filename: /public/assets/uploaddir/slides/fibra-500.png
+                slide_href: https://www.example.com/planos
+                slide_tags: '{home,promo}'
+                slide_status: 1
+                slide_type: 0
+                slide_date_create: '2026-07-01 09:12:00'
+                slide_date_last: '2026-07-01 09:12:00'
+                offices_pk: 1
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: slide_filename
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

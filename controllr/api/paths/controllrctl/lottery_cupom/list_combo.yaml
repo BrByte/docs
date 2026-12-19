@@ -1,0 +1,80 @@
+post:
+  tags:
+    - Loteria Cupom
+  operationId: controllrctlLotteryCupomListCombo
+  summary: Listar cupons de promoção para seleção
+  description: |
+    Lista os cupons de sorteio só com o identificador e o número, para preencher uma caixa de seleção.
+    Sem filtro vêm os cupons de todas as promoções: filtre com [where](#where), por exemplo pela promoção, e pagine com `start` e `limit`.
+    O filtro aceita os campos do cupom, como `promotion_pk`, `client_pk` e `cupom_status`, mesmo os que a resposta não traz.
+
+    **Acesso:** área administrativa; permissão `controllrctl/lottery_cupom/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"promotion_pk","oper":5,"value":4}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: cupom_number
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de cupons que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    cupom_pk:
+                      type: number
+                      description: Identificador do cupom.
+                    cupom_number:
+                      type: number
+                      description: Número do cupom na promoção.
+          example:
+            success: true
+            total: 2
+            results:
+              - cupom_pk: 87
+                cupom_number: 13
+              - cupom_pk: 88
+                cupom_number: 14
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

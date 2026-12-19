@@ -1,0 +1,84 @@
+post:
+  tags:
+    - Combos de Serviço
+  operationId: controllrctlComboListCombo
+  summary: Listar combos para seleção
+  description: |
+    Lista os combos com os campos usados numa caixa de seleção, como ao aplicar um combo a contratos.
+    Traz todos os combos, ativos e inativos; para só os ativos filtre por `combo_status`.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/combo/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"combo_status","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 100
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: combo_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de combos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    combo_pk:
+                      type: number
+                      description: Identificador do combo.
+                    combo_name:
+                      type: string
+                    combo_color:
+                      type: string
+                    combo_contract_check:
+                      type: number
+                      description: Como o combo é aplicado a um contrato; veja `combo_contract_check` em `/controllrctl/combo/create`.
+          example:
+            success: true
+            total: 1
+            results:
+              - combo_pk: 3
+                combo_name: Combo Residencial 300 Mega
+                combo_color: '#0078FF'
+                combo_contract_check: 1
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

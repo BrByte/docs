@@ -1,0 +1,327 @@
+post:
+  tags:
+    - Ordem de Serviço
+  operationId: supportCtlOsSetAnswer
+  summary: Registrar o atendimento da ordem de serviço
+  description: |
+    Marca a ordem de serviço como atendida, com a data e hora atuais.
+    Só é aceita numa OS Nova ou Agendada.
+    Numa OS já atendida responde `OS|Answered|<data>`; numa OS iniciada, finalizada, fechada ou cancelada responde `OS|Started|<data>`, `OS|Finished|<data>`, `OS|Closed|<data>` ou `OS|Canceled|<data>`.
+    Uma OS sem agendamento recebe como agendamento a mesma data do atendimento.
+    As datas de início, finalização e fechamento da OS ficam vazias.
+    Quando a OS não tem técnico responsável, o operador que registra a ação passa a ser o técnico.
+    O ticket passa para a situação Aguardando ordem de serviço e conta como movimentação ainda não lida pelo cliente.
+    Quando a tarefa da OS exige descrição ao avançar de etapa, um `op_desc` com menos de 2 caracteres responde `OS|Description|Required`.
+    O ticket vem da própria OS.
+    Um operador vinculado a escritórios só age sobre OS de clientes desses escritórios, e um operador restrito só sobre as OS que criou ou das quais é o técnico responsável.
+    Fora desse alcance, ou com uma OS inexistente, responde `success` falso com a mensagem `SUPPORT <NULL> - Not Found`; um `op_os_pk` que não é uma OS responde `OS|Not Found|<op_os_pk>`.
+    A ação entra como uma operação nova na linha do tempo do ticket, que volta em `results[0]`; a OS atualizada é lida em `/support_ctl/os/list`.
+    Uma ação recusada responde `success` falso com o motivo em `message`.
+
+    **Acesso:** área administrativa; permissão `support_ctl/os/set_answer`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            op_os_pk:
+              type: number
+              description: 'Ordem de serviço, o `op_pk` devolvido por `/support_ctl/os/list`.'
+              example: 480
+            op_desc:
+              type: string
+              maxLength: 2048
+              description: |
+                Descrição da ação, registrada na linha do tempo do ticket.
+                Precisa ser enviada, mas pode ser vazia, exceto quando a tarefa da OS exige descrição ao avançar de etapa: então precisa de ao menos 2 caracteres.
+              example: 'Técnico a caminho do endereço.'
+            op_obs:
+              type: string
+              maxLength: 1024
+              description: Observação interna, que o cliente não vê.
+              example: 'Cliente avisado por telefone.'
+            op_client_show:
+              type: boolean
+              description: |
+                Lido, mas sem efeito: a operação registrada nunca fica visível para o cliente.
+                Um valor que não é booliano responde 400.
+              example: false
+            op_pos_lat:
+              type: number
+              description: |
+                Latitude de quem registra a ação, entre -90 e 90.
+                Opcional.
+                Gravada só nesta operação, com `op_pos_lng`, quando as duas estão dentro dos limites e nenhuma vale exatamente -1.
+              example: -23.5505
+            op_pos_lng:
+              type: number
+              description: |
+                Longitude de quem registra a ação, entre -180 e 180.
+                Opcional.
+              example: -46.6333
+            op_pos_accuracy:
+              type: number
+              description: |
+                Precisão da posição, em metros.
+                Opcional; gravada quando a posição é gravada e o valor não é negativo.
+              example: 12
+            op_pos_dir:
+              type: number
+              description: |
+                Direção do deslocamento, em graus.
+                Opcional; gravada quando a posição é gravada e o valor não é negativo.
+              example: 90
+            op_pos_alt:
+              type: number
+              description: |
+                Altitude, em metros.
+                Opcional; gravada quando a posição é gravada e o valor não é negativo.
+              example: 760
+            op_pos_spd:
+              type: number
+              description: |
+                Velocidade no momento da leitura.
+                Opcional; gravada quando a posição é gravada e o valor não é negativo.
+              example: 0
+          required:
+            - op_os_pk
+            - op_desc
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    op_pk:
+                      type: number
+                      description: Identificador da operação registrada.
+                    op_date_create:
+                      type: string
+                      description: 'Criação, `AAAA-MM-DD HH:MM:SS`.'
+                    op_date_last:
+                      type: string
+                      description: 'Última alteração, `AAAA-MM-DD HH:MM:SS`.'
+                    op_type:
+                      type: number
+                      description: |
+                        Tipo da operação.
+                        `1` - ordem de serviço.
+                        `2` - alteração ou agendamento da OS.
+                        `3` - atendimento, ou atendimento desfeito.
+                        `4` - início, ou início desfeito.
+                        `5` - finalização, ou finalização desfeita.
+                        `6` - fechamento.
+                        `7` - reabertura.
+                        `8` - cancelamento.
+                        `9` - assinatura.
+                        `30` - localização.
+                    op_code:
+                      type: number
+                      description: Sempre 0 na operação que registra uma ação sobre a OS.
+                    op_status:
+                      type: number
+                    op_deleted:
+                      type: boolean
+                    op_number:
+                      type:
+                        - string
+                        - 'null'
+                      description: Protocolo da OS a que a operação se refere.
+                    op_priority:
+                      type: number
+                    op_sla:
+                      type: number
+                    op_date_sched:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Agendamento, `AAAA-MM-DD HH:MM:SS`.'
+                    op_date_answer:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Atendimento, `AAAA-MM-DD HH:MM:SS`.'
+                    op_date_start:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Início, `AAAA-MM-DD HH:MM:SS`.'
+                    op_date_finish:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Finalização, `AAAA-MM-DD HH:MM:SS`.'
+                    op_date_close:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Fechamento, `AAAA-MM-DD HH:MM:SS`.'
+                    op_date_cancel:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Cancelamento, `AAAA-MM-DD HH:MM:SS`.'
+                    op_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição informada na ação.
+                    op_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observação interna.
+                    op_file:
+                      type:
+                        - string
+                        - 'null'
+                    op_amount:
+                      type: string
+                    op_client_show:
+                      type: boolean
+                      description: Se o cliente vê esta operação na linha do tempo do ticket.
+                    op_origin:
+                      type: number
+                      description: 'Origem; `0` é o painel do operador.'
+                    op_dispatch:
+                      type: number
+                      description: 'Envio pelo canal de mensagens; `0` é não enviar.'
+                    op_pos_lat:
+                      type:
+                        - number
+                        - 'null'
+                      description: Latitude de quem registrou a ação.
+                    op_pos_lng:
+                      type:
+                        - number
+                        - 'null'
+                      description: Longitude de quem registrou a ação.
+                    op_pos_accuracy:
+                      type:
+                        - number
+                        - 'null'
+                    op_pos_dir:
+                      type:
+                        - number
+                        - 'null'
+                    op_pos_alt:
+                      type:
+                        - number
+                        - 'null'
+                    op_pos_spd:
+                      type:
+                        - number
+                        - 'null'
+                    ticket_pk:
+                      type: number
+                      description: Ticket da OS.
+                    op_os_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Ordem de serviço a que a operação se refere.
+                    task_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tarefa da OS.
+                    op_invoice_status:
+                      type: number
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                    invoice_details_pk:
+                      type:
+                        - number
+                        - 'null'
+                    staff_pk:
+                      type:
+                        - number
+                        - 'null'
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que registrou a ação.
+                    address_pk:
+                      type:
+                        - number
+                        - 'null'
+                    cpe_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - op_pk: 512
+                op_date_create: '2026-03-10 09:15:00'
+                op_date_last: '2026-03-10 09:15:00'
+                op_type: 3
+                op_code: 0
+                op_status: 0
+                op_deleted: false
+                op_number: '20260309000004'
+                op_priority: 0
+                op_sla: 0
+                op_date_sched: null
+                op_date_answer: '2026-03-10 09:15:00'
+                op_date_start: null
+                op_date_finish: null
+                op_date_close: null
+                op_date_cancel: null
+                op_desc: 'Técnico a caminho do endereço.'
+                op_obs: null
+                op_file: null
+                op_amount: '0.0'
+                op_client_show: false
+                op_origin: 0
+                op_dispatch: 0
+                op_pos_lat: null
+                op_pos_lng: null
+                op_pos_accuracy: null
+                op_pos_dir: null
+                op_pos_alt: null
+                op_pos_spd: null
+                ticket_pk: 62
+                op_os_pk: 480
+                task_pk: 3
+                op_invoice_status: 0
+                invoice_pk: null
+                invoice_details_pk: null
+                staff_pk: null
+                user_pk: 2
+                address_pk: null
+                cpe_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: op_os_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

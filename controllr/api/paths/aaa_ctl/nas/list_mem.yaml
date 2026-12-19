@@ -1,0 +1,950 @@
+post:
+  tags:
+    - NAS
+  operationId: aaaCtlNasListMem
+  summary: Listar NAS com estado e estatísticas
+  description: |
+    Lista os NAS em operação, com o estado da conexão de gerência, a coleta do equipamento e as estatísticas RADIUS.
+    Inclui os NAS detectados automaticamente: os que enviaram pacotes RADIUS sem estar cadastrados aparecem com `nas_pk` `0` e `flags_is_valid` `false`, e os pacotes deles são descartados.
+    Use os parâmetros `filter_*` para filtrar por campo e `search_term` com `search_value` para buscar; sem nenhum deles, vêm todos os NAS.
+    Um valor de `filter_*` ausente, negativo ou inválido não filtra.
+    Os campos `device_*`, `dhcp_*`, `iface_*`, `ppp_active_*`, `reg_*`, `hotspot_*` e `bgp_*` só vêm para NAS válidos e habilitados.
+    As senhas de acesso ao equipamento vêm vazias para operadores com restrição nesta permissão.
+    Este método não aceita `where`.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/nas/list_mem`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            nas_pk:
+              type: number
+              minimum: 0
+              description: Só o NAS com este identificador; `0` traz os detectados automaticamente.
+              example: 3
+            filter_nas_status:
+              type: number
+              enum: [0, 1]
+              description: |
+                Situação do NAS.
+                `0` - desabilitados.
+                `1` - habilitados.
+              example: 1
+            filter_nas_log_packet:
+              type: number
+              enum: [0, 1, 2, 3]
+              description: |
+                Captura de pacotes RADIUS configurada.
+                `0` - desligada.
+                `1` - entrada e saída.
+                `2` - só entrada.
+                `3` - só saída.
+              example: 0
+            filter_nas_vendor:
+              type: number
+              minimum: 0
+              maximum: 11
+              description: Fabricante, com os códigos de `nas_vendor` do cadastro.
+              example: 2
+            filter_device_state:
+              type: number
+              minimum: 0
+              maximum: 13
+              description: Estado da conexão de gerência, com os códigos de `socket_state` da resposta.
+              example: 5
+            filter_nas_filtered:
+              type: number
+              enum: [0, 1]
+              description: Compara com `flags_is_filtered`, que é sempre `false`; `1` devolve a lista vazia.
+              example: 0
+            search_term:
+              type: string
+              enum:
+                - nas_pk
+                - nas_name
+                - nas_identifier
+                - nas_addr
+                - nas_radius_port
+              description: |
+                Campo da busca, usado com `search_value`.
+                `nas_pk` e `nas_radius_port` comparam o valor exato.
+                `nas_name`, `nas_identifier` e `nas_addr` buscam parte do texto, sem diferenciar maiúsculas.
+                Um campo fora desta lista que não começa com `nas_` devolve a lista vazia.
+              example: nas_name
+            search_value:
+              type: string
+              description: Valor buscado no campo `search_term`.
+              example: BRAS
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              enum:
+                - nas_pk
+                - nas_name
+                - nas_enabled
+                - nas_vendor
+                - nas_addr
+                - nas_identifier
+                - nas_radius_secret
+                - nas_radius_port
+                - nas_access_user
+                - nas_access_pass
+                - nas_access_port
+                - nas_ena_pass
+                - nas_log_level
+                - nas_log_packet
+                - nas_validate_id
+                - nas_delay_sess_first
+                - nas_delay_sess_save
+                - nas_delay_active
+                - nas_delay_terminate
+                - nas_delay_expire
+                - nas_date_add
+                - nas_date_edt
+                - flags_is_enabled
+                - flags_is_valid
+                - flags_is_filtered
+                - socket_state
+                - nas_icmp_latency
+                - nas_icmp_loss_pct
+                - nas_icmp_ping_sent
+                - nas_icmp_ping_recv
+                - nas_icmp_hop_count
+                - device_uptime
+                - device_cpu_temp
+                - device_temp
+                - device_voltage
+                - device_total_mem
+                - device_free_mem
+                - device_free_mem_pct
+                - device_hdd_total
+                - device_hdd_free
+                - device_hdd_free_pct
+                - device_hdd_badblocks
+                - device_cpu_load
+                - device_cpu_name
+                - device_cpu_count
+                - device_cpu_freq
+                - device_boardname
+                - device_arch
+                - device_swversion
+                - device_virus_detect
+                - device_virus_date
+                - dhcp_leases_count
+                - iface_count
+                - iface_byte_tx
+                - iface_byte_rx
+                - iface_packet_tx
+                - iface_packet_rx
+                - ppp_active_count
+                - ppp_active_byte_tx
+                - ppp_active_byte_rx
+                - ppp_active_packet_tx
+                - ppp_active_packet_rx
+                - reg_count
+                - reg_byte_tx
+                - reg_byte_rx
+                - reg_packet_tx
+                - reg_packet_rx
+                - hotspot_count
+                - hotspot_byte_tx
+                - hotspot_byte_rx
+                - hotspot_packet_tx
+                - hotspot_packet_rx
+                - stats.total.read_bytes
+                - stats.total.read_count
+                - stats.total.fail_bytes
+                - stats.total.fail_count
+                - stats.total.pkt_byte
+                - stats.total.pkt_count
+                - stats.total.pkt_first_sec
+                - stats.total.pkt_last_sec
+                - stats.total.pkt_fail_sec
+                - stats.rates.read_bytes
+                - stats.rates.read_count
+                - stats.rates.fail_bytes
+                - stats.rates.fail_count
+                - stats.rates.pkt_byte
+                - stats.rates.pkt_count
+                - stats.total.info_1.pkt_last_sec
+                - stats.total.info_4.pkt_last_sec
+              description: Campo da resposta pelo qual ordenar.
+              example: nas_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - success
+              - total
+              - results
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de NAS que atendem aos filtros, sem a paginação.
+              results:
+                type: array
+                description: NAS encontrados.
+                items:
+                  type: object
+                  properties:
+                    socket_state:
+                      type: number
+                      minimum: 0
+                      maximum: 13
+                      description: |
+                        Estado da conexão de gerência com o equipamento.
+                        `0` - desconectado.
+                        `1` - resolvendo o nome (DNS).
+                        `2` - conectando.
+                        `3` - negociando SSL.
+                        `4` - negociando o túnel seguro (SSH).
+                        `5` - conectado.
+                        `6` - falha: tempo esgotado.
+                        `7` - falha: nome não resolvido.
+                        `8` - falha: conexão recusada.
+                        `9` - falha na negociação SSL.
+                        `10` - falha na negociação do túnel seguro.
+                        `11` - falha na autenticação do túnel seguro.
+                        `12` - falha ao abrir a conexão.
+                        `13` - falha desconhecida.
+                    auth_state:
+                      type: number
+                      minimum: -1
+                      maximum: 6
+                      description: |
+                        Etapa do login no equipamento.
+                        `-1` - falha.
+                        `0` - início.
+                        `1` - usuário e senha enviados.
+                        `2` - usuário e senha aceitos.
+                        `3` - senha do modo privilegiado enviada.
+                        `4` - senha do modo privilegiado aceita.
+                        `5` - autenticado.
+                        `6` - autenticado no modo privilegiado.
+                    nas_pk:
+                      type: number
+                      description: Identificador do NAS; `0` para os detectados automaticamente.
+                    nas_name:
+                      type: string
+                      description: Nome do NAS.
+                    nas_kv:
+                      type: string
+                      description: Parâmetros do NAS para os templates de comandos, uma linha `chave;valor` por parâmetro.
+                    nas_enabled:
+                      type: boolean
+                      description: Se o NAS está habilitado.
+                    nas_vendor:
+                      type: number
+                      minimum: 0
+                      maximum: 11
+                      description: Fabricante, com os códigos de `nas_vendor` do cadastro.
+                    nas_update_in_cpe:
+                      type: boolean
+                      description: Se a CPE passa a apontar para o NAS da sessão mais recente.
+                    nas_addr:
+                      type: string
+                      description: Endereço IP do NAS.
+                    nas_identifier:
+                      type: string
+                      description: NAS-Identifier esperado nos pacotes RADIUS.
+                    nas_radius_secret:
+                      type: string
+                      description: Segredo RADIUS compartilhado com o NAS.
+                    nas_radius_port:
+                      type: number
+                      description: Porta do NAS que recebe Disconnect-Request e CoA.
+                    nas_dr_script:
+                      type: string
+                      description: Comando de desconexão enviado ao equipamento; vazio usa Disconnect-Request.
+                    nas_access_user:
+                      type: string
+                      description: Usuário do acesso de gerência.
+                    nas_access_pass:
+                      type: string
+                      description: Senha do acesso de gerência; vazia para operadores com restrição nesta permissão.
+                    nas_ena_pass:
+                      type: string
+                      description: Senha do modo privilegiado (enable); vazia para operadores com restrição nesta permissão.
+                    nas_access_type:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: |
+                        Protocolo do acesso de gerência.
+                        `0` - Telnet.
+                        `1` - Telnet sobre SSL.
+                        `2` - SSH.
+                    nas_access_port:
+                      type: number
+                      description: Porta do acesso de gerência.
+                    nas_monitor_active:
+                      type: boolean
+                      description: Se a coleta periódica de dados do equipamento está ligada.
+                    nas_monitor_ping:
+                      type: boolean
+                      description: Se o ping periódico ao NAS está ligado.
+                    nas_timer_resource:
+                      type: number
+                      description: Intervalo de coleta de recursos, em segundos; `0` desligado.
+                    nas_timer_iface:
+                      type: number
+                      description: Intervalo de coleta de interfaces, em segundos; `0` desligado.
+                    nas_timer_ppp:
+                      type: number
+                      description: Intervalo de coleta de sessões PPP, em segundos; `0` desligado.
+                    nas_timer_dhcp:
+                      type: number
+                      description: Intervalo de coleta de leases DHCP, em segundos; `0` desligado.
+                    nas_timer_hotspot:
+                      type: number
+                      description: Intervalo de coleta de sessões de hotspot, em segundos; `0` desligado.
+                    nas_timer_regwifi:
+                      type: number
+                      description: Intervalo de coleta de registros de rádio, em segundos; `0` desligado.
+                    nas_timer_bgp:
+                      type: number
+                      description: Intervalo de coleta de sessões BGP, em segundos; `0` desligado.
+                    nas_acct_iface:
+                      type: number
+                      enum: [0, 1]
+                      description: Opção "Sessão" da coleta de interfaces, sem efeito no funcionamento atual.
+                    nas_acct_ppp:
+                      type: number
+                      enum: [0, 1]
+                      description: Opção "Sessão" da coleta de PPP, sem efeito no funcionamento atual.
+                    nas_acct_dhcp:
+                      type: number
+                      enum: [0, 1]
+                      description: Opção "Sessão" da coleta de DHCP, sem efeito no funcionamento atual.
+                    nas_acct_hotspot:
+                      type: number
+                      enum: [0, 1]
+                      description: Opção "Sessão" da coleta de hotspot, sem efeito no funcionamento atual.
+                    nas_acct_regwifi:
+                      type: number
+                      enum: [0, 1]
+                      description: Opção "Sessão" da coleta de registros de rádio, sem efeito no funcionamento atual.
+                    nas_acct_bgp:
+                      type: number
+                      enum: [0, 1]
+                      description: Opção "Sessão" da coleta de BGP, sem efeito no funcionamento atual.
+                    nas_log_level:
+                      type: number
+                      minimum: 0
+                      maximum: 15
+                      description: Nível de log do NAS; `0` desliga.
+                    nas_log_packet:
+                      type: number
+                      enum: [0, 1, 2, 3]
+                      description: Captura de pacotes RADIUS, com os códigos de `filter_nas_log_packet`.
+                    nas_validate_id:
+                      type: number
+                      enum: [0, 1, 2, 3]
+                      description: |
+                        Validações dos pacotes RADIUS recebidos.
+                        `0` - nenhuma.
+                        `1` - NAS-Identifier.
+                        `2` - Message-Authenticator.
+                        `3` - as duas.
+                    nas_dr_coa:
+                      type: boolean
+                      description: Se uma mudança de plano derruba a sessão em vez de enviar CoA.
+                    nas_dr_invalid_dup:
+                      type: boolean
+                      description: Se uma sessão com endereço IP duplicado é derrubada.
+                    nas_dr_invalid_alloc:
+                      type: boolean
+                      description: Se uma sessão com endereço IP alocado de forma inválida é derrubada.
+                    nas_dr_invalid_pool:
+                      type: boolean
+                      description: Se uma sessão com endereço IP fora do pool é derrubada.
+                    nas_delay_sess_first:
+                      type: number
+                      description: Segundos até a primeira gravação de uma sessão nova.
+                    nas_delay_sess_save:
+                      type: number
+                      description: Intervalo de gravação das sessões, em segundos.
+                    nas_delay_active:
+                      type: number
+                      description: Segundos sem contabilização até a sessão ser marcada como expirada.
+                    nas_delay_terminate:
+                      type: number
+                      description: Segundos até fechar uma sessão terminada.
+                    nas_delay_expire:
+                      type: number
+                      description: Segundos até fechar uma sessão expirada.
+                    nas_date_add:
+                      type: string
+                      description: Data do cadastro; vazia nos NAS detectados automaticamente.
+                    nas_date_edt:
+                      type: string
+                      description: Data da última alteração; vazia se nunca houve.
+                    flags_is_enabled:
+                      type: boolean
+                      description: Igual a `nas_enabled`.
+                    flags_is_valid:
+                      type: boolean
+                      description: Se o NAS está cadastrado; `false` nos detectados automaticamente.
+                    flags_is_filtered:
+                      type: boolean
+                      description: Sempre `false`.
+                    nas_icmp_latency:
+                      type: number
+                      description: Latência do ping, em milissegundos; `0` sem ping ligado.
+                    nas_icmp_loss_pct:
+                      type: number
+                      description: Perda de pacotes do ping, em porcentagem.
+                    nas_icmp_ping_sent:
+                      type: number
+                      description: Pings enviados.
+                    nas_icmp_ping_recv:
+                      type: number
+                      description: Respostas de ping recebidas.
+                    nas_icmp_hop_count:
+                      type: number
+                      description: Saltos até o NAS.
+                    stats:
+                      type: object
+                      description: Estatísticas RADIUS do NAS.
+                      properties:
+                        total:
+                          type: object
+                          description: |
+                            Contadores acumulados desde o início do serviço ou desde o último zeramento em `/aaa_ctl/nas/flush`.
+                            Além dos campos abaixo, traz um objeto `info_1` a `info_12` por tipo de pacote RADIUS; veja `additionalProperties`.
+                            Os campos `pkt_*` deste nível somam os doze tipos.
+                          properties:
+                            read_bytes:
+                              type: number
+                              description: Bytes lidos do NAS.
+                            read_count:
+                              type: number
+                              description: Leituras feitas.
+                            fail_bytes:
+                              type: number
+                              description: Bytes de leituras com falha.
+                            fail_count:
+                              type: number
+                              description: Leituras com falha.
+                            rx_byte:
+                              type: number
+                              description: Bytes recebidos.
+                            rx_pkt:
+                              type: number
+                              description: Pacotes recebidos.
+                            tx_byte:
+                              type: number
+                              description: Bytes enviados.
+                            tx_pkt:
+                              type: number
+                              description: Pacotes enviados.
+                            pkt_byte:
+                              type: number
+                              description: Bytes dos pacotes processados com sucesso.
+                            pkt_byte_fail:
+                              type: number
+                              description: Bytes dos pacotes com falha.
+                            pkt_count:
+                              type: number
+                              description: Quantidade de pacotes processados com sucesso.
+                            pkt_count_fail:
+                              type: number
+                              description: Quantidade de pacotes com falha.
+                            pkt_first_ts:
+                              type: number
+                              description: Data do primeiro pacote, em segundos desde 1970 (Unix); `0` se nunca houve.
+                            pkt_last_ts:
+                              type: number
+                              description: Data do último pacote, em segundos desde 1970 (Unix); `0` se nunca houve.
+                            pkt_first_sec:
+                              type: number
+                              description: Segundos desde o primeiro pacote; `-1` se nunca houve.
+                            pkt_last_sec:
+                              type: number
+                              description: Segundos desde o último pacote; `-1` se nunca houve.
+                            pkt_fail_ts:
+                              type: number
+                              description: Data da última falha, em segundos desde 1970 (Unix); `0` se nunca houve.
+                            pkt_fail_sec:
+                              type: number
+                              description: Segundos desde a última falha; `-1` se nunca houve.
+                          additionalProperties:
+                            type: object
+                            description: |
+                              Objeto `info_N`, com N de 1 a 12, um por tipo de pacote RADIUS.
+                              `1` Access-Request, `2` Access-Accept, `3` Access-Reject.
+                              `4` Accounting-Request, `5` Accounting-Response, `6` Accounting-Status.
+                              `7` Disconnect-Request, `8` Disconnect-ACK, `9` Disconnect-NAK.
+                              `10` CoA-Request, `11` CoA-ACK, `12` CoA-NAK.
+                            properties:
+                              index:
+                                type: number
+                                minimum: 1
+                                maximum: 12
+                                description: O N de `info_N`.
+                              type:
+                                type: number
+                                description: Código RADIUS do pacote (1 a 6 e 40 a 45).
+                              pkt_byte:
+                                type: number
+                                description: Bytes dos pacotes processados com sucesso.
+                              pkt_byte_fail:
+                                type: number
+                                description: Bytes dos pacotes com falha.
+                              pkt_count:
+                                type: number
+                                description: Quantidade de pacotes processados com sucesso.
+                              pkt_count_fail:
+                                type: number
+                                description: Quantidade de pacotes com falha.
+                              pkt_first_ts:
+                                type: number
+                                description: Data do primeiro pacote, em segundos desde 1970 (Unix); `0` se nunca houve.
+                              pkt_last_ts:
+                                type: number
+                                description: Data do último pacote, em segundos desde 1970 (Unix); `0` se nunca houve.
+                              pkt_first_sec:
+                                type: number
+                                description: Segundos desde o primeiro pacote; `-1` se nunca houve.
+                              pkt_last_sec:
+                                type: number
+                                description: Segundos desde o último pacote; `-1` se nunca houve.
+                              pkt_fail_ts:
+                                type: number
+                                description: Data da última falha, em segundos desde 1970 (Unix); `0` se nunca houve.
+                              pkt_fail_sec:
+                                type: number
+                                description: Segundos desde a última falha; `-1` se nunca houve.
+                        rates:
+                          type: object
+                          description: |
+                            Taxas por segundo, calculadas sobre os mesmos contadores de `total`.
+                            Além dos campos abaixo, traz um objeto `info_1` a `info_12` por tipo de pacote RADIUS; veja `additionalProperties`.
+                            Os campos `pkt_*` deste nível somam os doze tipos.
+                          properties:
+                            read_bytes:
+                              type: number
+                              description: Bytes lidos do NAS.
+                            read_count:
+                              type: number
+                              description: Leituras feitas.
+                            fail_bytes:
+                              type: number
+                              description: Bytes de leituras com falha.
+                            fail_count:
+                              type: number
+                              description: Leituras com falha.
+                            rx_byte:
+                              type: number
+                              description: Bytes recebidos.
+                            rx_pkt:
+                              type: number
+                              description: Pacotes recebidos.
+                            tx_byte:
+                              type: number
+                              description: Bytes enviados.
+                            tx_pkt:
+                              type: number
+                              description: Pacotes enviados.
+                            pkt_byte:
+                              type: number
+                              description: Bytes dos pacotes processados com sucesso.
+                            pkt_byte_fail:
+                              type: number
+                              description: Bytes dos pacotes com falha.
+                            pkt_count:
+                              type: number
+                              description: Quantidade de pacotes processados com sucesso.
+                            pkt_count_fail:
+                              type: number
+                              description: Quantidade de pacotes com falha.
+                            pkt_first_ts:
+                              type: number
+                              description: Data do primeiro pacote, em segundos desde 1970 (Unix); `0` se nunca houve.
+                            pkt_last_ts:
+                              type: number
+                              description: Data do último pacote, em segundos desde 1970 (Unix); `0` se nunca houve.
+                            pkt_first_sec:
+                              type: number
+                              description: Segundos desde o primeiro pacote; `-1` se nunca houve.
+                            pkt_last_sec:
+                              type: number
+                              description: Segundos desde o último pacote; `-1` se nunca houve.
+                            pkt_fail_ts:
+                              type: number
+                              description: Data da última falha, em segundos desde 1970 (Unix); `0` se nunca houve.
+                            pkt_fail_sec:
+                              type: number
+                              description: Segundos desde a última falha; `-1` se nunca houve.
+                          additionalProperties:
+                            type: object
+                            description: |
+                              Objeto `info_N`, com N de 1 a 12, um por tipo de pacote RADIUS.
+                              `1` Access-Request, `2` Access-Accept, `3` Access-Reject.
+                              `4` Accounting-Request, `5` Accounting-Response, `6` Accounting-Status.
+                              `7` Disconnect-Request, `8` Disconnect-ACK, `9` Disconnect-NAK.
+                              `10` CoA-Request, `11` CoA-ACK, `12` CoA-NAK.
+                            properties:
+                              index:
+                                type: number
+                                minimum: 1
+                                maximum: 12
+                                description: O N de `info_N`.
+                              type:
+                                type: number
+                                description: Código RADIUS do pacote (1 a 6 e 40 a 45).
+                              pkt_byte:
+                                type: number
+                                description: Bytes dos pacotes processados com sucesso.
+                              pkt_byte_fail:
+                                type: number
+                                description: Bytes dos pacotes com falha.
+                              pkt_count:
+                                type: number
+                                description: Quantidade de pacotes processados com sucesso.
+                              pkt_count_fail:
+                                type: number
+                                description: Quantidade de pacotes com falha.
+                              pkt_first_ts:
+                                type: number
+                                description: Data do primeiro pacote, em segundos desde 1970 (Unix); `0` se nunca houve.
+                              pkt_last_ts:
+                                type: number
+                                description: Data do último pacote, em segundos desde 1970 (Unix); `0` se nunca houve.
+                              pkt_first_sec:
+                                type: number
+                                description: Segundos desde o primeiro pacote; `-1` se nunca houve.
+                              pkt_last_sec:
+                                type: number
+                                description: Segundos desde o último pacote; `-1` se nunca houve.
+                              pkt_fail_ts:
+                                type: number
+                                description: Data da última falha, em segundos desde 1970 (Unix); `0` se nunca houve.
+                              pkt_fail_sec:
+                                type: number
+                                description: Segundos desde a última falha; `-1` se nunca houve.
+                    device_uptime:
+                      type: string
+                      description: Tempo ligado, como informado pelo equipamento.
+                    device_cpu_temp:
+                      type: number
+                      description: Temperatura da CPU, em graus Celsius.
+                    device_temp:
+                      type: number
+                      description: Temperatura do equipamento, em graus Celsius.
+                    device_voltage:
+                      type: number
+                      description: Tensão de alimentação, em volts.
+                    device_total_mem:
+                      type: number
+                      description: Memória total, em KB.
+                    device_free_mem:
+                      type: number
+                      description: Memória livre, em KB.
+                    device_free_mem_pct:
+                      type: number
+                      description: Memória livre, em porcentagem.
+                    device_hdd_total:
+                      type: number
+                      description: Armazenamento total, em KB.
+                    device_hdd_free:
+                      type: number
+                      description: Armazenamento livre, em KB.
+                    device_hdd_free_pct:
+                      type: number
+                      description: Armazenamento livre, em porcentagem.
+                    device_hdd_badblocks:
+                      type: number
+                      description: Blocos defeituosos do armazenamento.
+                    device_cpu_load:
+                      type: number
+                      description: Uso da CPU, em porcentagem.
+                    device_cpu_name:
+                      type: string
+                      description: Modelo da CPU.
+                    device_cpu_count:
+                      type: number
+                      description: Quantidade de núcleos.
+                    device_cpu_freq:
+                      type: number
+                      description: Frequência da CPU, em MHz.
+                    device_boardname:
+                      type: string
+                      description: Modelo do equipamento.
+                    device_arch:
+                      type: string
+                      description: Arquitetura.
+                    device_swversion:
+                      type: string
+                      description: Versão do sistema do equipamento.
+                    device_virus_detect:
+                      type: number
+                      enum: [0, 1]
+                      description: '`1` se foi detectado sinal de infecção no equipamento.'
+                    device_virus_date:
+                      type: string
+                      description: Data da detecção de infecção.
+                    dhcp_leases_count:
+                      type: number
+                      description: Leases DHCP coletados.
+                    iface_count:
+                      type: number
+                      description: Interfaces coletadas.
+                    iface_byte_tx:
+                      type: number
+                      description: Soma das interfaces, bytes enviados por segundo.
+                    iface_byte_rx:
+                      type: number
+                      description: Soma das interfaces, bytes recebidos por segundo.
+                    iface_packet_tx:
+                      type: number
+                      description: Soma das interfaces, pacotes enviados por segundo.
+                    iface_packet_rx:
+                      type: number
+                      description: Soma das interfaces, pacotes recebidos por segundo.
+                    ppp_active_count:
+                      type: number
+                      description: Sessões PPP ativas coletadas.
+                    ppp_active_byte_tx:
+                      type: number
+                      description: Soma das sessões PPP, bytes enviados por segundo.
+                    ppp_active_byte_rx:
+                      type: number
+                      description: Soma das sessões PPP, bytes recebidos por segundo.
+                    ppp_active_packet_tx:
+                      type: number
+                      description: Soma das sessões PPP, pacotes enviados por segundo.
+                    ppp_active_packet_rx:
+                      type: number
+                      description: Soma das sessões PPP, pacotes recebidos por segundo.
+                    reg_count:
+                      type: number
+                      description: Registros de rádio coletados.
+                    reg_byte_tx:
+                      type: number
+                      description: Soma dos registros de rádio, bytes enviados por segundo.
+                    reg_byte_rx:
+                      type: number
+                      description: Soma dos registros de rádio, bytes recebidos por segundo.
+                    reg_packet_tx:
+                      type: number
+                      description: Soma dos registros de rádio, pacotes enviados por segundo.
+                    reg_packet_rx:
+                      type: number
+                      description: Soma dos registros de rádio, pacotes recebidos por segundo.
+                    hotspot_count:
+                      type: number
+                      description: Sessões de hotspot coletadas.
+                    hotspot_byte_tx:
+                      type: number
+                      description: Soma das sessões de hotspot, bytes enviados por segundo.
+                    hotspot_byte_rx:
+                      type: number
+                      description: Soma das sessões de hotspot, bytes recebidos por segundo.
+                    hotspot_packet_tx:
+                      type: number
+                      description: Soma das sessões de hotspot, pacotes enviados por segundo.
+                    hotspot_packet_rx:
+                      type: number
+                      description: Soma das sessões de hotspot, pacotes recebidos por segundo.
+                    bgp_count:
+                      type: number
+                      description: Sessões BGP coletadas.
+                    bgp_byte_tx:
+                      type: number
+                      description: Soma das sessões BGP, bytes enviados por segundo.
+                    bgp_byte_rx:
+                      type: number
+                      description: Soma das sessões BGP, bytes recebidos por segundo.
+                    bgp_packet_tx:
+                      type: number
+                      description: Soma das sessões BGP, pacotes enviados por segundo.
+                    bgp_packet_rx:
+                      type: number
+                      description: Soma das sessões BGP, pacotes recebidos por segundo.
+          example:
+            success: true
+            total: 1
+            results:
+              - socket_state: 5
+                auth_state: 5
+                nas_pk: 3
+                nas_name: BRAS-01
+                nas_kv: "vlan_clientes;100\nqueue_prefixo;ctl"
+                nas_enabled: true
+                nas_vendor: 2
+                nas_update_in_cpe: false
+                nas_addr: 10.0.0.1
+                nas_identifier: bras-01
+                nas_radius_secret: segredo-radius
+                nas_radius_port: 3799
+                nas_dr_script: ''
+                nas_access_user: operador
+                nas_access_pass: senha-gerencia
+                nas_ena_pass: ''
+                nas_access_type: 2
+                nas_access_port: 22
+                nas_monitor_active: true
+                nas_monitor_ping: true
+                nas_timer_resource: 60
+                nas_timer_iface: 30
+                nas_timer_ppp: 60
+                nas_timer_dhcp: 0
+                nas_timer_hotspot: 0
+                nas_timer_regwifi: 0
+                nas_timer_bgp: 0
+                nas_acct_iface: 0
+                nas_acct_ppp: 0
+                nas_acct_dhcp: 0
+                nas_acct_hotspot: 0
+                nas_acct_regwifi: 0
+                nas_acct_bgp: 0
+                nas_log_level: 0
+                nas_log_packet: 0
+                nas_validate_id: 2
+                nas_dr_coa: false
+                nas_dr_invalid_dup: true
+                nas_dr_invalid_alloc: true
+                nas_dr_invalid_pool: true
+                nas_delay_sess_first: 45
+                nas_delay_sess_save: 120
+                nas_delay_active: 240
+                nas_delay_terminate: 60
+                nas_delay_expire: 15
+                nas_date_add: '2026-03-10 09:15:00'
+                nas_date_edt: '2026-03-12 14:02:31'
+                flags_is_enabled: true
+                flags_is_valid: true
+                flags_is_filtered: false
+                nas_icmp_latency: 1.42
+                nas_icmp_loss_pct: 0
+                nas_icmp_ping_sent: 8640
+                nas_icmp_ping_recv: 8640
+                nas_icmp_hop_count: 2
+                stats:
+                  total:
+                    read_bytes: 18240512
+                    read_count: 96210
+                    fail_bytes: 0
+                    fail_count: 0
+                    rx_byte: 18240512
+                    rx_pkt: 96210
+                    tx_byte: 4102880
+                    tx_pkt: 96198
+                    info_1:
+                      index: 1
+                      type: 1
+                      pkt_byte: 1450210
+                      pkt_byte_fail: 0
+                      pkt_count: 6120
+                      pkt_count_fail: 0
+                      pkt_first_ts: 1773138900
+                      pkt_last_ts: 1773331351
+                      pkt_first_sec: 192480
+                      pkt_last_sec: 2
+                      pkt_fail_ts: 0
+                      pkt_fail_sec: -1
+                    pkt_byte: 22343392
+                    pkt_byte_fail: 0
+                    pkt_count: 192408
+                    pkt_count_fail: 0
+                    pkt_first_ts: 1773138900
+                    pkt_last_ts: 1773331352
+                    pkt_first_sec: 192481
+                    pkt_last_sec: 1
+                    pkt_fail_ts: 0
+                    pkt_fail_sec: -1
+                  rates:
+                    read_bytes: 1840
+                    read_count: 9
+                    fail_bytes: 0
+                    fail_count: 0
+                    rx_byte: 1840
+                    rx_pkt: 9
+                    tx_byte: 412
+                    tx_pkt: 9
+                    pkt_byte: 2252
+                    pkt_byte_fail: 0
+                    pkt_count: 18
+                    pkt_count_fail: 0
+                    pkt_first_ts: 0
+                    pkt_last_ts: 0
+                    pkt_first_sec: -1
+                    pkt_last_sec: -1
+                    pkt_fail_ts: 0
+                    pkt_fail_sec: -1
+                device_uptime: 12d04:31:10
+                device_cpu_temp: 52
+                device_temp: 41
+                device_voltage: 24.1
+                device_total_mem: 4194304
+                device_free_mem: 2981120
+                device_free_mem_pct: 71.08
+                device_hdd_total: 131072
+                device_hdd_free: 98304
+                device_hdd_free_pct: 75.00
+                device_hdd_badblocks: 0
+                device_cpu_load: 18
+                device_cpu_name: ARM64
+                device_cpu_count: 4
+                device_cpu_freq: 1400
+                device_boardname: CCR2004-1G-12S+2XS
+                device_arch: arm64
+                device_swversion: 7.16.2
+                device_virus_detect: 0
+                device_virus_date: ''
+                dhcp_leases_count: 0
+                iface_count: 18
+                iface_byte_tx: 81234567.00
+                iface_byte_rx: 79120034.00
+                iface_packet_tx: 9120.00
+                iface_packet_rx: 8931.00
+                ppp_active_count: 1240
+                ppp_active_byte_tx: 61200345.00
+                ppp_active_byte_rx: 9812004.00
+                ppp_active_packet_tx: 6120.00
+                ppp_active_packet_rx: 4810.00
+                reg_count: 0
+                reg_byte_tx: 0.00
+                reg_byte_rx: 0.00
+                reg_packet_tx: 0.00
+                reg_packet_rx: 0.00
+                hotspot_count: 0
+                hotspot_byte_tx: 0.00
+                hotspot_byte_rx: 0.00
+                hotspot_packet_tx: 0.00
+                hotspot_packet_rx: 0.00
+                bgp_count: 0
+                bgp_byte_tx: 0.00
+                bgp_byte_rx: 0.00
+                bgp_packet_tx: 0.00
+                bgp_packet_rx: 0.00
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

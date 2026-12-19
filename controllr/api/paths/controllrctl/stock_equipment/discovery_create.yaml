@@ -1,0 +1,151 @@
+post:
+  tags:
+    - Equipamentos
+  operationId: controllrctlStockEquipmentDiscoveryCreate
+  summary: Cadastrar equipamentos descobertos
+  description: |
+    Cadastra um equipamento para cada CPE enviada em `cpe_pk`, como as devolvidas por `/controllrctl/stock_equipment/discovery`, e põe cada um em comodato no contrato da CPE.
+    Envie em `cpe_pk` um identificador ou vários separados por vírgula, como `88,91`.
+    Cada equipamento recebe como nome e como MAC o último MAC visto na CPE, fica ligado à CPE e ao contrato dela, e recebe os valores, o plano e os vínculos enviados.
+    Para cada equipamento é criado um item de equipamento ativo no contrato, com o valor de aluguel e o plano informados.
+    O equipamento é criado na situação Em estoque, mesmo ficando no contrato.
+    `equipment_date_buy` e `suppliers_pk` precisam ser enviados, embora o schema não os marque como obrigatórios: sem eles a gravação falha com HTTP 400 e `code` 3.
+    Sem `offices_pk`, os equipamentos ficam no escritório 1.
+    Uma CPE cujo MAC já pertence a outro equipamento faz a operação inteira falhar com `state` `23505`, sem cadastrar nenhum.
+    Devolve um item por equipamento cadastrado em `results`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_equipment/discovery_create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            cpe_pk:
+              type: string
+              description: CPE de onde vem o equipamento, ou várias separadas por vírgula.
+              example: '88,91'
+            plan_pk:
+              type: number
+              minimum: 1
+              description: Plano do item de equipamento criado no contrato.
+              example: 7
+            equipment_date_buy:
+              type: string
+              description: Data da compra, `AAAA-MM-DD`; precisa ser enviada.
+              example: '2026-03-02'
+            suppliers_pk:
+              type: number
+              minimum: 1
+              description: Fornecedor; precisa ser enviado.
+              example: 2
+            equipment_buy_amount:
+              type: number
+              minimum: 0
+              description: Valor de compra de cada equipamento.
+              example: 189.9
+            equipment_rent_amount:
+              type: number
+              minimum: 0
+              description: Valor de aluguel de cada equipamento, também usado no item do contrato.
+              example: 10
+            category_pk:
+              type: number
+              description: Categoria de estoque.
+              example: 1
+            model_pk:
+              type: number
+              description: Modelo.
+              example: 4
+            offices_pk:
+              type: number
+              description: Escritório dos equipamentos; omitido, vale o escritório 1.
+              example: 1
+            equipment_gen_nf:
+              type: number
+              enum: [0, 21, 22, 51, 55, 62, 99]
+              description: |
+                Modelo de nota fiscal em que o aluguel é incluído; omitido, nenhum.
+                `0` - nenhum.
+                `21` - NFSC.
+                `22` - NFST.
+                `51` - NFSe.
+                `55` - NFe.
+                `62` - NFCom.
+                `99` - Fatura.
+              example: 0
+            equipment_client_show:
+              type: boolean
+              description: Se os equipamentos aparecem para o cliente na área do cliente. Omitido, não aparecem.
+              example: true
+          required:
+            - cpe_pk
+            - plan_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de equipamentos cadastrados.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    equipment_pk:
+                      type: number
+                      description: Identificador do equipamento cadastrado.
+                    equipment_name:
+                      type: string
+                      description: O MAC da CPE.
+                    contract_pk:
+                      type: number
+                    cpe_pk:
+                      type: number
+                    equipment_client_show:
+                      type: boolean
+                    equipment_gen_nf:
+                      type: number
+                    equipment_rent_amount:
+                      type: string
+                      description: Valor de aluguel, como texto decimal.
+          example:
+            success: true
+            total: 1
+            results:
+              - equipment_pk: 312
+                equipment_name: 'E0:CC:7A:00:00:09'
+                contract_pk: 120
+                cpe_pk: 88
+                equipment_client_show: true
+                equipment_gen_nf: 0
+                equipment_rent_amount: '10.00'
+    '400':
+      description: Parâmetros inválidos, ou data da compra ou fornecedor ausente
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: cpe_pk
+                msg: Invalid ID [abc]
+            code: 4
+    default:
+      description: MAC já cadastrado em outro equipamento
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '23505'
+            message: duplicate key value violates unique constraint "equipment_mac_unique"
+            info: Can't create duplicated entry

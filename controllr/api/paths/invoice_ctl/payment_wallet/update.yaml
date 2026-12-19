@@ -1,0 +1,129 @@
+post:
+  tags:
+    - Área do Cliente
+  operationId: invoiceCtlPaymentWalletUpdate
+  summary: Alterar cartão salvo
+  description: |
+    Altera a descrição e as opções de um cartão salvo do cliente logado: se está ativo, se é o preferencial e se paga as faturas automaticamente.
+    Só os cartões do próprio cliente são alterados; o PK de outro cliente não altera nada e `results` vem vazio.
+    Devolve em `results` o cartão alterado.
+    Hoje a alteração sempre falha: a chamada responde `success: false` com `code: 3` e o estado `42703`, porque a opção de cartão preferencial não pode ser gravada.
+
+    **Acesso:** área do cliente; permissão `invoice_ctl/payment_wallet/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            wallet_pk:
+              type: number
+              description: Cartão salvo a alterar, como em `/invoice_ctl/payment_wallet/list`.
+              example: 55
+            wallet_desc:
+              type: string
+              maxLength: 32
+              description: Descrição do cartão. Ausente, não é alterada.
+              example: Cartão pessoal
+            wallet_active:
+              type: number
+              minimum: 0
+              maximum: 1
+              description: |
+                Cartão ativo.
+                `0` - não.
+                `1` - sim.
+              example: 1
+            wallet_prio:
+              type: number
+              minimum: 0
+              maximum: 1
+              description: |
+                Cartão preferencial.
+                `0` - não.
+                `1` - sim.
+              example: 1
+            wallet_auto:
+              type: number
+              minimum: 0
+              maximum: 1
+              description: |
+                Pagar as faturas automaticamente com este cartão.
+                `0` - não.
+                `1` - sim.
+              example: 0
+          required:
+            - wallet_pk
+            - wallet_active
+            - wallet_prio
+            - wallet_auto
+  responses:
+    '200':
+      description: |
+        OK.
+        Hoje a resposta é sempre a falha de gravação do exemplo `falha`.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    wallet_pk:
+                      type: number
+                    client_pk:
+                      type: number
+              code:
+                type: number
+                description: Presente quando `success` é falso; `3` é uma recusa do banco de dados.
+              state:
+                type: string
+                description: Código SQLSTATE da recusa, como `20000` (regra de negócio) ou `23505` (registro duplicado).
+              message:
+                type: string
+                description: Motivo da recusa; `Internal Failure` quando o motivo está em `errors`.
+              info:
+                type: string
+                description: Detalhe da recusa.
+          examples:
+            alterado:
+              summary: Cartão alterado
+              value:
+                success: true
+                total: 1
+                results:
+                  - wallet_pk: 55
+                    client_pk: 74
+            falha:
+              summary: Falha ao gravar
+              value:
+                success: false
+                code: 3
+                state: '42703'
+                message: column "wallet_prio" of relation "payment_wallet" does not exist
+                info: Undefined Column
+    '400':
+      description: Parâmetro ausente ou fora dos limites.
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: wallet_prio
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

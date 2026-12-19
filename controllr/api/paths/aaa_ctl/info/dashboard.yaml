@@ -1,0 +1,151 @@
+post:
+  tags:
+    - Dashboard AAA
+  operationId: aaaCtlInfoDashboard
+  summary: Consultar o painel do AAA
+  description: |
+    Devolve os números do painel do serviço AAA (autenticação RADIUS), como o serviço os tem em memória no momento.
+    Traz quantos planos, pools, CPEs, operadores, feriados, sessões e blocos IP estão carregados, a situação dos concentradores (NAS) e os totais lidos deles.
+    Só contam os concentradores ativos; os totais de PPP, DHCP, interfaces, hotspot e registros somam só os concentradores conectados.
+    Traz também o estado das filas de consulta ao banco e as estatísticas de pacotes RADIUS, acumuladas e por segundo.
+    Não recebe parâmetros.
+    A resposta vem em `data`, não em `results`.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/info/dashboard`.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              data:
+                type: object
+                properties:
+                  core_uptime:
+                    type: number
+                    description: Tempo desde o início do serviço, em segundos.
+                  vendor_list:
+                    type: number
+                    description: Fabricantes de equipamentos cadastrados.
+                  plan_list:
+                    type: number
+                    description: Planos.
+                  pool_list:
+                    type: number
+                    description: Pools de endereços IP.
+                  cpe_list:
+                    type: number
+                    description: CPEs (logins de acesso).
+                  staff_list:
+                    type: number
+                    description: Operadores com acesso aos equipamentos.
+                  holiday_list:
+                    type: number
+                    description: Feriados.
+                  nas_list:
+                    type: number
+                    description: Concentradores ativos.
+                  nas_connected:
+                    type: number
+                    description: Concentradores ativos com a conexão de monitoramento estabelecida ou sem monitoramento.
+                  nas_disconnected:
+                    type: number
+                    description: Concentradores ativos com monitoramento que estão desconectados.
+                  nas_filtered:
+                    type: number
+                    description: Concentradores ativos marcados como filtrados.
+                  nas_total_info_ppp:
+                    type: number
+                    description: Sessões PPP ativas lidas dos concentradores conectados.
+                  nas_total_info_dhcp:
+                    type: number
+                    description: Concessões DHCP lidas dos concentradores conectados.
+                  nas_total_info_iface:
+                    type: number
+                    description: Interfaces lidas dos concentradores conectados.
+                  nas_total_info_hotspot:
+                    type: number
+                    description: Usuários de hotspot lidos dos concentradores conectados.
+                  nas_total_info_registration:
+                    type: number
+                    description: Registros de clientes sem fio lidos dos concentradores conectados.
+                  session_list:
+                    type: number
+                    description: Sessões em memória.
+                  ippool_list:
+                    type: number
+                    description: Blocos IP em memória.
+                  aiopq_base:
+                    type: object
+                    description: Fila de consultas ao banco do serviço, com contadores como `req_cur`, `req_fail`, `req_success`, `req_max` e `req_total`.
+                  aiopq_www:
+                    type: object
+                    description: Fila de consultas ao banco da API, com os mesmos contadores de `aiopq_base`.
+                  stats:
+                    type: object
+                    description: |
+                      Estatísticas RADIUS em `total` (acumuladas) e `rates` (por segundo).
+                      Cada uma traz `read_bytes`, `read_count`, `fail_bytes`, `fail_count`, `rx_byte`, `rx_pkt`, `tx_byte`, `tx_pkt` e um objeto `info_N` por tipo de pacote RADIUS, com `type` e contadores `pkt_*`.
+          example:
+            success: true
+            data:
+              core_uptime: 864320
+              vendor_list: 42
+              plan_list: 18
+              pool_list: 7
+              cpe_list: 3120
+              staff_list: 12
+              holiday_list: 14
+              nas_list: 6
+              nas_connected: 5
+              nas_disconnected: 1
+              nas_filtered: 0
+              nas_total_info_ppp: 2870
+              nas_total_info_dhcp: 154
+              nas_total_info_iface: 96
+              nas_total_info_hotspot: 0
+              nas_total_info_registration: 0
+              session_list: 2884
+              ippool_list: 9
+              aiopq_base:
+                req_cur: 0
+                req_fail: 0
+                req_success: 125430
+                req_max: 64
+                req_total: 125430
+              aiopq_www:
+                req_cur: 0
+                req_fail: 2
+                req_success: 8310
+                req_max: 8
+                req_total: 8312
+              stats:
+                total:
+                  read_bytes: 912345678
+                  read_count: 4123456
+                  fail_bytes: 0
+                  fail_count: 0
+                  rx_byte: 912345678
+                  rx_pkt: 4123456
+                  tx_byte: 401234567
+                  tx_pkt: 4120001
+                rates:
+                  read_bytes: 18432
+                  read_count: 96
+                  fail_bytes: 0
+                  fail_count: 0
+                  rx_byte: 18432
+                  rx_pkt: 96
+                  tx_byte: 8100
+                  tx_pkt: 95
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

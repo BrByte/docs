@@ -1,0 +1,179 @@
+post:
+  tags:
+    - Retorno Bancário
+  operationId: invoiceCtlInvoiceReturnListProcesseds
+  summary: Listar os títulos lidos do arquivo de retorno
+  description: |
+    Lista os títulos lidos dos arquivos de retorno por `/invoice_ctl/invoice_return/process`, com a fatura casada, o cliente e a ocorrência informada pelo banco.
+    É a tela de conferência: filtre por `return_pk` para ver um arquivo e escolha, em cada título, a ação a enviar em `/invoice_ctl/invoice_return/paymentprocess`.
+    Filtre com [where](#where) sobre os campos da resposta e pagine com `start` e `limit`.
+    No filtro, `client_pk` e `bank_account_pk` sem o prefixo da tabela falham por ambiguidade; filtre o cliente por `client_complete_name`.
+
+    `invoice_pk` vem nulo quando nenhuma fatura da forma de pagamento tem o nosso número do título.
+    `process_action` 0 indica um título ainda não baixado.
+    Um operador vinculado a escritórios vê só os títulos de faturas de contratos desses escritórios; os títulos sem fatura casada não aparecem para ele.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice_return/listprocesseds`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"return_pk","oper":5,"value":61},{"field":"AND"},{"field":"process_occurrence_cod","oper":21,"value":[5,6,17]}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 100
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: process_pk
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de títulos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    process_pk:
+                      type: number
+                      description: Identificador do título lido.
+                    return_pk:
+                      type: number
+                      description: Arquivo de retorno.
+                    process_nosso_num:
+                      type: string
+                      description: Nosso número informado pelo banco.
+                    process_date_credit:
+                      type: string
+                      description: Data da ocorrência ou do crédito, `AAAA-MM-DD`.
+                    process_date_due:
+                      type:
+                        - string
+                        - 'null'
+                      description: Vencimento informado pelo banco, `AAAA-MM-DD`.
+                    process_amount_paid:
+                      type: string
+                      description: Valor pago.
+                    process_amount_tariff:
+                      type: string
+                      description: Tarifa cobrada pelo banco.
+                    process_amount_iof:
+                      type: string
+                    process_amount_divergence:
+                      type: string
+                      description: Diferença entre o valor pago e o da fatura, gravada na baixa.
+                    process_occurrence_cod:
+                      type: number
+                      description: Código da ocorrência no padrão CNAB do banco, como `2` entrada confirmada, `3` entrada rejeitada, `6` liquidação, `9` baixa.
+                    process_occurrence_reason:
+                      type: string
+                      description: Motivo da ocorrência informado pelo banco.
+                    process_action:
+                      type: number
+                      enum: [0, 1, 2, 3]
+                      description: |
+                        Ação aplicada na baixa.
+                        `0` - ainda não baixado.
+                        `1` - baixar normalmente.
+                        `2` - baixar e gerar nova fatura com o valor que faltou.
+                        `3` - baixar e reconhecer o valor que faltou como desconto.
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fatura casada pelo nosso número; nula quando não encontrada.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                    client_status:
+                      type:
+                        - number
+                        - 'null'
+                    client_complete_name:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_amount_document:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor da fatura.
+                    invoice_discount_due_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Desconto por pagamento até o vencimento.
+                    invoice_date_due:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_date_credit:
+                      type:
+                        - string
+                        - 'null'
+                      description: Pagamento da fatura, já preenchido se ela foi paga por outro meio.
+                    invoice_deleted:
+                      type:
+                        - boolean
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - process_pk: 880
+                return_pk: 61
+                process_nosso_num: '000000000001201'
+                process_date_credit: '2026-07-10'
+                process_date_due: '2026-07-10'
+                process_amount_paid: '99.90'
+                process_amount_tariff: '1.80'
+                process_amount_iof: '0.00'
+                process_amount_divergence: '0'
+                process_occurrence_cod: 6
+                process_occurrence_reason: ''
+                process_action: 0
+                invoice_pk: 1201
+                client_pk: 5
+                client_status: 1
+                client_complete_name: Cliente Exemplo
+                invoice_amount_document: '99.90'
+                invoice_discount_due_amount: '0'
+                invoice_date_due: '2026-07-10'
+                invoice_date_credit: null
+                invoice_deleted: false
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

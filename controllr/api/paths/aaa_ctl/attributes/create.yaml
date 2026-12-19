@@ -1,0 +1,95 @@
+post:
+  tags:
+    - Atributos RADIUS
+  operationId: aaaCtlAttributesCreate
+  summary: Cadastrar conjunto de atributos RADIUS
+  description: |
+    Cadastra um conjunto de atributos RADIUS que o servidor acrescenta à resposta de autenticação das CPEs ligadas a ele.
+    O nome é único: um nome repetido responde com o erro do banco.
+    `attributes_attr` traz um atributo por item, com os itens separados por `;`.
+    Quando o texto começa com `#`, os campos de cada item são separados por `|` e são seis: `<situações>|<fabricante>|<código>|<tipo>|<valor>|<tag>`.
+    Sem o `#`, os campos são separados por `,` e são cinco, sem a tag: `<situações>,<fabricante>,<código>,<tipo>,<valor>`.
+    `<situações>` é a soma de 2 elevado a cada situação do contrato em que o atributo vale, como 2 para só Ativado ou 6 para Ativado e Avisado; 0 vale em todas.
+    As situações são 0 Desativado, 1 Ativado, 2 Avisado, 3 Pendente, 4 Bloqueado e 5 Cancelado.
+    `<fabricante>` é o código do fabricante (0 para atributos padrão, 14988 para MikroTik), `<código>` o número do atributo e `<tipo>` 1 número, 2 texto ou 3 endereço IPv4.
+    O valor pode ter marcadores trocados na hora da resposta, como `{plan_tag}`, `{speed_rx_m}`, `{speed_tx_m}`, `{plan_rx}`, `{plan_tx}`, `{pool_pool_v4}` e `{address_list}`; veja a lista em `attributes_attr`.
+    Um item com menos campos ou com valor de 255 caracteres ou mais é ignorado sem erro; confira o resultado em `/aaa_ctl/attributes/list_mem`.
+    O conjunto passa a valer em seguida, sem reiniciar o serviço.
+    Devolve o conjunto cadastrado em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/attributes/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            attributes_name:
+              type: string
+              minLength: 4
+              maxLength: 128
+              description: Nome do conjunto, único.
+              example: Lista de bloqueio MikroTik
+            attributes_attr:
+              type: string
+              maxLength: 512
+              description: |
+                Itens do conjunto, separados por `;`, no formato descrito acima.
+                Marcadores aceitos no valor, trocados pelos dados da CPE na hora da resposta:
+                `{plan_tag}` - tag do plano.
+                `{speed_rx_m}`, `{speed_tx_m}` - velocidade de upload (`rx`) e de download (`tx`) em vigor, como `100M`.
+                `{speed_rx}`, `{speed_tx}`, `{min_rx}`, `{min_tx}` - velocidade e velocidade mínima em vigor, em bits por segundo.
+                `{burst_rx}`, `{burst_tx}` - rajada em vigor.
+                `{plan_rx}`, `{plan_tx}`, `{plan_rx_m}`, `{plan_tx_m}`, `{plan_rx_min}`, `{plan_tx_min}`, `{plan_rx_burst}`, `{plan_tx_burst}` - os mesmos valores do cadastro do plano.
+                `{pool_pool_v4}`, `{pool_pool_v6_px}`, `{pool_pool_v6_pd}` - nome do pool IPv4, IPv6 e IPv6-PD da CPE.
+                `{address_list}` - nome da address list da situação do contrato, como `brb-enable-auth` ou `brb-block-notice`.
+                `{contract_status}` - situação do contrato em inglês, como `enabled`; hoje só é preenchido quando a CPE tem pool IPv6-PD.
+                Um marcador desconhecido fica no texto como está.
+              example: '#2|14988|19|2|{address_list}|0;0|0|25|2|{plan_tag}|0'
+          required:
+            - attributes_name
+            - attributes_attr
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O conjunto cadastrado, com os campos de `/aaa_ctl/attributes/list`.
+                items:
+                  type: object
+          example:
+            success: true
+            total: 1
+            results:
+              - attributes_pk: 3
+                attributes_name: Lista de bloqueio MikroTik
+                attributes_attributes: '#2|14988|19|2|{address_list}|0;0|0|25|2|{plan_tag}|0'
+                attributes_date_add: '2026-03-02 10:15:00'
+                attributes_date_edt: '2026-03-02 10:15:00'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: attributes_name
+                msg: Invalid Value Size|3|Min:4
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

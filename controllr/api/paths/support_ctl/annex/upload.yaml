@@ -1,0 +1,131 @@
+post:
+  tags:
+    - Anexo do Suporte
+  operationId: supportCtlAnnexUpload
+  summary: Anexar arquivo ao ticket
+  description: |
+    Anexa um arquivo a um ticket e registra o anexo na linha do tempo, visível para o cliente.
+    Envie como `multipart/form-data`, com o arquivo no campo `file` e os demais campos no mesmo formulário.
+    O nome do arquivo enviado, de 1 a 128 caracteres, precisa ter extensão: é ela que decide o tipo.
+    Fotos são `jpg`, `jpeg`, `gif`, `webp`, `png`, `bmp` e `svg`; vídeos são `mov`, `mp4`, `webm`, `flv`, `mkv` e `avi`, sempre em letras minúsculas.
+    Qualquer outra extensão, inclusive de áudio, só é aceita quando a configuração permite todos os tipos.
+    O arquivo é guardado com o MD5 do conteúdo seguido da extensão, e esse é o nome que aparece em `op_file` e em `/support_ctl/annex/list`.
+    Enviar o mesmo arquivo duas vezes ao mesmo ticket responde 400 com a mensagem `Failure|Duplicated`.
+    Devolve a operação criada em `results[0]`.
+    O anexo não é enviado ao cliente pelo canal de mensagens.
+
+    Na área administrativa os tipos aceitos seguem `general_annex_type` da configuração do suporte; quando o provedor não permite anexos, todo envio é recusado.
+    `op_os_pk` liga o anexo a uma ordem de serviço do mesmo ticket; sem ele, o anexo fica ligado à ordem de serviço mais recente do ticket, quando houver.
+    Um ticket inexistente ou fora do alcance do operador, por escritório ou por ser um operador restrito, responde 400 com a mensagem `FAILURE: Ticket not found` e o arquivo é descartado.
+
+    Na área do cliente o anexo vai para um ticket do próprio cliente em que ele pode responder (`ticket_client_active`); qualquer outro ticket responde 400 com a mensagem `FAILURE: Ticket not found` e o arquivo é descartado.
+    Responde com erro de permissão (HTTP 403) quando o provedor não permite que o cliente responda tickets ou envie anexos.
+    Os tipos aceitos seguem `client_annex_type`, e o tamanho é limitado por `client_annex_limit_size` quando configurado.
+
+    **Acesso:** área administrativa e área do cliente; permissão `support_ctl/annex/upload`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          properties:
+            file:
+              type: string
+              format: binary
+              description: Arquivo a anexar. O nome, de 1 a 128 caracteres, precisa ter extensão.
+            ticket_pk:
+              type: number
+              description: Ticket que recebe o anexo.
+              example: 62
+            op_desc:
+              type: string
+              minLength: 1
+              maxLength: 8192
+              description: Texto que acompanha o anexo. Na área do cliente aceita até 1024 caracteres.
+              example: Foto do equipamento instalado.
+            op_os_pk:
+              type: number
+              description: Ordem de serviço do mesmo ticket à qual ligar o anexo. Só na área administrativa.
+              example: 508
+          required:
+            - file
+            - ticket_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    op_pk:
+                      type: number
+                    ticket_pk:
+                      type: number
+                    op_os_pk:
+                      type:
+                        - number
+                        - 'null'
+                    op_type:
+                      type: number
+                      description: Sempre `0`.
+                    op_code:
+                      type: number
+                      description: Sempre `1`, anexo.
+                    op_file:
+                      type: string
+                      description: Nome com que o arquivo foi guardado, para `/support_ctl/annex/view`.
+                    op_desc:
+                      type: string
+                    op_client_show:
+                      type: boolean
+                      description: Sempre verdadeiro.
+                    op_date_create:
+                      type: string
+                      description: Registro, `AAAA-MM-DD HH:MM:SS`.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que enviou; nulo quando foi o cliente.
+          example:
+            success: true
+            total: 1
+            results:
+              - op_pk: 520
+                ticket_pk: 62
+                op_os_pk: 508
+                op_type: 0
+                op_code: 1
+                op_file: 9e107d9d372bb6826bd81d3542a419d6.jpg
+                op_desc: Foto do equipamento instalado.
+                op_client_show: true
+                op_date_create: '2026-03-16 14:02:11'
+                user_pk: 2
+    '400':
+      description: Parâmetros inválidos ou tipo de arquivo não permitido
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: file
+                msg: Only Photos Allowed
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

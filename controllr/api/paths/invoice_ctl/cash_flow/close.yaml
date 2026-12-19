@@ -1,0 +1,196 @@
+post:
+  tags:
+    - Fluxo de Caixa
+  operationId: invoiceCtlCashFlowClose
+  summary: Fechar o caixa de uma forma de pagamento
+  description: |
+    Fecha o caixa de uma forma de pagamento dia a dia, transferindo para outra forma de pagamento o valor movimentado em cada dia do intervalo.
+    Para cada dia entre `financial_cashflow_date_start` e `financial_cashflow_date_end`, soma os lançamentos não excluídos de `from_account_pk` naquele dia e, quando a soma não é zero, cria uma transferência desse valor para `to_account_pk`, como em `/invoice_ctl/cash_flow/transfer`.
+    A soma junta entradas e saídas sem descontar as saídas, e inclui as transferências de um fechamento anterior do mesmo dia: fechar de novo um dia já fechado transfere outra vez.
+    Uma data final depois de hoje é trocada por hoje.
+    Cada transferência tem a data do dia fechado, às 00:00:00, o escritório 1 e a descrição `<financial_cashflow_desc> - <forma de pagamento de origem> - DD/MM/AAAA`.
+    Devolve todos os lançamentos criados, dois por dia fechado; `results` vazio quando nenhum dia tinha movimento.
+    Quando a permissão de fechar caixa do operador foi concedida com controle, as transferências seguem as regras de `/invoice_ctl/cash_flow/transfer_control`, inclusive a permissão de lançamento retroativo, e o primeiro dia recusado cancela todo o fechamento; sem controle, nenhuma permissão na forma de pagamento é consultada.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/cash_flow/close`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            from_account_pk:
+              type: number
+              description: Forma de pagamento cujo caixa é fechado.
+              example: 36
+            to_account_pk:
+              type: number
+              description: Forma de pagamento que recebe o valor de cada dia.
+              example: 46
+            financial_cashflow_date_start:
+              type: string
+              description: Primeiro dia a fechar, `AAAA-MM-DD`.
+              example: '2026-08-01'
+            financial_cashflow_date_end:
+              type: string
+              description: Último dia a fechar, `AAAA-MM-DD`; depois de hoje, vale hoje.
+              example: '2026-08-31'
+            financial_cashflow_desc:
+              type: string
+              minLength: 1
+              maxLength: 255
+              description: Início da descrição das transferências.
+              example: Fechamento de caixa
+          required:
+            - from_account_pk
+            - to_account_pk
+            - financial_cashflow_date_start
+            - financial_cashflow_date_end
+            - financial_cashflow_desc
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de lançamentos criados.
+              results:
+                type: array
+                description: Os lançamentos criados, com os mesmos campos de `/invoice_ctl/cash_flow/transfer`, em pares por dia.
+                items:
+                  type: object
+                  properties:
+                    financial_cashflow_pk:
+                      type: number
+                    financial_cashflow_desc:
+                      type: string
+                    financial_cashflow_amount:
+                      type: string
+                    financial_cashflow_user:
+                      type: string
+                    financial_cashflow_date:
+                      type: string
+                      description: Dia fechado, `AAAA-MM-DD 00:00:00`.
+                    financial_cashflow_type:
+                      type: number
+                      description: '`1` no débito da origem, `0` no crédito do destino.'
+                    financial_cashflow_code:
+                      type: number
+                      description: '`3` sem controle, `4` com controle.'
+                    financial_cashflow_deleted:
+                      type: boolean
+                    twin_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: O outro lançamento da transferência; nulo no débito devolvido.
+                    offices_pk:
+                      type: number
+                      description: Sempre `1`.
+                    bank_account_pk:
+                      type: number
+                    financial_cashflow_annex:
+                      type:
+                        - string
+                        - 'null'
+                      description: Campo reservado, vem nulo; os anexos estão em `/invoice_ctl/cash_flow/annex_list`.
+                    financial_cashflow_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    financial_cashflow_date_del:
+                      type:
+                        - string
+                        - 'null'
+                    financial_cashflow_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                    financial_cashflow_recipe:
+                      type: boolean
+                      description: Campo reservado; vem falso.
+                    financial_cashflow_valid:
+                      type: number
+                      description: Sempre `1`.
+                    financial_payables_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Conta a pagar baixada por este lançamento.
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fatura paga por este lançamento.
+          example:
+            success: true
+            total: 2
+            results:
+              - financial_cashflow_pk: 9330
+                financial_cashflow_desc: Fechamento de caixa - Caixa da loja - 05/08/2026
+                financial_cashflow_amount: '1240.50'
+                financial_cashflow_annex: null
+                financial_cashflow_user: operador
+                financial_cashflow_date: '2026-08-05 00:00:00'
+                financial_cashflow_date_cad: '2026-09-01 08:00:12'
+                financial_cashflow_date_del: null
+                financial_cashflow_date_edt: null
+                financial_cashflow_recipe: false
+                financial_cashflow_valid: 1
+                financial_cashflow_type: 1
+                financial_cashflow_code: 3
+                financial_cashflow_deleted: false
+                financial_payables_pk: null
+                twin_pk: null
+                invoice_pk: null
+                offices_pk: 1
+                bank_account_pk: 36
+              - financial_cashflow_pk: 9331
+                financial_cashflow_desc: Fechamento de caixa - Caixa da loja - 05/08/2026
+                financial_cashflow_amount: '1240.50'
+                financial_cashflow_annex: null
+                financial_cashflow_user: operador
+                financial_cashflow_date: '2026-08-05 00:00:00'
+                financial_cashflow_date_cad: '2026-09-01 08:00:12'
+                financial_cashflow_date_del: null
+                financial_cashflow_date_edt: null
+                financial_cashflow_recipe: false
+                financial_cashflow_valid: 1
+                financial_cashflow_type: 0
+                financial_cashflow_code: 3
+                financial_cashflow_deleted: false
+                financial_payables_pk: null
+                twin_pk: 9330
+                invoice_pk: null
+                offices_pk: 1
+                bank_account_pk: 46
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: from_account_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Permissão recusada ou outro erro
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Internal Failure
+            info: null
+            errors:
+              - id: from_bank_pk
+                msg: Permission Denied|Retroactive

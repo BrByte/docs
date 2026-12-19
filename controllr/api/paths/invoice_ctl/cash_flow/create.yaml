@@ -1,0 +1,105 @@
+post:
+  tags:
+    - Fluxo de Caixa
+  operationId: invoiceCtlCashFlowCreate
+  summary: Lançar no caixa
+  description: |
+    Registra um lançamento manual de entrada ou saída no caixa de uma forma de pagamento, como lançamento administrativo.
+    Não consulta as permissões do operador na forma de pagamento: qualquer forma de pagamento e qualquer data são aceitas, inclusive passadas e futuras.
+    Para o lançamento que respeita essas permissões use `/invoice_ctl/cash_flow/create_control`.
+    O valor é gravado como enviado; envie-o positivo e indique o sentido em `financial_cashflow_type`.
+    Sem `financial_cashflow_date` o lançamento fica com a data e hora atuais.
+    O login do operador fica em `financial_cashflow_user`.
+    Devolve o identificador e a descrição do lançamento em `results[0]`.
+    Uma forma de pagamento ou escritório inexistente responde 400 com `code` 3.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/cash_flow/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            offices_pk:
+              type: number
+              description: Escritório do lançamento.
+              example: 1
+            bank_account_pk:
+              type: number
+              description: Forma de pagamento cujo caixa recebe o lançamento; veja `/invoice_ctl/bank/list`.
+              example: 36
+            financial_cashflow_type:
+              type: number
+              enum: [0, 1, 2]
+              description: |
+                Sentido.
+                `0` - Crédito, entrada no caixa.
+                `1` - Débito, saída do caixa.
+                `2` - Aceito, mas o lançamento não entra em nenhum total.
+              example: 0
+            financial_cashflow_amount:
+              type: number
+              description: Valor, positivo.
+              example: 150.5
+            financial_cashflow_date:
+              type: string
+              description: Data do lançamento, `AAAA-MM-DD HH:MM:SS`; ausente, a data e hora atuais.
+              example: '2026-08-05 10:00:00'
+            financial_cashflow_desc:
+              type: string
+              minLength: 1
+              maxLength: 255
+              description: Descrição.
+              example: Troco inicial do caixa
+          required:
+            - offices_pk
+            - bank_account_pk
+            - financial_cashflow_type
+            - financial_cashflow_amount
+            - financial_cashflow_desc
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    financial_cashflow_pk:
+                      type: number
+                      description: Identificador do lançamento criado.
+                    financial_cashflow_desc:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - financial_cashflow_pk: 9313
+                financial_cashflow_desc: Troco inicial do caixa
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: financial_cashflow_type
+                msg: Value must be less than or equal to|2
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,130 @@
+post:
+  tags:
+    - Cliente
+  operationId: controllrctlClientLookup
+  summary: Localizar cliente por documento ou telefone
+  description: |
+    Localiza um cliente pelo CPF/CNPJ ou pelo telefone e devolve um resumo para o atendimento: identificação, fatura vencida mais antiga e tickets em aberto.
+    Pensado para URA e atendimento telefônico, também pode abrir um ticket para o cliente localizado.
+    `search_term` diz onde procurar: `client_doc1` compara o CPF/CNPJ exatamente como está gravado; `client_phone` compara só os dígitos do telefone, com ou sem o nono dígito.
+    Só entram clientes não excluídos; se nenhum é encontrado, a resposta traz `success` falso e a mensagem `CLIENT NOT FOUND`.
+
+    A resposta não é uma lista de registros: cada item de `results` é um par `aux_key`/`aux_value`, sempre com o valor em texto.
+    As chaves são, nesta ordem: `client_pk`, `client_doc1`, `client_doc2`, `client_name`, `client_lastname`, `client_complete_name`; `invoice_pending` (quantidade de faturas emitidas vencidas e não pagas), `invoice_nosso_num`, `invoice_amount_document`, `invoice_contract_pk` e `invoice_date_due` (`DD/MM/AAAA`) da mais antiga delas, e `invoice_last_late_pk`, o identificador dela; `ticket_last` (horas desde a abertura do ticket em aberto mais recente), `ticket_count` (tickets que não estão Fechados) e `ticket_over` (horas que faltam para poder abrir outro ticket, ou 0).
+
+    Com `ticket_protocol=f` abre um ticket novo; com `ticket_protocol=y` registra o contato no ticket em aberto mais recente e só abre um novo quando não há nenhum.
+    Qualquer outro valor, ou a ausência do campo, só consulta.
+    O ticket é aberto com o título `ticket_title` (padrão `Telefone`), a observação `ticket_obs` (padrão `Aberto pelo Telefone`), o telefone pesquisado, quando a busca foi por telefone, e a categoria `category_pk`, que é necessária: sem ela a abertura falha.
+    Não abre ticket novo quando o provedor limita a abertura pelo cliente e o ticket em aberto mais recente é mais novo que esse prazo.
+    Quando há ticket aberto ou atualizado, a resposta acrescenta `ticket_pk`, `ticket_protocol`, `ticket_date_signup`, `ticket_date_last`, `ticket_status`, `ticket_desc` e `ticket_obs`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client/lookup`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            search_term:
+              type: string
+              enum:
+                - client_doc1
+                - client_phone
+              description: |
+                Onde procurar.
+                `client_doc1` - CPF ou CNPJ, como gravado no cadastro.
+                `client_phone` - telefone; só os dígitos são comparados.
+              example: client_phone
+            search_value:
+              type: string
+              minLength: 1
+              maxLength: 255
+              description: Valor procurado.
+              example: '11900000000'
+            ticket_protocol:
+              type: string
+              enum:
+                - y
+                - f
+              description: |
+                Ausente, só consulta.
+                `y` - registra o contato no ticket em aberto mais recente, ou abre um quando não há.
+                `f` - abre sempre um ticket novo.
+              example: y
+            ticket_title:
+              type: string
+              minLength: 1
+              maxLength: 255
+              description: Título do ticket aberto; padrão `Telefone`.
+              example: Sem conexão
+            ticket_obs:
+              type: string
+              minLength: 1
+              maxLength: 255
+              description: Observação registrada no ticket; padrão `Aberto pelo Telefone`.
+              example: Cliente ligou relatando queda.
+            category_pk:
+              type: number
+              description: Categoria de suporte do ticket; necessária para abrir ticket.
+              example: 4
+          required:
+            - search_term
+            - search_value
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de pares chave/valor.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    aux_key:
+                      type: string
+                      description: Nome da informação.
+                    aux_value:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor, sempre em texto.
+          example:
+            success: true
+            total: 3
+            results:
+              - aux_key: client_pk
+                aux_value: '65'
+              - aux_key: client_complete_name
+                aux_value: Cliente Exemplo
+              - aux_key: invoice_pending
+                aux_value: '1'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: search_value
+                msg: Required Field
+            code: 4
+    default:
+      description: Cliente não encontrado ou outro erro
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: CLIENT NOT FOUND client_phone = 11900000000
+            info: Internal Failure

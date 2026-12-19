@@ -1,0 +1,74 @@
+post:
+  tags:
+    - Anotações do Cliente
+  operationId: controllrctlClientAnnotationsAnnexDelete
+  summary: Remover arquivo anexado ao cliente
+  description: |
+    Apaga do disco um arquivo anexado ao cliente.
+    A anotação do anexo não é apagada: exclua-a com `/controllrctl/client_annotations/delete`, que devolve o nome do arquivo para usar aqui.
+    `annotation_subject` 5 apaga dos documentos enviados na assinatura do contrato; qualquer outro valor, ou a ausência, apaga dos anexos do cliente.
+    Um arquivo inexistente responde 400 com a mensagem `Delete fail #-1` em `file_name`.
+    Depois de um reinício do sistema, responde 400 com `Not found` em `client_pk` até que algum anexo do cliente seja baixado ou enviado.
+    Devolve `success` verdadeiro e o nome do arquivo apagado em `file_name_str`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client_annotations/annex_delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            client_pk:
+              type: number
+              description: Cliente dono do arquivo.
+              example: 65
+            file_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome do arquivo, como em `annotation_text`.
+              example: comprovante-residencia.pdf
+            annotation_subject:
+              type: number
+              description: |
+                Assunto da anotação do anexo.
+                `5` - documento da assinatura do contrato.
+                Qualquer outro, como `1` - anexo do cliente.
+              example: 1
+          required:
+            - client_pk
+            - file_name
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              file_name_str:
+                type: string
+                description: Nome do arquivo apagado.
+          example:
+            success: true
+            file_name_str: comprovante-residencia.pdf
+    '400':
+      description: Parâmetros inválidos ou arquivo não encontrado
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: file_name
+                msg: 'Delete fail #-1'
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

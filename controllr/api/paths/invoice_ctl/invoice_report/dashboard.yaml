@@ -1,0 +1,171 @@
+post:
+  tags:
+    - Relatórios Financeiros
+  operationId: invoiceCtlInvoiceReportDashboard
+  summary: Totalizar recebimentos
+  description: |
+    Devolve numa única linha os totais do relatório de recebimentos: quantidade de faturas, valor pago e a divisão por meio de pagamento, somados sobre todos os períodos.
+    É o resumo de `/invoice_ctl/invoice_report/list` com o mesmo filtro; `load_type` aqui só muda `total` (quantidade de períodos) e `total_avg` (média das médias de cada período, não a média por fatura).
+    Os valores de `load_type` não são os mesmos do relatório: `1` dia, `2` semana e qualquer outro valor, inclusive ausente, mês.
+    O relatório não aplica filtro próprio: sem [where](#where) entram também as faturas não pagas e as excluídas; filtre como no exemplo.
+    `client_pk` e `bank_account_pk`, que existem na fatura e no contrato, devem levar o prefixo da fatura, como `bank_account_pk` no exemplo.
+    Um filtro com JSON malformado é ignorado e os totais vêm sem filtro.
+    Os totais não são restritos pelos escritórios do operador.
+    Sem nenhuma fatura no filtro, os campos de soma vêm nulos.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice_report/dashboard`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            load_type:
+              type: number
+              enum: [1, 2, 3]
+              description: |
+                Período usado para contar `total` e calcular `total_avg`; ausente ou outro valor usa mês.
+                `1` - dia.
+                `2` - semana.
+                `3` - mês.
+              example: 3
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"invoice_date_credit","oper":4,"value":"2026-01-01 00:00:00"},{"field":"AND"},{"field":"invoice_date_credit","oper":3,"value":"2026-12-31 23:59:59"},{"field":"AND"},{"field":"invoice_deleted","oper":7,"value":false},{"field":"AND"},{"field":"invoice.bank_account_pk","oper":5,"value":3}]'
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    total:
+                      type: number
+                      description: Quantidade de períodos com faturas.
+                    total_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor pago, como texto decimal.
+                    total_money:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma paga em dinheiro.
+                    total_bank:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma paga por banco ou boleto.
+                    total_card:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma paga com cartão.
+                    total_check:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma paga com cheque.
+                    total_gateway:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma paga por API ou página de pagamento (checkout).
+                    total_deposit:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma paga por depósito ou transferência.
+                    total_pix:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma paga por QR code ou Pix.
+                    total_avg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Média das médias de valor pago de cada período.
+                    count_total:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quantidade de faturas, como texto.
+                    count_money:
+                      type:
+                        - string
+                        - 'null'
+                      description: Faturas pagas em dinheiro, como texto.
+                    count_bank:
+                      type:
+                        - string
+                        - 'null'
+                      description: Faturas pagas por banco ou boleto, como texto.
+                    count_card:
+                      type:
+                        - string
+                        - 'null'
+                      description: Faturas pagas com cartão, como texto.
+                    count_check:
+                      type:
+                        - string
+                        - 'null'
+                      description: Faturas pagas com cheque, como texto.
+                    count_gateway:
+                      type:
+                        - string
+                        - 'null'
+                      description: Faturas pagas por API ou página de pagamento, como texto.
+                    count_deposit:
+                      type:
+                        - string
+                        - 'null'
+                      description: Faturas pagas por depósito ou transferência, como texto.
+                    count_pix:
+                      type:
+                        - string
+                        - 'null'
+                      description: Faturas pagas por QR code ou Pix, como texto.
+          example:
+            success: true
+            total: 1
+            results:
+              - total: 2
+                total_amount: '54801.00'
+                total_money: '2517.20'
+                total_bank: '32358.50'
+                total_card: '1618.20'
+                total_check: '0'
+                total_gateway: '3955.60'
+                total_deposit: '1258.60'
+                total_pix: '13092.90'
+                total_avg: '89.8407668922232029'
+                count_total: '610'
+                count_money: '28'
+                count_bank: '360'
+                count_card: '18'
+                count_check: '0'
+                count_gateway: '44'
+                count_deposit: '14'
+                count_pix: '146'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

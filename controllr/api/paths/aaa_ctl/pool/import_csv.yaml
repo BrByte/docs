@@ -1,0 +1,144 @@
+post:
+  tags:
+    - Pool
+  operationId: aaaCtlPoolImportCsv
+  summary: Importar pools de IPs de arquivo CSV
+  description: |
+    Cadastra pools de endereços IP em lote a partir de um arquivo CSV.
+    Envie como `multipart/form-data`, com o arquivo no campo `file` e os demais campos no mesmo formulário.
+    O arquivo pode ter até 10 MB e é apagado do servidor depois do processamento, com sucesso ou não.
+    Cada linha é um pool, com 14 colunas separadas por `;`; linhas podem terminar em `\r\n` ou `\n` e linhas vazias são ignoradas.
+    `header` é obrigatório: verdadeiro pula a primeira linha.
+
+    Colunas, na ordem:
+    1. Identificador do pool; vazio usa o próximo disponível, e um identificador que já existe recusa a linha.
+    2. Nome do pool, obrigatório.
+    3. Tipo: `radius` ou `nas`; outro valor usa `pool_type`, ou recusa a linha sem ele.
+    4. Família: `ipv4` ou `ipv6`; outro valor usa `pool_family`, ou recusa a linha sem ele.
+    5. Rede em notação CIDR, obrigatória e sem bits de host.
+    6. Em IPv4, o primeiro endereço; em IPv6, o tamanho do prefixo entregue a cada conexão. Obrigatório.
+    7. Último endereço, obrigatório em IPv4.
+    8. Nome do pool no concentrador, obrigatório.
+    9. Pool de aviso.
+    10. Pool de pendência.
+    11. Pool de cancelamento.
+    12. Pool de bloqueio.
+    13. Pool de esgotamento.
+    14. Nome do concentrador.
+
+    As colunas 9 a 13 indicam outro pool pelo nome no concentrador (coluna 8 dele); vazias, ficam sem pool, e um nome não encontrado recusa a linha.
+    Um concentrador não encontrado usa `nas_pk`, ou recusa a linha sem ele; com a coluna 14 vazia o pool fica sem concentrador, mesmo com `nas_pk`.
+    Em pools RADIUS IPv4 o primeiro e o último endereço precisam estar dentro da rede, e o primeiro não pode ser maior que o último.
+    Diferente do cadastro individual, a importação não verifica se a faixa cruza a de outro pool.
+
+    Devolve uma linha de resultado por linha do arquivo, com `status` `1` para os pools cadastrados e `0` para as linhas recusadas, com o motivo em `observation`.
+    Os pools importados passam a valer para as conexões ao fim da importação.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/pool/import_csv`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          properties:
+            file:
+              type: string
+              format: binary
+              description: Arquivo CSV com os pools, até 10 MB.
+            header:
+              type: boolean
+              description: Verdadeiro pula a primeira linha do arquivo, o cabeçalho.
+              example: true
+            pool_type:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: Tipo usado quando a coluna 3 não é `radius` nem `nas`.
+              example: 0
+            pool_family:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: Família usada quando a coluna 4 não é `ipv4` nem `ipv6`.
+              example: 0
+            nas_pk:
+              type: number
+              description: Concentrador usado quando o da coluna 14 não é encontrado.
+              example: 2
+          required:
+            - file
+            - header
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Número de linhas processadas.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool cadastrado; nulo quando a linha foi recusada.
+                    number:
+                      type: number
+                      description: Posição da linha no arquivo, a partir de 0, contando o cabeçalho.
+                    name:
+                      type: string
+                      description: Nome do pool lido da linha.
+                    status:
+                      type: number
+                      enum:
+                        - 0
+                        - 1
+                      description: '`1` cadastrado, `0` recusado.'
+                    observation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo da recusa, como `Pool Pool must be informed`.
+          example:
+            success: true
+            total: 2
+            results:
+              - pk: 9
+                number: 1
+                name: CGNAT Centro
+                status: 1
+                observation: null
+              - pk: null
+                number: 2
+                name: CGNAT Norte
+                status: 0
+                observation: Pool Pool must be informed
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+                - id: file_name
+                  msg: Invalid Size ~ 10 MB
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

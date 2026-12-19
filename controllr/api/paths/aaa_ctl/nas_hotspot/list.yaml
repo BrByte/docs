@@ -1,0 +1,263 @@
+post:
+  tags:
+    - Monitoramento do NAS
+  operationId: aaaCtlNasHotspotList
+  summary: Listar usuários conectados ao hotspot dos NAS
+  description: |
+    Lista os usuários conectados ao hotspot dos NAS, como estavam na última coleta que o Controllr fez em cada equipamento.
+    Os dados não vêm do cadastro: refletem o estado do NAS no momento da última leitura.
+    Sem `nas_pk`, junta numa só lista os usuários de todos os NAS; com `nas_pk`, só os daquele NAS.
+    Um `nas_pk` que não existe devolve a lista vazia, sem erro.
+
+    Não aceita [where](#where): filtre com `filter_hotspot_flags_radius` e com a busca `search_term` e `search_value`, que só vale quando os dois são enviados.
+    A busca é parcial e não diferencia maiúsculas de minúsculas.
+    Um `search_term` que não começa com `hotspot_` devolve a lista vazia; um que começa com `hotspot_` mas não está na lista aceita não filtra nada.
+    `sort` aceita só os nomes da lista; alguns diferem do campo da resposta: `interface_index` e `interface_id` ordenam por `hotspot_index` e `hotspot_id`, `hotspot_flag_radius` por `hotspot_flags_radius`, `hotspot_rates_rx` e `hotspot_rates_tx` pelas taxas em bytes, `hotspot_stats_rx` e `hotspot_stats_tx` pelos acumulados em bytes.
+    `hotspot_uptime` ordena pelo texto do tempo conectado, não pelos segundos.
+    Um nome fora da lista não ordena; sem `sort`, a lista é ordenada pelo nome do NAS, e sem `dir` a ordem é decrescente.
+    Sem `limit`, ou com 0, vêm todos.
+
+    `total` é a quantidade de usuários depois dos filtros, antes da paginação.
+    `info` resume os NAS percorridos: o nome do último, quantos foram, quantos usuários eles têm ao todo, sem os filtros, e a soma das taxas de tráfego do hotspot deles.
+    Cada usuário traz os acumulados de tráfego (`hotspot_stats_*`) e as taxas da última coleta (`hotspot_rates_*`), por segundo.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/nas_hotspot/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            nas_pk:
+              type: number
+              description: NAS cujos usuários listar. Ausente, 0 ou negativo, lista os de todos os NAS.
+              example: 1
+            filter_hotspot_flags_radius:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Ausente, não filtra.
+                `1` - só usuários autenticados por RADIUS.
+                `0` - só os autenticados pelo próprio NAS.
+              example: 1
+            search_term:
+              type: string
+              enum:
+                - hotspot_macaddr
+                - hotspot_ip
+                - hotspot_server
+                - hotspot_username
+                - hotspot_device
+              description: |
+                Campo em que procurar `search_value`.
+                `hotspot_macaddr` - MAC do usuário.
+                `hotspot_ip` - IP do usuário.
+                `hotspot_server` - servidor de hotspot do NAS.
+                `hotspot_username` - login do usuário.
+                `hotspot_device` - nome do NAS.
+              example: hotspot_username
+            search_value:
+              type: string
+              description: Texto procurado, em qualquer parte do campo escolhido em `search_term`.
+              example: cliente
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              enum:
+                - device_name
+                - device_pk
+                - device_ip
+                - interface_index
+                - interface_id
+                - hotspot_username
+                - hotspot_uptime
+                - hotspot_ip
+                - hotspot_macaddr
+                - hotspot_flag_radius
+                - hotspot_server
+                - hotspot_loginby
+                - hotspot_rates_rx
+                - hotspot_rates_tx
+                - hotspot_stats_rx
+                - hotspot_stats_tx
+              description: Campo da resposta pelo qual ordenar.
+              example: hotspot_username
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Usuários que atendem aos filtros, antes da paginação.
+              info:
+                type: object
+                description: Resumo dos NAS percorridos.
+                properties:
+                  nas_name:
+                    type: string
+                    description: Nome do último NAS percorrido; com `nas_pk`, o nome dele. Vazio quando nenhum NAS foi percorrido.
+                  nas_count:
+                    type: number
+                    description: Quantidade de NAS percorridos.
+                  total:
+                    type: number
+                    description: Usuários de hotspot desses NAS, sem os filtros.
+                  byte_rx:
+                    type: number
+                    description: Soma das taxas de recepção do hotspot desses NAS, em bytes por segundo.
+                  byte_tx:
+                    type: number
+                    description: Soma das taxas de transmissão, em bytes por segundo.
+                  packet_rx:
+                    type: number
+                    description: Soma das taxas de recepção, em pacotes por segundo.
+                  packet_tx:
+                    type: number
+                    description: Soma das taxas de transmissão, em pacotes por segundo.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    device_name:
+                      type: string
+                      description: Nome do NAS.
+                    device_pk:
+                      type: number
+                      description: Identificador do NAS (`nas_pk`).
+                    device_host:
+                      type: string
+                      description: Endereço pelo qual o Controllr acessa o NAS.
+                    auth_pk:
+                      type: number
+                      description: Sempre 0 neste endpoint.
+                    hotspot_index:
+                      type: number
+                      description: Número do usuário conectado no NAS.
+                    hotspot_id:
+                      type: string
+                      description: Identificador do usuário conectado no NAS; é o `info_id` de [Consultar o tráfego de um usuário do hotspot](#post-/aaa_ctl/nas_hotspot/traffic).
+                    hotspot_server:
+                      type: string
+                      description: Servidor de hotspot do NAS.
+                    hotspot_username:
+                      type: string
+                      description: Login do usuário.
+                    hotspot_ip:
+                      type: string
+                    hotspot_macaddr:
+                      type: string
+                    hotspot_loginby:
+                      type: string
+                      description: Forma de login informada pelo NAS, como `http-chap` ou `mac`.
+                    hotspot_uptime:
+                      type: string
+                      description: Tempo conectado, como o NAS informa.
+                    hotspot_uptime_sec:
+                      type: number
+                      description: Tempo conectado, em segundos.
+                    hotspot_idletime:
+                      type: string
+                      description: Tempo sem tráfego, como o NAS informa.
+                    hotspot_idletime_sec:
+                      type: number
+                      description: Tempo sem tráfego, em segundos.
+                    hotspot_keepalive_timeout:
+                      type: string
+                      description: Tempo limite de inatividade, como o NAS informa.
+                    hotspot_keepalive_sec:
+                      type: number
+                      description: Tempo limite de inatividade, em segundos.
+                    hotspot_stats_byte_rx:
+                      type: number
+                      description: Bytes recebidos desde a conexão.
+                    hotspot_stats_byte_tx:
+                      type: number
+                      description: Bytes enviados desde a conexão.
+                    hotspot_stats_packet_rx:
+                      type: number
+                    hotspot_stats_packet_tx:
+                      type: number
+                    hotspot_rates_byte_rx:
+                      type: number
+                      description: Taxa de recepção, em bytes por segundo.
+                    hotspot_rates_byte_tx:
+                      type: number
+                      description: Taxa de transmissão, em bytes por segundo.
+                    hotspot_rates_packet_rx:
+                      type: number
+                      description: Taxa de recepção, em pacotes por segundo.
+                    hotspot_rates_packet_tx:
+                      type: number
+                      description: Taxa de transmissão, em pacotes por segundo.
+                    hotspot_flags_radius:
+                      type: boolean
+                      description: Se o usuário foi autenticado por RADIUS.
+          example:
+            success: true
+            total: 1
+            info:
+              nas_name: NAS Exemplo
+              nas_count: 1
+              total: 1
+              byte_rx: 1840.5
+              byte_tx: 15230.2
+              packet_rx: 12.4
+              packet_tx: 15.8
+            results:
+              - device_name: NAS Exemplo
+                device_pk: 1
+                device_host: 192.0.2.1
+                auth_pk: 0
+                hotspot_index: 3
+                hotspot_id: '*3'
+                hotspot_server: hotspot1
+                hotspot_username: cliente.exemplo
+                hotspot_ip: 100.64.0.20
+                hotspot_macaddr: '00:00:5E:00:53:02'
+                hotspot_loginby: http-chap
+                hotspot_uptime: 1h12m5s
+                hotspot_uptime_sec: 4325
+                hotspot_idletime: 0s
+                hotspot_idletime_sec: 0
+                hotspot_keepalive_timeout: 2m
+                hotspot_keepalive_sec: 120
+                hotspot_stats_byte_rx: 5242880
+                hotspot_stats_byte_tx: 73400320
+                hotspot_stats_packet_rx: 41230
+                hotspot_stats_packet_tx: 60112
+                hotspot_rates_byte_rx: 1840.5
+                hotspot_rates_byte_tx: 15230.2
+                hotspot_rates_packet_rx: 12.4
+                hotspot_rates_packet_tx: 15.8
+                hotspot_flags_radius: true
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

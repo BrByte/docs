@@ -1,0 +1,86 @@
+post:
+  tags:
+    - Fabricante de Veículo
+  operationId: fleetCtlManufacturerDelete
+  summary: Excluir fabricante de veículo
+  description: |
+    Exclui definitivamente um fabricante de veículos.
+    Um fabricante que tem modelos cadastrados não pode ser excluído: a chamada responde `success: false` com a mensagem `23503`; desative-o com `manufacturer_active=false` em `/fleet_ctl/manufacturer/update`.
+    Devolve o fabricante excluído em `results[0]`; quando `manufacturer_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/manufacturer/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            manufacturer_pk:
+              type: number
+              description: Fabricante a excluir.
+              example: 25
+          required:
+            - manufacturer_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    manufacturer_pk:
+                      type: number
+                    manufacturer_name:
+                      type: string
+                    manufacturer_obs:
+                      type:
+                        - string
+                        - 'null'
+                    manufacturer_active:
+                      type: boolean
+                    manufacturer_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    manufacturer_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - manufacturer_pk: 25
+                manufacturer_name: Renault
+                manufacturer_obs: null
+                manufacturer_active: true
+                manufacturer_date_add: '2026-03-02 10:15:00'
+                manufacturer_date_edt: '2026-03-02 10:15:00'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: manufacturer_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Erro, como um fabricante que ainda tem modelos
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '23503'

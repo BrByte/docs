@@ -1,0 +1,455 @@
+post:
+  tags:
+    - Carnês
+  operationId: invoiceCtlCarnetPrintCover
+  summary: Consultar os dados da capa do carnê
+  description: |
+    Devolve, para cada contrato informado, os dados que a capa de um carnê imprime; não gera o PDF.
+    Cada linha traz todos os campos do contrato, como em `/controllrctl/contract/list`, mais o cliente, o endereço principal do cliente (`cli_addr_*`), o endereço do contrato (`ctt_addr_*`), os telefones e e-mails do cliente, a forma de pagamento do contrato com os dados e instruções do boleto, e o escritório dessa forma de pagamento (`offices_*`).
+    `contract_pk` aceita vários contratos separados por vírgula, sem espaços; um item que não é número responde 400 indicando o valor.
+    Um operador vinculado a escritórios recebe só os contratos desses escritórios; os demais são omitidos sem erro.
+    `user_username` traz o login do operador que fez a consulta.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/carnet/print_cover`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            contract_pk:
+              type: string
+              minLength: 1
+              description: Contratos, identificadores separados por vírgula.
+              example: 1042,1043
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: contract_number
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+          required:
+            - contract_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de contratos encontrados, sem a paginação.
+              results:
+                type: array
+                description: Uma linha por contrato; além dos campos abaixo, todos os campos do contrato.
+                items:
+                  type: object
+                  properties:
+                    user_username:
+                      type: string
+                      description: Login do operador que fez a consulta.
+                    contract_pk:
+                      type: number
+                    contract_number:
+                      type: number
+                    client_pk:
+                      type: number
+                    client_name:
+                      type: string
+                    client_lastname:
+                      type: string
+                    client_complete_name:
+                      type: string
+                    client_status:
+                      type: number
+                      description: |
+                        Situação do cliente.
+                        `0` - Ativo.
+                        `1` - Desativado.
+                    client_type:
+                      type: number
+                      description: |
+                        `0` - pessoa física.
+                        `1` - pessoa jurídica.
+                    client_doc1:
+                      type: string
+                      description: CPF ou CNPJ.
+                    client_doc2:
+                      type: string
+                      description: RG ou inscrição estadual.
+                    client_phones:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefones do cliente, separados por vírgula.
+                    client_emails:
+                      type:
+                        - string
+                        - 'null'
+                      description: E-mails do cliente, separados por vírgula.
+                    cli_addr_address:
+                      type:
+                        - string
+                        - 'null'
+                      description: Logradouro do endereço principal do cliente.
+                    cli_addr_number:
+                      type:
+                        - string
+                        - 'null'
+                    cli_addr_neighborhood:
+                      type:
+                        - string
+                        - 'null'
+                    cli_addr_zipcode:
+                      type:
+                        - string
+                        - 'null'
+                      description: CEP, só os dígitos.
+                    cli_addr_zip_fmt:
+                      type:
+                        - string
+                        - 'null'
+                      description: CEP formatado, como `13.560-000`.
+                    cli_addr_province:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cidade.
+                    cli_addr_state:
+                      type:
+                        - string
+                        - 'null'
+                      description: UF.
+                    cli_addr_completation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Complemento.
+                    ctt_addr_address:
+                      type:
+                        - string
+                        - 'null'
+                      description: Logradouro do endereço do contrato; os demais `ctt_addr_*` seguem os campos `cli_addr_*`.
+                    ctt_addr_number:
+                      type:
+                        - string
+                        - 'null'
+                    ctt_addr_neighborhood:
+                      type:
+                        - string
+                        - 'null'
+                    ctt_addr_zipcode:
+                      type:
+                        - string
+                        - 'null'
+                    ctt_addr_zip_fmt:
+                      type:
+                        - string
+                        - 'null'
+                    ctt_addr_province:
+                      type:
+                        - string
+                        - 'null'
+                    ctt_addr_state:
+                      type:
+                        - string
+                        - 'null'
+                    ctt_addr_completation:
+                      type:
+                        - string
+                        - 'null'
+                    offices_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do escritório da forma de pagamento; os demais `offices_*` são os dados cadastrais desse escritório.
+                    offices_responsible:
+                      type:
+                        - string
+                        - 'null'
+                    offices_corporatename:
+                      type:
+                        - string
+                        - 'null'
+                      description: Razão social.
+                    offices_name:
+                      type:
+                        - string
+                        - 'null'
+                    offices_cnpj:
+                      type:
+                        - string
+                        - 'null'
+                    offices_ie:
+                      type:
+                        - string
+                        - 'null'
+                    offices_mail:
+                      type:
+                        - string
+                        - 'null'
+                    offices_site:
+                      type:
+                        - string
+                        - 'null'
+                    offices_phone:
+                      type:
+                        - string
+                        - 'null'
+                    offices_address:
+                      type:
+                        - string
+                        - 'null'
+                    offices_complement:
+                      type:
+                        - string
+                        - 'null'
+                    offices_number:
+                      type:
+                        - string
+                        - 'null'
+                    offices_neighborhood:
+                      type:
+                        - string
+                        - 'null'
+                    offices_cep:
+                      type:
+                        - string
+                        - 'null'
+                    offices_city:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código da cidade.
+                    offices_city_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome da cidade.
+                    offices_state:
+                      type:
+                        - string
+                        - 'null'
+                    offices_fistel:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número Fistel na Anatel.
+                    offices_anatel_phone:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefone de atendimento informado à Anatel.
+                    bank_account_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Forma de pagamento do contrato.
+                    bank_account_code:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código do banco ou da instituição.
+                    bank_account_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome da forma de pagamento.
+                    bank_account_localpayment:
+                      type:
+                        - string
+                        - 'null'
+                      description: Local de pagamento impresso no boleto.
+                    bank_account_account:
+                      type:
+                        - string
+                        - 'null'
+                    bank_account_account_dv:
+                      type:
+                        - string
+                        - 'null'
+                    bank_account_agency:
+                      type:
+                        - string
+                        - 'null'
+                    bank_account_agency_dv:
+                      type:
+                        - string
+                        - 'null'
+                    bank_account_num_convenio:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número do convênio.
+                    bank_account_num_convenio_dv:
+                      type:
+                        - string
+                        - 'null'
+                    bank_account_wallet_num:
+                      type:
+                        - number
+                        - 'null'
+                      description: Carteira.
+                    bank_account_wallet_extra:
+                      type:
+                        - number
+                        - 'null'
+                    bank_account_wallet_code:
+                      type:
+                        - number
+                        - 'null'
+                    bank_account_aceite:
+                      type:
+                        - string
+                        - 'null'
+                    bank_account_doc_specie:
+                      type:
+                        - number
+                        - 'null'
+                      description: Espécie do documento.
+                    bank_account_coop_post:
+                      type:
+                        - string
+                        - 'null'
+                    bank_account_coop_byte:
+                      type:
+                        - number
+                        - 'null'
+                    bank_account_instructions1:
+                      type:
+                        - string
+                        - 'null'
+                      description: Primeira linha de instruções do boleto; vão até `bank_account_instructions4`.
+                    bank_account_instructions2:
+                      type:
+                        - string
+                        - 'null'
+                    bank_account_instructions3:
+                      type:
+                        - string
+                        - 'null'
+                    bank_account_instructions4:
+                      type:
+                        - string
+                        - 'null'
+                    bank_account_demonstrative1:
+                      type:
+                        - string
+                        - 'null'
+                      description: Primeira linha do demonstrativo do boleto; vão até `bank_account_demonstrative3`.
+                    bank_account_demonstrative2:
+                      type:
+                        - string
+                        - 'null'
+                    bank_account_demonstrative3:
+                      type:
+                        - string
+                        - 'null'
+                    bank_account_protest_cod:
+                      type:
+                        - number
+                        - 'null'
+                      description: Código de protesto.
+                    bank_account_protest_days:
+                      type:
+                        - number
+                        - 'null'
+                      description: Dias para protesto.
+                    bank_account_down_cod:
+                      type:
+                        - number
+                        - 'null'
+                      description: Código de baixa.
+                    bank_account_down_days:
+                      type:
+                        - number
+                        - 'null'
+                      description: Dias para baixa.
+                    contract_items:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sempre nulo na versão atual.
+          example:
+            success: true
+            total: 1
+            results:
+              - user_username: operador
+                contract_pk: 1042
+                contract_number: 1042
+                client_pk: 5
+                client_name: Cliente
+                client_lastname: Exemplo
+                client_complete_name: Cliente Exemplo
+                client_status: 0
+                client_type: 0
+                client_doc1: '00000000000'
+                client_doc2: ''
+                client_phones: '11999990000'
+                client_emails: cliente@example.com
+                cli_addr_address: Rua das Palmeiras
+                cli_addr_number: '250'
+                cli_addr_neighborhood: Centro
+                cli_addr_zipcode: '13560000'
+                cli_addr_zip_fmt: 13.560-000
+                cli_addr_province: São Carlos
+                cli_addr_state: SP
+                cli_addr_completation: ''
+                ctt_addr_address: Rua das Palmeiras
+                ctt_addr_number: '250'
+                ctt_addr_neighborhood: Centro
+                ctt_addr_zipcode: '13560000'
+                ctt_addr_zip_fmt: 13.560-000
+                ctt_addr_province: São Carlos
+                ctt_addr_state: SP
+                ctt_addr_completation: ''
+                offices_identification: Matriz
+                offices_corporatename: Provedor Exemplo Ltda
+                offices_cnpj: '00000000000000'
+                offices_city: '7107'
+                offices_city_name: São Carlos
+                offices_state: SP
+                bank_account_pk: 46
+                bank_account_code: '237'
+                bank_account_identification: Boleto Bradesco
+                bank_account_agency: '1234'
+                bank_account_account: '567890'
+                bank_account_wallet_num: 9
+                bank_account_instructions1: Não receber após 30 dias do vencimento.
+                bank_account_demonstrative1: Parcela do carnê
+                contract_items: null
+    '400':
+      description: Parâmetro inválido
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: contract_pk
+                msg: Invalid Contract ID [abc]
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

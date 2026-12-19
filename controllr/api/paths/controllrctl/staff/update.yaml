@@ -1,0 +1,423 @@
+post:
+  tags:
+    - Funcionário
+  summary: Alterar funcionário
+  description: |
+    Altera o cadastro de um funcionário.
+    Só os campos de texto e datas enviados mudam; a situação não muda por aqui, use `/controllrctl/staff/toggle_status`.
+    `staff_mk_access_enabled` é obrigatório também na alteração; com ele igual a `1`, também são obrigatórios `staff_mk_access_login`, `staff_mk_access_password` e `staff_mk_access_ontimes`.
+    Num provedor configurado para o Brasil, `staff_cpf` precisa ser um CPF válido, com 11 dígitos e sem pontuação, ou vazio.
+    Num funcionário ativo, um CPF ou RG novo que já pertence a outro funcionário ativo é recusado; no caso do RG a mensagem é `There is already a register with this RG [...] Agent [...]`, mas no caso do CPF a chamada responde com um erro genérico do banco.
+    Devolve o funcionário alterado, com todos os campos, em `results[0]`, inclusive a senha de acesso ao NAS; quando `staff_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/staff/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            staff_pk:
+              type: number
+              description: Funcionário a alterar.
+              example: 28
+            staff_name:
+              type: string
+              maxLength: 255
+              description: Nome completo.
+              example: Funcionário Exemplo
+            staff_cpf:
+              type: string
+              maxLength: 32
+              description: |
+                CPF.
+                Num provedor configurado para o Brasil precisa ser um CPF válido, com 11 dígitos e sem pontuação; vazio é aceito.
+                Em outros países é texto livre, até 18 caracteres.
+              example: '00000000000'
+            staff_rg:
+              type: string
+              maxLength: 18
+              description: RG.
+              example: '0000000'
+            staff_rg_orgexp:
+              type: string
+              maxLength: 20
+              description: Órgão expedidor do RG.
+              example: SSP/SP
+            staff_birthdate:
+              type: string
+              description: Data de nascimento, `AAAA-MM-DD`.
+              example: '1990-05-20'
+            staff_mother_name:
+              type: string
+              maxLength: 200
+              description: Nome da mãe.
+              example: Mãe Exemplo
+            staff_father_name:
+              type: string
+              maxLength: 200
+              description: Nome do pai.
+              example: Pai Exemplo
+            staff_nationality:
+              type: string
+              maxLength: 200
+              description: Nacionalidade.
+              example: Brasileira
+            staff_mail:
+              type: string
+              maxLength: 200
+              description: E-mail.
+              example: funcionario@example.com
+            staff_phone:
+              type: string
+              maxLength: 80
+              description: Telefone.
+              example: '1100000000'
+            staff_mobile:
+              type: string
+              maxLength: 80
+              description: Celular.
+              example: '11900000000'
+            staff_cep:
+              type: string
+              maxLength: 9
+              description: CEP.
+              example: '01001000'
+            staff_address:
+              type: string
+              maxLength: 255
+              description: Logradouro.
+              example: Rua Exemplo
+            staff_number:
+              type: string
+              maxLength: 100
+              description: Número.
+              example: '100'
+            staff_completion:
+              type: string
+              maxLength: 22
+              description: Complemento.
+              example: Apto 12
+            staff_neighborhood:
+              type: string
+              maxLength: 100
+              description: Bairro.
+              example: Centro
+            staff_province:
+              type: string
+              maxLength: 100
+              description: Cidade.
+              example: São Paulo
+            staff_state:
+              type: string
+              maxLength: 2
+              description: Sigla do estado (UF).
+              example: SP
+            staff_siafi:
+              type: number
+              description: Código SIAFI da cidade.
+              example: 7107
+            staff_observations:
+              type: string
+              maxLength: 255
+              description: Observações.
+              example: Técnico de campo
+            staff_admission_date:
+              type: string
+              description: Data de admissão, `AAAA-MM-DD`.
+              example: '2026-02-01'
+            staff_number_wallet:
+              type: string
+              maxLength: 20
+              description: Número da carteira de trabalho, até 20 caracteres.
+              example: '1234567'
+            staff_ocupation:
+              type: string
+              maxLength: 50
+              description: Cargo.
+              example: Técnico
+            staff_income:
+              type: number
+              minimum: 0
+              description: Salário, gravado com duas casas decimais. Um valor negativo é ignorado.
+              example: 2800
+            staff_mk_access_enabled:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Acesso do funcionário aos concentradores (NAS) MikroTik.
+                `0` - Desabilitado.
+                `1` - Habilitado; exige `staff_mk_access_login`, `staff_mk_access_password` e `staff_mk_access_ontimes`.
+              example: 1
+            staff_mk_access_login:
+              type: string
+              maxLength: 100
+              description: Usuário de acesso ao NAS. Obrigatório quando o acesso está habilitado.
+              example: funcionario
+            staff_mk_access_password:
+              type: string
+              maxLength: 100
+              description: Senha de acesso ao NAS. Obrigatória quando o acesso está habilitado.
+              example: senha-exemplo
+            staff_mk_access_groupname:
+              type: string
+              maxLength: 100
+              description: Grupo de usuários do MikroTik que o funcionário recebe ao entrar, como `read` ou `full`.
+              example: read
+            staff_mk_access_subnet:
+              type: string
+              minLength: 7
+              maxLength: 25
+              description: |
+                Sub-rede de origem de onde o acesso é aceito, em notação CIDR.
+                Quando enviado, não pode ser vazio: uma string vazia responde 400.
+              example: 10.0.0.0/24
+            staff_mk_access_ontimes:
+              type: string
+              maxLength: 512
+              description: |
+                Horários em que o acesso ao NAS é permitido. Obrigatório quando o acesso está habilitado.
+                Cada janela é `dia,HH:MM:SS,HH:MM:SS`, com o início antes do fim, e as janelas são separadas por `;`.
+                Dias: `0` domingo, `1` segunda, `2` terça, `3` quarta, `4` quinta, `5` sexta, `6` sábado, `7` segunda a sexta, `8` todos os dias, `9` feriados.
+                Um formato inválido responde 400 com o erro no id `ivr_ontimes`.
+              example: 7,08:00:00,18:00:00
+          required:
+            - staff_pk
+            - staff_mk_access_enabled
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    staff_pk:
+                      type: number
+                      description: Identificador do funcionário.
+                    staff_name:
+                      type:
+                        - string
+                        - 'null'
+                    staff_cpf:
+                      type:
+                        - string
+                        - 'null'
+                    staff_rg:
+                      type:
+                        - string
+                        - 'null'
+                    staff_rg_orgexp:
+                      type:
+                        - string
+                        - 'null'
+                      description: Órgão expedidor do RG.
+                    staff_mother_name:
+                      type:
+                        - string
+                        - 'null'
+                    staff_father_name:
+                      type:
+                        - string
+                        - 'null'
+                    staff_nationality:
+                      type:
+                        - string
+                        - 'null'
+                    staff_mail:
+                      type:
+                        - string
+                        - 'null'
+                    staff_phone:
+                      type:
+                        - string
+                        - 'null'
+                    staff_mobile:
+                      type:
+                        - string
+                        - 'null'
+                    staff_cep:
+                      type:
+                        - string
+                        - 'null'
+                    staff_address:
+                      type:
+                        - string
+                        - 'null'
+                      description: Logradouro.
+                    staff_number:
+                      type:
+                        - string
+                        - 'null'
+                    staff_completion:
+                      type:
+                        - string
+                        - 'null'
+                      description: Complemento.
+                    staff_neighborhood:
+                      type:
+                        - string
+                        - 'null'
+                      description: Bairro.
+                    staff_province:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cidade.
+                    staff_state:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sigla do estado (UF).
+                    staff_observations:
+                      type:
+                        - string
+                        - 'null'
+                    staff_birthdate:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data de nascimento, `AAAA-MM-DD`.
+                    staff_status:
+                      type: number
+                      description: |
+                        Situação.
+                        `1` - Ativo.
+                        `0` - Inativo.
+                    staff_deleted:
+                      type: boolean
+                      description: Se o funcionário está excluído.
+                    staff_admission_date:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data de admissão, `AAAA-MM-DD`.
+                    staff_number_wallet:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número da carteira de trabalho.
+                    staff_ocupation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cargo.
+                    staff_income:
+                      type:
+                        - string
+                        - 'null'
+                      description: Salário, como texto decimal.
+                    staff_mk_access_enabled:
+                      type: number
+                      description: |
+                        Acesso aos concentradores (NAS) MikroTik.
+                        `1` - Habilitado.
+                        `0` - Desabilitado.
+                    staff_mk_access_subnet:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sub-rede de origem do acesso ao NAS, em notação CIDR.
+                    staff_mk_access_login:
+                      type:
+                        - string
+                        - 'null'
+                      description: Usuário de acesso ao NAS.
+                    staff_mk_access_password:
+                      type:
+                        - string
+                        - 'null'
+                      description: Senha de acesso ao NAS, em texto puro.
+                    staff_mk_access_groupname:
+                      type:
+                        - string
+                        - 'null'
+                      description: Grupo de usuários do MikroTik.
+                    staff_mk_access_ontimes:
+                      type:
+                        - string
+                        - 'null'
+                      description: Horários permitidos de acesso ao NAS, no formato de `staff_mk_access_ontimes` do cadastro.
+                    staff_siafi:
+                      type:
+                        - number
+                        - 'null'
+                      description: Código SIAFI da cidade.
+                    staff_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    staff_date_last:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - staff_pk: 28
+                staff_name: Funcionário Exemplo
+                staff_cpf: '00000000000'
+                staff_rg: '0000000'
+                staff_rg_orgexp: SSP/SP
+                staff_mother_name: Mãe Exemplo
+                staff_father_name: Pai Exemplo
+                staff_nationality: Brasileira
+                staff_mail: funcionario@example.com
+                staff_phone: '1100000000'
+                staff_mobile: '11900000000'
+                staff_cep: '01001000'
+                staff_address: Rua Exemplo
+                staff_number: '100'
+                staff_completion: Apto 12
+                staff_neighborhood: Centro
+                staff_province: São Paulo
+                staff_state: SP
+                staff_observations: Técnico de campo
+                staff_birthdate: '1990-05-20'
+                staff_status: 1
+                staff_deleted: false
+                staff_admission_date: '2026-02-01'
+                staff_number_wallet: '1234567'
+                staff_ocupation: Técnico
+                staff_income: '2800.00'
+                staff_mk_access_enabled: 1
+                staff_mk_access_subnet: 10.0.0.0/24
+                staff_mk_access_login: funcionario
+                staff_mk_access_password: senha-exemplo
+                staff_mk_access_groupname: read
+                staff_mk_access_ontimes: 7,08:00:00,18:00:00
+                staff_siafi: 7107
+                staff_date_cad: '2026-02-01 09:30:00'
+                staff_date_last: '2026-03-15 14:12:08'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: staff_cpf
+                msg: Invalid CPF
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: There is already a register with this RG [0000000] Agent [Funcionário Exemplo]
+            info: Internal Failure

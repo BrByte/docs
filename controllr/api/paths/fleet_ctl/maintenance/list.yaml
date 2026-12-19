@@ -1,0 +1,238 @@
+post:
+  tags:
+    - Manutenção de Frota
+  operationId: fleetCtlMaintenanceList
+  summary: Listar manutenções de veículos
+  description: |
+    Lista as manutenções de veículos, com o veículo e seu modelo, a categoria, o operador responsável, o fornecedor e a conta a pagar ligados a cada uma.
+    Filtre com [where](#where) sobre os campos da resposta e pagine com `start` e `limit`.
+    Sem parâmetros devolve todas as manutenções.
+    Três indicadores são calculados na hora da consulta:
+    `financial_payables_late` é verdadeiro quando a conta a pagar ligada está em aberto e vencida;
+    `date_alert` é verdadeiro quando a manutenção não foi cancelada nem concluída e a data de alerta já passou;
+    `odometer_alert` é verdadeiro quando o odômetro do veículo alcançou a quilometragem de alerta, qualquer que seja a situação da manutenção.
+    No filtro, use `fleet_maintenance.user_pk` para o operador responsável: `user_pk` sozinho é ambíguo e a consulta responde com erro.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/maintenance/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"maintenance_status","oper":21,"value":[0,1,2]}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: maintenance_date_sched
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de manutenções que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    maintenance_pk:
+                      type: number
+                      description: Identificador da manutenção.
+                    maintenance_desc:
+                      type:
+                        - string
+                        - 'null'
+                    maintenance_status:
+                      type: number
+                      enum: [0, 1, 2, 3, 4]
+                      description: |
+                        Situação.
+                        `0` - Aberta.
+                        `1` - Em análise.
+                        `2` - Agendada.
+                        `3` - Cancelada.
+                        `4` - Concluída.
+                    maintenance_odometer_alert:
+                      type:
+                        - number
+                        - 'null'
+                      description: Quilometragem do veículo a partir da qual a manutenção entra em alerta.
+                    maintenance_date_sched:
+                      type:
+                        - string
+                        - 'null'
+                      description: Agendamento, `AAAA-MM-DD HH:MM:SS`.
+                    maintenance_date_alert:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data a partir da qual a manutenção entra em alerta, `AAAA-MM-DD HH:MM:SS`.
+                    maintenance_date_executed:
+                      type:
+                        - string
+                        - 'null'
+                      description: Execução, `AAAA-MM-DD HH:MM:SS`.
+                    maintenance_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    maintenance_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                    vehicle_pk:
+                      type:
+                        - number
+                        - 'null'
+                    suppliers_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fornecedor que executa a manutenção.
+                    financial_payables_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Conta a pagar ligada à manutenção.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador responsável.
+                    vehicle_name:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_license_plate:
+                      type:
+                        - string
+                        - 'null'
+                      description: Placa do veículo.
+                    model_name:
+                      type:
+                        - string
+                        - 'null'
+                    model_model:
+                      type:
+                        - string
+                        - 'null'
+                    model_potency:
+                      type:
+                        - string
+                        - 'null'
+                      description: Potência do modelo, como texto numérico.
+                    category_name:
+                      type:
+                        - string
+                        - 'null'
+                    category_color:
+                      type:
+                        - string
+                        - 'null'
+                    user_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do operador responsável.
+                    user_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Login do operador responsável.
+                    suppliers_name:
+                      type:
+                        - string
+                        - 'null'
+                    financial_payables_desc:
+                      type:
+                        - string
+                        - 'null'
+                    financial_payables_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: Situação da conta a pagar; `0` é em aberto.
+                    financial_payables_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor da conta a pagar, como texto decimal.
+                    financial_payables_late:
+                      type: boolean
+                      description: Conta a pagar em aberto e vencida.
+                    date_alert:
+                      type: boolean
+                      description: Manutenção não cancelada nem concluída com a data de alerta vencida.
+                    odometer_alert:
+                      type: boolean
+                      description: Odômetro do veículo igual ou acima da quilometragem de alerta.
+          example:
+            success: true
+            total: 1
+            results:
+              - maintenance_pk: 18
+                maintenance_desc: Troca de óleo e filtro
+                maintenance_status: 2
+                maintenance_odometer_alert: 85000
+                maintenance_date_sched: '2026-06-01 09:00:00'
+                maintenance_date_alert: '2026-05-25 09:00:00'
+                maintenance_date_executed: null
+                maintenance_date_add: '2026-05-10 14:02:31'
+                maintenance_date_edt: '2026-05-10 14:02:31'
+                category_pk: 4
+                vehicle_pk: 2
+                suppliers_pk: 9
+                financial_payables_pk: 341
+                user_pk: 7
+                vehicle_name: Utilitário 01
+                vehicle_license_plate: ABC1D23
+                model_name: Strada
+                model_model: Strada 1.4 Endurance
+                model_potency: '85'
+                category_name: Água e óleo
+                category_color: '#006AA3'
+                user_name: Operador Exemplo
+                user_username: operador
+                suppliers_name: Oficina Exemplo
+                financial_payables_desc: Manutenção Utilitário 01
+                financial_payables_status: 0
+                financial_payables_amount: '380.00'
+                financial_payables_late: false
+                date_alert: false
+                odometer_alert: false
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

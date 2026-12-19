@@ -1,0 +1,42 @@
+post:
+  tags:
+    - Mensageria - Conversas
+  operationId: msgCtlMessengerContactAnnexView
+  summary: Baixar arquivo da conversa
+  description: |
+    Devolve o conteúdo de um arquivo trocado com o contato, não um JSON.
+    O contato e o arquivo vão no caminho, e não no corpo: `GET /msg_ctl/messenger_contact/annex_view/<contact_pk>/<file_name>`, por exemplo `/msg_ctl/messenger_contact/annex_view/41/1234567890123456.jpg`.
+    `file_name` é o nome guardado, como vem em `msg_file` em `/msg_ctl/messenger_contact/msg_list` ou `/msg_ctl/messenger_contact/annex_list`.
+    Um `POST` no mesmo caminho, sem o campo `action`, tem o mesmo efeito.
+    Imagens, áudio, vídeo, PDF e texto vêm com o tipo do conteúdo, para exibir no navegador; os demais vêm como download, com o nome no cabeçalho `Content-disposition`.
+    Um contato ou arquivo inexistente, ou um nome com caracteres fora de letras, números, `.`, `_` e `-`, responde 404 com uma página HTML curta.
+    O arquivo continua acessível por este caminho mesmo depois que o ticket da mensagem é excluído.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_contact/annex_view`.
+  parameters: []
+  responses:
+    '200':
+      description: O conteúdo do arquivo.
+      headers:
+        Content-disposition:
+          description: Nome do arquivo para download, só para tipos que o navegador não exibe.
+          schema:
+            type: string
+      content:
+        application/octet-stream:
+          schema:
+            type: string
+            format: binary
+    '404':
+      description: Contato ou arquivo não encontrado, ou nome de arquivo inválido.
+      content:
+        text/html:
+          schema:
+            type: string
+          example: File Not Found
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,55 @@
+get:
+  tags:
+    - Contas
+  operationId: invoiceCtlBillAnnexView
+  summary: Baixar anexo da conta a pagar
+  description: |
+    Devolve o conteúdo de um arquivo anexado a uma conta a pagar, não um JSON.
+    A conta e o arquivo vão no caminho, e não no corpo: `GET /invoice_ctl/bill/annex_view/<financial_payables_pk>/<file_name>`, por exemplo `/invoice_ctl/bill/annex_view/812/fatura-energia-agosto.pdf`.
+    `file_name` é o nome como vem em `/invoice_ctl/bill/annex_list`.
+    O arquivo vem sempre como download, com o nome no cabeçalho `Content-disposition`.
+    Uma conta menor ou igual a 0, um caminho sem o nome do arquivo, um nome com `/`, `\`, aspas, `%`, `?` ou `#`, ou um arquivo que não existe respondem 404.
+    Os anexos não são restritos por escritório.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bill/annex_view`.
+  parameters:
+    - name: financial_payables_pk
+      in: path
+      required: true
+      description: Conta a pagar dona do anexo.
+      schema:
+        type: number
+        minimum: 1
+      example: 812
+    - name: file_name
+      in: path
+      required: true
+      description: Nome do arquivo a baixar.
+      schema:
+        type: string
+      example: fatura-energia-agosto.pdf
+  responses:
+    '200':
+      description: O conteúdo do arquivo.
+      headers:
+        Content-disposition:
+          description: Nome do arquivo para download.
+          schema:
+            type: string
+      content:
+        application/octet-stream:
+          schema:
+            type: string
+            format: binary
+    '404':
+      description: Conta ou arquivo não encontrado, ou nome de arquivo recusado.
+      content:
+        text/html:
+          schema:
+            type: string
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

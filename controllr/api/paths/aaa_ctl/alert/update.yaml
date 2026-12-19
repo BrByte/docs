@@ -1,0 +1,175 @@
+post:
+  tags:
+    - Alertas DDoS
+  operationId: aaaCtlAlertUpdate
+  summary: Alterar alerta de ataque DDoS
+  description: |
+    Altera um alerta de ataque DDoS.
+    `alert_prefix`, `alert_target` e `alert_asn` são obrigatórios e sempre regravados: reenvie os valores atuais quando não quiser mudá-los.
+    `alert_desc` ausente mantém a descrição atual.
+    Os campos numéricos têm uma regra própria: 0 mantém o valor atual, e um campo ausente é gravado como -1.
+    Envie sempre `alert_status`, `alert_level`, `alert_time`, `alert_peak` e `alert_vol`, com 0 nos que não devem mudar.
+    A data da última alteração é sempre atualizada.
+    Devolve o alerta alterado em `results[0]`; quando `alert_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/alert/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            alert_pk:
+              type: number
+              description: Alerta a alterar.
+              example: 811
+            alert_prefix:
+              type: string
+              minLength: 2
+              maxLength: 64
+              description: Prefixo ou endereço IP atacado, como `198.51.100.0/24`.
+              example: 198.51.100.0/24
+            alert_target:
+              type: string
+              minLength: 2
+              maxLength: 64
+              description: Nome do alvo do ataque.
+              example: Provedor Exemplo
+            alert_asn:
+              type: string
+              minLength: 2
+              maxLength: 16
+              description: Sistema autônomo do alvo, como `AS64500`.
+              example: AS64500
+            alert_desc:
+              type: string
+              maxLength: 128
+              description: Descrição do ataque; ausente mantém a atual, vazia apaga.
+              example: Fragmented UDP Flood; TCP SYN Flood
+            alert_status:
+              type: number
+              enum: [0, 1, 2]
+              description: |
+                Situação do ataque; 0 mantém a atual.
+                `1` - Finalizado.
+                `2` - Em andamento.
+              example: 1
+            alert_level:
+              type: number
+              description: Nível do alerta; 0 mantém o atual.
+              example: 0
+            alert_time:
+              type: number
+              description: Duração do ataque, em segundos; 0 mantém a atual.
+              example: 120
+            alert_peak:
+              type: number
+              description: Pico de tráfego do ataque, em bits por segundo; 0 mantém o atual.
+              example: 3049259008
+            alert_vol:
+              type: number
+              description: Volume total do ataque, em bytes; 0 mantém o atual.
+              example: 23407571763
+          required:
+            - alert_pk
+            - alert_prefix
+            - alert_target
+            - alert_asn
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O alerta alterado, com os mesmos campos de `/aaa_ctl/alert/create`.
+                items:
+                  type: object
+                  properties:
+                    alert_pk:
+                      type: number
+                    alert_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    alert_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    alert_date_start:
+                      type: string
+                      description: Início do ataque, `AAAA-MM-DD HH:MM:SS`.
+                    alert_prefix:
+                      type: string
+                    alert_target:
+                      type: string
+                    alert_asn:
+                      type: string
+                    alert_desc:
+                      type:
+                        - string
+                        - 'null'
+                    alert_status:
+                      type: number
+                    alert_type:
+                      type: number
+                      description: Sempre 0.
+                    alert_level:
+                      type: number
+                    alert_time:
+                      type: number
+                    alert_peak:
+                      type: number
+                    alert_vol:
+                      type: number
+                    cpe_pk:
+                      type: 'null'
+                      description: Sempre nulo.
+                    contract_item_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Item de contrato do prefixo atacado; esta alteração não o muda.
+          example:
+            success: true
+            total: 1
+            results:
+              - alert_pk: 811
+                alert_date_add: '2026-01-17 06:08:31'
+                alert_date_edt: '2026-01-17 06:14:02'
+                alert_date_start: '2026-01-17 06:08:31'
+                alert_prefix: 198.51.100.0/24
+                alert_target: Provedor Exemplo
+                alert_asn: AS64500
+                alert_desc: Fragmented UDP Flood; TCP SYN Flood
+                alert_status: 1
+                alert_type: 0
+                alert_level: 0
+                alert_time: 120
+                alert_peak: 3049259008
+                alert_vol: 23407571763
+                cpe_pk: null
+                contract_item_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: alert_asn
+                msg: Invalid Value Size|1|Min:2
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

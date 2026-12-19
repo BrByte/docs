@@ -1,0 +1,32 @@
+post:
+  tags:
+    - DNS Status
+  summary: Limpar cache
+  description: |
+    Limpa o cache do servidor DNS.
+    Descarta a cópia do cache mantida pelo daemon (e os arquivos de dump em disco) e envia o comando `reload` ao Unbound, que reinicia com o cache vazio.
+    O sucesso indica que o comando foi enfileirado, não que o Unbound já recarregou.
+    Não recebe parâmetros.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/cache/flush`.
+  parameters: []
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    400:
+      description: Falha ao enfileirar o comando
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: Failed to Flush Cache [61]

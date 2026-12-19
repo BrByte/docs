@@ -1,0 +1,388 @@
+post:
+  tags:
+    - Itens do Contrato
+  summary: Alterar desconto do contrato
+  description: |
+    Altera um desconto do contrato.
+    Só os campos enviados mudam; a data da última alteração é sempre atualizada.
+    `contract_item_pk` precisa ser um desconto não excluído; outro item, de outro tipo ou excluído, não é alterado e a resposta vem com `results` vazio e `total` 0.
+    Em `plan_pk`, `cpe_pk` e `equipment_pk`, `0` desvincula e um valor maior que 0 troca o vínculo.
+    O valor enviado em `contract_item_amount` é gravado como negativo.
+    Quando o valor, o desconto, os acréscimos ou o serviço mudam, as regras do serviço são verificadas de novo: tipo de item, valores mínimo e máximo, tipo de cliente, escritório e limite de itens.
+    Uma recusa responde com `success` falso, `code` 3 e o motivo em `errors`, como `{"id":"contract_item_amount","msg":"Limit Max|150"}`.
+    Devolve o item alterado em `results[0]`, com todos os campos.
+
+    **Acesso:** área administrativa; permissão `controllrctl/contract_item/discount_update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            contract_item_pk:
+              type: number
+              description: Item a alterar.
+              example: 46
+            plan_pk:
+              type: number
+              description: Novo serviço do item, de `/controllrctl/co_service/list`; `0` desvincula.
+              example: 12
+            contract_item_description:
+              type: string
+              minLength: 3
+              maxLength: 128
+              description: Descrição do item, de 3 a 128 caracteres.
+              example: Desconto fidelidade
+            contract_item_amount:
+              type: number
+              description: Valor do desconto, positivo; é gravado como negativo. Um valor negativo é ignorado.
+              example: 10
+            contract_item_discount:
+              type: number
+              description: Desconto sobre o valor. Um valor negativo é ignorado.
+              example: 0
+            contract_item_others:
+              type: number
+              description: Acréscimos ao valor. Um valor negativo é ignorado.
+              example: 0
+            contract_item_status:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Situação do item.
+                `1` - ativo.
+                `0` - desativado.
+                Ausente, não muda.
+              example: 1
+            contract_item_client_show:
+              type: boolean
+              description: Se o item aparece para o cliente na área do cliente.
+              example: true
+            contract_item_gen_nf:
+              type: number
+              description: |
+                Modelo de nota fiscal emitida para o item.
+                `0` - Nenhum.
+                `21` - NFSC.
+                `22` - NFST.
+                `51` - NFSe.
+                `55` - NFe.
+                `62` - NFCom.
+                `99` - Fatura.
+              example: 0
+            contract_item_rent:
+              type: boolean
+              description: Se o equipamento é cobrado como locação.
+              example: false
+            cpe_pk:
+              type: number
+              description: Login de internet (CPE) a que o item se refere; `0` desvincula.
+              example: 104
+            equipment_pk:
+              type: number
+              description: Equipamento do estoque vinculado ao item; `0` desvincula.
+              example: 12
+            contract_item_ref_pk:
+              type: number
+              description: Item relacionado. Gravado só quando maior que 0.
+              example: 0
+            contract_item_tag:
+              type: string
+              maxLength: 32
+              description: Etiqueta livre, até 32 caracteres.
+              example: promo2026
+            contract_item_aux:
+              type: string
+              maxLength: 32
+              description: Campo auxiliar livre, até 32 caracteres.
+              example: lote-03
+            contract_item_user:
+              type: string
+              maxLength: 64
+              description: Usuário no serviço integrado, até 64 caracteres. Só tem uso nos itens de integração.
+              example: cliente0049
+            contract_item_pass:
+              type: string
+              maxLength: 64
+              description: Senha no serviço integrado, até 64 caracteres. Só tem uso nos itens de integração.
+              example: s3nh4
+            contract_item_cid:
+              type: string
+              maxLength: 64
+              description: Identificador usado por alguns serviços integrados, até 64 caracteres. Só tem uso nos itens de integração.
+              example: '8827361'
+            contract_item_did:
+              type: string
+              maxLength: 64
+              description: Identificador usado por alguns serviços integrados, como o número de telefone, até 64 caracteres. Só tem uso nos itens de integração.
+              example: '5521999998888'
+            item_key_3:
+              type: string
+              maxLength: 64
+              description: Dado extra do serviço integrado, até 64 caracteres. Só tem uso nos itens de integração.
+              example: pacote-basico
+            item_key_4:
+              type: string
+              maxLength: 64
+              description: Dado extra do serviço integrado, até 64 caracteres. Só tem uso nos itens de integração.
+              example: hd
+          required:
+            - contract_item_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contract_item_pk:
+                      type: number
+                      description: Identificador do item.
+                    contract_pk:
+                      type: number
+                      description: Contrato do item.
+                    contract_item_type:
+                      type: number
+                      description: |
+                        Tipo do item.
+                        `2` - Cobrança.
+                        `3` - Desconto.
+                        `4` - Integração.
+                        `5` - Equipamento.
+                    contract_item_status:
+                      type: number
+                      description: '`1` ativo, `0` desativado.'
+                    contract_item_state:
+                      type: number
+                      description: |
+                        Sincronização com o serviço integrado; nos itens que não são de integração vale sempre 2 ou 5.
+                        `0` - Nenhuma.
+                        `1` - Aguardando criação.
+                        `2` - Criado.
+                        `3` - Falha na criação.
+                        `4` - Aguardando alteração.
+                        `5` - Alterado.
+                        `6` - Falha na alteração.
+                        `7` - Aguardando desativação.
+                        `8` - Desativado.
+                        `9` - Falha na desativação.
+                        `10` - Aguardando exclusão.
+                        `11` - Excluído.
+                        `12` - Falha na exclusão.
+                        `13` - Aguardando consulta.
+                        `14` - Consultado.
+                        `15` - Falha na consulta.
+                    contract_item_process:
+                      type: number
+                      description: Marca de processamento, `0` ou `1`.
+                    contract_item_client_show:
+                      type: boolean
+                      description: Se o item aparece para o cliente na área do cliente.
+                    contract_item_deleted:
+                      type: boolean
+                      description: Se o item foi excluído.
+                    contract_item_free:
+                      type: boolean
+                      description: Se o item é cortesia, sem cobrança.
+                    contract_item_rent:
+                      type: boolean
+                      description: Se o equipamento é cobrado como locação.
+                    contract_item_gen_nf:
+                      type: number
+                      description: Modelo de nota fiscal do item; `0` nenhum.
+                    contract_item_amount:
+                      type: string
+                      description: Valor, número decimal em texto; negativo nos descontos.
+                    contract_item_discount:
+                      type: string
+                      description: Desconto sobre o valor, número decimal em texto.
+                    contract_item_others:
+                      type: string
+                      description: Acréscimos ao valor, número decimal em texto.
+                    contract_item_description:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_tag:
+                      type:
+                        - string
+                        - 'null'
+                      description: Etiqueta livre.
+                    contract_item_aux:
+                      type:
+                        - string
+                        - 'null'
+                      description: Campo auxiliar livre.
+                    contract_item_ref_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Item relacionado, quando houver.
+                    contract_item_user:
+                      type:
+                        - string
+                        - 'null'
+                      description: Usuário no serviço integrado.
+                    contract_item_pass:
+                      type:
+                        - string
+                        - 'null'
+                      description: Senha no serviço integrado, em texto.
+                    contract_item_cid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificador usado por alguns serviços integrados.
+                    contract_item_did:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificador usado por alguns serviços integrados, como o número de telefone.
+                    item_key_1:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificador da conta devolvido pelo serviço integrado.
+                    item_key_2:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificador secundário devolvido pelo serviço integrado.
+                    item_key_3:
+                      type:
+                        - string
+                        - 'null'
+                      description: Dado extra do serviço integrado.
+                    item_key_4:
+                      type:
+                        - string
+                        - 'null'
+                      description: Dado extra do serviço integrado.
+                    contract_item_err:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último erro informado pelo serviço integrado.
+                    contract_item_msg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Detalhe do último erro do serviço integrado.
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Serviço do item.
+                    cpe_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Login de internet (CPE) vinculado ao item.
+                    equipment_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Equipamento do estoque vinculado ao item.
+                    tax_install_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Nota fiscal de remessa do equipamento.
+                    tax_return_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Nota fiscal de retorno do equipamento.
+                    contract_item_date_cad:
+                      type: string
+                      description: Criação, `AAAA-MM-DD HH:MM:SS`.
+                    contract_item_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    contract_item_date_up:
+                      type:
+                        - string
+                        - 'null'
+                      description: Instalação do equipamento, `AAAA-MM-DD HH:MM:SS`, quando registrada.
+                    contract_item_date_down:
+                      type:
+                        - string
+                        - 'null'
+                      description: Retirada do equipamento, `AAAA-MM-DD HH:MM:SS`, quando registrada.
+          example:
+            success: true
+            total: 1
+            results:
+              - contract_item_pk: 48
+                contract_pk: 49
+                contract_item_type: 3
+                contract_item_status: 1
+                contract_item_state: 5
+                contract_item_process: 0
+                contract_item_client_show: true
+                contract_item_deleted: false
+                contract_item_free: false
+                contract_item_rent: false
+                contract_item_gen_nf: 0
+                contract_item_amount: '-10.00'
+                contract_item_discount: '0'
+                contract_item_others: '0'
+                contract_item_description: Desconto fidelidade
+                contract_item_tag: null
+                contract_item_aux: null
+                contract_item_ref_pk: null
+                contract_item_user: null
+                contract_item_pass: null
+                contract_item_cid: null
+                contract_item_did: null
+                item_key_1: null
+                item_key_2: null
+                item_key_3: null
+                item_key_4: null
+                contract_item_err: null
+                contract_item_msg: null
+                plan_pk: 13
+                cpe_pk: null
+                equipment_pk: null
+                tax_install_pk: null
+                tax_return_pk: null
+                contract_item_date_cad: '2026-03-10 14:22:05'
+                contract_item_date_edt: '2026-04-02 09:15:40'
+                contract_item_date_up: null
+                contract_item_date_down: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: contract_item_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Erro, como uma regra do serviço que recusou a alteração
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Internal Failure
+            errors:
+              - id: contract_item_amount
+                msg: Limit Max|150

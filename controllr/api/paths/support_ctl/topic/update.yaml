@@ -1,0 +1,127 @@
+post:
+  tags:
+    - Tópico
+  operationId: supportCtlTopicUpdate
+  summary: Alterar assunto
+  description: |
+    Altera um assunto.
+    Só os campos enviados mudam; a data da última alteração é sempre atualizada.
+    Uma data já preenchida não pode ser apagada por esta chamada: um valor vazio é recusado como data inválida.
+    Mudar a situação do assunto, por exemplo para Fechado, não altera os tickets ligados a ele.
+    Devolve o identificador e o título do assunto em `results[0]`; quando `topic_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `support_ctl/topic/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            topic_pk:
+              type: number
+              description: Assunto a alterar.
+              example: 3
+            topic_title:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Título do assunto.
+              example: Queda de rede no bairro Centro
+            topic_desc:
+              type: string
+              minLength: 4
+              maxLength: 256
+              description: Descrição do fato.
+              example: Rompimento de fibra na rua principal
+            topic_obs:
+              type: string
+              minLength: 4
+              maxLength: 256
+              description: Observação interna.
+              example: Fibra emendada, aguardando estabilizar
+            topic_reply:
+              type: string
+              minLength: 4
+              maxLength: 256
+              description: Resposta padrão para os tickets do assunto.
+              example: A falha na sua região foi corrigida. Se a conexão não voltou, reinicie o roteador.
+            topic_color:
+              type: string
+              maxLength: 32
+              description: Cor de destaque no painel, como `#FF0000`.
+              example: '#00A859'
+            topic_status:
+              type: number
+              enum: [0, 1, 2, 3, 4]
+              description: |
+                Situação do assunto.
+                `0` - Novo.
+                `1` - Aberto.
+                `2` - Em andamento.
+                `3` - Finalizado.
+                `4` - Fechado.
+              example: 3
+            topic_sla:
+              type: number
+              minimum: 0
+              description: Prazo de atendimento, em minutos.
+              example: 240
+            topic_date_start:
+              type: string
+              description: Início do fato, `AAAA-MM-DD HH:MM:SS`.
+              example: '2026-04-15 07:55:00'
+            topic_date_finish:
+              type: string
+              description: Fim previsto ou efetivo do fato, `AAAA-MM-DD HH:MM:SS`.
+              example: '2026-04-15 11:40:00'
+            topic_date_close:
+              type: string
+              description: Encerramento do assunto, `AAAA-MM-DD HH:MM:SS`.
+              example: '2026-04-15 13:00:00'
+          required:
+            - topic_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    topic_pk:
+                      type: number
+                    topic_title:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - topic_pk: 3
+                topic_title: Queda de rede no bairro Centro
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: topic_date_finish
+                msg: Invalid DateTime
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

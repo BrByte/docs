@@ -1,0 +1,40 @@
+post:
+  tags:
+    - Log AAA
+  operationId: aaaCtlLogFlush
+  summary: Limpar o log do AAA
+  description: |
+    Apaga todas as entradas do log de eventos do serviço AAA, o mesmo devolvido por `/aaa_ctl/log/list`.
+    Não recebe parâmetros.
+    A limpeza vale para todos os operadores e não tem volta, porque o log fica só em memória.
+    A numeração `log_id` recomeça de 1; quem acompanha o log com `min_id` deve voltar a enviar `0`.
+    A operação fica registrada no log de auditoria.
+    Hoje, limpar o log de pacotes de um concentrador (`/aaa_ctl/nas_log/flush`) também apaga este log.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/log/flush`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties: {}
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,111 @@
+post:
+  tags:
+    - Área do Cliente
+  operationId: invoiceCtlPublicPrintConsult
+  summary: Consultar a fatura em aberto do cliente sem login
+  description: |
+    Procura a fatura em aberto de um cliente e devolve o link para imprimi-la, sem login.
+    É feito para uma página pública de segunda via, com captcha.
+
+    Envie o captcha em `search_cap` e `search_capHash`, e a busca em `search_term` e `search_value`.
+    A única busca que funciona é pelo número do cliente: `search_term` = `client_pk` e `search_value` = o número.
+    A busca por documento (`client_do`) é aceita mas nunca encontra fatura.
+    O captcha é conferido só contra o hash enviado junto, e o mesmo hash não é aceito duas vezes seguidas; ele não impede chamadas automáticas, e quem souber o número de um cliente obtém o link da fatura dele.
+
+    Responde no formato de lista: `results` traz a fatura em aberto (não paga e não excluída) de vencimento mais antigo, com o link de impressão em `invoice_cript_link`, e `total` é a quantidade de faturas em aberto do cliente.
+    O link abre `/invoice_ctl/public/print_layout` no modelo de consulta.
+    Um cliente sem faturas em aberto responde `total: 0`.
+    Captcha errado ou repetido responde 400 com o erro em `search_cap`; busca ausente ou não aceita responde 400 com o erro em `search_term` ou `search_value`.
+
+    **Acesso:** área do cliente.
+  security: []
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            search_cap:
+              type: string
+              minLength: 2
+              maxLength: 10
+              description: Texto do captcha digitado pelo visitante.
+              example: KQXRT
+            search_capHash:
+              type: number
+              description: Hash do captcha gerado pela página de consulta (captcha Real Person); precisa corresponder a `search_cap` e ser diferente do último aceito.
+              example: 1682394881
+            search_term:
+              type: string
+              description: |
+                Campo de busca.
+                `client_pk`: número do cliente.
+                `client_do`: documento do cliente; aceito, mas nunca encontra fatura.
+              enum:
+                - client_pk
+                - client_do
+              example: client_pk
+            search_value:
+              type: string
+              description: Valor procurado; com `client_pk`, um número maior que zero.
+              example: '4410'
+          required:
+            - search_cap
+            - search_capHash
+            - search_term
+            - search_value
+  responses:
+    '200':
+      description: Fatura em aberto mais antiga do cliente, com o link de impressão.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de faturas em aberto do cliente.
+              results:
+                type: array
+                description: No máximo uma fatura.
+                items:
+                  type: object
+                  properties:
+                    invoice_pk:
+                      type: number
+                      description: Número da fatura.
+                    client_pk:
+                      type: number
+                      description: Número do cliente.
+                    invoice_cript_link:
+                      type: string
+                      description: Link de impressão da fatura, `<endereço da área do cliente>/p/cns?sd=<código>`.
+          example:
+            success: true
+            total: 2
+            results:
+              - invoice_pk: 224
+                client_pk: 4410
+                invoice_cript_link: https://cliente.example.com/p/cns?sd=xV4tldhY425+dUwbO+IKIp6uXxtIa8Xp
+    '400':
+      description: Captcha errado ou repetido, ou busca ausente ou não aceita.
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: search_cap
+                msg: Invalid Captcha
+            code: 4
+    default:
+      description: Falha de banco de dados.
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 'FAILURE: DataBase Connection'

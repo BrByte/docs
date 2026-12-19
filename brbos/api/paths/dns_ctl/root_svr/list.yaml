@@ -1,0 +1,110 @@
+post:
+  tags:
+    - DNS Status
+  summary: Listar
+  description: |
+    Obtem a lista de registros dos servidores raiz (root hints) carregados pelo daemon a partir do arquivo `root-hints.txt`.
+    A lista traz os registros `NS` da raiz e os registros `A`/`AAAA` de cada servidor.
+    Não recebe parâmetros: não há paginação, ordenação nem busca, e todos os registros são retornados.
+
+    Para cada registro IPv4 o daemon mantém um ping ICMP periódico, cujo resultado aparece em `ping`.
+    Nos demais registros, os campos de `ping` vêm zerados.
+
+    `rec_type` e `rec_class` seguem os códigos numéricos do DNS (ex.: `rec_type` 1 = A, 2 = NS, 28 = AAAA; `rec_class` 1 = IN).
+
+    **Acesso:** área administrativa; permissão `dns_ctl/root_svr/list`.
+  parameters: []
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    rec_signature:
+                      type: string
+                      description: Assinatura (hash) interna do registro.
+                    rec_fqdn:
+                      type: string
+                      description: Nome do registro.
+                    rec_ttl:
+                      type: integer
+                      description: TTL em segundos (3600 quando ausente no arquivo).
+                    rec_type:
+                      type: integer
+                      description: Tipo do registro (código numérico DNS).
+                    rec_class:
+                      type: integer
+                      description: Classe do registro (1 = IN).
+                    rec_value:
+                      type: string
+                      description: Valor do registro.
+                    rec_value_ip:
+                      type: integer
+                      description: "`1` quando `rec_value` é um endereço IP."
+                    ping:
+                      type: object
+                      properties:
+                        state:
+                          type: integer
+                          description: Código interno de estado do pinger.
+                        latency_ms:
+                          type: number
+                        packet_loss_pct:
+                          type: number
+                        request_sent:
+                          type: integer
+                        reply_recv:
+                          type: integer
+                        hop_count:
+                          type: integer
+          example:
+            success: true
+            total: 2
+            results:
+              - rec_signature: 3f1c0e5a9b7d2c4e8f6a1b2c3d4e5f60
+                rec_fqdn: .
+                rec_ttl: 3600000
+                rec_type: 2
+                rec_class: 1
+                rec_value: A.ROOT-SERVERS.NET.
+                rec_value_ip: 0
+                ping:
+                  state: 0
+                  latency_ms: 0
+                  packet_loss_pct: 0
+                  request_sent: 0
+                  reply_recv: 0
+                  hop_count: 0
+              - rec_signature: 9a8b7c6d5e4f30211203f4e5d6c7b8a9
+                rec_fqdn: A.ROOT-SERVERS.NET.
+                rec_ttl: 3600000
+                rec_type: 1
+                rec_class: 1
+                rec_value: 198.41.0.4
+                rec_value_ip: 1
+                ping:
+                  state: 1
+                  latency_ms: 18.4
+                  packet_loss_pct: 0
+                  request_sent: 520
+                  reply_recv: 520
+                  hop_count: 11
+    400:
+      description: Falha na operação
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: Application Failure

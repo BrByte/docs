@@ -1,0 +1,93 @@
+post:
+  tags:
+    - Perfil do Contrato
+  operationId: controllrctlProfileListCombo
+  summary: Listar perfis de contrato para seleção
+  description: |
+    Lista o identificador, o nome, a cor e a marca de padrão dos perfis de contrato, para preencher campos de seleção.
+    A lista inclui os perfis inativos; para escolher só os ativos, filtre por `profile_active`.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/profile/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"profile_active","oper":5,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: profile_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de perfis que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    profile_pk:
+                      type: number
+                      description: Identificador do perfil.
+                    profile_name:
+                      type:
+                        - string
+                        - 'null'
+                    profile_color:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cor de destaque no painel.
+                    profile_default:
+                      type: boolean
+                      description: Se é o perfil padrão.
+          example:
+            success: true
+            total: 2
+            results:
+              - profile_pk: 5
+                profile_name: Plano Residencial
+                profile_color: '#0078FF'
+                profile_default: true
+              - profile_pk: 6
+                profile_name: Plano Empresarial
+                profile_color: '#FF7F00'
+                profile_default: false
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

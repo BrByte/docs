@@ -1,0 +1,206 @@
+post:
+  tags:
+    - Reserva
+  operationId: supportCtlBookItemSubmit
+  summary: Lançar item de estoque na ordem de serviço
+  description: |
+    Lança um produto numa ordem de serviço: registra uma movimentação de estoque ligada à OS, no depósito `storage_pk`, e atualiza o saldo do produto.
+    Quando a tarefa da OS não aceita itens fora da reserva, o produto precisa estar reservado para a tarefa, e a quantidade precisa respeitar o mínimo e o máximo da reserva, quando maiores que 0.
+    Nesse caso o sentido vem da reserva: instalar tira o produto do estoque, recolher devolve.
+    Quando a tarefa aceita itens extras, qualquer produto é aceito, sem limites de quantidade, e o lançamento é sempre uma saída do estoque.
+    `book_qnt` é arredondado para duas casas decimais e não pode ser 0.
+    Um `book_qnt` negativo não é recusado, a menos que a reserva tenha mínimo, e inverte o efeito no saldo: uma saída negativa aumenta o estoque.
+    Um produto só pode ser lançado uma vez em cada OS; para lançá-lo de novo, cancele antes o lançamento anterior com `/support_ctl/book/item_cancel`.
+    A situação da OS não é verificada: uma OS finalizada, fechada ou cancelada também recebe o lançamento.
+
+    Para um operador restrito, o depósito precisa existir e permitir o sentido do lançamento, e o operador precisa estar cadastrado e ativo no depósito com permissão de entrada ou de saída.
+    Uma saída maior que o saldo do depósito só é aceita quando esse cadastro permite estoque negativo.
+    Para os demais operadores essas verificações de depósito não são feitas.
+    Não aplica a restrição por escritório nem a de operador restrito sobre a OS: qualquer OS pode receber o lançamento.
+
+    Devolve o lançamento criado em `results[0]`; `control_pk` é o que `/support_ctl/book/item_cancel` recebe.
+    Uma recusa responde 200 com `success` falso.
+    Quando a recusa é sobre um campo, `errors[0].id` diz qual e `errors[0].msg` o motivo: `product_pk` com `Item|Duplicated` (já lançado nesta OS) ou `Item|Invalid` (fora da reserva), `op_pk` com `OS|Not Found`, `book_qnt` com `Min|Invalid` ou `Max|Invalid`.
+    As recusas de depósito e de quantidade zero vêm em `message`, como `Permission Denied|Negative|No Stock` ou `Invalid Quantity|Null`.
+
+    **Acesso:** área administrativa; permissão `support_ctl/book/item_submit`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            op_pk:
+              type: number
+              description: Ordem de serviço que recebe o item.
+              example: 196
+            product_pk:
+              type: number
+              description: Produto do estoque.
+              example: 7
+            storage_pk:
+              type: number
+              description: Depósito de onde o produto sai, ou para onde volta.
+              example: 1
+            book_qnt:
+              type: number
+              description: Quantidade lançada; aceita decimais, é arredondada para duas casas e não pode ser 0. Use um valor positivo.
+              example: 1
+            book_desc:
+              type: string
+              minLength: 4
+              maxLength: 1024
+              description: Descrição do lançamento, como onde o item foi instalado.
+              example: Instalado na sala
+          required:
+            - op_pk
+            - product_pk
+            - storage_pk
+            - book_qnt
+            - book_desc
+  responses:
+    '200':
+      description: OK, ou a recusa com `success` falso
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    control_pk:
+                      type: number
+                      description: Identificador do lançamento.
+                    control_desc:
+                      type: string
+                      description: A `book_desc` enviada.
+                    control_annex:
+                      type:
+                        - string
+                        - 'null'
+                    control_user:
+                      type: string
+                      description: Nome do operador que fez o lançamento.
+                    control_qnt:
+                      type: string
+                      description: Quantidade lançada.
+                    control_unit:
+                      type: number
+                      description: Código da unidade de medida do produto.
+                    control_type:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        `0` - entrada: o produto voltou ao estoque.
+                        `1` - saída: o produto saiu do estoque.
+                    control_code:
+                      type: number
+                      enum: [7, 8]
+                      description: |
+                        `7` - lançado por um operador sem restrição.
+                        `8` - lançado por um operador restrito.
+                    control_date:
+                      type: string
+                      description: Data do lançamento, `AAAA-MM-DD HH:MM:SS`.
+                    control_date_cad:
+                      type: string
+                    control_date_edt:
+                      type: string
+                    control_date_del:
+                      type:
+                        - string
+                        - 'null'
+                    control_deleted:
+                      type: boolean
+                    twin_pk:
+                      type:
+                        - number
+                        - 'null'
+                    product_pk:
+                      type: number
+                    storage_pk:
+                      type: number
+                    sale_pk:
+                      type:
+                        - number
+                        - 'null'
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que fez o lançamento.
+                    op_pk:
+                      type: number
+                    financial_payables_pk:
+                      type:
+                        - number
+                        - 'null'
+              code:
+                type: number
+                description: Só na recusa.
+              state:
+                type: string
+                description: Só na recusa. Código do erro, como `20000` ou `23505`.
+              message:
+                type: string
+                description: Só na recusa. O motivo, quando não é sobre um campo.
+              errors:
+                type: array
+                description: Só na recusa sobre um campo.
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      description: O campo recusado.
+                    msg:
+                      type: string
+                      description: O motivo, como `Max|Invalid| 5.00 > 2`.
+          example:
+            success: true
+            total: 1
+            results:
+              - control_pk: 315
+                control_desc: Instalado na sala
+                control_annex: null
+                control_user: Operador
+                control_qnt: '1.00'
+                control_unit: 58
+                control_type: 1
+                control_code: 7
+                control_date: '2026-07-03 14:20:05'
+                control_date_cad: '2026-07-03 14:20:05'
+                control_date_edt: '2026-07-03 14:20:05'
+                control_date_del: null
+                control_deleted: false
+                twin_pk: null
+                product_pk: 7
+                storage_pk: 1
+                sale_pk: null
+                user_pk: 2
+                op_pk: 196
+                financial_payables_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            errors:
+              - id: book_desc
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

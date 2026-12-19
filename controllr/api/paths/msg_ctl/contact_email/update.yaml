@@ -1,0 +1,112 @@
+post:
+  tags:
+    - Contatos - E-mails
+  operationId: msgCtlContactEmailUpdate
+  summary: Alterar e-mail de contato
+  description: |
+    Altera um e-mail de contato.
+    Todos os campos são obrigatórios, mesmo os que não mudam: envie o registro completo.
+    A data da última alteração é sempre atualizada.
+    O mesmo endereço não pode se repetir para o mesmo usuário: a repetição responde com o erro `Can't create duplicated entry`.
+    Devolve o e-mail alterado em `results[0]`; quando `email_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            email_pk:
+              type: number
+              minimum: 1
+              description: E-mail de contato a alterar.
+              example: 3
+            email_desc:
+              type: string
+              minLength: 1
+              maxLength: 256
+              description: Descrição do e-mail.
+              example: E-mail do plantão noturno
+            email_address:
+              type: string
+              minLength: 8
+              maxLength: 128
+              description: Endereço de e-mail.
+              example: operador@example.com
+            email_type:
+              type: number
+              minimum: 1
+              description: Tipo, um número livre a partir de 1 definido pelo provedor.
+              example: 2
+            user_pk:
+              type: number
+              minimum: 1
+              description: Usuário (operador) a quem o e-mail pertence.
+              example: 2
+          required:
+            - email_pk
+            - email_desc
+            - email_address
+            - email_type
+            - user_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    email_pk:
+                      type: number
+                    email_date_cad:
+                      type: string
+                    email_date_edt:
+                      type: string
+                    email_desc:
+                      type: string
+                    email_address:
+                      type: string
+                    email_type:
+                      type: number
+                    user_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - email_pk: 3
+                email_date_cad: '2026-02-10 11:20:00'
+                email_date_edt: '2026-03-04 17:02:31'
+                email_desc: E-mail do plantão noturno
+                email_address: operador@example.com
+                email_type: 2
+                user_pk: 2
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: user_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

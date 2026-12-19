@@ -1,0 +1,115 @@
+post:
+  tags:
+    - Detalhes do Contrato
+  operationId: controllrctlContractDetailsReportStatus
+  summary: Contar serviços por situação do contrato
+  description: |
+    Conta, por serviço, os itens de contrato pela situação do contrato a que pertencem: desativado, ativado, em alerta, pendente, bloqueado e cancelado.
+    Cada linha é um serviço não excluído cujo tipo de item é internet, cobrança, desconto, integração, equipamento, prefixo ou nenhum; os logins de internet entram como itens.
+    Entram só itens não excluídos de contratos não excluídos.
+    Um operador vinculado a escritórios vê só os serviços desses escritórios; serviços sem escritório ficam de fora para ele.
+    Filtre com [where](#where) sobre os campos da resposta, ordene com `sort` e `dir` e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/contract_details/report_status`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"total_referenced_item","oper":2,"value":0}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: total_enabled_item
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de serviços que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    plan_pk:
+                      type: number
+                      description: Serviço.
+                    plan_name:
+                      type: string
+                    plan_item_type:
+                      type: number
+                      description: Tipo de item do serviço; `0` sem tipo definido, `1` internet, `2` cobrança, `3` desconto, `4` integração, `5` equipamento, `14` prefixo.
+                    plan_amount:
+                      type: string
+                      description: Valor do serviço, número decimal em texto.
+                    total_disabled_item:
+                      type: number
+                      description: Itens em contratos desativados.
+                    total_enabled_item:
+                      type: number
+                      description: Itens em contratos ativados.
+                    total_alerted_item:
+                      type: number
+                      description: Itens em contratos em alerta.
+                    total_pending_item:
+                      type: number
+                      description: Itens em contratos pendentes.
+                    total_blocked_item:
+                      type: number
+                      description: Itens em contratos bloqueados.
+                    total_canceled_item:
+                      type: number
+                      description: Itens em contratos cancelados.
+                    total_referenced_item:
+                      type: number
+                      description: Itens do serviço em todas as situações.
+          example:
+            success: true
+            total: 1
+            results:
+              - plan_pk: 7
+                plan_name: Fibra 300 Mega
+                plan_item_type: 1
+                plan_amount: '99.90'
+                total_disabled_item: 3
+                total_enabled_item: 110
+                total_alerted_item: 4
+                total_pending_item: 1
+                total_blocked_item: 2
+                total_canceled_item: 0
+                total_referenced_item: 120
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

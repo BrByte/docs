@@ -1,0 +1,95 @@
+post:
+  tags:
+    - Rastreador
+  operationId: fleetCtlTrackerListCombo
+  summary: Listar rastreadores para seleção
+  description: |
+    Lista o identificador e o nome dos rastreadores, com o nome do veículo e o operador responsável, para preencher uma caixa de seleção.
+    Rastreadores desativados também vêm; restrinja com [where](#where), por exemplo por `tracker_status`.
+    No filtro, use `fleet_tracker.user_pk` para o operador responsável: `user_pk` sozinho é ambíguo.
+    Pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/tracker/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"tracker_status","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: tracker_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de rastreadores que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tracker_pk:
+                      type: number
+                      description: Identificador do rastreador.
+                    tracker_name:
+                      type: string
+                    vehicle_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Veículo em que o rastreador está instalado.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador responsável.
+                    user_name:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - tracker_pk: 4
+                tracker_name: Utilitário 01
+                vehicle_name: Utilitário 01
+                user_pk: 7
+                user_name: Operador Exemplo
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

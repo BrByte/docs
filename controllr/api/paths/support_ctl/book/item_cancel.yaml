@@ -1,0 +1,185 @@
+post:
+  tags:
+    - Reserva
+  operationId: supportCtlBookItemCancel
+  summary: Cancelar item de estoque da ordem de serviço
+  description: |
+    Cancela um item lançado numa ordem de serviço: o lançamento sai da lista de itens da OS e a quantidade volta ao saldo do produto, devolvida ao estoque quando era uma saída e retirada quando era uma entrada.
+    `control_pk` é o lançamento, como vem em `/support_ctl/book/item_list`.
+    `reason` é obrigatório, mas não fica registrado.
+
+    Um operador restrito só cancela itens de uma OS que ainda não foi finalizada e que ele abriu ou da qual é o técnico; numa OS sem técnico a verificação de autoria não é feita.
+    Os demais operadores cancelam qualquer lançamento ligado a uma OS, mesmo de uma OS finalizada ou fechada.
+    Não aplica a restrição por escritório.
+
+    Devolve o lançamento em `results[0]` como estava antes do cancelamento, por isso `control_deleted` ainda vem falso.
+    Uma recusa responde 200 com `success` falso, `message` `Can't create duplicated entry` qualquer que seja o motivo, e o motivo real em `errors[0].msg`.
+    `Control|Invalid`: o lançamento não existe, já foi cancelado ou não está ligado a uma OS.
+    `OS|Finished`: a OS já foi finalizada.
+    `User|Denied`: o operador restrito não abriu a OS nem é o técnico dela.
+
+    **Acesso:** área administrativa; permissão `support_ctl/book/item_cancel`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            control_pk:
+              type: number
+              description: Lançamento a cancelar.
+              example: 315
+            reason:
+              type: string
+              minLength: 4
+              maxLength: 1024
+              description: Motivo do cancelamento. Obrigatório, mas não fica registrado.
+              example: Item lançado por engano
+          required:
+            - control_pk
+            - reason
+  responses:
+    '200':
+      description: OK, ou a recusa com `success` falso
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  description: O lançamento como estava antes do cancelamento.
+                  properties:
+                    control_pk:
+                      type: number
+                    control_desc:
+                      type:
+                        - string
+                        - 'null'
+                    control_annex:
+                      type:
+                        - string
+                        - 'null'
+                    control_user:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do operador que fez o lançamento.
+                    control_qnt:
+                      type: string
+                    control_unit:
+                      type: number
+                    control_type:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        `0` - entrada.
+                        `1` - saída.
+                    control_code:
+                      type: number
+                    control_date:
+                      type: string
+                      description: Data do lançamento, `AAAA-MM-DD HH:MM:SS`.
+                    control_date_cad:
+                      type: string
+                    control_date_edt:
+                      type: string
+                    control_date_del:
+                      type:
+                        - string
+                        - 'null'
+                    control_deleted:
+                      type: boolean
+                      description: Sempre falso aqui, porque a linha é a de antes do cancelamento.
+                    twin_pk:
+                      type:
+                        - number
+                        - 'null'
+                    product_pk:
+                      type: number
+                    storage_pk:
+                      type:
+                        - number
+                        - 'null'
+                    sale_pk:
+                      type:
+                        - number
+                        - 'null'
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                    op_pk:
+                      type: number
+                    financial_payables_pk:
+                      type:
+                        - number
+                        - 'null'
+              code:
+                type: number
+                description: Só na recusa.
+              state:
+                type: string
+                description: Só na recusa. Sempre `23505`.
+              message:
+                type: string
+                description: Só na recusa. Sempre `Can't create duplicated entry`.
+              errors:
+                type: array
+                description: Só na recusa.
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      description: Sempre `control_pk`.
+                    msg:
+                      type: string
+                      description: O motivo, como `OS|Finished|315`.
+          example:
+            success: true
+            total: 1
+            results:
+              - control_pk: 315
+                control_desc: Instalado na sala
+                control_annex: null
+                control_user: Operador
+                control_qnt: '1.00'
+                control_unit: 58
+                control_type: 1
+                control_code: 7
+                control_date: '2026-07-03 14:20:05'
+                control_date_cad: '2026-07-03 14:20:05'
+                control_date_edt: '2026-07-03 14:20:05'
+                control_date_del: null
+                control_deleted: false
+                twin_pk: null
+                product_pk: 7
+                storage_pk: 1
+                sale_pk: null
+                user_pk: 2
+                op_pk: 196
+                financial_payables_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            errors:
+              - id: reason
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

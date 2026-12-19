@@ -1,0 +1,57 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxRemSped
+  summary: Baixar o arquivo SPED da remessa
+  description: |
+    Gera e devolve, em texto, o arquivo da EFD ICMS/IPI (SPED Fiscal) do mês da remessa, para importar no PVA da Receita.
+    Nada é transmitido ao fisco: o arquivo é só gerado e baixado.
+    Também aceita `tax_rem_pk` na query string, como o painel faz ao abrir `?tax_rem_pk=318` numa nova janela.
+
+    O arquivo traz os dados do escritório do emissor, os registros D700 e D730 das notas não excluídas da remessa (pensados para NFCom, modelo 62) e os blocos de encerramento.
+    A apuração do ICMS (registro E110) vem zerada e o contabilista (registro 0100) vem com o nome e o e-mail do escritório e CPF e CRC zerados: revise antes de transmitir.
+    O nome do arquivo sugerido é sempre `sped-2022.txt`, qualquer que seja o período.
+
+    Responde 404 com o corpo vazio quando a remessa não existe, quando o escritório do emissor não tem CNPJ, inscrição estadual ou razão social, ou quando o período é anterior a 2023.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax_rem/sped`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tax_rem_pk:
+              type: number
+              description: Remessa do período.
+              example: 318
+          required:
+            - tax_rem_pk
+  responses:
+    '200':
+      description: O arquivo SPED em texto, com linhas separadas por CRLF
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: "|0000|019|0|01032026|31032026|PROVEDOR EXEMPLO LTDA|00000000000000||SC|000000000|4205407|||A|1|\r\n|0001|0|\r\n"
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tax_rem_pk
+                msg: Required Field
+            code: 4
+    '404':
+      description: Remessa inexistente, escritório incompleto ou período sem arquivo; o corpo vem vazio
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

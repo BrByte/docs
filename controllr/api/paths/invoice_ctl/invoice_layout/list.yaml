@@ -1,0 +1,129 @@
+post:
+  tags:
+    - Layout de Cobrança
+  operationId: invoiceCtlInvoiceLayoutList
+  summary: Listar layouts de impressão de fatura
+  description: |
+    Lista os layouts de impressão de fatura, com todos os modelos HTML de cada um: fatura, título, recibo, carnê, capa e consulta.
+    O layout usado na impressão é o do perfil do contrato; sem layout no perfil, vale o layout 1.
+    Filtre com [where](#where) sobre qualquer campo da resposta e pagine com `start` e `limit`; para só escolher um layout, use `/invoice_ctl/invoice_layout/list_combo`, que não traz os modelos.
+    Um filtro com JSON malformado é ignorado e a lista vem sem filtro.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice_layout/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"layout_active","oper":7,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: layout_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de layouts que atendem ao filtro, sem considerar `start` e `limit`.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    layout_pk:
+                      type: number
+                      description: Identificador do layout.
+                    layout_name:
+                      type: string
+                      description: Nome.
+                    layout_desc:
+                      type: string
+                      description: Descrição.
+                    layout_active:
+                      type: boolean
+                      description: Marca de ativo exibida no painel; um layout inativo continua sendo usado pelos perfis que o têm.
+                    layout_text:
+                      type:
+                        - string
+                        - 'null'
+                      description: Modelo HTML da fatura (boleto), com variáveis entre chaves como `{COB_DATE_VENC}`.
+                    layout_slip:
+                      type:
+                        - string
+                        - 'null'
+                      description: Modelo HTML do título.
+                    layout_receipt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Modelo HTML do recibo.
+                    layout_carnet:
+                      type:
+                        - string
+                        - 'null'
+                      description: Modelo HTML do carnê.
+                    layout_cover:
+                      type:
+                        - string
+                        - 'null'
+                      description: Modelo HTML da capa do carnê.
+                    layout_consult:
+                      type:
+                        - string
+                        - 'null'
+                      description: Modelo HTML da página de consulta da fatura.
+                    layout_open:
+                      type:
+                        - string
+                        - 'null'
+                      description: Texto impresso no lugar do valor e da data de pagamento enquanto a fatura não foi paga.
+          example:
+            success: true
+            total: 1
+            results:
+              - layout_pk: 1
+                layout_name: PADRAO BOLETO
+                layout_desc: Nota BOLETO
+                layout_active: true
+                layout_text: '<table class="bnone" width="100%"><tr><td>{ISP_LOGO}</td><td>Vencimento: {COB_DATE_VENC}</td></tr></table>'
+                layout_slip: null
+                layout_receipt: '<p>Recebemos de {CLI_NAME} o valor de {COB_VAL_PAG}.</p>'
+                layout_carnet: null
+                layout_cover: null
+                layout_consult: null
+                layout_open: Pendente
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

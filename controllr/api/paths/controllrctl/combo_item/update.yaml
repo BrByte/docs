@@ -1,0 +1,203 @@
+post:
+  tags:
+    - Itens do Combo
+  operationId: controllrctlComboItemUpdate
+  summary: Alterar item do combo
+  description: |
+    Altera um item de combo de serviço.
+    `plan_pk` é obrigatório mesmo quando o serviço não muda: envie o serviço atual do item.
+    O combo e o tipo do item não mudam por aqui; para trocar o tipo, exclua o item e crie outro.
+    Os demais campos só mudam quando enviados; a data da última alteração é sempre atualizada.
+    Quando o serviço ou o valor muda, o item é validado de novo contra o serviço, como em `/controllrctl/combo_item/create`: o tipo precisa ser o do serviço e o valor líquido precisa respeitar o mínimo, o máximo e o limite de itens do serviço no combo.
+    Uma recusa responde HTTP 200 com `success` falso e o motivo em `errors[0].msg`.
+    Envie os valores positivos; num desconto o valor é gravado negativo.
+    Quando o novo `plan_pk` não existe, nada é alterado e a resposta vem com `results` vazio.
+    Os contratos em que o combo já foi aplicado não são alterados.
+    Devolve o item alterado em `results[0]`; quando `item_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/combo_item/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            item_pk:
+              type: number
+              description: Item a alterar.
+              example: 8
+            plan_pk:
+              type: number
+              description: Serviço do item; envie o atual quando não for trocar.
+              example: 12
+            item_desc:
+              type: string
+              minLength: 3
+              maxLength: 128
+              description: Descrição que o item de contrato recebe.
+              example: Comodato de roteador wireless
+            item_tag:
+              type: string
+              maxLength: 32
+              description: Etiqueta que o item de contrato recebe; vazio apaga.
+              example: ROTEADOR
+            item_aux:
+              type: string
+              minLength: 3
+              maxLength: 32
+              description: Campo livre; não é copiado para o contrato.
+              example: obs
+            item_status:
+              type: number
+              minimum: 0
+              description: |
+                Situação que o item de contrato recebe.
+                `1` - ativo.
+                `0` - inativo.
+              example: 1
+            item_state:
+              type: number
+              minimum: 0
+              description: Estado guardado no item do combo; não é copiado para o contrato.
+              example: 1
+            item_process:
+              type: number
+              minimum: 0
+              description: Guardado no item do combo; não é copiado para o contrato.
+              example: 0
+            item_amount:
+              type: number
+              minimum: 0
+              description: Valor do item, positivo.
+              example: 18
+            item_discount:
+              type: number
+              minimum: 0
+              description: Desconto sobre o valor.
+              example: 0
+            item_others:
+              type: number
+              minimum: 0
+              description: Acréscimos sobre o valor.
+              example: 0
+            item_gen_nf:
+              type: number
+              enum: [0, 21, 22, 51, 55, 62, 99]
+              description: Modelo fiscal do item; veja `item_gen_nf` em `/controllrctl/combo_item/create`.
+              example: 21
+            item_free:
+              type: boolean
+              description: Item gratuito.
+              example: false
+            item_client_show:
+              type: boolean
+              description: Se o cliente vê o item.
+              example: true
+            item_enabled:
+              type: boolean
+              description: Se o item entra quando o combo é aplicado.
+              example: true
+          required:
+            - item_pk
+            - plan_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O item alterado, com os mesmos campos devolvidos por `/controllrctl/combo_item/create`; abaixo os principais.
+                items:
+                  type: object
+                  properties:
+                    item_pk:
+                      type: number
+                    combo_pk:
+                      type: number
+                    plan_pk:
+                      type: number
+                    item_type:
+                      type: number
+                    item_amount:
+                      type: string
+                      description: Valor, como texto decimal; negativo nos descontos.
+                    item_discount:
+                      type: string
+                    item_others:
+                      type: string
+                    item_enabled:
+                      type: boolean
+                    item_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+              code:
+                type: number
+                description: Presente quando `success` é falso; `3` é uma recusa do banco de dados.
+              state:
+                type: string
+                description: Código SQLSTATE da recusa, como `20000` (regra de negócio) ou `23505` (registro duplicado).
+              message:
+                type: string
+                description: Motivo da recusa; `Internal Failure` quando o motivo está em `errors`.
+              errors:
+                type: array
+                description: Campos recusados, cada um com `id` e `msg`.
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    msg:
+                      type: string
+          examples:
+            alterado:
+              summary: Item alterado
+              value:
+                success: true
+                total: 1
+                results:
+                  - item_pk: 8
+                    combo_pk: 3
+                    plan_pk: 12
+                    item_type: 5
+                    item_amount: '18.00'
+                    item_discount: '0.00'
+                    item_others: '0.00'
+                    item_enabled: true
+                    item_date_edt: '2026-03-02 16:31:40'
+            recusado:
+              summary: Valor acima do máximo do serviço
+              value:
+                success: false
+                code: 3
+                state: '20000'
+                message: Internal Failure
+                errors:
+                  - id: item_amount
+                    msg: Limit Max 20
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: plan_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

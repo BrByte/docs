@@ -1,0 +1,104 @@
+post:
+  tags:
+    - Usuários da Forma de Pagamento
+  operationId: invoiceCtlBankUserDelete
+  summary: Remover as permissões de um operador em uma forma de pagamento
+  description: |
+    Exclui definitivamente a permissão de um operador em uma forma de pagamento.
+    Depois disso o operador não pode mais fazer lançamentos de caixa controlados nem baixas controladas de fatura nessa forma de pagamento.
+    Para apenas suspender, use `/invoice_ctl/bank_user/update` com `bank_user_active` igual a `false`.
+    Devolve a permissão excluída em `results[0]`; quando `bank_user_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bank_user/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bank_user_pk:
+              type: number
+              description: Permissão a excluir.
+              example: 12
+          required:
+            - bank_user_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: A permissão excluída.
+                items:
+                  type: object
+                  properties:
+                    bank_user_pk:
+                      type: number
+                      description: Chave da permissão.
+                    bank_user_method:
+                      type: number
+                      description: Sem uso; sempre `0`.
+                    bank_user_active:
+                      type: boolean
+                    bank_user_flow_in:
+                      type: boolean
+                    bank_user_flow_out:
+                      type: boolean
+                    bank_user_flow_retroactive:
+                      type: boolean
+                    bank_user_invoice_launch:
+                      type: boolean
+                    bank_user_invoice_method:
+                      type: number
+                    bank_user_invoice_discount:
+                      type: boolean
+                    bank_user_invoice_retroactive:
+                      type: boolean
+                    bank_account_pk:
+                      type: number
+                      description: Forma de pagamento.
+                    user_pk:
+                      type: number
+                      description: Operador.
+          example:
+            success: true
+            total: 1
+            results:
+              - bank_user_pk: 12
+                bank_user_method: 0
+                bank_user_active: true
+                bank_user_flow_in: true
+                bank_user_flow_out: false
+                bank_user_flow_retroactive: false
+                bank_user_invoice_launch: true
+                bank_user_invoice_method: 138
+                bank_user_invoice_discount: false
+                bank_user_invoice_retroactive: false
+                bank_account_pk: 46
+                user_pk: 7
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: bank_user_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

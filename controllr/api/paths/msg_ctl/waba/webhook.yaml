@@ -1,0 +1,149 @@
+get:
+  tags:
+    - Mensageria - Público
+  operationId: msgCtlWabaWebhookVerify
+  summary: Confirmar o webhook do WhatsApp Business
+  description: |
+    Confirmação do webhook pela Meta: é chamada pela plataforma do WhatsApp Business quando o endereço do webhook é cadastrado no aplicativo da Meta, e não é para integradores.
+    Sem login.
+    A Meta envia `hub.mode` igual a `subscribe`, um número em `hub.challenge` e o token de verificação digitado no painel da Meta, no parâmetro de token listado abaixo.
+    Quando o token confere com o token de verificação de algum canal de WhatsApp, a resposta é o próprio `hub.challenge`, em texto puro.
+    Se nenhum canal de WhatsApp tem token de verificação cadastrado, qualquer token é aceito.
+    Outro modo, a falta do desafio ou um token que não confere respondem 403 com o corpo vazio.
+
+    **Acesso:** pública, sem login.
+  security: []
+  parameters:
+    - name: hub.mode
+      in: query
+      required: true
+      description: Sempre `subscribe`.
+      schema:
+        type: string
+      example: subscribe
+    - name: hub.challenge
+      in: query
+      required: true
+      description: Valor que deve ser devolvido na resposta.
+      schema:
+        type: string
+      example: '1158201444'
+    - name: hub.verify_token
+      in: query
+      required: true
+      description: Token de verificação cadastrado no painel da Meta e no canal de WhatsApp.
+      schema:
+        type: string
+      example: token-verificacao-exemplo
+  responses:
+    '200':
+      description: Token aceito; o corpo é o valor de `hub.challenge`.
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: '1158201444'
+    '403':
+      description: Modo diferente de `subscribe`, desafio ausente ou token que não confere; o corpo vem vazio.
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.
+post:
+  tags:
+    - Mensageria - Público
+  operationId: msgCtlWabaWebhook
+  summary: Receber eventos do WhatsApp Business
+  description: |
+    Webhook do WhatsApp Business: é chamado pela plataforma da Meta a cada evento dos números cadastrados como canais de WhatsApp, e não é para integradores.
+    Sem login.
+    A Meta envia no corpo o JSON do evento, com `object` igual a `whatsapp_business_account` e a lista `entry`, cada uma com suas `changes`.
+    O cabeçalho `X-Hub-Signature-256` traz `sha256=` seguido da assinatura HMAC-SHA256 do corpo com o segredo do aplicativo; ela é conferida com o segredo de cada canal de WhatsApp antes de o corpo ser lido.
+    Assinatura ausente ou que não confere responde 403 e nada é processado.
+    Se nenhum canal de WhatsApp tem o segredo do aplicativo cadastrado, o corpo é aceito sem conferir a assinatura.
+    Das mudanças, só as de `field` igual a `messages` têm efeito; as demais são aceitas e só registradas.
+    O canal é escolhido pelo `phone_number_id` dos metadados da mudança, comparado com o identificador do número cadastrado no canal, mesmo que o canal esteja desabilitado.
+    Mensagens recebidas entram na conversa do contato: texto, imagem, áudio, vídeo, documento e figurinha, com o arquivo baixado da Meta, contatos, localização e reações, inclusive a remoção de uma reação; outros tipos são guardados como chegaram.
+    Em `statuses`, a situação de cada mensagem enviada é atualizada: `sent` e `delivered` viram enviada, `read` vira lida e `failed` vira falha.
+    A resposta é sempre 200 com o texto `OK`, mesmo quando o corpo não pode ser interpretado.
+
+    **Acesso:** pública, sem login.
+  security: []
+  parameters:
+    - name: X-Hub-Signature-256
+      in: header
+      required: true
+      description: '`sha256=` seguido da assinatura HMAC-SHA256 do corpo, em 64 dígitos hexadecimais.'
+      schema:
+        type: string
+      example: sha256=3f1c0e9a7b2d4c6e8f0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            object:
+              type: string
+              description: Sempre `whatsapp_business_account`.
+            entry:
+              type: array
+              description: Contas do WhatsApp Business com eventos.
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    description: Identificador da conta do WhatsApp Business.
+                  changes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        field:
+                          type: string
+                          description: Tipo da mudança; só `messages` tem efeito.
+                        value:
+                          type: object
+                          description: O evento, no formato da Meta, com `metadata`, `contacts`, `messages` e `statuses`.
+        example:
+          object: whatsapp_business_account
+          entry:
+            - id: '100000000000001'
+              changes:
+                - field: messages
+                  value:
+                    messaging_product: whatsapp
+                    metadata:
+                      display_phone_number: '5511900000000'
+                      phone_number_id: '100000000000002'
+                    contacts:
+                      - profile:
+                          name: Cliente Exemplo
+                        wa_id: '5511900000001'
+                    messages:
+                      - from: '5511900000001'
+                        id: wamid.HBgMNTUxMTkwMDAwMDAwMRUCABIYFDNBMDAwMDAwMDAwMDAwMDAwMDAwAA==
+                        timestamp: '1773655200'
+                        type: text
+                        text:
+                          body: Olá, preciso da segunda via do boleto.
+  responses:
+    '200':
+      description: Evento recebido; a resposta é sempre o texto `OK`.
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: OK
+    '403':
+      description: Assinatura ausente ou que não confere; o corpo vem vazio.
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

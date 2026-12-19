@@ -1,0 +1,308 @@
+post:
+  tags:
+    - Prefixo IP
+  operationId: aaaCtlPrefixCreate
+  summary: Cadastrar prefixo IP no contrato
+  description: |
+    Cadastra um prefixo IP (bloco de endereços) como item de um contrato.
+    `plan_pk` é o serviço do tipo prefixo IP que define o item, e `contract_item_user` é o prefixo em notação CIDR; o formato do prefixo não é validado.
+    O serviço precisa ser do tipo prefixo IP; um serviço de outro tipo, os limites de valor, de tipo de cliente e de quantidade por cliente ou por contrato do serviço respondem com o erro do banco.
+    Um `plan_pk` que não existe não cadastra nada: a resposta é sucesso com `results` vazio e `total` 0.
+    O valor do contrato é recalculado.
+    Devolve o item criado em `results[0]`; o prefixo passa a ser considerado pelo serviço de autenticação em seguida.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/prefix/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            contract_pk:
+              type: number
+              description: Contrato que recebe o prefixo.
+              example: 310
+            plan_pk:
+              type: number
+              minimum: 1
+              description: Serviço do tipo prefixo IP.
+              example: 45
+
+            cpe_pk:
+              type: number
+              description: Conexão que recebe o prefixo.
+              example: 57
+            equipment_pk:
+              type: number
+              description: Equipamento ligado ao item.
+              example: 0
+            contract_item_user:
+              type: string
+              maxLength: 64
+              description: O prefixo, em notação CIDR, como `203.0.113.8/29`. O formato não é validado.
+              example: 203.0.113.8/29
+            contract_item_description:
+              type: string
+              minLength: 3
+              maxLength: 128
+              description: Descrição do item.
+              example: Bloco /29 fixo
+            contract_item_tag:
+              type: string
+              maxLength: 32
+              description: Tag livre do item.
+              example: ''
+            contract_item_aux:
+              type: string
+              maxLength: 32
+              description: Campo auxiliar livre.
+              example: ''
+            contract_item_amount:
+              type: number
+              minimum: 0
+              description: Valor mensal, com ponto decimal.
+              example: 50
+            contract_item_discount:
+              type: number
+              minimum: 0
+              description: Desconto mensal, com ponto decimal.
+              example: 0
+            contract_item_others:
+              type: number
+              minimum: 0
+              description: Acréscimos mensais, com ponto decimal.
+              example: 0
+            contract_item_status:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: '`1` habilitado ou `0` desabilitado.'
+              example: 1
+            contract_item_gen_nf:
+              type: number
+              description: Modelo do documento fiscal do item, com os valores de `plan_tax_model` em `/aaa_ctl/plan/create`.
+              example: 0
+            contract_item_client_show:
+              type: boolean
+              description: Mostra o item ao cliente na área do cliente.
+              example: true
+            contract_item_rent:
+              type: boolean
+              description: Marca o item como locação.
+              example: false
+            contract_item_ref_pk:
+              type: number
+              description: Item do mesmo contrato ao qual este se refere; só gravado quando maior que 0.
+              example: 0
+          required:
+            - contract_pk
+            - plan_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contract_item_pk:
+                      type: number
+                      description: Identificador do prefixo (item do contrato).
+                    contract_item_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    contract_item_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    contract_item_date_up:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_date_down:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_type:
+                      type: number
+                      description: Sempre `14`, prefixo IP.
+                    contract_item_status:
+                      type: number
+                      description: '`1` habilitado ou `0` desabilitado.'
+                    contract_item_state:
+                      type: number
+                      description: Estado do processamento do item; `2` criado e `5` alterado.
+                    contract_item_process:
+                      type: number
+                    contract_item_client_show:
+                      type: boolean
+                      description: Se o cliente vê o item na área do cliente.
+                    contract_item_deleted:
+                      type: boolean
+                    contract_item_free:
+                      type: boolean
+                    contract_item_rent:
+                      type: boolean
+                    contract_item_gen_nf:
+                      type: number
+                      description: Modelo do documento fiscal do item.
+                    contract_item_amount:
+                      type: string
+                      description: Valor mensal.
+                    contract_item_discount:
+                      type: string
+                      description: Desconto mensal.
+                    contract_item_others:
+                      type: string
+                      description: Acréscimos mensais.
+                    contract_item_description:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_tag:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_aux:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_ref_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Item do contrato ao qual este se refere.
+                    contract_item_user:
+                      type:
+                        - string
+                        - 'null'
+                      description: O prefixo, em notação CIDR.
+                    contract_item_pass:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_cid:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_did:
+                      type:
+                        - string
+                        - 'null'
+                    item_key_1:
+                      type:
+                        - string
+                        - 'null'
+                    item_key_2:
+                      type:
+                        - string
+                        - 'null'
+                    item_key_3:
+                      type:
+                        - string
+                        - 'null'
+                    item_key_4:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_err:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_msg:
+                      type:
+                        - string
+                        - 'null'
+                    contract_pk:
+                      type: number
+                      description: Contrato do prefixo.
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Serviço do tipo prefixo IP que define o item.
+                    cpe_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Conexão que recebe o prefixo.
+                    equipment_pk:
+                      type:
+                        - number
+                        - 'null'
+                    tax_install_pk:
+                      type:
+                        - number
+                        - 'null'
+                    tax_return_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - contract_item_pk: 1520
+                contract_item_date_cad: '2026-04-01 14:10:00'
+                contract_item_date_edt: '2026-04-01 14:10:00'
+                contract_item_date_up: null
+                contract_item_date_down: null
+                contract_item_type: 14
+                contract_item_status: 1
+                contract_item_state: 2
+                contract_item_process: 0
+                contract_item_client_show: true
+                contract_item_deleted: false
+                contract_item_free: false
+                contract_item_rent: false
+                contract_item_gen_nf: 0
+                contract_item_amount: '50.00'
+                contract_item_discount: '0.00'
+                contract_item_others: '0.00'
+                contract_item_description: Bloco /29 fixo
+                contract_item_tag: ''
+                contract_item_aux: ''
+                contract_item_ref_pk: null
+                contract_item_user: 203.0.113.8/29
+                contract_item_pass: ''
+                contract_item_cid: ''
+                contract_item_did: ''
+                item_key_1: null
+                item_key_2: null
+                item_key_3: null
+                item_key_4: null
+                contract_item_err: null
+                contract_item_msg: null
+                contract_pk: 310
+                plan_pk: 45
+                cpe_pk: 57
+                equipment_pk: null
+                tax_install_pk: null
+                tax_return_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+                - id: plan_pk
+                  msg: Value must be greater than|1
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

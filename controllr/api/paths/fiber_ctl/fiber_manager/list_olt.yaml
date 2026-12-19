@@ -1,0 +1,54 @@
+post:
+  tags:
+    - Gerenciador de Fibra
+  operationId: fiberCtlFiberManagerListOlt
+  summary: Atualizar agora os dados do gerenciador de fibra
+  description: |
+    Antecipa a leitura de tudo o que o gerenciador de fibra consulta: OLTs, zonas, tipos de ONU, ONUs, sinais, VLANs, serviços e perfis.
+    Apesar do nome, não devolve uma lista: responde `{"success": true}` e as leituras começam em cerca de 5 segundos, uma por segundo.
+    Os dados atualizados aparecem nas listas do módulo de fibra quando o gerenciador responde.
+    Um gerenciador que não está em uso pelo serviço de fibra responde 400 com a mensagem `Fiber Manager PK [N] not found`.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/fiber_manager/list_olt`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            fiber_manager_pk:
+              type: number
+              description: Gerenciador a atualizar.
+              example: 1
+          required:
+            - fiber_manager_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Parâmetros inválidos ou gerenciador não encontrado
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: fiber_manager_pk
+                msg: Fiber Manager PK [7] not found
+            code: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

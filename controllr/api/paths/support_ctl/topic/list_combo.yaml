@@ -1,0 +1,85 @@
+post:
+  tags:
+    - Tópico
+  operationId: supportCtlTopicListCombo
+  summary: Listar assuntos para seleção
+  description: |
+    Lista os assuntos com os campos que um formulário precisa para oferecê-los numa caixa de seleção, como na troca do assunto de um ticket.
+    Traz todos os assuntos, em qualquer situação; filtre com [where](#where) por qualquer campo do assunto, como `topic_status`, mesmo que ele não venha na resposta.
+
+    **Acesso:** área administrativa; permissão `support_ctl/topic/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"topic_status","oper":6,"value":4}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: topic_title
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de assuntos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    topic_pk:
+                      type: number
+                      description: Identificador do assunto.
+                    topic_title:
+                      type: string
+                    topic_color:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cor de destaque no painel, como `#FF0000`.
+          example:
+            success: true
+            total: 2
+            results:
+              - topic_pk: 4
+                topic_title: Manutenção programada na torre Norte
+                topic_color: '#FFA500'
+              - topic_pk: 3
+                topic_title: Queda de rede no bairro Centro
+                topic_color: '#FF0000'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

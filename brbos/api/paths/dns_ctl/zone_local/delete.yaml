@@ -1,0 +1,62 @@
+post:
+  tags:
+    - Zona Local
+  summary: Deletar
+  description: |
+    Remove uma zona local do sistema, junto com seus registros.
+    Informe `view_name` quando a zona pertencer a uma view.
+    Salva a configuração e recarrega o Unbound.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_local/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name
+          properties:
+            view_name:
+              type: string
+              maxLength: 32
+              description: View da zona. Vazio para zona global.
+              example: ""
+            zone_name:
+              type: string
+              minLength: 1
+              maxLength: 511
+              description: Nome da zona a remover.
+              example: example.com.
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    400:
+      description: Erro de validação ou falha na operação
+      content:
+        application/json:
+          examples:
+            validacao:
+              summary: Zona não encontrada
+              value:
+                success: false
+                errors:
+                  - id: zone_name_old
+                    msg: Zone example.com. not found
+                code: 3
+            falha:
+              summary: Falha na operação
+              value:
+                success: false
+                code: 3
+                message: Application Failure

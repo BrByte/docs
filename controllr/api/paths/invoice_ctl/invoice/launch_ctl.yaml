@@ -1,0 +1,179 @@
+post:
+  tags:
+    - Cobranças
+  operationId: invoiceCtlInvoiceLaunchCtl
+  summary: Baixar fatura de forma controlada
+  description: |
+    Registra o pagamento de uma fatura recebido fora do banco ou gateway, sujeito às permissões do operador na forma de pagamento.
+    É a ação "Informar pagamento - Controle" do painel.
+    O efeito na fatura é o mesmo de `/invoice_ctl/invoice/launch`; a diferença está nas conferências abaixo e no lançamento no fluxo de caixa, que fica marcado como baixa controlada.
+    Para desfazer a baixa use `/invoice_ctl/invoice/drop`.
+
+    O operador da sessão precisa estar cadastrado e ativo como usuário da forma de pagamento (`/invoice_ctl/bank_user/list`), e a baixa é recusada quando:
+    - a forma de pagamento não aceita baixa manual (`Permission Denied|Manual`);
+    - o operador não pode dar baixa em faturas (`Permission Denied|Launch`);
+    - a data do pagamento é anterior a agora e o operador não pode fazer baixa retroativa (`Permission Denied|Retroactive`);
+    - há desconto, ou o valor pago é menor que o da fatura, e o operador não pode conceder desconto (`Permission Denied|Discount`);
+    - o meio de pagamento não está entre os liberados para o operador (`Permission Denied|Method`).
+    Um operador que não é usuário ativo da forma de pagamento recebe `User Account|Not Found`.
+    Essas recusas, e uma fatura que não existe, respondem 200 com `success` falso e o motivo em `message`.
+    Para não depender da permissão de baixa retroativa, omita `payment_date_credit`: o pagamento fica com a data e hora atuais.
+
+    A fatura recebe a data do pagamento, o valor pago (`amount_out`), o meio de pagamento, a observação e a forma de pagamento em que o valor entrou.
+    A diferença entre o valor pago e o valor da fatura vira um item da fatura: um desconto quando foi pago menos, ou multa/juros quando foi pago mais.
+    Quando o valor pago é igual ao da fatura, `amount_add` e `amount_discount` maiores que zero viram itens de multa/juros e de desconto.
+    Esses itens não mudam o valor da fatura, mas entram no valor da nota fiscal.
+    Valores negativos em `amount_discount`, `amount_add` e `amount_out` são tratados como positivos.
+    Uma data de pagamento futura vale como agora.
+    Um lançamento de entrada é feito no fluxo de caixa quando a forma de pagamento está configurada para lançar os pagamentos manuais.
+    As cobranças desta fatura ainda abertas no banco ou gateway são marcadas para baixa lá.
+    Uma fatura excluída volta a ficar ativa ao receber a baixa.
+    Em seguida o contrato é reavaliado, o que pode desbloquear o cliente, as observações de cobrança da fatura são encerradas e o comprovante de pagamento é enviado por e-mail e mensagem, se o perfil do contrato tiver modelos para isso.
+
+    Uma fatura já paga não é alterada, e a resposta é a mesma de uma baixa feita.
+    Devolve `invoice_pk` em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice/launch_ctl`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_pk:
+              type: number
+              description: Fatura a baixar.
+              example: 1201
+            bank_account_pk:
+              type: number
+              description: Forma de pagamento (conta bancária ou gateway) em que o valor entrou; `0` usa a da fatura.
+              example: 4
+            payment_method:
+              type: number
+              enum:
+                - 1
+                - 2
+                - 3
+                - 4
+                - 5
+                - 6
+                - 7
+              description: |
+                Meio de pagamento.
+                `1` - dinheiro.
+                `2` - banco/boleto.
+                `3` - cartão.
+                `4` - cheque.
+                `5` - gateway (checkout).
+                `6` - depósito/transferência.
+                `7` - Pix.
+              example: 1
+            amount_out:
+              type: number
+              description: Valor pago.
+              example: 99.9
+            amount_add:
+              type: number
+              description: Multa e juros cobrados, usados só quando o valor pago é igual ao da fatura; envie `0` quando não há.
+              example: 0
+            amount_discount:
+              type: number
+              description: Desconto concedido, usado só quando o valor pago é igual ao da fatura; envie `0` quando não há.
+              example: 0
+            payment_date_credit:
+              type: string
+              description: Data e hora do pagamento, `AAAA-MM-DD HH:MM:SS`; ausente ou futura vale como agora, e uma data passada exige a permissão de baixa retroativa.
+              example: '2026-07-10 14:30:00'
+            payment_msg:
+              type: string
+              maxLength: 255
+              description: Observação da baixa; pode ser vazia.
+              example: Pago no balcão
+            payment_cmc7:
+              type: string
+              maxLength: 30
+              description: CMC7 do cheque; pode ser vazio, e só é gravado quando `payment_msg` não é vazia.
+              example: ''
+          required:
+            - invoice_pk
+            - bank_account_pk
+            - payment_method
+            - amount_out
+            - amount_add
+            - amount_discount
+            - payment_msg
+            - payment_cmc7
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    return_value:
+                      type: number
+                      description: Sempre `1`.
+                    invoice_pk:
+                      type: number
+                      description: A fatura baixada.
+              code:
+                type: number
+              state:
+                type: string
+              message:
+                type: string
+              info:
+                type: string
+          examples:
+            baixada:
+              summary: Fatura baixada
+              value:
+                success: true
+                total: 1
+                results:
+                  - return_value: 1
+                    invoice_pk: 1201
+            sem_permissao:
+              summary: Operador sem permissão de desconto
+              value:
+                success: false
+                code: 3
+                state: '20000'
+                message: Permission Denied|Discount
+                info: Internal Failure
+            nao_usuario:
+              summary: Operador não cadastrado na forma de pagamento
+              value:
+                success: false
+                code: 3
+                state: '20000'
+                message: User Account|Not Found
+                info: Internal Failure
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: payment_msg
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,141 @@
+post:
+  tags:
+    - DNS Forwarder
+  summary: Listar
+  description: |
+    Obtem uma lista com os endereços de encaminhamento (forwarders) configurados.
+    Cada item da lista é um par zona + endereço; uma zona com dois servidores aparece duas vezes.
+
+    Use `fwd_name` para listar apenas os endereços de uma zona, pelo nome exato (sem diferenciar maiúsculas).
+    O nome deve incluir o ponto final, como é gravado (ex.: `example.com.`; `.` é o encaminhamento global).
+    Um `fwd_name` com mais de 256 caracteres é ignorado e a lista volta completa.
+    Também é possível filtrar com o par `search_term` / `search_value`.
+
+    Campos aceitos em `sort`: `fwd_name`, `fwd_addr`.
+    Campos aceitos em `search_term`: `fwd_name` e `fwd_addr` (ambos por parte do valor, sem diferenciar maiúsculas).
+    Qualquer outro valor em `search_term` retorna a lista vazia.
+
+    O objeto `ping` traz o resultado do ping ICMP periódico feito pelo daemon para o endereço.
+    Quando não há pinger ativo, todos os campos de `ping` vêm zerados.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/fwd/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            fwd_name:
+              type: string
+              maxLength: 256
+              description: Nome exato da zona encaminhada, terminado em ponto.
+              example: example.com.
+            search_term:
+              type: string
+              enum: [fwd_name, fwd_addr]
+              description: Campo para busca.
+              example: fwd_addr
+            search_value:
+              type: string
+              description: Valor de busca.
+              example: "8.8"
+            start:
+              type: number
+              example: 0
+            limit:
+              type: number
+              example: 15
+            sort:
+              type: string
+              enum: [fwd_name, fwd_addr]
+              example: fwd_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              example: ASC
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    fwd_name:
+                      type: string
+                      description: Zona encaminhada, sempre terminada em ponto. `.` encaminha todas as consultas.
+                    fwd_addr:
+                      type: string
+                      description: Endereço IP (IPv4 ou IPv6) do servidor de destino.
+                    ping:
+                      type: object
+                      description: Estatísticas do ping ICMP periódico para `fwd_addr`.
+                      properties:
+                        state:
+                          type: integer
+                          description: Código interno de estado do pinger.
+                        latency_ms:
+                          type: number
+                          description: Latência em milissegundos.
+                        packet_loss_pct:
+                          type: number
+                          description: Perda de pacotes em porcentagem.
+                        request_sent:
+                          type: integer
+                          description: Pedidos ICMP enviados.
+                        reply_recv:
+                          type: integer
+                          description: Respostas ICMP recebidas.
+                        hop_count:
+                          type: integer
+                          description: Quantidade de saltos até o destino.
+                    hub_index:
+                      type: integer
+                      description: |
+                        Índice do HUB de onde o item foi copiado (maior que zero).
+                        `0` para itens criados localmente e `-1` quando o HUB de origem foi removido.
+          example:
+            success: true
+            total: 2
+            results:
+              - fwd_name: example.com.
+                fwd_addr: 8.8.8.8
+                ping:
+                  state: 0
+                  latency_ms: 12.5
+                  packet_loss_pct: 0
+                  request_sent: 340
+                  reply_recv: 340
+                  hop_count: 9
+                hub_index: 0
+              - fwd_name: example.com.
+                fwd_addr: 8.8.4.4
+                ping:
+                  state: 0
+                  latency_ms: 13.1
+                  packet_loss_pct: 0
+                  request_sent: 340
+                  reply_recv: 339
+                  hop_count: 9
+                hub_index: 0
+    400:
+      description: Falha na operação
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: Application Failure

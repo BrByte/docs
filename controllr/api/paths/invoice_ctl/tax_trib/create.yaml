@@ -1,0 +1,727 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxTribCreate
+  summary: Cadastrar regra de tributação
+  description: |
+    Cadastra uma regra de tributação.
+    Quase todos os campos são obrigatórios; só os códigos de texto (item, município, CNAE, NBS e outros), as informações ao fisco e a desoneração podem faltar ou vir vazios.
+    Para usar a regra, vincule-a a planos, serviços ou modelos de estoque.
+    A regra vale para os itens de nota gerados a partir dos planos, serviços e modelos de estoque que a usam; notas já geradas não mudam.
+    Os valores decimais são gravados com duas casas.
+    Devolve a regra criada em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax_trib/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tax_trib_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome da regra.
+              example: Internet - SCM
+            tax_trib_desc:
+              type: string
+              maxLength: 256
+              description: Descrição; aceita vazio.
+              example: Serviço de comunicação multimídia
+            tax_trib_color:
+              type: string
+              minLength: 1
+              maxLength: 16
+              description: Cor de destaque no painel, como `#26935D`.
+              example: '#26935D'
+            tax_trib_active:
+              type: boolean
+              description: Se a regra está ativa; só organiza o cadastro e não impede o uso por planos já vinculados.
+              example: true
+            tax_trib_type:
+              type: number
+              enum: [1, 2, 3, 4, 5, 6]
+              description: |
+                Tipo de serviço.
+                `1` - Telefonia.
+                `2` - Comunicação de dados.
+                `3` - TV.
+                `4` - Internet.
+                `5` - Multimídia.
+                `6` - Outros.
+              example: 4
+            tax_trib_class:
+              type: number
+              minimum: 0
+              maximum: 9999999
+              description: Classificação do item na nota, de 0 a 9999999, como `104` para "0104 - Assinatura de serviços de provimento de acesso à internet".
+              example: 104
+            tax_trib_cfop:
+              type: number
+              minimum: 0
+              maximum: 9999
+              description: CFOP dos itens, de 0 a 9999.
+              example: 5307
+            tax_trib_item_code:
+              type: string
+              maxLength: 16
+              description: Código do item na nota; aceita vazio.
+              example: ''
+            tax_trib_code_mun:
+              type: string
+              maxLength: 32
+              description: Código de tributação municipal, usado na NFS-e; aceita vazio.
+              example: ''
+            tax_trib_cnae:
+              type: string
+              maxLength: 16
+              description: CNAE da atividade, usado na NFS-e; aceita vazio.
+              example: ''
+            tax_trib_code_nat:
+              type: string
+              maxLength: 32
+              description: Código de tributação nacional, usado na NFS-e; aceita vazio.
+              example: ''
+            tax_trib_code_nbs:
+              type: string
+              maxLength: 32
+              description: Código NBS do serviço; aceita vazio.
+              example: ''
+            tax_trib_code_contrib:
+              type: string
+              maxLength: 32
+              description: Código interno do contribuinte; aceita vazio.
+              example: ''
+            tax_trib_cbenef:
+              type: string
+              maxLength: 16
+              description: Código de benefício fiscal (cBenef); aceita vazio.
+              example: ''
+            tax_trib_code_op_ind:
+              type: string
+              maxLength: 32
+              description: Código indicador da operação para o IBS/CBS; aceita vazio.
+              example: ''
+            tax_trib_inf_ad_fisco:
+              type: string
+              description: Informações adicionais de interesse do fisco, impressas na nota; aceita vazio e não tem limite de tamanho.
+              example: ''
+            tax_trib_red_aliq:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Percentual de redução da base de cálculo do ICMS, de 0 a 100.
+              example: 0
+            tax_trib_red_st_aliq:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Percentual de redução da base de cálculo do ICMS ST, de 0 a 100.
+              example: 0
+            tax_trib_fcp_aliq:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Alíquota do FCP, de 0 a 100.
+              example: 0
+            tax_trib_fcp_st_aliq:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Alíquota do FCP ST, de 0 a 100.
+              example: 0
+            tax_trib_icms_orig:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Origem da mercadoria para o ICMS, de 0 a 100.
+              example: 0
+            tax_trib_icms_cst:
+              type: number
+              enum: [0, 10, 20, 30, 40, 41, 50, 51, 60, 70, 90, 101, 102, 103, 201, 202, 203, 300, 400, 500, 900]
+              description: CST ou CSOSN do ICMS; só os valores da lista são aceitos.
+              example: 0
+            tax_trib_icms_mod:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Modalidade de determinação da base de cálculo do ICMS, de 0 a 100; gravada como inteiro.
+              example: 3
+            tax_trib_icms_base:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Percentual da base de cálculo do ICMS, de 0 a 100.
+              example: 100
+            tax_trib_icms_aliq:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Alíquota do ICMS, de 0 a 100.
+              example: 0
+            tax_trib_icms_st_mod:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Modalidade de determinação da base de cálculo do ICMS ST, de 0 a 100; gravada como inteiro.
+              example: 0
+            tax_trib_icms_st_aliq:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Alíquota do ICMS ST, de 0 a 100.
+              example: 0
+            tax_trib_pis_cst:
+              type: number
+              enum: [1, 2, 3, 4, 5, 6, 7, 8, 9, 49, 50, 51, 52, 53, 54, 55, 56, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 74, 75, 98, 99]
+              description: CST do PIS; só os valores da lista são aceitos.
+              example: 7
+            tax_trib_pis_aliq:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Alíquota do PIS/PASEP, de 0 a 100.
+              example: 0
+            tax_trib_cofins_cst:
+              type: number
+              enum: [1, 2, 3, 4, 5, 6, 7, 8, 9, 49, 50, 51, 52, 53, 54, 55, 56, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 74, 75, 98, 99]
+              description: CST da COFINS; só os valores da lista são aceitos.
+              example: 7
+            tax_trib_cofins_aliq:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Alíquota da COFINS, de 0 a 100.
+              example: 0
+            tax_trib_ipi_cst:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: CST do IPI, de 0 a 100.
+              example: 99
+            tax_trib_ipi_cenq:
+              type: number
+              minimum: 0
+              maximum: 999
+              description: Código de enquadramento legal do IPI, de 0 a 999; gravado como inteiro.
+              example: 999
+            tax_trib_csll_aliq:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Alíquota da CSLL, de 0 a 100.
+              example: 0
+            tax_trib_irrf_aliq:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Alíquota do IRRF, de 0 a 100.
+              example: 0
+            tax_trib_fust_aliq:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Alíquota do FUST, de 0 a 100.
+              example: 0
+            tax_trib_funttel_aliq:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Alíquota do FUNTTEL, de 0 a 100.
+              example: 0
+            tax_trib_ibscbs_cst:
+              type: number
+              enum: [0, 10, 11, 200, 210, 220, 221, 222, 400, 410, 510, 550, 620]
+              description: CST do IBS/CBS; só os valores da lista são aceitos.
+              example: 0
+            tax_trib_ibscbs_class:
+              type: number
+              minimum: 0
+              maximum: 9999999
+              description: Classificação tributária do IBS/CBS, de 0 a 9999999.
+              example: 0
+            tax_trib_ibscbs_bc:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Percentual da base de cálculo do IBS/CBS, de 0 a 100.
+              example: 100
+            tax_trib_ibsuf_aliq:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Alíquota do IBS estadual, de 0 a 100.
+              example: 0
+            tax_trib_ibsmun_aliq:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Alíquota do IBS municipal, de 0 a 100.
+              example: 0
+            tax_trib_cbs_aliq:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Alíquota da CBS, de 0 a 100.
+              example: 0
+            tax_trib_pis_ret_aliq:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Alíquota do PIS retido, de 0 a 100.
+              example: 0
+            tax_trib_cofins_ret_aliq:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Alíquota da COFINS retida, de 0 a 100.
+              example: 0
+            tax_trib_csll_ret_aliq:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Alíquota da CSLL retida, de 0 a 100.
+              example: 0
+            tax_trib_irrf_ret_aliq:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Alíquota do IRRF retido, de 0 a 100.
+              example: 0
+            tax_trib_item_agg:
+              type: number
+              minimum: 0
+              maximum: 999
+              description: Agregador de itens usado na NFS-e, de 0 a 999.
+              example: 0
+            tax_trib_taxable:
+              type: boolean
+              description: Se os itens gerados com a regra são tributáveis.
+              example: true
+            tax_trib_iss_aliq:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Alíquota do ISS, de 0 a 100.
+              example: 0
+            tax_trib_deson_aliq:
+              type: number
+              minimum: 0
+              maximum: 100
+              description: Alíquota do ICMS desonerado, de 0 a 100; aceita vazio.
+              example: 0
+            tax_trib_deson_mot:
+              type: number
+              minimum: 0
+              maximum: 999
+              description: Motivo da desoneração do ICMS, de 0 a 999; aceita vazio.
+              example: 0
+          required:
+            - tax_trib_name
+            - tax_trib_desc
+            - tax_trib_color
+            - tax_trib_active
+            - tax_trib_type
+            - tax_trib_class
+            - tax_trib_cfop
+            - tax_trib_red_aliq
+            - tax_trib_red_st_aliq
+            - tax_trib_fcp_aliq
+            - tax_trib_fcp_st_aliq
+            - tax_trib_icms_orig
+            - tax_trib_icms_cst
+            - tax_trib_icms_mod
+            - tax_trib_icms_base
+            - tax_trib_icms_aliq
+            - tax_trib_icms_st_mod
+            - tax_trib_icms_st_aliq
+            - tax_trib_pis_cst
+            - tax_trib_pis_aliq
+            - tax_trib_cofins_cst
+            - tax_trib_cofins_aliq
+            - tax_trib_ipi_cst
+            - tax_trib_ipi_cenq
+            - tax_trib_csll_aliq
+            - tax_trib_irrf_aliq
+            - tax_trib_fust_aliq
+            - tax_trib_funttel_aliq
+            - tax_trib_ibscbs_cst
+            - tax_trib_ibscbs_class
+            - tax_trib_ibscbs_bc
+            - tax_trib_ibsuf_aliq
+            - tax_trib_ibsmun_aliq
+            - tax_trib_cbs_aliq
+            - tax_trib_pis_ret_aliq
+            - tax_trib_cofins_ret_aliq
+            - tax_trib_csll_ret_aliq
+            - tax_trib_irrf_ret_aliq
+            - tax_trib_item_agg
+            - tax_trib_taxable
+            - tax_trib_iss_aliq
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tax_trib_pk:
+                      type: number
+                      description: Identificador da regra.
+                    tax_trib_date_add:
+                      type: string
+                      description: Data de criação, `AAAA-MM-DD HH:MM:SS`.
+                    tax_trib_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data da última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    tax_trib_date_del:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Não é preenchida: a exclusão apaga a regra.'
+                    tax_trib_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome.
+                    tax_trib_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição.
+                    tax_trib_color:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cor.
+                    tax_trib_active:
+                      type:
+                        - boolean
+                        - 'null'
+                      description: Se a regra está ativa.
+                    tax_trib_taxable:
+                      type:
+                        - boolean
+                        - 'null'
+                      description: Se os itens são tributáveis.
+                    tax_trib_type:
+                      type:
+                        - number
+                        - 'null'
+                    tax_trib_class:
+                      type:
+                        - number
+                        - 'null'
+                    tax_trib_cfop:
+                      type:
+                        - number
+                        - 'null'
+                    tax_trib_icms_cst:
+                      type:
+                        - number
+                        - 'null'
+                    tax_trib_icms_orig:
+                      type:
+                        - number
+                        - 'null'
+                    tax_trib_icms_mod:
+                      type:
+                        - number
+                        - 'null'
+                    tax_trib_icms_st_mod:
+                      type:
+                        - number
+                        - 'null'
+                    tax_trib_pis_cst:
+                      type:
+                        - number
+                        - 'null'
+                    tax_trib_cofins_cst:
+                      type:
+                        - number
+                        - 'null'
+                    tax_trib_iss_cst:
+                      type:
+                        - number
+                        - 'null'
+                      description: Não é alterado pela API.
+                    tax_trib_ibscbs_cst:
+                      type:
+                        - number
+                        - 'null'
+                    tax_trib_ibscbs_class:
+                      type:
+                        - number
+                        - 'null'
+                    tax_trib_ipi_cst:
+                      type:
+                        - number
+                        - 'null'
+                    tax_trib_ipi_cenq:
+                      type:
+                        - number
+                        - 'null'
+                    tax_trib_deson_mot:
+                      type:
+                        - number
+                        - 'null'
+                    tax_trib_qtd_ctt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quantidade contratada dos itens; sempre 1, não é alterada pela API.
+                    tax_trib_qtd_prov:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quantidade fornecida dos itens; sempre 1, não é alterada pela API.
+                    tax_trib_qtd_fat:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quantidade faturada dos itens; sempre 1, não é alterada pela API.
+                    tax_trib_item_agg:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_icms_base:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_icms_aliq:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_icms_st_aliq:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_red_aliq:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_red_st_aliq:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_pis_aliq:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_cofins_aliq:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_iss_aliq:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_csll_aliq:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_irrf_aliq:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_fust_aliq:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_funttel_aliq:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_pis_ret_aliq:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_cofins_ret_aliq:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_csll_ret_aliq:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_irrf_ret_aliq:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_ibscbs_bc:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_ibsuf_aliq:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_ibsmun_aliq:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_cbs_aliq:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_ipi_aliq:
+                      type:
+                        - string
+                        - 'null'
+                      description: Alíquota do IPI; não é alterada pela API.
+                    tax_trib_fcp_aliq:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_fcp_st_aliq:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_discount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Não é alterado pela API.
+                    tax_trib_others:
+                      type:
+                        - string
+                        - 'null'
+                      description: Não é alterado pela API.
+                    tax_trib_deson_aliq:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_item_code:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_code_mun:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_cnae:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_code_nat:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_code_nbs:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_code_contrib:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_cbenef:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_code_op_ind:
+                      type:
+                        - string
+                        - 'null'
+                    tax_trib_inf_ad_fisco:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - tax_trib_pk: 12
+                tax_trib_date_add: '2026-03-10 14:20:00'
+                tax_trib_date_edt: '2026-03-10 14:20:00'
+                tax_trib_date_del: null
+                tax_trib_name: Internet - SCM
+                tax_trib_desc: Serviço de comunicação multimídia
+                tax_trib_color: '#26935D'
+                tax_trib_active: true
+                tax_trib_taxable: true
+                tax_trib_type: 4
+                tax_trib_class: 104
+                tax_trib_cfop: 5307
+                tax_trib_icms_cst: 0
+                tax_trib_icms_orig: 0
+                tax_trib_icms_mod: 3
+                tax_trib_icms_st_mod: 0
+                tax_trib_pis_cst: 7
+                tax_trib_cofins_cst: 7
+                tax_trib_iss_cst: 0
+                tax_trib_ibscbs_cst: 0
+                tax_trib_ibscbs_class: 0
+                tax_trib_ipi_cst: 99
+                tax_trib_ipi_cenq: 999
+                tax_trib_deson_mot: 0
+                tax_trib_qtd_ctt: '1'
+                tax_trib_qtd_prov: '1'
+                tax_trib_qtd_fat: '1'
+                tax_trib_item_agg: '0'
+                tax_trib_icms_base: '100.00'
+                tax_trib_icms_aliq: '0'
+                tax_trib_icms_st_aliq: '0.00'
+                tax_trib_red_aliq: '0.00'
+                tax_trib_red_st_aliq: '0.00'
+                tax_trib_pis_aliq: '0.00'
+                tax_trib_cofins_aliq: '0.00'
+                tax_trib_iss_aliq: '0.00'
+                tax_trib_csll_aliq: '0.00'
+                tax_trib_irrf_aliq: '0.00'
+                tax_trib_fust_aliq: '0.00'
+                tax_trib_funttel_aliq: '0.00'
+                tax_trib_pis_ret_aliq: '0.00'
+                tax_trib_cofins_ret_aliq: '0.00'
+                tax_trib_csll_ret_aliq: '0.00'
+                tax_trib_irrf_ret_aliq: '0.00'
+                tax_trib_ibscbs_bc: '100.00'
+                tax_trib_ibsuf_aliq: '0.00'
+                tax_trib_ibsmun_aliq: '0.00'
+                tax_trib_cbs_aliq: '0.00'
+                tax_trib_ipi_aliq: '0.00'
+                tax_trib_fcp_aliq: '0.00'
+                tax_trib_fcp_st_aliq: '0.00'
+                tax_trib_discount: '0.00'
+                tax_trib_others: '0.00'
+                tax_trib_deson_aliq: '0.00'
+                tax_trib_item_code: ''
+                tax_trib_code_mun: ''
+                tax_trib_cnae: ''
+                tax_trib_code_nat: ''
+                tax_trib_code_nbs: ''
+                tax_trib_code_contrib: ''
+                tax_trib_cbenef: ''
+                tax_trib_code_op_ind: ''
+                tax_trib_inf_ad_fisco: ''
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tax_trib_pis_cst
+                msg: Invalid Value|1,2,3,4,5,6,7,8,9,49,50,51,52,53,54,55,56,60,61,62,63,64,65,66,67,70,71,72,73,74,75,98,99
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

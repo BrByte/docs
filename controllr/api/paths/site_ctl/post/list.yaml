@@ -1,0 +1,131 @@
+post:
+  tags:
+    - Site do Provedor
+  operationId: siteCtlPostList
+  summary: Listar notícias do site
+  description: |
+    Lista as notícias do site do provedor, publicadas ou não.
+    Filtre com [where](#where) sobre qualquer campo da resposta e pagine com `start` e `limit`; sem `limit`, devolve todas.
+    Para abrir uma notícia, filtre por `post_pk`.
+    `post_tags` vem como texto no formato `{etiqueta1,etiqueta2}`.
+
+    **Acesso:** área administrativa; permissão `site_ctl/post/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"post_pk","oper":5,"value":31}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: post_date
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de notícias que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    post_pk:
+                      type: number
+                    post_date:
+                      type: string
+                      description: Data de cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    post_template:
+                      type:
+                        - string
+                        - 'null'
+                      description: Modelo de página usado para exibir a notícia.
+                    post_url:
+                      type: string
+                      description: Caminho da notícia no site.
+                    post_title:
+                      type: string
+                    post_content:
+                      type: string
+                      description: Corpo em HTML.
+                    post_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Resumo.
+                    post_lang:
+                      type: number
+                      description: Código de idioma, de 0 a 2.
+                    post_active:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        Publicação.
+                        `1` - publicada no site.
+                        `0` - não publicada.
+                    post_type:
+                      type: number
+                      description: Sempre `1`, notícia.
+                    post_img:
+                      type:
+                        - string
+                        - 'null'
+                      description: Imagem de capa.
+                    post_tags:
+                      type: string
+                      description: Etiquetas no formato `{etiqueta1,etiqueta2}`.
+                    post_feature:
+                      type: boolean
+                      description: Se a notícia é destaque.
+          example:
+            success: true
+            total: 1
+            results:
+              - post_pk: 31
+                post_date: '2026-06-01 08:30:00'
+                post_template: tpl-page-post.html
+                post_url: /cobertura-de-fibra-no-centro
+                post_title: Cobertura de fibra chega ao centro
+                post_content: <p>A partir desta semana a rede de fibra atende o centro.</p>
+                post_desc: Nova área atendida pela rede de fibra
+                post_lang: 0
+                post_active: 1
+                post_type: 1
+                post_img: /public/assets/uploaddir/images/fibra-centro.png
+                post_tags: '{noticias,fibra}'
+                post_feature: false
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

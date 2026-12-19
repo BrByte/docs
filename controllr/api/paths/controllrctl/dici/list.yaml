@@ -1,0 +1,122 @@
+post:
+  tags:
+    - DICI
+  summary: Listar declarações DICI
+  description: |
+    Lista as declarações DICI geradas, sem os itens.
+    Filtre com [where](#where) sobre qualquer campo da resposta e pagine com `start` e `limit`.
+    Os itens de uma declaração são lidos por `/controllrctl/dici/list_item`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/dici/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"dici_year","oper":5,"value":2026}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: dici_pk
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de declarações que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    dici_pk:
+                      type: number
+                      description: Identificador da declaração.
+                    dici_name:
+                      type: string
+                    dici_month:
+                      type: number
+                      description: Mês de referência.
+                    dici_year:
+                      type: number
+                      description: Ano de referência.
+                    dici_client_type:
+                      type: number
+                      description: |
+                        Tipo de cliente usado na geração.
+                        `0` - Pessoa física.
+                        `1` - Pessoa jurídica.
+                        `2` - Uso próprio.
+                        `3` - Todos.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório usado na geração; nulo para todos.
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Plano usado na geração; nulo para todos.
+                    tax_status:
+                      type: number
+                      description: '`1` - só contratos com nota fiscal emitida no mês; outro valor, todos.'
+                    dici_date_add:
+                      type: string
+                      description: Geração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 2
+            results:
+              - dici_pk: 4
+                dici_name: DICI Março 2026
+                dici_month: 3
+                dici_year: 2026
+                dici_client_type: 3
+                offices_pk: 1
+                plan_pk: null
+                tax_status: 0
+                dici_date_add: '2026-04-05 10:05:00'
+              - dici_pk: 3
+                dici_name: DICI Fevereiro 2026
+                dici_month: 2
+                dici_year: 2026
+                dici_client_type: 3
+                offices_pk: null
+                plan_pk: null
+                tax_status: 1
+                dici_date_add: '2026-03-04 16:40:12'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

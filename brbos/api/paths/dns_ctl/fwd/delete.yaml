@@ -1,0 +1,65 @@
+post:
+  tags:
+    - DNS Forwarder
+  summary: Deletar
+  description: |
+    Remove um endereço de encaminhamento de uma zona.
+    O nome é comparado exatamente, então informe-o com o ponto final, como aparece em `fwd/list`.
+    Quando a zona fica sem endereços, ela também é removida.
+    Atualiza a zona no Unbound (ou remove o encaminhamento, se ficou vazia) e salva a configuração.
+
+    Se `fwd_addr` for omitido ou não for um IP válido, o erro retornado é `Not found` em `fwd_addr`.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/fwd/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - fwd_name
+            - fwd_addr
+          properties:
+            fwd_name:
+              type: string
+              description: Nome da zona, terminado em ponto.
+              example: example.com.
+            fwd_addr:
+              type: string
+              description: Endereço IP a remover.
+              example: 8.8.8.8
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            zona:
+              summary: Zona não encontrada
+              value:
+                success: false
+                errors:
+                  - id: fwd_name
+                    msg: Not found
+                code: 3
+            endereco:
+              summary: Endereço não encontrado
+              value:
+                success: false
+                errors:
+                  - id: fwd_addr
+                    msg: Not found
+                code: 3

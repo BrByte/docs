@@ -1,0 +1,80 @@
+post:
+  tags:
+    - Funcionário
+  summary: Listar funcionários para seleção
+  description: |
+    Lista só o identificador e o nome dos funcionários que não foram excluídos, para preencher campos de seleção.
+    A lista inclui os funcionários inativos; para escolher só os ativos, filtre por `staff_status` igual a 1.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/staff/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"staff_status","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: staff_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de funcionários que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    staff_pk:
+                      type: number
+                      description: Identificador do funcionário.
+                    staff_name:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 2
+            results:
+              - staff_pk: 12
+                staff_name: Funcionário Exemplo
+              - staff_pk: 15
+                staff_name: Técnico Exemplo
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

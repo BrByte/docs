@@ -1,0 +1,72 @@
+post:
+  tags:
+    - Dia de Pagamento
+  operationId: controllrctlPayDayCreate
+  summary: Cadastrar dia de vencimento
+  description: |
+    Acrescenta um dia do mês às opções de dia de vencimento oferecidas nos contratos.
+    Um dia já cadastrado é recusado com `success: false`.
+    Devolve o dia cadastrado em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/pay_day/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            pay_day:
+              type: number
+              minimum: 1
+              maximum: 31
+              description: Dia do mês.
+              example: 15
+          required:
+            - pay_day
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    pay_day:
+                      type: number
+                      description: Dia cadastrado.
+          example:
+            success: true
+            total: 1
+            results:
+              - pay_day: 15
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: pay_day
+                msg: Value must be less than or equal to|31
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '23505'
+            message: duplicate key value violates unique constraint "pay_day_pay_day_key"
+            info: Can't create duplicated entry

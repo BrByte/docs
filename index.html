@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, minimum-scale=1, initial-scale=1, user-scalable=yes">
+  <link rel="icon" href="assets/favicon.ico">
+  <title>BrByte API Documentation</title>
+    <link rel="stylesheet" href="//cdn.jsdelivr.net/gh/highlightjs/cdn-release@9.18.1/build/styles/default.min.css">
+    <script src="//cdn.jsdelivr.net/gh/highlightjs/cdn-release@9.18.1/build/highlight.min.js"></script>
+    <script type="text/javascript" src="assets/api-selector.js"></script>
+    <script defer="defer" type="text/javascript" src="assets/rapidoc-min.js"></script>
+    <script type="text/javascript">
+        loadManifest("manifest.json", renderManifest, renderError);
+    </script>
+    <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,600&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+   <rapi-doc
+      id = "thedoc"
+
+      spec-url="controllr/api/openapi.yaml"
+      server-url=""
+      default-api-server=""
+
+      theme = "light"
+      heading-text = "BrByte API Documentation"
+      bg-color = ""
+      text-color = ""
+      header-color = "#3D3D3D"
+      primary-color = "#009933"
+      regular-font = ""
+      mono-font = ""
+
+      layout = "row"
+      sort-tags = "false"
+      goto-path = ""
+      render-style = "focused"
+      on-nav-tag-click = "show-description"
+      schema-style = "table"
+      schema-expand-level	= "999"
+      schema-description-expanded = "true"
+      default-schema-tab = "model"
+      info-description-headings-in-navbar = "true"
+
+      api-key-name = "Authorization"
+      api-key-location = "header"
+      api-key-value = ""
+      api-list-style= "group-by-path"
+
+      show-header = "true"
+      show-info = "true"
+
+      allow-authentication = "true"
+      allow-search = "true"
+      allow-try = "true"
+      allow-api-list-style-selection = "true"
+      allow-spec-file-load = "false"
+      allow-spec-url-load = "false"
+      allow-server-selection = "true"
+
+      match-type="regex"
+      persist-auth="true"
+   >
+      <img slot="logo" src="assets/logo.png" style="margin-left: 40px; margin-top: 10px; padding:10px">
+      <div slot="header" id="apispecs" style="display:flex; margin:0px 16px; justify-content:right; flex-direction: row-reverse; flex:1;">
+         <style>
+            .spec-item {
+               padding: 4px 2px;
+            }
+            .spec-header {
+               padding: 5px 16px;
+               border-radius: 2px;
+               border: 2px solid var(--header-color-darker);
+               text-transform: uppercase;
+               font-weight: bold;
+               font-size: var(--font-size-small);
+               background-color: var(--header-color-darker);
+               display: inline;
+               margin: 3px;
+               cursor: pointer;
+            }
+            .spec-header.active {
+               border: 2px solid var(--primary-color);
+               background-color: var(--primary-color);
+               color: var(--primary-color-invert);
+            }
+            .spec-message {
+               border: 2px solid red;
+               background-color: red;
+               color: white;
+               margin: 3px;
+               padding: 6px 16px;
+               font-size: var(--font-size-small);	      
+            }
+            .spec-title {
+               font-weight: bold
+            }
+            .spec-description {
+            
+            }
+         </style>
+      </div>
+   </rapi-doc>
+</body>
+
+</html>

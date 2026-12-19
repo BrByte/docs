@@ -1,0 +1,123 @@
+post:
+  tags:
+    - Categoria de Manutenção de Frota
+  operationId: fleetCtlMaintenanceCategoryList
+  summary: Listar categorias de manutenção
+  description: |
+    Lista as categorias de manutenção de veículos, ativas e inativas.
+    Filtre com [where](#where) sobre os campos da categoria e pagine com `start` e `limit`.
+    Cada categoria vem com a quantidade de manutenções ligadas a ela, no total e em cada situação: aberta, em análise, agendada, cancelada e concluída.
+    Sem parâmetros devolve todas as categorias.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/maintenance_category/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"category_active","oper":5,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: category_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de categorias que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    category_pk:
+                      type: number
+                      description: Identificador da categoria.
+                    category_name:
+                      type: string
+                    category_desc:
+                      type:
+                        - string
+                        - 'null'
+                    category_color:
+                      type: string
+                      description: Cor de destaque, como `#006AA3`.
+                    category_active:
+                      type: boolean
+                      description: Se a categoria aparece para novas manutenções.
+                    category_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    category_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    count_total:
+                      type: number
+                      description: Manutenções da categoria, em qualquer situação.
+                    count_opened:
+                      type: number
+                      description: Manutenções abertas.
+                    count_in_analysis:
+                      type: number
+                      description: Manutenções em análise.
+                    count_scheduled:
+                      type: number
+                      description: Manutenções agendadas.
+                    count_canceled:
+                      type: number
+                      description: Manutenções canceladas.
+                    count_concluded:
+                      type: number
+                      description: Manutenções concluídas.
+          example:
+            success: true
+            total: 1
+            results:
+              - category_pk: 4
+                category_name: Água e óleo
+                category_desc: Troca de óleo e revisão do nível de água
+                category_color: '#006AA3'
+                category_active: true
+                category_date_add: '2026-01-08 09:12:44'
+                category_date_edt: '2026-01-08 09:12:44'
+                count_total: 12
+                count_opened: 2
+                count_in_analysis: 1
+                count_scheduled: 3
+                count_canceled: 0
+                count_concluded: 6
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

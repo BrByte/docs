@@ -1,0 +1,147 @@
+post:
+  tags:
+    - Item da Venda
+  operationId: controllrctlStockSaleItemUpdate
+  summary: Alterar item da venda
+  description: |
+    Altera os dados gravados de um item de venda; só os campos enviados mudam, e o operador logado passa a constar como responsável pelo item.
+    Atenção: a alteração não recalcula o valor do item nem o da venda e não corrige o estoque.
+    Para mudar a quantidade, o preço ou o produto de forma consistente, cancele ou exclua o item e adicione outro.
+    `sale_item_qnt` aceita só números inteiros aqui.
+    A venda não pode ter fatura ativa: com fatura não excluída a chamada responde com a mensagem `Already has an invoice`.
+    Devolve o item alterado, com todos os campos, em `results[0]`; quando `sale_item_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_sale_item/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            sale_item_pk:
+              type: number
+              description: Item a alterar.
+              example: 140
+            sale_pk:
+              type: number
+              description: Venda do item.
+              example: 88
+            product_pk:
+              type: number
+              description: Produto do item.
+              example: 31
+            sale_item_qnt:
+              type: number
+              minimum: 0
+              description: Quantidade, número inteiro.
+              example: 30
+            sale_item_unit:
+              type: number
+              minimum: 0
+              maximum: 60
+              description: Unidade de medida, de 0 a 60; veja `sale_item_unit` em Adicionar item à venda.
+              example: 58
+            sale_item_amount_unit:
+              type: number
+              minimum: 0
+              description: Preço unitário, em reais, com duas casas decimais.
+              example: 1.50
+          required:
+            - sale_item_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    sale_item_pk:
+                      type: number
+                      description: Identificador do item.
+                    sale_pk:
+                      type: number
+                      description: Venda do item.
+                    product_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Produto vendido; nulo quando o produto foi excluído.
+                    storage_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Almoxarifado de onde o produto saiu.
+                    sale_item_qnt:
+                      type: string
+                      description: Quantidade, número decimal em texto.
+                    sale_item_unit:
+                      type: number
+                      description: Unidade de medida, de 0 a 60; veja `sale_item_unit` em Adicionar item à venda.
+                    sale_item_amount_unit:
+                      type: string
+                      description: Preço unitário, número decimal em texto.
+                    sale_item_amount_total:
+                      type: string
+                      description: Valor do item, quantidade vezes preço unitário, calculado ao adicionar o item; número decimal em texto.
+                    sale_item_canceled:
+                      type: boolean
+                      description: Se o item foi cancelado; um item cancelado não entra no valor da venda nem na fatura.
+                    sale_item_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    sale_item_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que adicionou ou alterou o item por último.
+          example:
+            success: true
+            total: 1
+            results:
+              - sale_item_pk: 140
+                sale_pk: 88
+                product_pk: 31
+                storage_pk: 2
+                sale_item_qnt: '30.000'
+                sale_item_unit: 58
+                sale_item_amount_unit: '1.50'
+                sale_item_amount_total: '45.00000'
+                sale_item_canceled: false
+                sale_item_date_cad: '2026-06-02 10:01:00'
+                sale_item_date_edt: '2026-06-02 11:20:00'
+                user_pk: 2
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: sale_item_qnt
+                msg: Invalid Number
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Already has an invoice
+            info: Internal Failure

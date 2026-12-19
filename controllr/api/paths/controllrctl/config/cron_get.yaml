@@ -1,0 +1,39 @@
+post:
+  tags:
+    - Configuração do Sistema
+  operationId: controllrctlConfigCronGet
+  summary: Consultar o agendamento da verificação de contratos
+  description: |
+    Devolve o agendamento da verificação de contratos, a tarefa que confere as faturas vencidas e, conforme o perfil de cada contrato, avisa, alerta ou bloqueia.
+    Não recebe parâmetros.
+    O agendamento vem como texto JSON no campo `cron_content` de `data`, no formato descrito em `/controllrctl/config/cron_update`.
+    Quando nunca foi configurado, `cron_content` vem vazio e a verificação roda todos os dias às 13:00:00.
+
+    **Acesso:** área administrativa; permissão `controllrctl/config/cron_get`.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              data:
+                type: object
+                properties:
+                  cron_content:
+                    type: string
+                    description: Agendamento, como texto JSON; vazio quando nunca foi configurado.
+          example:
+            success: true
+            data:
+              cron_content: '{"jobs":[{"type":"contract_check","time":"08:00:00","d_0":false,"d_1":true,"d_2":true,"d_3":true,"d_4":true,"d_5":true,"d_6":false}]}'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

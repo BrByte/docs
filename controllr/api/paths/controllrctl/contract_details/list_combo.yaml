@@ -1,0 +1,115 @@
+post:
+  tags:
+    - Detalhes do Contrato
+  operationId: controllrctlContractDetailsListCombo
+  summary: Listar serviços dos contratos para seleção
+  description: |
+    Lista de forma resumida os serviços não excluídos dos contratos, inclusive os logins de internet, para preencher campos de seleção.
+    `contract_pk` restringe a um contrato e `item_type` a um tipo; os dois são opcionais e podem ser combinados com [where](#where).
+    As linhas de internet têm `item_pk` 0; o nome e o valor delas são os do serviço.
+    Um `where` inválido é ignorado e a lista vem sem esse filtro.
+
+    **Acesso:** área administrativa; permissão `controllrctl/contract_details/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            contract_pk:
+              type: number
+              description: Contrato cujos serviços listar. Ausente, lista de todos os contratos.
+              example: 49
+            item_type:
+              type: number
+              description: |
+                Tipo de item.
+                `1` - Internet.
+                `2` - Cobrança.
+                `3` - Desconto.
+                `4` - Integração.
+                `5` - Equipamento.
+                Ausente, todos os tipos.
+              example: 2
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"item_status","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: item_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de linhas que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    item_pk:
+                      type: number
+                      description: Identificador do item; `0` nas linhas de internet.
+                    item_type:
+                      type: number
+                      description: Tipo do item, como em `item_type` do pedido.
+                    item_status:
+                      type: number
+                      description: '`1` ativo, `0` desativado.'
+                    item_state:
+                      type: number
+                      description: Sincronização com o serviço integrado; nas linhas de internet, a quantidade de sessões do login.
+                    item_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição do item; nas linhas de internet, o nome do serviço.
+                    item_amount:
+                      type: string
+                      description: Valor, número decimal em texto.
+                    contract_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - item_pk: 46
+                item_type: 2
+                item_status: 1
+                item_state: 2
+                item_name: Taxa de instalação
+                item_amount: '20.00'
+                contract_pk: 49
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

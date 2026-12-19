@@ -1,0 +1,103 @@
+post:
+  tags:
+    - Site do Provedor
+  operationId: siteCtlContactGet
+  summary: Abrir mensagem do formulário de contato do site
+  description: |
+    Devolve uma mensagem do formulário de contato do site e a marca como lida.
+    A marcação acontece a cada abertura; depois dela `contacts_visualized` vem `true` e a mensagem deixa de contar como não lida no painel.
+    Devolve a mensagem completa em `results[0]`, já com `contacts_visualized` `true`.
+    Quando `contacts_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `site_ctl/contact/get`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            contacts_pk:
+              type: number
+              minimum: 1
+              description: Mensagem a abrir.
+              example: 381
+          required:
+            - contacts_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando a mensagem existe, 0 quando não.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contacts_pk:
+                      type: number
+                    contacts_name:
+                      type: string
+                    contacts_mail:
+                      type: string
+                    contacts_phone:
+                      type: string
+                    contacts_subject:
+                      type: string
+                    contacts_message:
+                      type: string
+                    contacts_date:
+                      type: string
+                      description: Data e hora do envio, com fração de segundo e fuso horário, como `2026-07-03 14:20:05.418233-03`.
+                    contacts_date_last:
+                      type: string
+                      description: Data da última alteração por `/site_ctl/contact/update`, `AAAA-MM-DD HH:MM:SS`; até lá, a data do envio.
+                    contacts_status:
+                      type: number
+                      description: Situação do atendimento da mensagem; os códigos estão em `/site_ctl/contact/list`.
+                    contacts_visualized:
+                      type: boolean
+                      description: Sempre `true` nesta resposta.
+                    contacts_deleted:
+                      type: boolean
+                      description: Sempre `false`.
+          example:
+            success: true
+            total: 1
+            results:
+              - contacts_pk: 381
+                contacts_name: Cliente Exemplo
+                contacts_mail: cliente@example.com
+                contacts_phone: (11) 90000-0000
+                contacts_subject: Dúvida sobre os planos
+                contacts_message: Gostaria de saber se há cobertura no meu bairro.
+                contacts_date: '2026-07-03 14:20:05.418233-03'
+                contacts_date_last: '2026-07-03 14:20:05'
+                contacts_status: 1
+                contacts_visualized: true
+                contacts_deleted: false
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: contacts_pk
+                msg: Value must be greater than|1
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

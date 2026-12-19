@@ -1,0 +1,126 @@
+post:
+  tags:
+    - Anotações do Cliente
+  summary: Cadastrar anotação do cliente
+  description: |
+    Registra uma anotação no cliente, em nome do operador logado, e devolve a anotação criada em `results[0]`.
+    `contract_pk` liga a anotação a um contrato, que precisa ser do mesmo cliente; um contrato de outro cliente responde com `success` falso e a mensagem `Invalid Contract`.
+    Para anexar um arquivo use `/controllrctl/client_annotations/annex_upload`.
+    Uma anotação não pode ser alterada depois: para corrigir, exclua e registre de novo.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client_annotations/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            client_pk:
+              type: number
+              description: Cliente da anotação.
+              example: 65
+            annotation_subject:
+              type: number
+              enum: [0, 2, 3, 4]
+              description: |
+                Assunto.
+                `0` - Anotação.
+                `2` - Atendimento.
+                `3` - Suporte.
+                `4` - Outros.
+                Os assuntos de anexo, `1` e `5`, são gravados pelo envio de arquivos.
+              example: 2
+            annotation_text:
+              type: string
+              minLength: 1
+              maxLength: 1024
+              description: Texto da anotação.
+              example: Cliente pediu retorno no período da tarde.
+            contract_pk:
+              type: number
+              description: Contrato do mesmo cliente a que a anotação se refere.
+              example: 120
+          required:
+            - client_pk
+            - annotation_subject
+            - annotation_text
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  description: A anotação criada, com os campos de `/controllrctl/client_annotations/list` sem os do contrato e do cliente.
+                  properties:
+                    annotation_pk:
+                      type: number
+                      description: Identificador da anotação criada.
+                    annotation_text:
+                      type: string
+                    annotation_subject:
+                      type: number
+                    annotation_obs:
+                      type:
+                        - string
+                        - 'null'
+                    annotation_date_cad:
+                      type: string
+                      description: '`AAAA-MM-DD HH:MM:SS`.'
+                    annotation_deleted:
+                      type: number
+                    user_pk:
+                      type: number
+                    user_username:
+                      type: string
+                    client_pk:
+                      type: number
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - annotation_pk: 310
+                annotation_text: Cliente pediu retorno no período da tarde.
+                annotation_subject: 2
+                annotation_obs: null
+                annotation_date_cad: '2026-03-05 14:22:10'
+                annotation_deleted: 0
+                user_pk: 2
+                user_username: operador
+                client_pk: 65
+                contract_pk: 120
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: annotation_text
+                msg: Required Field
+            code: 4
+    default:
+      description: Erro, como um contrato de outro cliente
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Invalid Contract
+            info: Internal Failure

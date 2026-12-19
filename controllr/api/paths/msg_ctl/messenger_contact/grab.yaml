@@ -1,0 +1,81 @@
+post:
+  tags:
+    - Mensageria - Conversas
+  operationId: msgCtlMessengerContactGrab
+  summary: Assumir a conversa do contato
+  description: |
+    O operador logado assume a conversa com o contato.
+    Enquanto um operador tem a conversa, o atendimento automático não responde ao contato; a etapa em que ele estava e as variáveis são mantidas, para continuar depois.
+    O ticket mais recente do contato, se não estiver fechado, passa a ter o operador como responsável.
+    A mudança vale de imediato também para uma conversa em andamento.
+    Assumir uma conversa que já está com outro operador a toma dele, sem aviso.
+    A resposta traz pares `aux_key`/`aux_value` em `results`: `contact_pk`, `user_pk` e `ticket_pk`, este nulo quando nenhum ticket foi alterado.
+    Quando o contato não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_contact/grab`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            contact_pk:
+              type: number
+              minimum: 1
+              description: Contato cuja conversa o operador assume.
+              example: 41
+          required:
+            - contact_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    aux_key:
+                      type: string
+                      description: '`contact_pk`, `user_pk` ou `ticket_pk`.'
+                    aux_value:
+                      type:
+                        - string
+                        - 'null'
+                      description: O valor, em texto.
+          example:
+            success: true
+            total: 3
+            results:
+              - aux_key: contact_pk
+                aux_value: '41'
+              - aux_key: user_pk
+                aux_value: '2'
+              - aux_key: ticket_pk
+                aux_value: '107'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: contact_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

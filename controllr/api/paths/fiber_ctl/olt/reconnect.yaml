@@ -1,0 +1,57 @@
+post:
+  tags:
+    - OLT
+  operationId: fiberCtlOltReconnect
+  summary: Reconectar a OLT
+  description: |
+    Encerra a conexão por telnet com a OLT e abre outra, refazendo o login e reiniciando as leituras periódicas.
+    Não altera o cadastro.
+    Responde `{"success": true}` assim que a reconexão é iniciada, sem esperar o login; acompanhe o estado em `olt_status` de `/fiber_ctl/olt/list`.
+    Quando não é possível reconectar, responde 400 com `code` 4 e a mensagem `Failed dispatching reconnect: Error[N]` no campo `olt_pk`, onde N é:
+    `-2` - a OLT não existe ou foi trazida de um gerenciador de fibra;
+    `-1` - a OLT está desabilitada;
+    `-3` - a OLT não tem conexão própria.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/olt/reconnect`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            olt_pk:
+              type: number
+              description: OLT a reconectar.
+              example: 7
+          required:
+            - olt_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Parâmetros inválidos ou OLT que não pode ser reconectada
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: olt_pk
+                msg: 'Failed dispatching reconnect: Error[-1]'
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

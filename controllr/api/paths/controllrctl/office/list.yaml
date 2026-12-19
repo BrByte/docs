@@ -1,0 +1,185 @@
+post:
+  tags:
+    - Escritório
+  summary: Listar escritórios
+  description: |
+    Lista os escritórios que não foram excluídos, com o nome, o código IBGE e a UF da cidade.
+    Filtre com [where](#where) sobre qualquer campo da resposta e pagine com `start` e `limit`.
+    Um operador vinculado a escritórios vê só esses escritórios; um operador sem vínculo, ou do perfil administrador, vê todos.
+
+    **Acesso:** área administrativa; permissão `controllrctl/office/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"offices_state","oper":5,"value":"SP"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: offices_identification
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de escritórios que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    offices_pk:
+                      type: number
+                      description: Identificador do escritório.
+                    offices_identification:
+                      type: string
+                    offices_responsible:
+                      type: string
+                    offices_corporatename:
+                      type: string
+                      description: Razão social.
+                    offices_name:
+                      type: string
+                      description: Nome fantasia.
+                    offices_cnpj:
+                      type: string
+                    offices_ie:
+                      type: string
+                    offices_im:
+                      type: string
+                    offices_mail:
+                      type: string
+                    offices_site:
+                      type: string
+                    offices_phone:
+                      type: string
+                    offices_address:
+                      type: string
+                    offices_complement:
+                      type: string
+                    offices_number:
+                      type: string
+                    offices_neighborhood:
+                      type: string
+                    offices_cep:
+                      type: string
+                    offices_city:
+                      type: string
+                      description: Código SIAFI da cidade.
+                    offices_state:
+                      type: string
+                      description: UF.
+                    offices_date_cadastre:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS` com fração de segundo.
+                    offices_fistel:
+                      type: string
+                    offices_anatel_phone:
+                      type: string
+                      description: Telefone 0800.
+                    offices_deleted:
+                      type: boolean
+                      description: Se o escritório foi excluído.
+                    offices_regime:
+                      type: number
+                      enum: [0, 1, 2, 3]
+                      description: |
+                        Regime tributário.
+                        `0` - Nenhum.
+                        `1` - Simples Nacional.
+                        `2` - Simples Nacional com excesso de sublimite.
+                        `3` - Regime Normal.
+                    offices_regime_aliq:
+                      type: string
+                      description: Alíquota do regime, em porcentagem, como texto decimal.
+                    offices_site_show:
+                      type: boolean
+                      description: Se o escritório aparece no hotsite.
+                    offices_site_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome exibido no hotsite.
+                    cities_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome da cidade; nulo quando `offices_city` não corresponde a uma cidade.
+                    cities_cod_ibge:
+                      type:
+                        - number
+                        - 'null'
+                      description: Código IBGE da cidade.
+                    cities_state:
+                      type:
+                        - string
+                        - 'null'
+                      description: UF da cidade.
+          example:
+            success: true
+            total: 1
+            results:
+              - offices_pk: 2
+                offices_identification: Filial Centro
+                offices_responsible: Responsável Exemplo
+                offices_corporatename: Provedor Exemplo Ltda
+                offices_name: Provedor Exemplo
+                offices_cnpj: 00.000.000/0002-00
+                offices_ie: '000000000'
+                offices_im: '000000'
+                offices_mail: contato@example.com
+                offices_site: https://www.example.com
+                offices_phone: (00) 0000-0000
+                offices_address: Rua Exemplo
+                offices_complement: Sala 2
+                offices_number: '100'
+                offices_neighborhood: Centro
+                offices_cep: 00000-000
+                offices_city: '7107'
+                offices_state: SP
+                offices_date_cadastre: '2026-02-03 10:15:22.418305'
+                offices_fistel: '00000000000'
+                offices_anatel_phone: 0800-000-0000
+                offices_deleted: false
+                offices_regime: 1
+                offices_regime_aliq: '6.000000'
+                offices_site_show: false
+                offices_site_name: Loja Centro
+                cities_name: Exemplo
+                cities_cod_ibge: 3500000
+                cities_state: SP
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

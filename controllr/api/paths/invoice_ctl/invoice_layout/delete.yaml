@@ -1,0 +1,121 @@
+post:
+  tags:
+    - Layout de Cobrança
+  operationId: invoiceCtlInvoiceLayoutDelete
+  summary: Excluir layout de impressão de fatura
+  description: |
+    Exclui definitivamente um layout de impressão de fatura.
+    Os perfis de contrato que usavam o layout ficam sem layout e passam a imprimir com o layout 1; sem o layout 1, a impressão das faturas desses perfis sai em branco.
+    Devolve o layout excluído em `results[0]`, com os campos de `/invoice_ctl/invoice_layout/list`; quando `layout_pk` não existe, `results` vem vazio e `total` é 0.
+    Aqui o erro de validação vem com `code` 3.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice_layout/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            layout_pk:
+              type: number
+              minimum: 1
+              description: Layout a excluir.
+              example: 2
+          required:
+            - layout_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O layout excluído, com os campos de `/invoice_ctl/invoice_layout/list`.
+                items:
+                  type: object
+                  properties:
+                    layout_pk:
+                      type: number
+                    layout_name:
+                      type: string
+                    layout_desc:
+                      type: string
+                      description: Descrição.
+                    layout_active:
+                      type: boolean
+                      description: Marca de ativo exibida no painel; um layout inativo continua sendo usado pelos perfis que o têm.
+                    layout_text:
+                      type:
+                        - string
+                        - 'null'
+                      description: Modelo HTML da fatura (boleto), com variáveis entre chaves como `{COB_DATE_VENC}`.
+                    layout_slip:
+                      type:
+                        - string
+                        - 'null'
+                      description: Modelo HTML do título.
+                    layout_receipt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Modelo HTML do recibo.
+                    layout_carnet:
+                      type:
+                        - string
+                        - 'null'
+                      description: Modelo HTML do carnê.
+                    layout_cover:
+                      type:
+                        - string
+                        - 'null'
+                      description: Modelo HTML da capa do carnê.
+                    layout_consult:
+                      type:
+                        - string
+                        - 'null'
+                      description: Modelo HTML da página de consulta da fatura.
+                    layout_open:
+                      type:
+                        - string
+                        - 'null'
+                      description: Texto impresso no lugar do valor e da data de pagamento enquanto a fatura não foi paga.
+          example:
+            success: true
+            total: 1
+            results:
+              - layout_pk: 2
+                layout_name: Carnê simplificado
+                layout_desc: Carnê com três parcelas por folha
+                layout_active: false
+                layout_text: ''
+                layout_slip: ''
+                layout_receipt: ''
+                layout_carnet: ''
+                layout_cover: ''
+                layout_consult: ''
+                layout_open: Pendente
+    '400':
+      description: Parâmetros inválidos; aqui o erro vem com `code` 3
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: layout_pk
+                msg: Value must be greater than|1
+            code: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,53 @@
+post:
+  tags:
+    - Equipamentos
+  operationId: controllrctlStockEquipmentPrint
+  summary: Imprimir etiquetas de equipamentos
+  description: |
+    Gera uma página HTML com uma etiqueta por equipamento, montada a partir de um modelo de impressão de estoque, e abre a janela de impressão do navegador.
+    Devolve HTML, não um JSON; a tela abre o endereço numa nova aba com os parâmetros na query string, como `/controllrctl/stock_equipment/print?equipment_pk=310,311&layout=1`.
+    Envie em `equipment_pk` um identificador ou vários separados por vírgula, e em `layout` o modelo de impressão.
+    Os equipamentos excluídos também são impressos, e um operador vinculado a escritórios imprime equipamentos de qualquer escritório.
+    Quando nenhum equipamento é encontrado, ou o modelo não existe, a resposta é 404 com uma página HTML curta.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_equipment/print`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            equipment_pk:
+              type: string
+              description: Equipamento a imprimir, ou vários separados por vírgula.
+              example: '310,311'
+            layout:
+              type: number
+              description: Modelo de impressão de estoque, de `/controllrctl/stock_tpl/list`.
+              example: 1
+          required:
+            - equipment_pk
+            - layout
+  responses:
+    '200':
+      description: Página HTML com as etiquetas.
+      content:
+        text/html:
+          schema:
+            type: string
+          example: '<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>Equipment Layout Print</title></head><style>body{display:flex; flex-direction:row; flex-wrap:wrap; height:fit-content;}</style><body><div>ONU Huawei EG8145V5 - PAT-0001</div><script type="text/javascript">window.print();</script></body></html>'
+    '404':
+      description: Nenhum equipamento encontrado, ou modelo de impressão inexistente.
+      content:
+        text/html:
+          schema:
+            type: string
+          example: '<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>404 Not Found</title></head><body><center><h1>404 Not Found</h1></center></body></html>'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

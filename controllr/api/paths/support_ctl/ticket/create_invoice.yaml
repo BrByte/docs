@@ -1,0 +1,382 @@
+post:
+  tags:
+    - Suporte Técnico
+  operationId: supportCtlTicketCreateInvoice
+  summary: Cobrar ordens de serviço e custos do ticket
+  description: |
+    Lança numa fatura, como itens de cobrança, as ordens de serviço e os custos do ticket listados em `op_pk_arr`.
+    `charge_type` diz onde: `0` cria uma fatura nova, `1` acrescenta os itens à fatura existente em `invoice_pk`.
+    Com `charge_type` ausente ou com outro valor, nada é feito e a resposta vem com `total` 0.
+
+    A fatura nova é do tipo cobrança de suporte, para o cliente e o contrato do ticket, com o vencimento em `invoice_date_due`, a multa e os juros do perfil do contrato e a conta bancária do contrato.
+    Sem `invoice_date_due` a fatura fica sem vencimento.
+    Na fatura existente, `invoice_date_due` é ignorado e a fatura não é conferida contra o cliente do ticket; sem `invoice_pk`, nada é feito e a resposta vem com `total` 0.
+
+    Só entram operações não excluídas do próprio ticket que sejam ordens de serviço ou custos; as demais são ignoradas sem erro.
+    Uma operação que já foi cobrada não é recusada: enviá-la de novo a lança outra vez.
+    Cada item leva o nome da tarefa da ordem de serviço ou, na falta dele, os primeiros 64 caracteres da descrição, e a operação passa a apontar para a fatura.
+    Devolve a fatura em `results[0]`, com os valores de antes do lançamento dos itens; consulte a fatura para o total atualizado.
+    Com `charge_type` 0 e nenhuma operação válida, nenhuma fatura é criada e `results[0]` vem com todos os campos nulos.
+    Ticket sem contrato, contrato sem conta bancária, cliente excluído ou `invoice_pk` inexistente respondem com falha (`success` falso) e o motivo em `message`: `Contract not found`, `Bank not found`, `Client not found` ou `Invoice not found`.
+    Esta ação não aplica a restrição de operador restrito nem a de escritório.
+
+    **Acesso:** área administrativa; permissão `support_ctl/ticket/create_invoice`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            ticket_pk:
+              type: number
+              description: Identificador do ticket.
+              example: 106
+            op_pk_arr:
+              type: string
+              description: Identificadores das ordens de serviço e dos custos a cobrar, separados por vírgula.
+              example: '311,315'
+            charge_type:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Onde lançar os itens. Ausente, nada é feito.
+                `0` - numa fatura nova.
+                `1` - na fatura existente em `invoice_pk`.
+              example: 0
+            invoice_pk:
+              type: number
+              description: Fatura que recebe os itens. Obrigatória quando `charge_type` é 1; ignorada quando é 0.
+              example: 5120
+            invoice_date_due:
+              type: string
+              format: date
+              description: Vencimento da fatura nova, `AAAA-MM-DD`. Só com `charge_type` 0.
+              example: '2026-04-10'
+          required:
+            - ticket_pk
+            - op_pk_arr
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: A fatura, com os valores de antes do lançamento dos itens.
+                items:
+                  type: object
+                  properties:
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Identificador da fatura.
+                    invoice_valid:
+                      type:
+                        - boolean
+                        - 'null'
+                    invoice_deleted:
+                      type:
+                        - boolean
+                        - 'null'
+                    invoice_proportional:
+                      type:
+                        - boolean
+                        - 'null'
+                    invoice_parcel:
+                      type:
+                        - boolean
+                        - 'null'
+                    invoice_op_code:
+                      type:
+                        - number
+                        - 'null'
+                    invoice_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`2` numa fatura criada aqui, cobrança de suporte.'
+                    invoice_schedule_status:
+                      type:
+                        - number
+                        - 'null'
+                    invoice_remittance_status:
+                      type:
+                        - number
+                        - 'null'
+                    invoice_due_payment_limit:
+                      type:
+                        - number
+                        - 'null'
+                    invoice_document_number:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_nosso_num:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_nossonum_billet:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_agency_recipient:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_wallet:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_amount_document:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor da fatura antes dos itens lançados agora.
+                    invoice_amount_paid:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_payment_type:
+                      type:
+                        - number
+                        - 'null'
+                    invoice_payment_method:
+                      type:
+                        - number
+                        - 'null'
+                    invoice_payment_cmc7:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_date_due:
+                      type:
+                        - string
+                        - 'null'
+                      description: Vencimento, `AAAA-MM-DD`.
+                    invoice_date_document:
+                      type:
+                        - string
+                        - 'null'
+                      description: Emissão, `AAAA-MM-DD HH:MM:SS`.
+                    invoice_date_credit:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_mail_date:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_msg_date:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_remittance_date_emission:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_nf_date_emitted:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_amount_nf:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_nf_number:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_nf_obs:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_rate_fine:
+                      type:
+                        - string
+                        - 'null'
+                      description: Multa, do perfil do contrato.
+                    invoice_rate_interest:
+                      type:
+                        - string
+                        - 'null'
+                      description: Juros, do perfil do contrato.
+                    invoice_discount_due_amount:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_msg:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_gn_key:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_gn_link:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_gn_link2:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_gn_carne_lote:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_gn_error:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_gn_error_description:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_gn_carne_parcel:
+                      type:
+                        - number
+                        - 'null'
+                    invoice_gn_charge_id:
+                      type:
+                        - number
+                        - 'null'
+                    invoice_client_view:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_client_show:
+                      type:
+                        - boolean
+                        - 'null'
+                    invoice_client_print:
+                      type:
+                        - boolean
+                        - 'null'
+                    invoice_system_change:
+                      type:
+                        - boolean
+                        - 'null'
+                    invoice_barcode:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_qrcode:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_qrcode_image:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_reason:
+                      type:
+                        - string
+                        - 'null'
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                    carnet_pk:
+                      type:
+                        - number
+                        - 'null'
+                    bank_account_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Conta bancária da cobrança, a do contrato.
+                    bank_payment_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - invoice_pk: 5120
+                invoice_valid: false
+                invoice_deleted: false
+                invoice_proportional: false
+                invoice_parcel: false
+                invoice_op_code: 0
+                invoice_type: 2
+                invoice_schedule_status: 0
+                invoice_remittance_status: 0
+                invoice_due_payment_limit: 0
+                invoice_document_number: null
+                invoice_nosso_num: null
+                invoice_nossonum_billet: null
+                invoice_agency_recipient: null
+                invoice_wallet: null
+                invoice_amount_document: null
+                invoice_amount_paid: null
+                invoice_payment_type: 0
+                invoice_payment_method: null
+                invoice_payment_cmc7: null
+                invoice_date_due: '2026-04-10'
+                invoice_date_document: '2026-03-27 10:42:18'
+                invoice_date_credit: null
+                invoice_mail_date: null
+                invoice_msg_date: null
+                invoice_remittance_date_emission: null
+                invoice_nf_date_emitted: null
+                invoice_amount_nf: null
+                invoice_nf_number: '0'
+                invoice_nf_obs: ''
+                invoice_rate_fine: '2.00'
+                invoice_rate_interest: '1.00'
+                invoice_discount_due_amount: '0'
+                invoice_msg: null
+                invoice_gn_key: null
+                invoice_gn_link: null
+                invoice_gn_link2: null
+                invoice_gn_carne_lote: null
+                invoice_gn_error: null
+                invoice_gn_error_description: null
+                invoice_gn_carne_parcel: 0
+                invoice_gn_charge_id: null
+                invoice_client_view: null
+                invoice_client_show: true
+                invoice_client_print: true
+                invoice_system_change: false
+                invoice_barcode: null
+                invoice_qrcode: null
+                invoice_qrcode_image: null
+                invoice_reason: ''
+                client_pk: 48
+                contract_pk: 58
+                carnet_pk: null
+                bank_account_pk: 3
+                bank_payment_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: op_pk_arr
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

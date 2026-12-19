@@ -1,0 +1,155 @@
+post:
+  tags:
+    - Campanha de Cobrança
+  operationId: invoiceCtlInvoiceCampaignList
+  summary: Listar contratos com faturas vencidas para campanha de cobrança
+  description: |
+    Lista os contratos que têm faturas vencidas e não pagas, um item por contrato, para montar uma campanha de cobrança.
+    Uma fatura entra quando não foi excluída, não tem data de pagamento e o vencimento é anterior ao momento da consulta; as que vencem hoje já contam como vencidas.
+    Só entram contratos não excluídos e com situação diferente de Desativado, de escritórios não excluídos.
+    Cada item traz o número e a situação do contrato, o cliente, o endereço de instalação, os telefones do cliente, a quantidade e a soma das faturas vencidas e os identificadores e vencimentos dessas faturas.
+    Filtre com [where](#where) sobre os campos da fatura, do contrato, do cliente ou do endereço; o filtro vale para as faturas antes do agrupamento, então não filtra pelos totais.
+    Um campo que existe em mais de uma dessas origens, como `client_pk`, `contract_pk` ou `offices_pk`, deve ser escrito como no exemplo.
+    Um filtro com JSON malformado é ignorado e a lista vem sem filtro.
+    Um operador vinculado a escritórios vê só os contratos desses escritórios.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice_campaign/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"invoice_date_due","oper":4,"value":"2026-01-01"},{"field":"AND"},{"field":"contract.offices_pk","oper":5,"value":2}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: invoice_total_amount
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de contratos que atendem ao filtro, sem considerar `start` e `limit`.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contract_number:
+                      type: number
+                      description: Número do contrato.
+                    contract_status:
+                      type: number
+                      enum: [1, 2, 3, 4, 5]
+                      description: |
+                        Situação do contrato.
+                        `1` - Ativado.
+                        `2` - Alertado.
+                        `3` - Pendente.
+                        `4` - Bloqueado.
+                        `5` - Cancelado.
+                    client_complete_name:
+                      type: string
+                      description: Nome completo ou razão social do cliente.
+                    client_pk:
+                      type: number
+                      description: Identificador do cliente.
+                    address:
+                      type:
+                        - string
+                        - 'null'
+                      description: Logradouro do endereço do contrato; os campos de endereço vêm nulos quando o contrato não tem endereço.
+                    address_number:
+                      type:
+                        - string
+                        - 'null'
+                    address_neighborhood:
+                      type:
+                        - string
+                        - 'null'
+                      description: Bairro.
+                    address_province:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cidade.
+                    address_state:
+                      type:
+                        - string
+                        - 'null'
+                      description: Estado (UF).
+                    address_zipcode:
+                      type:
+                        - string
+                        - 'null'
+                      description: CEP.
+                    invoice_pks:
+                      type: string
+                      description: Identificadores das faturas vencidas, separados por vírgula, na ordem de vencimento.
+                    invoice_dates:
+                      type: string
+                      description: Vencimentos das faturas vencidas, `AAAA-MM-DD`, separados por vírgula, do mais antigo ao mais recente.
+                    invoice_total_qntd:
+                      type: number
+                      description: Quantidade de faturas vencidas do contrato.
+                    invoice_total_amount:
+                      type: string
+                      description: Soma do valor das faturas vencidas, como texto decimal.
+                    client_phones:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefones do cliente no formato `identificação#-#número`, separados por `, `; nulo quando o cliente não tem telefone.
+          example:
+            success: true
+            total: 1
+            results:
+              - contract_number: 1042
+                contract_status: 4
+                client_complete_name: Cliente Exemplo
+                client_pk: 315
+                address: Rua Exemplo
+                address_number: '100'
+                address_neighborhood: Centro
+                address_province: Cidade Exemplo
+                address_state: SP
+                address_zipcode: '01000000'
+                invoice_pks: '20871,21304'
+                invoice_dates: '2026-10-10,2026-11-10'
+                invoice_total_qntd: 2
+                invoice_total_amount: '199.80'
+                client_phones: 'Celular#-#11900000000'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

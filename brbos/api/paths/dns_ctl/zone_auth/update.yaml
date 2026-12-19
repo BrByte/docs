@@ -1,0 +1,147 @@
+post:
+  tags:
+    - Auth Zone
+  summary: Atualizar
+  description: |
+    Altera uma zona autoritativa existente, localizada por `zone_name_old`.
+    Apenas os campos enviados são alterados; os omitidos mantêm o valor atual.
+
+    `zone_name` renomeia a zona; o novo nome é gravado terminado em ponto.
+    Se `zone_name` já pertencer a outra zona autoritativa, retorna `Duplicated`.
+    Se a zona de `zone_name_old` não existir, o erro é devolvido com `id` `zone_name` (e não `zone_name_old`).
+
+    `hub_index` maior que zero liga a zona ao cliente HUB informado (zona secundária).
+    `hub_index` igual a `0`, ou enviado vazio, desliga a zona do HUB.
+    Omitir `hub_index` mantém o HUB atual.
+
+    Responde com a zona alterada, salva a configuração e agenda o reload do Unbound.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_auth/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name_old
+          properties:
+            zone_name_old:
+              type: string
+              maxLength: 511
+              description: Nome atual da zona.
+              example: example.com.
+            zone_name:
+              type: string
+              maxLength: 511
+              description: Novo nome da zona (FQDN válido). Omita para manter o nome atual.
+              example: example.com.br.
+            zone_ttl:
+              type: integer
+              minimum: 0
+              maximum: 604800
+              description: TTL padrão da zona (`$TTL`). `0` remove o `$TTL` do arquivo.
+              example: 3600
+            hub_index:
+              type: integer
+              minimum: 0
+              maximum: 65535
+              description: Índice do cliente HUB. `0` ou vazio desliga a zona do HUB.
+              example: 0
+            zone_fallback:
+              type: boolean
+              description: Permite fallback para a resolução recursiva.
+              example: false
+            zone_for_downstream:
+              type: boolean
+              description: A zona responde aos clientes (downstream).
+              example: true
+            zone_for_upstream:
+              type: boolean
+              description: A zona é usada pelo próprio resolvedor (upstream).
+              example: false
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                description: Contém a zona alterada, com os mesmos campos de `zone_auth/list`.
+                items:
+                  type: object
+                  properties:
+                    zone_name:
+                      type: string
+                    zone_ttl:
+                      type: integer
+                    zone_recs:
+                      type: integer
+                    zone_primary:
+                      type: string
+                    hub_index:
+                      type: integer
+                    zone_allow_notify:
+                      type: string
+                    zone_fallback:
+                      type: boolean
+                    zone_for_downstream:
+                      type: boolean
+                    zone_for_upstream:
+                      type: boolean
+                    cli_socket_fd:
+                      type: integer
+                    cli_socket_state:
+                      type: integer
+          example:
+            success: true
+            total: 1
+            results:
+              - zone_name: example.com.br.
+                zone_ttl: 3600
+                zone_recs: 12
+                zone_primary: ""
+                hub_index: 0
+                zone_allow_notify: ""
+                zone_fallback: false
+                zone_for_downstream: true
+                zone_for_upstream: false
+                cli_socket_fd: 0
+                cli_socket_state: 0
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            nao_encontrada:
+              summary: Zona não encontrada
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Not Found
+                code: 3
+            duplicada:
+              summary: Novo nome já existe
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Duplicated
+                code: 3
+            obrigatorio:
+              summary: Campo obrigatório
+              value:
+                success: false
+                errors:
+                  - id: zone_name_old
+                    msg: Required Field
+                code: 3

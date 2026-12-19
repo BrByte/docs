@@ -1,0 +1,352 @@
+post:
+  tags:
+    - OLT
+  operationId: fiberCtlOltList
+  summary: Listar OLTs
+  description: |
+    Lista as OLTs com o estado da conexão, a latência e a perda de pacotes medidas por ping e a quantidade de ONUs registradas e não registradas em cada uma.
+    Os dados vêm do estado atual do serviço de fibra, não de uma consulta ao cadastro: uma OLT que perdeu a conexão continua na lista com o estado e os últimos dados lidos.
+    A lista inclui as OLTs trazidas de um gerenciador de fibra, como o SmartOLT: elas vêm com `olt_pk` 0, o identificador no gerenciador em `external_pk` e o gerenciador em `manager_pk`, e não trazem os campos de conexão, de `olt_read_db_ts_sec` em diante.
+
+    Filtre com `load_enabled`, `load_vendor`, `load_manager_pk`, `load_olt_addr` e com a busca `search_term` e `search_value`.
+    `load_manager_pk` e `load_olt_addr` só filtram quando vêm junto com `load_enabled`, `load_vendor` ou uma busca; sozinhos são ignorados.
+    A busca aceita `olt_pk` e `olt_external_pk` por igualdade e `olt_name` e `olt_ip` por trecho, sem diferenciar maiúsculas; com qualquer outro campo a lista volta vazia.
+    Pagine com `start` e `limit`; `total` é a quantidade filtrada, antes da paginação.
+    Ordenar por `olt_status`, `olt_icmp_latency`, `olt_icmp_loss_pct` ou `olt_icmp_hop_count` quando a lista tem uma OLT de gerenciador de fibra interrompe o serviço de fibra, e a resposta é `{"success": false, "code": 1, "message": "Detected Packet Loss"}`.
+
+    A resposta traz as senhas de acesso à OLT, `olt_password` e `olt_password_enable`, em texto claro.
+    Para um operador com acesso restrito as duas vêm vazias.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/olt/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            load_enabled:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Filtra pela situação da OLT. Ausente não filtra.
+                `1` - só as habilitadas.
+                `0` - só as desabilitadas.
+              example: 1
+            load_vendor:
+              type: number
+              description: Filtra pelo fabricante, com os códigos de `olt_vendor` da resposta. Ausente não filtra.
+              example: 4
+            load_manager_pk:
+              type: number
+              description: Filtra pelo gerenciador de fibra de origem; `0` deixa só as OLTs cadastradas no Controllr. Só vale junto com `load_enabled`, `load_vendor` ou uma busca.
+              example: 0
+            load_olt_addr:
+              type: string
+              description: Filtra pelo endereço IP exato da OLT. Só vale junto com `load_enabled`, `load_vendor` ou uma busca.
+              example: 192.168.251.10
+            search_term:
+              type: string
+              enum:
+                - olt_pk
+                - olt_external_pk
+                - olt_name
+                - olt_ip
+              description: |
+                Campo da busca; só filtra quando `search_value` também vem preenchido.
+                `olt_pk` e `olt_external_pk` comparam por igualdade; `olt_name` e `olt_ip`, por trecho.
+              example: olt_name
+            search_value:
+              type: string
+              description: Valor procurado no campo de `search_term`.
+              example: CENTRO
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              enum:
+                - olt_pk
+                - olt_status
+                - olt_name
+                - olt_ip
+                - olt_version
+                - olt_icmp_latency
+                - olt_icmp_loss_pct
+                - olt_icmp_hop_count
+                - olt_onu_reg_count
+                - olt_onu_unreg_count
+              description: Campo da resposta pelo qual ordenar.
+              example: olt_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de OLTs que atendem aos filtros, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    olt_pk:
+                      type: number
+                      description: Identificador da OLT; 0 nas OLTs de gerenciador de fibra.
+                    external_pk:
+                      type: number
+                      description: Identificador da OLT no gerenciador de fibra; 0 nas OLTs cadastradas no Controllr.
+                    offices_pk:
+                      type: number
+                      description: Escritório da OLT.
+                    manager_pk:
+                      type: number
+                      description: Gerenciador de fibra de origem; 0 nas OLTs cadastradas no Controllr.
+                    olt_port:
+                      type: number
+                      description: Porta de acesso por telnet.
+                    olt_vendor:
+                      type: number
+                      enum: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+                      description: |
+                        Fabricante.
+                        `0` - TL1.
+                        `1` - FiberHome.
+                        `2` - Digistar.
+                        `3` - Huawei.
+                        `4` - ZTE.
+                        `5` - Parks.
+                        `6` - V-Solution (VSOL).
+                        `7` - Furukawa.
+                        `8` - Datacom.
+                        `9` - Raisecom.
+                        `10` - Ubiquiti.
+                        `11` - Intelbras.
+                        `12` - Nokia.
+                        `13` - Cianet.
+                        `14` - Overtek.
+                        `15` - Zyxel.
+                        `16` - C-Data.
+                        `17` - Chima.
+                        `18` - Phyhome.
+                    olt_name:
+                      type: string
+                    olt_ip:
+                      type: string
+                      description: Endereço IP de acesso.
+                    olt_login:
+                      type: string
+                      description: Usuário de acesso à OLT.
+                    olt_password:
+                      type: string
+                      description: Senha de acesso à OLT, em texto claro; vazia para um operador com acesso restrito.
+                    olt_password_enable:
+                      type: string
+                      description: Senha de enable (modo privilegiado), em texto claro; vazia para um operador com acesso restrito.
+                    olt_update_register:
+                      type: number
+                      description: Intervalo, em segundos, entre as leituras da lista de ONUs registradas e não registradas.
+                    olt_update_info:
+                      type: number
+                      description: Intervalo, em segundos, entre as leituras das informações das ONUs, como o sinal.
+                    olt_tpl_wan:
+                      type: number
+                      description: Template de WAN usado ao configurar as ONUs; 0 quando não há.
+                    olt_tpl_web:
+                      type: number
+                      description: Template de acesso web da ONU; 0 quando não há.
+                    olt_tpl_wifi:
+                      type: number
+                      description: Template de Wi-Fi; 0 quando não há.
+                    olt_tpl_reboot:
+                      type: number
+                      description: Template de reinicialização da ONU; 0 quando não há.
+                    olt_tpl_rename:
+                      type: number
+                      description: Template de troca do nome da ONU; 0 quando não há.
+                    olt_enabled:
+                      type: boolean
+                      description: Se a OLT está habilitada.
+                    olt_onu_reg_count:
+                      type: number
+                      description: ONUs registradas (autorizadas) na OLT.
+                    olt_onu_unreg_count:
+                      type: number
+                      description: ONUs detectadas e ainda não autorizadas.
+                    onu_signal_alert:
+                      type: number
+                      description: Limite de Alerta do sinal recebido pela ONU, em dBm.
+                    onu_signal_warning:
+                      type: number
+                      description: Limite de Perigo do sinal recebido pela ONU, em dBm.
+                    olt_date_create:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`; vazio nas OLTs de gerenciador.
+                    olt_date_edited:
+                      type: string
+                      description: Última alteração do cadastro, `AAAA-MM-DD HH:MM:SS`; vazio nas OLTs de gerenciador.
+                    olt_version_flag:
+                      type: number
+                      description: Código da versão do equipamento detectada na conexão; 0 enquanto não detectada.
+                    olt_version:
+                      type: string
+                      description: Modelo e versão informados pela OLT.
+                    olt_read_db_ts_sec:
+                      type: number
+                      description: Sempre 0. Este e os campos seguintes só vêm nas OLTs com conexão própria, as cadastradas no Controllr.
+                    olt_read_register_ts_sec:
+                      type: number
+                      description: Segundos desde a última leitura das ONUs registradas; 0 quando ainda não houve.
+                    olt_read_unregister_ts_sec:
+                      type: number
+                      description: Segundos desde a última leitura das ONUs não registradas; 0 quando ainda não houve.
+                    olt_read_vlan_info_ts_sec:
+                      type: number
+                      description: Segundos desde a última leitura das VLANs; 0 quando ainda não houve.
+                    olt_register_last:
+                      type: number
+                      description: Segundos desde o último ciclo de leitura das ONUs registradas; 0 quando ainda não houve.
+                    olt_info_last:
+                      type: number
+                      description: Segundos desde o último ciclo de leitura das informações das ONUs; 0 quando ainda não houve.
+                    olt_port_update_id:
+                      type: number
+                      description: Porta PON em leitura no ciclo das ONUs registradas.
+                    olt_port_update_unreg_id:
+                      type: number
+                      description: Porta PON em leitura no ciclo das ONUs não registradas.
+                    olt_port_update_max:
+                      type: number
+                      description: Quantidade de portas PON percorridas em cada ciclo.
+                    olt_epon:
+                      type: number
+                      description: '`1` quando a OLT é EPON, `0` quando é GPON.'
+                    olt_debug:
+                      type: number
+                      enum: [0, 1, 2, 3]
+                      description: |
+                        Registro dos comandos trocados com a OLT.
+                        `0` - desligado.
+                        `1` - enviados e recebidos.
+                        `2` - só recebidos.
+                        `3` - só enviados.
+                    olt_debug_log:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: |
+                        Destino do registro de comandos.
+                        `0` - a lista de `/fiber_ctl/olt/list_commands`.
+                        `1` - só o log do serviço.
+                        `2` - os dois.
+                    olt_status:
+                      type: number
+                      enum: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+                      description: |
+                        Estado da conexão com a OLT. Só `13` é a OLT no ar.
+                        `0` - inalcançável.
+                        `1` - desconectada.
+                        `2` - conectada.
+                        `3` - desafio de login enviado.
+                        `4` - aguardando o desafio de login.
+                        `5` - senha incorreta.
+                        `6` - autenticada.
+                        `7` - aguardando o diretório da versão.
+                        `8` - aguardando a versão.
+                        `9` - aguardando a versão no modo privilegiado.
+                        `10` - aguardando o comando enable.
+                        `11` - aguardando a senha de enable.
+                        `12` - entrando no modo de configuração.
+                        `13` - no ar, login concluído.
+                        `14` - erro desconhecido.
+                        `15` - versão não suportada.
+                    olt_icmp_latency:
+                      type: number
+                      description: Latência do ping, em milissegundos.
+                    olt_icmp_loss_pct:
+                      type: number
+                      description: Perda de pacotes do ping, em porcentagem.
+                    olt_icmp_ping_sent:
+                      type: number
+                      description: Pings enviados.
+                    olt_icmp_ping_recv:
+                      type: number
+                      description: Respostas de ping recebidas.
+                    olt_icmp_hop_count:
+                      type: number
+                      description: Saltos de rede até a OLT.
+          example:
+            success: true
+            total: 1
+            results:
+              - olt_pk: 3
+                external_pk: 0
+                offices_pk: 1
+                manager_pk: 0
+                olt_port: 23
+                olt_vendor: 4
+                olt_name: OLT CENTRO
+                olt_ip: 192.168.251.10
+                olt_login: operador
+                olt_password: ''
+                olt_password_enable: ''
+                olt_update_register: 60
+                olt_update_info: 300
+                olt_tpl_wan: 11
+                olt_tpl_web: 0
+                olt_tpl_wifi: 0
+                olt_tpl_reboot: 0
+                olt_tpl_rename: 0
+                olt_enabled: true
+                olt_onu_reg_count: 412
+                olt_onu_unreg_count: 7
+                onu_signal_alert: -26
+                onu_signal_warning: -28
+                olt_date_create: '2026-01-14 09:12:00'
+                olt_date_edited: '2026-08-02 17:41:35'
+                olt_version_flag: 2
+                olt_version: ZXA10 C320 V2.1
+                olt_read_db_ts_sec: 0
+                olt_read_register_ts_sec: 12
+                olt_read_unregister_ts_sec: 33
+                olt_read_vlan_info_ts_sec: 190
+                olt_register_last: 12
+                olt_info_last: 44
+                olt_port_update_id: 3
+                olt_port_update_unreg_id: 1
+                olt_port_update_max: 16
+                olt_epon: 0
+                olt_debug: 0
+                olt_debug_log: 0
+                olt_status: 13
+                olt_icmp_latency: 1.82
+                olt_icmp_loss_pct: 0
+                olt_icmp_ping_sent: 1204
+                olt_icmp_ping_recv: 1204
+                olt_icmp_hop_count: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

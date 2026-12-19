@@ -1,0 +1,78 @@
+post:
+  tags:
+    - Loteria Promoção
+  operationId: controllrctlLotteryPromotionListCombo
+  summary: Listar promoções para seleção
+  description: |
+    Lista as promoções de sorteio só com o identificador e o nome, para preencher uma caixa de seleção.
+    Vêm todas as promoções, inclusive as inativas e as Inválidas: filtre com [where](#where) sobre qualquer campo da promoção e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/lottery_promotion/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"promotion_status","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: promotion_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de promoções que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    promotion_pk:
+                      type: number
+                      description: Identificador da promoção.
+                    promotion_name:
+                      type: string
+          example:
+            success: true
+            total: 2
+            results:
+              - promotion_pk: 4
+                promotion_name: Sorteio de Aniversário
+              - promotion_pk: 5
+                promotion_name: Rifa de Natal
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

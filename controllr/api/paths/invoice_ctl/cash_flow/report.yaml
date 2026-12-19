@@ -1,0 +1,175 @@
+post:
+  tags:
+    - Fluxo de Caixa
+  operationId: invoiceCtlCashFlowReport
+  summary: Consultar o relatório do caixa por período
+  description: |
+    Soma os lançamentos do fluxo de caixa que não foram excluídos por período, uma linha por dia, semana, mês ou ano conforme `load_type`.
+    Cada linha separa os pagamentos de faturas por meio de pagamento, as contas a pagar, os lançamentos manuais, as transferências e os totais de entrada, saída e saldo.
+    Pagamentos por Pix entram em `report_total_payment`, mas não têm coluna própria entre os meios de pagamento.
+    Filtre com [where](#where) sobre os campos do lançamento, da fatura e do contrato, como no exemplo; a forma de pagamento e o escritório precisam do prefixo, senão a consulta falha por ambiguidade.
+    Pagine com `start` e `limit`; `total` é a quantidade de períodos.
+    Ao contrário de `/invoice_ctl/cash_flow/list`, não restringe por escritório nem por permissão na forma de pagamento.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/cash_flow/report`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            load_type:
+              type: number
+              enum:
+                - 1
+                - 2
+                - 3
+                - 4
+              description: |
+                Período de cada linha.
+                `1` - Dia.
+                `2` - Semana, de segunda a domingo.
+                `3` - Mês.
+                `4` - Ano; qualquer outro valor, ou a falta dele, também agrupa por ano.
+              example: 3
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"financial_cashflow.bank_account_pk","oper":5,"value":36},{"field":"AND"},{"field":"financial_cashflow_date","oper":4,"value":"2026-01-01 00:00:00"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 12
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: report_date
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de períodos, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    report_date:
+                      type: string
+                      description: Primeiro dia do período, `AAAA-MM-DD`.
+                    report_date_number:
+                      type: number
+                      description: Número do período - dia do mês, semana do ano, mês ou ano, conforme `load_type`.
+                    report_total_money:
+                      type: string
+                      description: Pagamentos de faturas em dinheiro.
+                    report_total_bank:
+                      type: string
+                      description: Pagamentos de faturas por banco.
+                    report_total_card:
+                      type: string
+                      description: Pagamentos de faturas em cartão.
+                    report_total_check:
+                      type: string
+                      description: Pagamentos de faturas em cheque.
+                    report_total_gateway:
+                      type: string
+                      description: Pagamentos de faturas por gateway de pagamento.
+                    report_total_deposit:
+                      type: string
+                      description: Pagamentos de faturas por depósito.
+                    report_total_payment:
+                      type: string
+                      description: Todos os lançamentos ligados a faturas, inclusive Pix.
+                    report_total_payables:
+                      type: string
+                      description: Todos os lançamentos ligados a contas a pagar.
+                    report_total_revenue:
+                      type: string
+                      description: Resultado, pagamentos de faturas menos contas a pagar.
+                    report_total_launching_in:
+                      type: string
+                      description: Entradas lançadas manualmente.
+                    report_total_launching_out:
+                      type: string
+                      description: Saídas lançadas manualmente.
+                    report_total_launching:
+                      type: string
+                      description: Saldo dos lançamentos manuais.
+                    report_total_transfer_in:
+                      type: string
+                      description: Transferências recebidas.
+                    report_total_transfer_out:
+                      type: string
+                      description: Transferências enviadas.
+                    report_total_transfer:
+                      type: string
+                      description: Saldo das transferências.
+                    report_total_amount_in:
+                      type: string
+                      description: Total de entradas.
+                    report_total_amount_out:
+                      type: string
+                      description: Total de saídas.
+                    report_total_amount_net:
+                      type: string
+                      description: Entradas menos saídas.
+          example:
+            success: true
+            total: 1
+            results:
+              - report_date: '2026-08-01'
+                report_date_number: 8
+                report_total_money: '4200.00'
+                report_total_bank: '18300.50'
+                report_total_card: '2210.00'
+                report_total_check: '0'
+                report_total_gateway: '9840.75'
+                report_total_deposit: '0'
+                report_total_payment: '34551.25'
+                report_total_payables: '12450.90'
+                report_total_revenue: '22100.35'
+                report_total_launching_in: '1200.00'
+                report_total_launching_out: '340.00'
+                report_total_launching: '860.00'
+                report_total_transfer_in: '1240.50'
+                report_total_transfer_out: '1240.50'
+                report_total_transfer: '0'
+                report_total_amount_in: '36991.75'
+                report_total_amount_out: '14031.40'
+                report_total_amount_net: '22960.35'
+    '400':
+      description: Filtro com campo ambíguo
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

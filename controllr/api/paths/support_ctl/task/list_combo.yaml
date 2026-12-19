@@ -1,0 +1,99 @@
+post:
+  tags:
+    - Tarefas do Suporte
+  operationId: supportCtlTaskListCombo
+  summary: Listar tarefas de ordem de serviço para seleção
+  description: |
+    Lista as tarefas com os campos que um formulário precisa para oferecê-las numa caixa de seleção, como na abertura de uma ordem de serviço.
+    Traz todas as tarefas, ativas ou não; para só as ativas, filtre com [where](#where) por `task_active`, que pode ser usado no filtro mesmo sem vir na resposta.
+    O valor, a prioridade e o prazo vêm para preencher os valores sugeridos da OS quando a tarefa é escolhida.
+
+    **Acesso:** área administrativa; permissão `support_ctl/task/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"task_active","oper":5,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: task_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de tarefas que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    task_pk:
+                      type: number
+                      description: Identificador da tarefa.
+                    task_name:
+                      type: string
+                    task_color:
+                      type: string
+                      description: Cor de destaque no painel, como `#0000F0`.
+                    task_amount:
+                      type: string
+                      description: Valor sugerido para a OS.
+                    task_priority:
+                      type: number
+                      description: Prioridade sugerida para a OS, de 0 a 10.
+                    task_sla:
+                      type: number
+                      description: Prazo de atendimento sugerido para a OS, em minutos; 0 é sem prazo.
+          example:
+            success: true
+            total: 2
+            results:
+              - task_pk: 31
+                task_name: 3.1 Suporte Técnico
+                task_color: '#0000F0'
+                task_amount: '0.00'
+                task_priority: 5
+                task_sla: 2880
+              - task_pk: 41
+                task_name: 4.1 Troca de Equipamento
+                task_color: '#00F0F0'
+                task_amount: '80.00'
+                task_priority: 5
+                task_sla: 2880
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

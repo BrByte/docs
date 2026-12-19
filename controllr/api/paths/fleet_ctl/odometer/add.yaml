@@ -1,0 +1,107 @@
+post:
+  tags:
+    - Odômetro
+  operationId: fleetCtlOdometerAdd
+  summary: Registrar leitura de odômetro por outro operador
+  description: |
+    Registra uma leitura do odômetro de um veículo em nome do operador informado em `user_pk`, como o motorista que fez a leitura.
+    Sem `user_pk` a leitura fica sem operador; ela não é atribuída a quem faz a chamada, ao contrário de `/fleet_ctl/odometer/create`.
+    Os demais campos e o efeito são os mesmos de `/fleet_ctl/odometer/create`: a quilometragem do veículo passa a ser o valor lido, mesmo quando é menor que a anterior.
+    `odometer_value` negativo passa na validação, mas a leitura é gravada sem valor e a quilometragem do veículo fica vazia.
+    Um `vehicle_pk` ou `user_pk` inexistente responde `success: false` com a mensagem `23503`.
+    Devolve o identificador e a descrição da leitura criada em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/odometer/add`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            vehicle_pk:
+              type: number
+              description: Veículo da leitura.
+              example: 2
+            user_pk:
+              type: number
+              description: Operador a quem a leitura é atribuída. Ausente fica sem operador.
+              example: 5
+            odometer_value:
+              type: number
+              minimum: 0
+              description: Quilometragem lida, em quilômetros inteiros.
+              example: 84390
+            odometer_type:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Tipo da leitura. Ausente fica sem tipo.
+                `0` - Saída.
+                `1` - Entrada.
+                `2` - Outros.
+              example: 1
+            odometer_date_reg:
+              type: string
+              description: Data e hora da leitura, `AAAA-MM-DD HH:MM:SS`. Ausente fica sem data.
+              example: '2026-05-12 17:40:00'
+            odometer_desc:
+              type: string
+              maxLength: 256
+              description: Descrição.
+              example: Retorno da equipe de instalação
+          required:
+            - vehicle_pk
+            - odometer_value
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    odometer_pk:
+                      type: number
+                      description: Identificador da leitura criada.
+                    odometer_desc:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - odometer_pk: 32
+                odometer_desc: Retorno da equipe de instalação
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: odometer_value
+                msg: Required Field
+            code: 4
+    default:
+      description: Erro, como um veículo ou operador inexistente
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '23503'

@@ -1,0 +1,426 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxDetailDelete
+  summary: Excluir item da NFCom de substituição
+  description: |
+    Exclui um item de uma NFCom de substituição que ainda não foi transmitida.
+    O item é marcado como excluído e deixa de aparecer na lista de itens.
+    `tax_pk` precisa ser uma NFCom de substituição não transmitida: modelo 62, situação Nenhuma e com a chave da nota substituída.
+    O item não precisa pertencer a essa nota: com uma `tax_pk` válida, qualquer item é excluído, de qualquer nota.
+    Quando a nota ainda não está numa remessa, a descrição, o valor e as maiores alíquotas de ICMS, redução, PIS e COFINS da nota são recalculados a partir dos itens não excluídos.
+    Devolve o item excluído em `results[0]`; quando a nota não atende às condições, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax_detail/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tax_detail_pk:
+              type: number
+              description: Item a excluir.
+              example: 91205
+            tax_pk:
+              type: number
+              description: NFCom de substituição não transmitida usada na verificação.
+              example: 27841
+          required:
+            - tax_detail_pk
+            - tax_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tax_detail_pk:
+                      type: number
+                      description: Identificador do item.
+                    tax_detail_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição do item.
+                    tax_detail_obs:
+                      type:
+                        - string
+                        - 'null'
+                    tax_detail_status:
+                      type:
+                        - number
+                        - 'null'
+                    tax_detail_deleted:
+                      type: boolean
+                      description: Se o item foi excluído.
+                    tax_detail_unit:
+                      type:
+                        - string
+                        - 'null'
+                      description: Unidade de medida.
+                    tax_detail_qtd_ctt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quantidade contratada.
+                    tax_detail_qtd_prov:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quantidade fornecida.
+                    tax_detail_qtd_fat:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quantidade faturada.
+                    tax_detail_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor do item.
+                    tax_detail_transp:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor de transporte.
+                    tax_detail_discount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Desconto.
+                    tax_detail_others:
+                      type:
+                        - string
+                        - 'null'
+                      description: Outras despesas.
+                    tax_detail_tariff:
+                      type:
+                        - string
+                        - 'null'
+                      description: Tarifa.
+                    tax_detail_code:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código do produto ou serviço.
+                    tax_detail_cbenef:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código de benefício fiscal.
+                    tax_detail_cean:
+                      type:
+                        - number
+                        - 'null'
+                      description: GTIN.
+                    tax_detail_ncm:
+                      type:
+                        - number
+                        - 'null'
+                      description: NCM.
+                    tax_detail_extipi:
+                      type:
+                        - number
+                        - 'null'
+                      description: EX TIPI.
+                    tax_detail_cfop:
+                      type:
+                        - number
+                        - 'null'
+                      description: CFOP.
+                    tax_detail_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tipo de serviço, de 1 a 6, como no cadastro.
+                    tax_detail_class:
+                      type:
+                        - number
+                        - 'null'
+                      description: Classificação do item.
+                    tax_detail_icms_cst:
+                      type:
+                        - number
+                        - 'null'
+                      description: CST ou CSOSN do ICMS.
+                    tax_detail_icms_orig:
+                      type:
+                        - number
+                        - 'null'
+                      description: Origem da mercadoria.
+                    tax_detail_icms_mod:
+                      type:
+                        - number
+                        - 'null'
+                      description: Modalidade da base de cálculo do ICMS.
+                    tax_detail_icms_base:
+                      type:
+                        - string
+                        - 'null'
+                      description: Percentual da base de cálculo do ICMS.
+                    tax_detail_aliq_icms:
+                      type:
+                        - string
+                        - 'null'
+                      description: Alíquota do ICMS.
+                    tax_detail_icms_st_mod:
+                      type:
+                        - number
+                        - 'null'
+                      description: Modalidade da base de cálculo do ICMS ST.
+                    tax_detail_icms_st_aliq:
+                      type:
+                        - string
+                        - 'null'
+                      description: Alíquota do ICMS ST.
+                    tax_detail_tipo_isencao:
+                      type:
+                        - number
+                        - 'null'
+                      description: Programa de isenção do ICMS; 0 quando não há.
+                    tax_detail_aliq_reduction:
+                      type:
+                        - string
+                        - 'null'
+                      description: Redução da base do ICMS.
+                    tax_detail_red_st_aliq:
+                      type:
+                        - string
+                        - 'null'
+                      description: Redução da base do ICMS ST.
+                    tax_detail_ipi_cst:
+                      type:
+                        - number
+                        - 'null'
+                      description: CST do IPI.
+                    tax_detail_ipi_aliq:
+                      type:
+                        - string
+                        - 'null'
+                      description: Alíquota do IPI.
+                    tax_detail_ipi_cenq:
+                      type:
+                        - number
+                        - 'null'
+                      description: Enquadramento legal do IPI.
+                    tax_detail_pis_cst:
+                      type:
+                        - number
+                        - 'null'
+                      description: CST do PIS.
+                    tax_detail_aliq_pis_pasep:
+                      type:
+                        - string
+                        - 'null'
+                      description: Alíquota do PIS/PASEP.
+                    tax_detail_pis_ret_aliq:
+                      type:
+                        - string
+                        - 'null'
+                      description: Alíquota do PIS retido.
+                    tax_detail_cofins_cst:
+                      type:
+                        - number
+                        - 'null'
+                      description: CST da COFINS.
+                    tax_detail_aliq_cofins:
+                      type:
+                        - string
+                        - 'null'
+                      description: Alíquota da COFINS.
+                    tax_detail_cofins_ret_aliq:
+                      type:
+                        - string
+                        - 'null'
+                      description: Alíquota da COFINS retida.
+                    tax_detail_csll_aliq:
+                      type:
+                        - string
+                        - 'null'
+                      description: Alíquota da CSLL.
+                    tax_detail_csll_ret_aliq:
+                      type:
+                        - string
+                        - 'null'
+                      description: Alíquota da CSLL retida.
+                    tax_detail_irrf_aliq:
+                      type:
+                        - string
+                        - 'null'
+                      description: Alíquota do IRRF.
+                    tax_detail_irrf_ret_aliq:
+                      type:
+                        - string
+                        - 'null'
+                      description: Alíquota do IRRF retido.
+                    tax_detail_fust_aliq:
+                      type:
+                        - string
+                        - 'null'
+                      description: Alíquota do FUST.
+                    tax_detail_funttel_aliq:
+                      type:
+                        - string
+                        - 'null'
+                      description: Alíquota do FUNTTEL.
+                    tax_detail_ibscbs_cst:
+                      type:
+                        - number
+                        - 'null'
+                      description: CST do IBS/CBS.
+                    tax_detail_ibscbs_class:
+                      type:
+                        - number
+                        - 'null'
+                      description: Classificação tributária do IBS/CBS.
+                    tax_detail_ibscbs_bc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Base de cálculo do IBS/CBS, em percentual.
+                    tax_detail_ibsuf_aliq:
+                      type:
+                        - string
+                        - 'null'
+                      description: Alíquota do IBS estadual.
+                    tax_detail_ibsmun_aliq:
+                      type:
+                        - string
+                        - 'null'
+                      description: Alíquota do IBS municipal.
+                    tax_detail_cbs_aliq:
+                      type:
+                        - string
+                        - 'null'
+                      description: Alíquota da CBS.
+                    tax_detail_fcp_aliq:
+                      type:
+                        - string
+                        - 'null'
+                      description: Alíquota do FCP.
+                    tax_detail_fcp_st_aliq:
+                      type:
+                        - string
+                        - 'null'
+                      description: Alíquota do FCP ST.
+                    tax_detail_taxable:
+                      type: boolean
+                      description: Se o item é tributável.
+                    tax_detail_deson_aliq:
+                      type:
+                        - string
+                        - 'null'
+                      description: Alíquota do ICMS desonerado.
+                    tax_detail_deson_mot:
+                      type:
+                        - number
+                        - 'null'
+                      description: Motivo da desoneração do ICMS.
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Plano ou serviço de origem do item; 0 quando não há.
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fatura de origem do item; nulo nos itens incluídos pela API.
+                    tax_pk:
+                      type: number
+                      description: Nota fiscal do item.
+          example:
+            success: true
+            total: 1
+            results:
+              - tax_detail_pk: 91205
+                tax_detail_desc: Plano Fibra 300 Mbps
+                tax_detail_obs: null
+                tax_detail_status: 0
+                tax_detail_deleted: true
+                tax_detail_unit: UN
+                tax_detail_qtd_ctt: '1'
+                tax_detail_qtd_prov: '1'
+                tax_detail_qtd_fat: '1'
+                tax_detail_amount: '99.90'
+                tax_detail_transp: '0'
+                tax_detail_discount: '0'
+                tax_detail_others: '0'
+                tax_detail_tariff: '0'
+                tax_detail_code: PLANO300
+                tax_detail_cbenef: ''
+                tax_detail_cean: 0
+                tax_detail_ncm: 0
+                tax_detail_extipi: 0
+                tax_detail_cfop: 5307
+                tax_detail_type: 4
+                tax_detail_class: 104
+                tax_detail_icms_cst: 0
+                tax_detail_icms_orig: 0
+                tax_detail_icms_mod: 3
+                tax_detail_icms_base: '100'
+                tax_detail_aliq_icms: '0'
+                tax_detail_icms_st_mod: 0
+                tax_detail_icms_st_aliq: '0'
+                tax_detail_tipo_isencao: 0
+                tax_detail_aliq_reduction: '0'
+                tax_detail_red_st_aliq: '0'
+                tax_detail_ipi_cst: 99
+                tax_detail_ipi_aliq: '0'
+                tax_detail_ipi_cenq: 999
+                tax_detail_pis_cst: 7
+                tax_detail_aliq_pis_pasep: '0'
+                tax_detail_pis_ret_aliq: '0'
+                tax_detail_cofins_cst: 7
+                tax_detail_aliq_cofins: '0'
+                tax_detail_cofins_ret_aliq: '0'
+                tax_detail_csll_aliq: '0'
+                tax_detail_csll_ret_aliq: '0'
+                tax_detail_irrf_aliq: '0'
+                tax_detail_irrf_ret_aliq: '0'
+                tax_detail_fust_aliq: '0'
+                tax_detail_funttel_aliq: '0'
+                tax_detail_ibscbs_cst: 0
+                tax_detail_ibscbs_class: 0
+                tax_detail_ibscbs_bc: '100'
+                tax_detail_ibsuf_aliq: '0'
+                tax_detail_ibsmun_aliq: '0'
+                tax_detail_cbs_aliq: '0'
+                tax_detail_fcp_aliq: '0'
+                tax_detail_fcp_st_aliq: '0'
+                tax_detail_taxable: true
+                tax_detail_deson_aliq: '0'
+                tax_detail_deson_mot: 0
+                plan_pk: 0
+                invoice_pk: null
+                tax_pk: 27841
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tax_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

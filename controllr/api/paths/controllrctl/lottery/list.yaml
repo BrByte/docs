@@ -1,0 +1,126 @@
+post:
+  tags:
+    - Área do Cliente
+  operationId: controllrctlLotteryList
+  summary: Listar as promoções do cliente
+  description: |
+    Lista as promoções de sorteio em que o cliente da sessão tem ao menos um cupom não invalidado.
+    Entram só as promoções ativas, que não estão na situação Inválida e cujo sorteio está marcado para no máximo um ano à frente; promoções já sorteadas continuam na lista.
+    Envie `promotion_pk` para ver uma única promoção; filtre com [where](#where) sobre os campos da promoção e pagine com `start` e `limit`.
+    Cada promoção vem uma vez, com nome, regulamento, descrição, prêmio, situação, número sorteado e datas.
+    `promotion_finished` é verdadeiro quando a data do sorteio já passou e o número sorteado foi informado.
+    A resposta não traz quantos cupons o cliente tem; os números dos cupons vêm em `/controllrctl/lottery/info`.
+
+    **Acesso:** área do cliente; permissão `controllrctl/lottery/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            promotion_pk:
+              type: number
+              description: Promoção a mostrar. Ausente ou 0, lista todas.
+              example: 4
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"promotion_status","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: promotion_date_draw
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de promoções que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    promotion_pk:
+                      type: number
+                      description: Identificador da promoção.
+                    promotion_name:
+                      type: string
+                    promotion_rule:
+                      type: string
+                      description: Regulamento.
+                    promotion_desc:
+                      type: string
+                    promotion_prize:
+                      type: string
+                      description: Prêmio.
+                    promotion_status:
+                      type: number
+                      enum: [1, 2, 3]
+                      description: |
+                        Situação.
+                        `1` - Válida, ainda não sorteada.
+                        `2` - Sorteada.
+                        `3` - Premiada.
+                    promotion_draw_number:
+                      type:
+                        - number
+                        - 'null'
+                      description: Número do cupom sorteado; nulo ou 0 antes do sorteio.
+                    promotion_date_start:
+                      type: string
+                      description: Início da promoção, `AAAA-MM-DD HH:MM:SS`.
+                    promotion_date_end:
+                      type: string
+                      description: Fim da promoção, `AAAA-MM-DD HH:MM:SS`.
+                    promotion_date_draw:
+                      type: string
+                      description: Data do sorteio, `AAAA-MM-DD HH:MM:SS`.
+                    promotion_finished:
+                      type: boolean
+                      description: Verdadeiro quando a data do sorteio já passou e o número sorteado foi informado.
+          example:
+            success: true
+            total: 1
+            results:
+              - promotion_pk: 4
+                promotion_name: Sorteio de Aniversário
+                promotion_rule: Um cupom a cada fatura paga até o vencimento.
+                promotion_desc: Promoção válida para clientes com contrato ativo.
+                promotion_prize: Uma TV de 50 polegadas
+                promotion_status: 1
+                promotion_draw_number: 0
+                promotion_date_start: '2026-01-01 00:00:00'
+                promotion_date_end: '2026-05-31 23:59:59'
+                promotion_date_draw: '2026-06-10 20:00:00'
+                promotion_finished: false
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

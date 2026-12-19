@@ -1,0 +1,124 @@
+post:
+  tags:
+    - Gerenciador de Fibra
+  operationId: fiberCtlFiberManagerOnuTypeList
+  summary: Listar tipos de ONU do gerenciador de fibra
+  description: |
+    Lista os tipos (modelos) de ONU cadastrados na conta do gerenciador de fibra, como o SmartOLT, com as portas e os recursos de cada um, lidos na última consulta.
+    Não consulta o banco nem o gerenciador na hora: mostra o que está em memória; para atualizar, use `/fiber_ctl/fiber_manager/list_olt`.
+    Sem `manager_pk` traz os tipos de todos os gerenciadores; com `manager_pk` de um gerenciador que não está em uso, responde 400 com `FAILURE: Manager PK [N] not found`.
+    A busca por `search_term` e `search_value` não filtra: um campo começado por `fiber_manager_onu_type` devolve a lista inteira, e qualquer outro devolve a lista vazia.
+    Pagine com `start` e `limit`; ordene por `fiber_manager_onu_type_pk` ou `fiber_manager_onu_type_name`.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/fiber_manager_onu_type/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            manager_pk:
+              type: number
+              description: Só os itens deste gerenciador de fibra; ausente ou 0 traz os de todos.
+              example: 1
+            search_term:
+              type: string
+              description: Campo da busca; não filtra nesta versão, veja a descrição.
+              example: fiber_manager_onu_type_name
+            search_value:
+              type: string
+              description: Valor usado com `search_term`.
+              example: F601
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: fiber_manager_onu_type_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de tipos de ONU, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    fiber_manager_pk:
+                      type: number
+                      description: Gerenciador de fibra do tipo de ONU.
+                    fiber_manager_onu_type_pk:
+                      type: number
+                      description: Identificador do tipo no gerenciador.
+                    fiber_manager_onu_type_name:
+                      type: string
+                    fiber_manager_onu_type_pon_type:
+                      type: string
+                      description: Tecnologia PON, como `gpon` ou `epon`.
+                    fiber_manager_onu_type_capability:
+                      type: string
+                      description: Recursos do modelo, como informados pelo gerenciador.
+                    fiber_manager_onu_type_ethernet_ports:
+                      type: number
+                    fiber_manager_onu_type_wifi_ports:
+                      type: number
+                    fiber_manager_onu_type_voip_ports:
+                      type: number
+                    fiber_manager_onu_type_catv:
+                      type: number
+                      description: '`1` quando o modelo tem saída de TV (CATV).'
+                    fiber_manager_onu_type_allow_custom_profiles:
+                      type: number
+                      description: '`1` quando o modelo aceita perfis personalizados.'
+          example:
+            success: true
+            total: 1
+            results:
+              - fiber_manager_pk: 1
+                fiber_manager_onu_type_pk: 20
+                fiber_manager_onu_type_name: ZTE-F601
+                fiber_manager_onu_type_pon_type: gpon
+                fiber_manager_onu_type_capability: bridging
+                fiber_manager_onu_type_ethernet_ports: 1
+                fiber_manager_onu_type_wifi_ports: 0
+                fiber_manager_onu_type_voip_ports: 0
+                fiber_manager_onu_type_catv: 0
+                fiber_manager_onu_type_allow_custom_profiles: 1
+    '400':
+      description: Gerenciador não encontrado
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 'FAILURE: Manager PK [7] not found'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

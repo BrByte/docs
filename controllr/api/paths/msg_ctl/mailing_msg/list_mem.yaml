@@ -1,0 +1,111 @@
+post:
+  tags:
+    - E-mail Marketing - Mensagens
+  operationId: msgCtlMailingMsgListMem
+  summary: Listar a fila de envio de e-mails
+  description: |
+    Lista as mensagens de e-mail que estão agora na fila do serviço de envio, carregadas para sair, com remetente e destinatário.
+    É um retrato do momento: a mensagem sai da lista quando o envio termina.
+    Pagine com `start` e `limit`; a ordem é a da fila e `sort` e `dir` não têm efeito.
+    Para procurar, envie `search_term` com o campo e `search_value` com o valor:
+    `msg_pk` - a mensagem com esse número.
+    `msg_to_addr` - destinatários cujo endereço contém o texto, sem diferenciar maiúsculas.
+    `msg_to_name` - destinatários cujo nome contém o texto.
+    Um `search_term` que não começa com `msg_` devolve a lista vazia.
+    Os filtros `api_pk` e `bulk_pk` não funcionam hoje: um valor maior que 0 devolve a lista vazia e `0` devolve todas as mensagens.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            search_term:
+              type: string
+              enum:
+                - msg_pk
+                - msg_to_addr
+                - msg_to_name
+              description: Campo da busca; usado junto com `search_value`.
+              example: msg_to_addr
+            search_value:
+              type: string
+              description: Valor procurado em `search_term`.
+              example: example.com
+            api_pk:
+              type: number
+              description: Conta de envio. Hoje um valor maior que 0 devolve a lista vazia.
+            bulk_pk:
+              type: number
+              description: Campanha. Hoje um valor maior que 0 devolve a lista vazia.
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Mensagens na fila que atendem à busca, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    msg_pk:
+                      type: number
+                      description: Identificador da mensagem.
+                    msg_from_addr:
+                      type: string
+                      description: Endereço do remetente, o da conta de envio.
+                    msg_from_name:
+                      type: string
+                      description: Nome do remetente, o da conta de envio.
+                    msg_to_addr:
+                      type: string
+                      description: Endereço do destinatário.
+                    msg_to_name:
+                      type: string
+                      description: Nome do destinatário.
+                    msg_sent:
+                      type: boolean
+                      description: Verdadeiro enquanto a mensagem está sendo transmitida ao servidor de e-mail.
+                    msg_destroy:
+                      type: boolean
+                      description: Verdadeiro quando a mensagem será descartada da fila ao terminar.
+                    api_pk:
+                      type: number
+                      description: Conta de envio; ausente quando a mensagem perdeu a conta.
+          example:
+            success: true
+            total: 1
+            results:
+              - msg_pk: 52900
+                msg_from_addr: noreply@example.com
+                msg_from_name: Provedor Exemplo
+                msg_to_addr: cliente@example.com
+                msg_to_name: Cliente Exemplo
+                msg_sent: true
+                msg_destroy: false
+                api_pk: 1
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

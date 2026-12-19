@@ -1,0 +1,108 @@
+post:
+  tags:
+    - Fibra Registrada
+  operationId: fiberCtlOnuAdd
+  summary: Autorizar ONU na OLT
+  description: |
+    Autoriza na OLT uma ONU que aparece em `/fiber_ctl/onu/list_unreg`, enviando os comandos de autorização do fabricante.
+    Só vale para OLTs acessadas diretamente e conectadas; uma OLT desconectada responde 400 com a mensagem `Client not connected`.
+    A ONU é procurada pelo `onu_serial` entre as não autorizadas daquela OLT; não encontrada, responde 400 com `ONU [serial] Not Found in [OLT]`.
+    Na Parks, que não lista ONUs não autorizadas, envie também `slot_id` e `port_id`, maiores que 0, e a autorização é feita direto pelo serial.
+
+    Os campos extras dependem do fabricante:
+    Huawei usa `line_id` e `srv_id`, os perfis de linha e de serviço da OLT.
+    ZTE usa `onu_model` quando enviado.
+    Datacom exige `onu_line_profile` e responde 400 sem ele.
+    Intelbras, V-Solution, Chima e Phyhome usam `onu_line_profile`, ou o perfil `default` quando ausente.
+    Na V-Solution só os modelos GPON V1600GX, V1600GS e V1600G1-B aceitam a autorização.
+    Fiberhome, Digistar e C-Data não usam campos extras.
+    Os demais fabricantes respondem 400 com `Invalid vendor [N]`.
+
+    Responde `{"success": true}` assim que os comandos são enviados à OLT, sem esperar a confirmação.
+    A ONU passa para `/fiber_ctl/onu/list` na leitura seguinte da OLT, alguns segundos depois; para configurar a WAN depois, use `/fiber_ctl/onu/apply_wan`.
+    Uma segunda chamada para a mesma ONU antes da resposta da OLT responde 400 com `Waiting for the response from the previous one`.
+    Nenhum cadastro é gravado no banco nesta etapa.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/onu/add`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            olt_pk:
+              type: number
+              description: OLT onde autorizar a ONU.
+              example: 3
+            onu_serial:
+              type: string
+              minLength: 1
+              maxLength: 120
+              description: Serial da ONU, como aparece em `/fiber_ctl/onu/list_unreg`; maiúsculas e minúsculas não importam.
+              example: ZTEGC0000002
+            onu_name:
+              type: string
+              minLength: 1
+              maxLength: 120
+              description: Nome ou descrição gravado na OLT para a ONU, em geral o login do cliente.
+              example: cliente.exemplo
+            onu_model:
+              type: string
+              maxLength: 32
+              description: Modelo da ONU (tipo de ONT). Só usado em OLT ZTE.
+              example: ZTE-F601
+            onu_line_profile:
+              type: string
+              maxLength: 128
+              description: Perfil de linha da OLT. Obrigatório em Datacom; usado em Intelbras, V-Solution, Chima e Phyhome, que assumem `default` quando ausente.
+              example: default
+            line_id:
+              type: number
+              description: Número do perfil de linha (ont-lineprofile). Só usado em OLT Huawei.
+              example: 10
+            srv_id:
+              type: number
+              description: Número do perfil de serviço (ont-srvprofile). Só usado em OLT Huawei.
+              example: 10
+            slot_id:
+              type: number
+              description: Slot da porta PON. Obrigatório, maior que 0, em OLT Parks; ignorado nas demais.
+              example: 1
+            port_id:
+              type: number
+              description: Porta PON. Obrigatória, maior que 0, em OLT Parks; ignorada nas demais.
+              example: 2
+          required:
+            - olt_pk
+            - onu_serial
+            - onu_name
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Parâmetros inválidos ou OLT sem condição de autorizar
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: olt_pk
+                msg: Client not connected
+            code: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,203 @@
+post:
+  tags:
+    - E-mail Marketing - Campanhas
+  operationId: msgCtlMailingBulkList
+  summary: Listar campanhas de e-mail
+  description: |
+    Lista as campanhas de e-mail com a conta de envio de cada uma e a contagem das suas mensagens por situação.
+    Filtre com [where](#where) sobre os campos da resposta e pagine com `start` e `limit`.
+    No filtro, os identificadores da campanha e da conta precisam do prefixo da campanha: `mailing_bulk.bulk_pk` e `mailing_bulk.api_pk`; sem o prefixo a consulta falha por ambiguidade.
+    Os demais campos da campanha, como `bulk_status` e `bulk_name`, vão sem prefixo.
+    Cada campanha traz também `time_now` e `time_w`, a data e o dia da semana atuais do servidor, para comparar com a agenda de envio.
+    Um filtro que não pode ser interpretado responde 400.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/mailing_bulk/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"mailing_bulk.bulk_pk","oper":1,"value":1001}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: bulk_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de campanhas que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    bulk_pk:
+                      type: number
+                      description: Identificador da campanha.
+                    bulk_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    bulk_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`; nula se nunca alterada.
+                    bulk_date_start:
+                      type:
+                        - string
+                        - 'null'
+                      description: Início do período de envio, `AAAA-MM-DD HH:MM:SS`; nulo é sem início definido.
+                    bulk_date_expire:
+                      type:
+                        - string
+                        - 'null'
+                      description: Fim do período de envio, `AAAA-MM-DD HH:MM:SS`; nulo é sem fim definido.
+                    bulk_ontimes:
+                      type: string
+                      description: Agenda de envio por dia da semana e horário; vazia é a qualquer hora. Formato em `bulk_ontimes` de `/msg_ctl/mailing_bulk/create`.
+                    bulk_send_expire:
+                      type: number
+                      description: Validade de cada mensagem, em minutos desde a sua criação; 0 é sem validade.
+                    bulk_send_type:
+                      type: number
+                      description: Reservado; a API não altera este campo.
+                    bulk_type:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        Formato do e-mail.
+                        `0` - texto simples.
+                        `1` - HTML.
+                    bulk_status:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        `1` - habilitada.
+                        `0` - desabilitada.
+                    bulk_prio:
+                      type: number
+                      description: Prioridade; as mensagens das campanhas de prioridade maior saem primeiro.
+                    bulk_name:
+                      type: string
+                    bulk_subject:
+                      type:
+                        - string
+                        - 'null'
+                      description: Assunto do e-mail.
+                    bulk_body:
+                      type: string
+                      description: Corpo do e-mail, em texto ou HTML conforme `bulk_type`.
+                    api_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Conta de envio de e-mail; nula quando a conta foi excluída.
+                    api_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome da conta de envio.
+                    api_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: Situação da conta de envio.
+                    time_now:
+                      type: string
+                      description: Data e hora atuais do servidor, `AAAA-MM-DD HH:MM:SS`.
+                    time_w:
+                      type: number
+                      description: Dia da semana atual do servidor, de `0` domingo a `6` sábado.
+                    cnt_initial:
+                      type: number
+                      description: Mensagens na situação Nenhuma (não enviadas e fora da fila).
+                    cnt_pending:
+                      type: number
+                      description: Mensagens pendentes, aguardando envio.
+                    cnt_sended:
+                      type: number
+                      description: Mensagens enviadas.
+                    cnt_failed:
+                      type: number
+                      description: Mensagens que falharam.
+                    cnt_read:
+                      type: number
+                      description: Mensagens lidas.
+                    cnt_canceled:
+                      type: number
+                      description: Mensagens canceladas, como as que venceram a validade.
+          example:
+            success: true
+            total: 1
+            results:
+              - bulk_pk: 1001
+                bulk_date_add: '2026-03-02 09:15:00'
+                bulk_date_edt: '2026-03-10 14:20:11'
+                bulk_date_start: '2026-03-15 08:00:00'
+                bulk_date_expire: null
+                bulk_ontimes: '7,08:00:00,18:00:00'
+                bulk_send_expire: 1440
+                bulk_send_type: 3
+                bulk_type: 1
+                bulk_status: 1
+                bulk_prio: 1
+                bulk_name: Aviso de manutenção
+                bulk_subject: Manutenção programada na rede
+                bulk_body: 'Olá <strong>{CLI_NAME}</strong>, haverá manutenção na rede no dia 20.'
+                api_pk: 1
+                api_name: smtp-mailing
+                api_status: 1
+                time_now: '2026-03-16 10:42:07'
+                time_w: 1
+                cnt_initial: 0
+                cnt_pending: 12
+                cnt_sended: 340
+                cnt_failed: 3
+                cnt_read: 0
+                cnt_canceled: 1
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: where
+                msg: Malformed filter
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

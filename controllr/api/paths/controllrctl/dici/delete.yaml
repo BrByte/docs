@@ -1,0 +1,92 @@
+post:
+  tags:
+    - DICI
+  summary: Excluir declaração DICI
+  description: |
+    Exclui definitivamente uma declaração DICI e todos os seus itens.
+    Devolve a declaração excluída em `results[0]`; quando `dici_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/dici/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            dici_pk:
+              type: number
+              description: Declaração a excluir.
+              example: 4
+          required:
+            - dici_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    dici_pk:
+                      type: number
+                    dici_name:
+                      type: string
+                    dici_month:
+                      type: number
+                    dici_year:
+                      type: number
+                    dici_client_type:
+                      type: number
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                    tax_status:
+                      type: number
+                    dici_date_add:
+                      type: string
+                      description: Geração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - dici_pk: 4
+                dici_name: DICI Março 2026
+                dici_month: 3
+                dici_year: 2026
+                dici_client_type: 3
+                offices_pk: 1
+                plan_pk: null
+                tax_status: 0
+                dici_date_add: '2026-04-05 10:05:00'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: dici_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

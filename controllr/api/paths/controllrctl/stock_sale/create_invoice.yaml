@@ -1,0 +1,105 @@
+post:
+  tags:
+    - Venda
+  operationId: controllrctlStockSaleCreateInvoice
+  summary: Gerar fatura da venda
+  description: |
+    Gera a fatura de uma venda, com um item de fatura por item de venda não cancelado, descrito como produto, quantidade e unidade.
+    A venda precisa ter valor maior que 0 e não pode ter outra fatura ativa; uma fatura anterior excluída não impede.
+    Quando a venda tem um contrato do mesmo cliente, a fatura usa a conta bancária, a multa e os juros do contrato, e `bank_account_pk` é ignorado; sem contrato, usa `bank_account_pk` e fica sem multa nem juros.
+    Quando a conta resultante não existe, inclusive num contrato sem conta bancária, a chamada responde com a mensagem `Invalid Bank`.
+    Com `invoice_release` verdadeiro a fatura já é liberada para pagamento, recebe o nosso número e pode ser enviada ao cliente por e-mail e por mensagem; falso deixa a fatura criada sem liberar.
+    Devolve o identificador da fatura criada em `results[0].func_product_create_invoice`.
+    Depois disso a venda fica ligada à fatura e não aceita novos itens, cancelamentos nem exclusões de itens enquanto a fatura não for excluída.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_sale/create_invoice`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            sale_pk:
+              type: number
+              description: Venda a faturar.
+              example: 88
+            bank_account_pk:
+              type: number
+              description: Conta bancária da fatura; ignorada quando a venda tem um contrato do mesmo cliente, que define a conta.
+              example: 1
+            invoice_date_due:
+              type: string
+              description: Vencimento, `AAAA-MM-DD`.
+              example: '2026-06-10'
+            invoice_release:
+              type: boolean
+              description: Verdadeiro libera a fatura para pagamento e gera o nosso número; falso só cria a fatura.
+              example: true
+            invoice_send_mail:
+              type: number
+              description: |
+                E-mail ao cliente quando a fatura é liberada.
+                Ausente - não envia.
+                `0` ou vazio - envia o modelo de criação de fatura do perfil do contrato, se houver.
+                Maior que 0 - envia esse modelo de e-mail.
+              example: 0
+            invoice_send_msg:
+              type: number
+              description: |
+                Mensagem ao cliente pelo canal de mensagens quando a fatura é liberada.
+                Ausente - não envia.
+                `0` ou vazio - envia o modelo de criação de fatura do perfil do contrato, se houver.
+                Maior que 0 - envia esse modelo de mensagem.
+              example: 0
+          required:
+            - sale_pk
+            - bank_account_pk
+            - invoice_date_due
+            - invoice_release
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    func_product_create_invoice:
+                      type: number
+                      description: Identificador da fatura criada.
+          example:
+            success: true
+            total: 1
+            results:
+              - func_product_create_invoice: 1520
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: invoice_date_due
+                msg: Invalid Date
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Already has an invoice
+            info: Internal Failure

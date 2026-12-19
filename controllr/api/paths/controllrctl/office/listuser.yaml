@@ -1,0 +1,134 @@
+post:
+  tags:
+    - Escritório
+  operationId: controllrctlOfficeListUser
+  summary: Listar escritórios do operador
+  description: |
+    Lista os escritórios a que um operador está vinculado, um registro por vínculo, com o login do operador e o cadastro completo do escritório.
+    Um operador com vínculos vê nas listas só os clientes, contratos e demais registros desses escritórios; sem nenhum vínculo, vê todos.
+    Escritórios excluídos continuam na lista enquanto o vínculo existir.
+    `acl_user_offices_pk` identifica o vínculo e é o valor que `/controllrctl/office/deleteuser` recebe.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/office/listuser`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            user_pk:
+              type: number
+              description: Operador cujos vínculos listar.
+              example: 7
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"offices_deleted","oper":7,"value":false}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: offices_identification
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+          required:
+            - user_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de vínculos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: Além dos campos abaixo, traz todos os campos do escritório devolvidos por `/controllrctl/office/create`.
+                  properties:
+                    acl_user_offices_pk:
+                      type: number
+                      description: Identificador do vínculo.
+                    user_pk:
+                      type: number
+                      description: Operador.
+                    user_username:
+                      type: string
+                      description: Login do operador.
+                    offices_pk:
+                      type: number
+                      description: Escritório.
+                    offices_identification:
+                      type: string
+                    offices_deleted:
+                      type: boolean
+                      description: Se o escritório foi excluído.
+                    offices_responsible:
+                      type: string
+                    offices_corporatename:
+                      type: string
+                      description: Razão social.
+                    offices_name:
+                      type: string
+                      description: Nome fantasia.
+                    offices_cnpj:
+                      type: string
+                    offices_city:
+                      type: string
+                      description: Código SIAFI da cidade.
+                    offices_state:
+                      type: string
+                      description: UF.
+          example:
+            success: true
+            total: 1
+            results:
+              - acl_user_offices_pk: 15
+                user_pk: 7
+                offices_pk: 2
+                user_username: operador
+                offices_identification: Filial Centro
+                offices_responsible: Responsável Exemplo
+                offices_corporatename: Provedor Exemplo Ltda
+                offices_name: Provedor Exemplo
+                offices_cnpj: 00.000.000/0002-00
+                offices_city: '7107'
+                offices_state: SP
+                offices_deleted: false
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: user_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

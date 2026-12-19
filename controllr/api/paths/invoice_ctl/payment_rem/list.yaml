@@ -1,0 +1,129 @@
+post:
+  tags:
+    - Remessa de Pagamento
+  operationId: invoiceCtlPaymentRemList
+  summary: Listar arquivos de remessa das operações de pagamento
+  description: |
+    Lista os arquivos de remessa CNAB gerados a partir de operações de pagamento por `/invoice_ctl/remittance/export`.
+    Filtre com [where](#where) sobre os campos da resposta e pagine com `start` e `limit`.
+    No filtro, a forma de pagamento precisa ser escrita como no exemplo; sem o prefixo a consulta falha por ambiguidade.
+
+    Cada arquivo vem com a ocorrência, o número sequencial da remessa, a quantidade de títulos, o nome do arquivo e a forma de pagamento.
+    Envie `complete` para receber também o conteúdo do arquivo em `rem_body`.
+    Não aplica restrição por escritório nem por forma de pagamento: o operador vê os arquivos de todas.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/payment_rem/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            complete:
+              type: string
+              description: Quando presente, com qualquer valor, a resposta inclui o conteúdo do arquivo em `rem_body`.
+              example: '1'
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"payment_rem.bank_account_pk","oper":5,"value":4}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: rem_pk
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de arquivos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    rem_pk:
+                      type: number
+                      description: Identificador do arquivo de remessa.
+                    rem_date_cad:
+                      type: string
+                      description: Geração, `AAAA-MM-DD HH:MM:SS`.
+                    rem_type:
+                      type: number
+                      enum: [1, 2, 6, 31]
+                      description: |
+                        Ocorrência da remessa.
+                        `1` - registro de boleto.
+                        `2` - pedido de baixa.
+                        `6` - alteração de vencimento.
+                        `31` - alteração de dados, como o cancelamento de desconto.
+                    rem_seq:
+                      type: number
+                      description: Número sequencial da remessa na forma de pagamento.
+                    rem_qtd:
+                      type: number
+                      description: Quantidade de títulos no arquivo.
+                    rem_name:
+                      type: string
+                      description: Nome do arquivo.
+                    rem_body:
+                      type: string
+                      description: Conteúdo do arquivo. Só quando `complete` é enviado.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que gerou o arquivo.
+                    bank_account_pk:
+                      type: number
+                      description: Forma de pagamento.
+                    bank_account_code:
+                      type: string
+                      description: Código do banco.
+                    bank_account_identification:
+                      type: string
+                      description: Nome da forma de pagamento.
+          example:
+            success: true
+            total: 1
+            results:
+              - rem_pk: 12
+                rem_date_cad: '2026-06-25 09:00:00'
+                rem_type: 1
+                rem_seq: 37
+                rem_qtd: 2
+                rem_name: CB250600037.REM
+                user_pk: 2
+                bank_account_pk: 4
+                bank_account_code: '237'
+                bank_account_identification: Boleto Bradesco
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

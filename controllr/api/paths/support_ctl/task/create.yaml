@@ -1,0 +1,218 @@
+post:
+  tags:
+    - Tarefas do Suporte
+  operationId: supportCtlTaskCreate
+  summary: Criar tarefa de ordem de serviço
+  description: |
+    Cadastra uma tarefa, um tipo de ordem de serviço (OS) como instalação, troca de equipamento ou suporte técnico.
+    Toda OS é aberta com uma tarefa, que define o modelo usado na impressão da OS, os valores sugeridos de valor, prioridade e prazo, e as regras de execução da OS.
+    O valor, a prioridade e o prazo são sugestões: o painel os copia para a OS quando a tarefa é escolhida, e a OS guarda os seus próprios.
+    `tpl_pk` deve ser um modelo de impressão existente (`/support_ctl/tpl/list`); um modelo inexistente faz a chamada responder 400 com `message` `23503`.
+
+    As regras de execução valem para todas as OS da tarefa e usam três valores:
+    `0` - desativado.
+    `1` - habilitado: o aplicativo do técnico oferece o recurso, sem exigir.
+    `2` - obrigatório: a ação da OS é recusada sem o dado.
+    `task_step_desc` pede uma descrição ao registrar o atendimento e ao iniciar a OS; com `2`, a ação sem descrição de pelo menos 2 caracteres é recusada com a mensagem `OS|Description|Required`.
+    `task_undo_desc` pede uma descrição ao desfazer o atendimento, o início ou a finalização, com a mesma recusa.
+    `task_finish_desc` pede uma descrição ao finalizar a OS, com a mesma recusa.
+    `task_finish_sign` pede a assinatura do cliente (`/support_ctl/os/sign`) antes de finalizar; com `2`, a finalização sem assinatura é recusada com `OS|Signature|Required`.
+    `task_finish_annex` pede um anexo na OS antes de finalizar; com `2`, a finalização sem anexo é recusada com `OS|Annex|Required`.
+    `task_finish_loc` pede a localização da OS (`/support_ctl/os/set_location`) antes de finalizar; com `2`, o aplicativo exige a posição, mas o servidor só recusa (`OS need location`) quando a posição registrada é 0,0: uma OS sem posição registrada é finalizada normalmente pela API.
+    `task_address_loc` usa a localização registrada na OS para corrigir as coordenadas do endereço da OS: `0` não altera o endereço, `1` grava só quando o endereço ainda não tem coordenadas, `2` sempre sobrescreve.
+
+    Devolve o identificador e o nome da tarefa criada em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `support_ctl/task/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            task_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome da tarefa.
+              example: 2.2 Instalação Fibra
+            task_desc:
+              type: string
+              minLength: 4
+              maxLength: 256
+              description: Descrição; na área do cliente aparece junto do nome.
+              example: Instalação de internet por fibra
+            tpl_pk:
+              type: number
+              description: Modelo usado na impressão das ordens de serviço da tarefa.
+              example: 2
+            task_active:
+              type: boolean
+              description: Se a tarefa está ativa.
+              example: true
+            task_client_active:
+              type: boolean
+              description: Se a tarefa aparece para o cliente na área do cliente. Ausente, vale verdadeiro.
+              example: false
+            task_ivr_active:
+              type: boolean
+              description: Marca de disponibilidade no atendimento por URA. Ausente, vale verdadeiro.
+              example: true
+            task_color:
+              type: string
+              minLength: 1
+              maxLength: 32
+              description: Cor de destaque no painel, como `#00F000`. Ausente, fica `#000000`.
+              example: '#00F000'
+            plan_pk:
+              type: number
+              description: Serviço de cobrança de ordem de serviço associado à tarefa. Ausente ou 0, a tarefa fica sem serviço.
+              example: 14
+            task_amount:
+              type: number
+              minimum: 0
+              description: Valor sugerido para a OS, com duas casas decimais. Ausente, fica 0; um valor negativo é ignorado.
+              example: 150.00
+            task_priority:
+              type: number
+              minimum: 0
+              maximum: 10
+              description: Prioridade sugerida para a OS, de 0 a 10. Ausente, fica 0.
+              example: 5
+            task_sla:
+              type: number
+              minimum: 0
+              maximum: 2592000
+              description: Prazo de atendimento sugerido para a OS, em minutos; 0 é sem prazo. Ausente, fica 0.
+              example: 2880
+            task_book_extra:
+              type: number
+              enum: [0, 1]
+              description: |
+                Materiais que podem ser lançados na OS. Ausente, vale `0`.
+                `0` - só os produtos da lista de materiais da tarefa, dentro das quantidades mínima e máxima da lista.
+                `1` - também produtos fora da lista.
+              example: 0
+            task_step_desc:
+              type: number
+              enum: [0, 1, 2]
+              description: |
+                Descrição ao registrar o atendimento e ao iniciar a OS. Ausente, vale `0`.
+                `0` - desativado.
+                `1` - habilitado, sem exigir.
+                `2` - obrigatório.
+              example: 1
+            task_undo_desc:
+              type: number
+              enum: [0, 1, 2]
+              description: |
+                Descrição ao desfazer o atendimento, o início ou a finalização da OS. Ausente, vale `0`.
+                `0` - desativado.
+                `1` - habilitado, sem exigir.
+                `2` - obrigatório.
+              example: 2
+            task_finish_desc:
+              type: number
+              enum: [0, 1, 2]
+              description: |
+                Descrição ao finalizar a OS. Ausente, vale `0`.
+                `0` - desativado.
+                `1` - habilitado, sem exigir.
+                `2` - obrigatório.
+              example: 2
+            task_finish_sign:
+              type: number
+              enum: [0, 1, 2]
+              description: |
+                Assinatura do cliente para finalizar a OS. Ausente, vale `0`.
+                `0` - desativado.
+                `1` - habilitado, sem exigir.
+                `2` - obrigatório.
+              example: 2
+            task_finish_annex:
+              type: number
+              enum: [0, 1, 2]
+              description: |
+                Anexo na OS para finalizar. Ausente, vale `0`.
+                `0` - desativado.
+                `1` - habilitado, sem exigir.
+                `2` - obrigatório.
+              example: 1
+            task_finish_loc:
+              type: number
+              enum: [0, 1, 2]
+              description: |
+                Localização da OS para finalizar. Ausente, vale `0`.
+                `0` - desativado.
+                `1` - habilitado, sem exigir.
+                `2` - obrigatório no aplicativo do técnico; o servidor só recusa uma posição 0,0.
+              example: 2
+            task_address_loc:
+              type: number
+              enum: [0, 1, 2]
+              description: |
+                Atualização das coordenadas do endereço da OS quando a localização da OS é registrada. Ausente, vale `0`.
+                `0` - não atualiza o endereço.
+                `1` - atualiza só quando o endereço ainda não tem coordenadas.
+                `2` - sempre sobrescreve as coordenadas do endereço.
+              example: 1
+          required:
+            - task_name
+            - task_desc
+            - tpl_pk
+            - task_active
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    task_pk:
+                      type: number
+                      description: Identificador da tarefa criada.
+                    task_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - task_pk: 23
+                task_name: 2.2 Instalação Fibra
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          examples:
+            parametro:
+              summary: Parâmetro ausente ou fora dos limites
+              value:
+                success: false
+                errors:
+                  - id: task_finish_sign
+                    msg: Value must be less than or equal to|2
+                code: 4
+            modelo:
+              summary: Modelo de impressão inexistente
+              value:
+                success: false
+                code: 3
+                message: '23503'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,88 @@
+post:
+  tags:
+    - Suporte Técnico
+  operationId: supportCtlTicketChangeDesc
+  summary: Editar o título e a descrição do ticket
+  description: |
+    Altera o título, a descrição e a observação interna do ticket.
+    Envie só os campos que quer mudar; os ausentes ficam como estão.
+    Diferente das outras trocas, a edição não gera uma operação na linha do tempo nem atualiza a data da última movimentação.
+    Os limites são menores que os da abertura: a descrição aceita até 512 caracteres, então uma descrição maior só pode ser gravada por `/support_ctl/ticket/update`.
+    Devolve o `ticket_pk` em `results[0]`.
+    Um ticket inexistente, ou fora do alcance de um operador restrito, não é alterado e a resposta vem com `total` 0 e `results` vazio.
+    Sem nenhum dos três campos, responde com falha (`success` falso) e a mensagem `FAILURE: DataBase Connection`.
+    Um operador restrito só altera tickets que abriu ou nos quais tem alguma operação; a restrição por escritório não se aplica a esta ação.
+
+    **Acesso:** área administrativa; permissão `support_ctl/ticket/change_desc`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            ticket_pk:
+              type: number
+              description: Identificador do ticket.
+              example: 107
+            ticket_title:
+              type: string
+              minLength: 2
+              maxLength: 256
+              description: Novo título.
+              example: Sem conexão desde ontem
+            ticket_desc:
+              type: string
+              minLength: 2
+              maxLength: 512
+              description: Nova descrição.
+              example: Cliente relata que a conexão caiu ontem à noite e não voltou.
+            ticket_obs:
+              type: string
+              maxLength: 512
+              description: Nova observação interna, que o cliente não vê. Vazio apaga a observação.
+              example: Já foi feita a reinicialização remota do equipamento.
+          required:
+            - ticket_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando o ticket foi alterado, 0 quando não foi encontrado.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    ticket_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - ticket_pk: 107
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: ticket_desc
+                msg: Invalid Value Size|640|Max:512
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

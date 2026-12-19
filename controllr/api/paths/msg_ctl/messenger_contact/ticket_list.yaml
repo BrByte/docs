@@ -1,0 +1,217 @@
+post:
+  tags:
+    - Mensageria - Conversas
+  operationId: msgCtlMessengerContactTicketList
+  summary: Listar tickets do contato
+  description: |
+    Lista os tickets do contato, do mais recente para o mais antigo, sem os excluídos.
+    Cada linha traz o ticket, as variáveis do ticket e a quantidade de mensagens, e repete os dados do contato: nome, canal, atendimento automático, variáveis permanentes e quem está atendendo.
+    Pagine com `start` e `limit`; a ordem é fixa e não há filtro.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_contact/ticket_list`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            contact_pk:
+              type: number
+              minimum: 1
+              description: Contato cujos tickets listar.
+              example: 41
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+          required:
+            - contact_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de tickets do contato, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    ticket_pk:
+                      type: number
+                    ticket_vars:
+                      type:
+                        - string
+                        - 'null'
+                      description: Variáveis do ticket, como um objeto JSON em texto.
+                    ticket_protocol:
+                      type: string
+                      description: Protocolo exibido ao cliente.
+                    ticket_title:
+                      type:
+                        - string
+                        - 'null'
+                    ticket_status:
+                      type: number
+                      enum: [0, 1, 2, 3, 4]
+                      description: |
+                        Situação.
+                        `0` - Novo.
+                        `1` - Fechado.
+                        `2` - Com o suporte.
+                        `3` - Com o cliente.
+                        `4` - Aguardando ordem de serviço.
+                    ticket_date_create:
+                      type: string
+                      description: Abertura, `AAAA-MM-DD HH:MM:SS`.
+                    ticket_date_last:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última movimentação, `AAAA-MM-DD HH:MM:SS`.
+                    ticket_date_close:
+                      type:
+                        - string
+                        - 'null'
+                      description: Fechamento, `AAAA-MM-DD HH:MM:SS`.
+                    contact_ref:
+                      type:
+                        - string
+                        - 'null'
+                      description: Endereço do contato no canal.
+                    contact_name:
+                      type:
+                        - string
+                        - 'null'
+                    contact_alias:
+                      type:
+                        - string
+                        - 'null'
+                      description: O nome exibido original, codificado para URL.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Cliente do ticket.
+                    category_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Categoria do ticket.
+                    api_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Canal do contato.
+                    api_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tipo do canal; `12` é o WhatsApp e `13` o chat do site.
+                    msg_count:
+                      type: number
+                      description: Quantidade de mensagens do ticket.
+                    contact_pk:
+                      type: number
+                    contact_flow_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fluxo do atendimento automático do contato.
+                    contact_flow_node:
+                      type:
+                        - string
+                        - 'null'
+                      description: Etapa do fluxo em que o atendimento automático parou.
+                    contact_flow_status:
+                      type: number
+                      description: |
+                        `0` - nunca iniciado.
+                        `1` - pausado numa etapa.
+                        `2` - concluído.
+                    contact_vars:
+                      type:
+                        - string
+                        - 'null'
+                      description: Variáveis permanentes do contato, como um objeto JSON em texto.
+                    contact_user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que está atendendo o contato.
+                    contact_state:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: |
+                        Quem cuida da conversa agora.
+                        `0` - aguardando.
+                        `1` - atendimento automático.
+                        `2` - um operador.
+                    agent_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do operador em `contact_user_pk`.
+                    flow_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do fluxo em `contact_flow_pk`.
+          example:
+            success: true
+            total: 1
+            results:
+              - ticket_pk: 107
+                ticket_vars: '{"motivo": "lentidao"}'
+                ticket_protocol: '202605120000107'
+                ticket_title: Atendimento WhatsApp
+                ticket_status: 2
+                ticket_date_create: '2026-05-12 14:20:05'
+                ticket_date_last: '2026-05-12 14:25:40'
+                ticket_date_close: null
+                contact_ref: '5511900000000'
+                contact_name: Cliente Exemplo
+                contact_alias: Cliente%20Exemplo
+                client_pk: 5
+                category_name: Suporte Técnico
+                api_name: WhatsApp Atendimento
+                api_type: 12
+                msg_count: 12
+                contact_pk: 41
+                contact_flow_pk: null
+                contact_flow_node: null
+                contact_flow_status: 2
+                contact_vars: '{"doc": "00000000000"}'
+                contact_user_pk: 2
+                contact_state: 2
+                agent_name: Operador
+                flow_name: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: contact_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

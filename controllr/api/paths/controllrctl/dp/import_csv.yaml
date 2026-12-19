@@ -1,0 +1,133 @@
+post:
+  tags:
+    - Ponto de Distribuição
+  operationId: controllrctlDpImportCsv
+  summary: Importar pontos de distribuição de arquivo CSV
+  description: |
+    Cadastra pontos de distribuição em lote a partir de um arquivo CSV.
+    Envie como `multipart/form-data`, com o arquivo no campo `file` e os valores padrão nos demais campos do mesmo formulário.
+    O arquivo pode ter até 10 MB e é apagado do servidor depois do processamento, com sucesso ou não.
+    Cada linha é um ponto, com 10 colunas separadas por `;`; linhas podem terminar em `\r\n` ou `\n` e linhas vazias são ignoradas.
+    A primeira linha só é pulada quando `header` é verdadeiro; sem `header`, ela é importada como um ponto.
+
+    Colunas, na ordem:
+    1. Identificador do ponto; vazio usa o próximo disponível, e um identificador que já existe recusa a linha.
+    2. Nome, obrigatório.
+    3. Descrição; vazia grava `*`.
+    4. ID de livre uso.
+    5. Código.
+    6. Número.
+    7. Latitude, com ponto ou vírgula decimal; vazia deixa o ponto sem posição.
+    8. Longitude, com ponto ou vírgula decimal.
+    9. Nome do setor de distribuição, sem diferenciar maiúsculas nem acentos; vazio ou não encontrado usa o `ds_pk` do formulário.
+    10. Limite de clientes; vazio usa o `dp_limit` do formulário.
+
+    Os pontos importados ficam habilitados, com o tipo FTTP e a cor padrão.
+    Devolve uma linha de resultado por linha do arquivo, na ordem, com `status` `1` para os pontos cadastrados e `0` para as linhas recusadas, com o motivo em `observation`.
+    Uma linha recusada não impede as demais.
+    Já um identificador, uma coordenada ou um limite que não é número faz a importação inteira falhar, sem gravar nenhum ponto, e a chamada responde com o erro do banco.
+
+    **Acesso:** área administrativa; permissão `controllrctl/dp/import_csv`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          properties:
+            file:
+              type: string
+              format: binary
+              description: Arquivo CSV com os pontos, até 10 MB. O nome do arquivo deve ter de 1 a 192 caracteres.
+            ds_pk:
+              type: number
+              description: Setor de distribuição padrão, usado quando a coluna 9 está vazia ou não corresponde a um setor. Precisa existir.
+              example: 1
+            dp_limit:
+              type: number
+              description: Limite de clientes padrão, usado quando a coluna 10 está vazia.
+              example: 16
+            header:
+              type: boolean
+              description: Verdadeiro pula a primeira linha do arquivo, o cabeçalho. Omitido, a primeira linha é importada.
+              example: true
+          required:
+            - file
+            - ds_pk
+            - dp_limit
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de linhas de resultado.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Identificador do ponto cadastrado; nulo nas linhas recusadas.
+                    number:
+                      type:
+                        - number
+                        - 'null'
+                      description: Posição da linha no arquivo, a partir de 0, contando o cabeçalho.
+                    name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome lido da linha.
+                    status:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        `1` - Cadastrado.
+                        `0` - Recusado.
+                    observation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo da recusa, em inglês, como `DP name must be informed` ou `ID already registered in the system (12)`.
+          example:
+            success: true
+            total: 2
+            results:
+              - pk: 17
+                number: 1
+                name: CTO 21
+                status: 1
+                observation: null
+              - pk: null
+                number: 2
+                name: ''
+                status: 0
+                observation: DP name must be informed
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: file_name
+                msg: Invalid Size ~ 10 MB
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

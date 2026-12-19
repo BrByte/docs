@@ -1,0 +1,104 @@
+post:
+  tags:
+    - E-mail Marketing - Modelos
+  operationId: msgCtlMailingTplListCombo
+  summary: Listar modelos de e-mail para seleção
+  description: |
+    Lista só os modelos de e-mail ativos, em forma resumida, para preencher uma caixa de seleção.
+    Cada modelo vem com o identificador, o formato, o nome e a situação, sem o corpo; para o corpo use `/msg_ctl/mailing_tpl/list`.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+    Um filtro inválido responde 400.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/mailing_tpl/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"tpl_type","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: tpl_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de modelos ativos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tpl_pk:
+                      type: number
+                      description: Identificador do modelo.
+                    tpl_type:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        Formato do corpo.
+                        `0` - Texto.
+                        `1` - HTML.
+                    tpl_name:
+                      type: string
+                    tpl_status:
+                      type: number
+                      description: Sempre `1`, ativo.
+          example:
+            success: true
+            total: 2
+            results:
+              - tpl_pk: 1
+                tpl_type: 1
+                tpl_name: Aniversário do Cliente
+                tpl_status: 1
+              - tpl_pk: 2
+                tpl_type: 1
+                tpl_name: Envio de Cobranças
+                tpl_status: 1
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: where
+                msg: Invalid filter
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

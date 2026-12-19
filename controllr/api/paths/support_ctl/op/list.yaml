@@ -1,0 +1,467 @@
+post:
+  tags:
+    - Op
+  operationId: supportCtlOpList
+  summary: Listar operações dos tickets
+  description: |
+    Lista as operações não excluídas, que formam a linha do tempo dos tickets: mensagens, anexos, ordens de serviço, custos e mudanças no ticket.
+    Para a linha do tempo de um ticket, filtre com [where](#where) por `ticket_pk`; pagine com `start` e `limit` e ordene com `sort` e `dir`.
+    `op_type` diz o que é cada operação e `op_client` diz se ela veio do cliente.
+
+    Na área administrativa cada operação vem completa, com a observação interna, o ticket, o cliente, o contrato, o endereço, a tarefa, o operador que a registrou e o responsável.
+    `invoice_sched` diz se a operação já virou fatura e se ela foi paga.
+    Quando o ticket veio de um canal de mensagens, `msg_status` traz a situação de entrega da mensagem enviada ao cliente.
+    Um operador restrito vê só as operações que ele registrou ou das quais é o responsável, não a linha do tempo inteira dos tickets.
+
+    Na área do cliente a lista traz só operações de tickets do próprio cliente marcadas como visíveis para ele, sem as ordens de serviço canceladas.
+    Os campos internos não vêm: observação, valores de fatura, operadores, endereço e dados do cliente.
+    A configuração do suporte decide ainda o que o cliente vê: mensagens, ordens de serviço, custos e mudanças no ticket só aparecem quando o provedor libera cada uma delas (`client_vs_msg`, `client_vs_os`, `client_vs_invoice` e `client_vs_op` em `/support_ctl/config/get_data`).
+
+    **Acesso:** área administrativa e área do cliente; permissão `support_ctl/op/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"ticket_pk","oper":5,"value":62}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: op_pk
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de operações que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    op_pk:
+                      type: number
+                      description: Identificador da operação.
+                    ticket_pk:
+                      type: number
+                      description: Ticket da operação.
+                    op_os_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Ordem de serviço à qual a operação se refere; sem uma indicação explícita, a OS mais recente do ticket.
+                    op_type:
+                      type: number
+                      description: |
+                        O que a operação é.
+                        `0` - mensagem, anexo ou localização (veja `op_code`).
+                        `1` - ordem de serviço.
+                        `2` a `9` - etapas da OS: `2` alteração, `3` atendimento, `4` início, `5` finalização, `6` fechamento, `7` reabertura, `8` cancelamento, `9` assinatura.
+                        `10` a `17` - mudança no ticket: `10` descrição, `11` situação, `12` contrato, `13` prioridade, `14` responsável, `15` endereço, `16` categoria, `17` assunto.
+                        `20` - custo.
+                        `30` - localização registrada na OS.
+                    op_code:
+                      type: number
+                      description: |
+                        Depende de `op_type`.
+                        Numa operação de texto (`op_type` 0): `0` texto, `1` anexo em `op_file`, `2` localização nos campos `op_pos_*`.
+                        Numa ordem de serviço: a última etapa pela qual ela passou, com os mesmos códigos de `op_type` (`8` cancelada).
+                        Numa mudança no ticket: o novo valor, como a nova situação ou o novo contrato.
+                    op_status:
+                      type: number
+                      description: Campo reservado; nenhum endpoint o preenche e ele vem normalmente 0. Para saber em que etapa está uma OS, use `op_code` e as datas.
+                    op_number:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número da ordem de serviço ou do custo.
+                    op_client:
+                      type: boolean
+                      description: Verdadeiro quando a operação não tem operador, como uma mensagem do cliente.
+                    op_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Texto da operação.
+                    op_file:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do arquivo anexado; abra com `/support_ctl/annex/view`.
+                    op_amount:
+                      type: string
+                      description: Valor da OS ou do custo.
+                    op_date_create:
+                      type: string
+                      description: Registro, `AAAA-MM-DD HH:MM:SS`.
+                    op_date_sched:
+                      type:
+                        - string
+                        - 'null'
+                      description: Agendamento da OS, `AAAA-MM-DD HH:MM:SS`.
+                    op_date_answer:
+                      type:
+                        - string
+                        - 'null'
+                      description: Atendimento da OS, `AAAA-MM-DD HH:MM:SS`.
+                    op_date_start:
+                      type:
+                        - string
+                        - 'null'
+                      description: Início da OS, `AAAA-MM-DD HH:MM:SS`.
+                    op_date_finish:
+                      type:
+                        - string
+                        - 'null'
+                      description: Finalização da OS, `AAAA-MM-DD HH:MM:SS`.
+                    op_date_close:
+                      type:
+                        - string
+                        - 'null'
+                      description: Fechamento da OS, `AAAA-MM-DD HH:MM:SS`.
+                    op_pos_lat:
+                      type:
+                        - number
+                        - 'null'
+                    op_pos_lng:
+                      type:
+                        - number
+                        - 'null'
+                    op_pos_accuracy:
+                      type:
+                        - number
+                        - 'null'
+                    op_pos_dir:
+                      type:
+                        - number
+                        - 'null'
+                    op_pos_alt:
+                      type:
+                        - number
+                        - 'null'
+                    op_pos_spd:
+                      type:
+                        - number
+                        - 'null'
+                    ticket_protocol:
+                      type: string
+                      description: Protocolo do ticket.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                    task_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Tarefa da ordem de serviço.
+                    task_desc:
+                      type:
+                        - string
+                        - 'null'
+                    op_date_last:
+                      type: string
+                      description: Só na área administrativa.
+                    op_date_cancel:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cancelamento da OS, `AAAA-MM-DD HH:MM:SS`. Só na área administrativa.
+                    op_deleted:
+                      type: boolean
+                      description: Só na área administrativa; sempre falso nesta lista.
+                    op_priority:
+                      type: number
+                      description: Prioridade da OS. Só na área administrativa.
+                    op_sla:
+                      type: number
+                      description: Prazo da OS em minutos; 0 é sem prazo. Só na área administrativa.
+                    op_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observação interna. Só na área administrativa.
+                    op_client_show:
+                      type: boolean
+                      description: Se o cliente vê a operação. Só na área administrativa.
+                    op_origin:
+                      type: number
+                      description: |
+                        Só na área administrativa. Onde a operação foi registrada.
+                        `0` - painel do operador.
+                        `1` - portal do cliente.
+                        `2` - aplicativo do cliente.
+                        `3` - mensagem recebida por um canal de mensagens.
+                        `4` - atendimento automático.
+                        `5` - sistema.
+                    op_dispatch:
+                      type: number
+                      description: |
+                        Só na área administrativa. Envio ao cliente pelo canal de mensagens.
+                        `0` - não é enviada.
+                        `1` - aguardando envio.
+                        `2` - entregue para envio.
+                        `3` - falhou.
+                    op_invoice_status:
+                      type: number
+                      description: Só na área administrativa.
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fatura gerada a partir da operação. Só na área administrativa.
+                    invoice_details_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área administrativa.
+                    invoice_sched:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: |
+                        Só na área administrativa.
+                        `0` - sem fatura.
+                        `1` - fatura gerada, ainda não paga.
+                        `2` - fatura paga.
+                    msg_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Só na área administrativa, quando o ticket veio de um canal de mensagens; nulo quando a operação não foi enviada.
+                        `1` - aguardando envio.
+                        `2` - enviada.
+                        `3` - falhou.
+                        `4` - lida.
+                        `5` - cancelada.
+                    task_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área administrativa.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que registrou a operação; nulo quando veio do cliente. Só na área administrativa.
+                    staff_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador responsável pela OS. Só na área administrativa.
+                    address_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Endereço da OS. Só na área administrativa.
+                    cpe_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Equipamento da OS. Só na área administrativa.
+                    ticket_type:
+                      type: number
+                      description: '`0` ticket de cliente, `1` ticket interno. Só na área administrativa.'
+                    user_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Login do operador que registrou a operação. Só na área administrativa.
+                    user_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    staff_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Login do responsável. Só na área administrativa.
+                    staff_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    contract_number:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área administrativa.
+                    client_complete_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    client_observations:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    client_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área administrativa.
+                    client_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área administrativa.
+                    address_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    address:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    address_number:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    address_neighborhood:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    address_siafi:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código do município. Só na área administrativa.
+                    address_province:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cidade. Só na área administrativa.
+                    address_state:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    address_zipcode:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    address_completation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Complemento. Só na área administrativa.
+          example:
+            success: true
+            total: 1
+            results:
+              - op_pk: 412
+                ticket_pk: 62
+                op_os_pk: null
+                op_type: 0
+                op_code: 0
+                op_status: 0
+                op_number: null
+                op_client: false
+                op_desc: Equipe a caminho, previsão de 40 minutos.
+                op_file: null
+                op_amount: '0.0'
+                op_date_create: '2026-03-16 11:55:19'
+                op_date_sched: null
+                op_date_answer: null
+                op_date_start: null
+                op_date_finish: null
+                op_date_close: null
+                op_pos_lat: null
+                op_pos_lng: null
+                op_pos_accuracy: null
+                op_pos_dir: null
+                op_pos_alt: null
+                op_pos_spd: null
+                ticket_protocol: '202603160000001'
+                client_pk: 5
+                contract_pk: 10
+                category_pk: 1
+                task_name: null
+                task_desc: null
+                op_date_last: '2026-03-16 11:55:19'
+                op_date_cancel: null
+                op_deleted: false
+                op_priority: 0
+                op_sla: 0
+                op_obs: null
+                op_client_show: true
+                op_origin: 0
+                op_dispatch: 2
+                op_invoice_status: 0
+                invoice_pk: null
+                invoice_details_pk: null
+                invoice_sched: 0
+                msg_status: 4
+                task_pk: null
+                user_pk: 2
+                staff_pk: null
+                address_pk: null
+                cpe_pk: null
+                ticket_type: 0
+                user_username: operador
+                user_name: Operador
+                staff_username: null
+                staff_name: null
+                contract_number: 10
+                client_complete_name: Cliente Exemplo
+                client_observations: ''
+                client_status: 0
+                client_type: 0
+                address_identification: null
+                address: null
+                address_number: null
+                address_neighborhood: null
+                address_siafi: null
+                address_province: null
+                address_state: null
+                address_zipcode: null
+                address_completation: null
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

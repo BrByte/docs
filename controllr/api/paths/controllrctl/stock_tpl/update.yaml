@@ -1,0 +1,92 @@
+post:
+  tags:
+    - Template de Estoque
+  operationId: controllrctlStockTplUpdate
+  summary: Alterar modelo de impressão de estoque
+  description: |
+    Altera o nome, a descrição, o HTML ou a situação de um modelo de impressão de estoque.
+    Só os campos enviados mudam; a data da última alteração é sempre atualizada.
+    `tpl_text` usa os mesmos marcadores de `/controllrctl/stock_tpl/create`, e a próxima impressão já sai com o novo HTML.
+    A descrição não pode ser esvaziada: `tpl_desc` vazio responde HTTP 400.
+    Devolve o modelo alterado em `results[0]`; quando `tpl_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_tpl/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tpl_pk:
+              type: number
+              description: Modelo a alterar.
+              example: 3
+            tpl_name:
+              type: string
+              minLength: 1
+              maxLength: 127
+              description: Nome do modelo.
+              example: Etiqueta 50x30
+            tpl_desc:
+              type: string
+              minLength: 1
+              maxLength: 255
+              description: Descrição.
+              example: Etiqueta para roteadores e ONUs
+            tpl_text:
+              type: string
+              description: HTML de uma etiqueta, com os marcadores de `/controllrctl/stock_tpl/create`; sem limite de tamanho.
+              example: '<div><b>{EQUIP_NAME}</b><br>{MODEL_NAME} - {EQUIP_NUMBER}</div>'
+            tpl_active:
+              type: boolean
+              description: Se o modelo está ativo.
+              example: true
+          required:
+            - tpl_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando o modelo foi alterado, 0 quando `tpl_pk` não existe.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: O modelo, com os mesmos campos da resposta de `/controllrctl/stock_tpl/create`.
+          example:
+            success: true
+            total: 1
+            results:
+              - tpl_pk: 3
+                tpl_date_cad: '2026-03-10 09:15:00'
+                tpl_date_edt: '2026-04-02 14:30:00'
+                tpl_active: true
+                tpl_name: Etiqueta 50x30
+                tpl_desc: Etiqueta para roteadores e ONUs
+                tpl_text: '<div><b>{EQUIP_NAME}</b><br>{MODEL_NAME} - {EQUIP_NUMBER}</div>'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tpl_desc
+                msg: Invalid Value Size|0|Min:1
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

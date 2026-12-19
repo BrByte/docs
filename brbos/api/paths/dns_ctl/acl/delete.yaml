@@ -1,0 +1,57 @@
+post:
+  tags:
+    - DNS ACL
+  summary: Deletar
+  description: |
+    Remove uma ACL DNS do sistema, localizada pelo CIDR.
+    A busca compara o texto do `acl_cidr` com o CIDR gravado (sem diferenciar maiúsculas), sem interpretar o endereço.
+    Por isso informe o CIDR exatamente como retornado em `acl/list` (ex.: `192.168.1.0/24`, e não `192.168.1.0`).
+    Salva a configuração de ACL e recarrega o Unbound imediatamente.
+
+    Sem o `acl_cidr` a resposta é `Invalid number of params!` (código 4).
+    Um CIDR que não corresponde a nenhuma ACL retorna `Can't Delete ACL!` (código 3).
+
+    **Acesso:** área administrativa; permissão `dns_ctl/acl/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - acl_cidr
+          properties:
+            acl_cidr:
+              type: string
+              description: CIDR da ACL a remover, como retornado em `acl/list`.
+              example: 192.168.1.0/24
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    400:
+      description: Parâmetro ausente ou ACL não encontrada
+      content:
+        application/json:
+          examples:
+            sem_parametro:
+              summary: acl_cidr ausente
+              value:
+                success: false
+                code: 4
+                message: Invalid number of params!
+            nao_encontrada:
+              summary: ACL não encontrada
+              value:
+                success: false
+                code: 3
+                message: Can't Delete ACL!

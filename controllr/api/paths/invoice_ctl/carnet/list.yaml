@@ -1,0 +1,281 @@
+post:
+  tags:
+    - Carnês
+  operationId: invoiceCtlCarnetList
+  summary: Listar carnês
+  description: |
+    Lista os carnês que não foram excluídos, inclusive os cancelados.
+    Filtre com [where](#where) sobre os campos da resposta e pagine com `start` e `limit`.
+    No filtro, o cliente e a forma de pagamento precisam ser escritos como no exemplo; sem o prefixo a consulta falha por ambiguidade.
+    O nome do cliente se filtra por `client_complete_name`; `client_name` só existe na resposta.
+
+    Cada carnê vem com o cliente do contrato, a forma de pagamento e a contagem das suas faturas: canceladas, em aberto e pagas.
+    `invoice_list` traz as faturas em aberto, da que vence primeiro para a última, e `carnet_late` diz se alguma delas já venceu; os dois vêm nulos quando não há fatura em aberto.
+    Não aplica restrição por escritório: o operador vê os carnês de todos os escritórios.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/carnet/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"contract.client_pk","oper":5,"value":460},{"field":"AND"},{"field":"invoice_carnet.bank_account_pk","oper":5,"value":40},{"field":"AND"},{"field":"carnet_status","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 15
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: carnet_pk
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de carnês que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    carnet_pk:
+                      type: number
+                      description: Identificador do carnê.
+                    carnet_id:
+                      type:
+                        - number
+                        - 'null'
+                      description: Campo legado; vem nulo.
+                    carnet_status:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: |
+                        Situação.
+                        `0` - Cancelado.
+                        `1` - Ativo; com `carnet_late` verdadeiro, Atrasado.
+                        `2` - Erro; o motivo está em `carnet_error_description`.
+                    carnet_link:
+                      type:
+                        - string
+                        - 'null'
+                      description: Campo legado; vem nulo.
+                    carnet_link_cover:
+                      type:
+                        - string
+                        - 'null'
+                      description: Campo legado; vem nulo.
+                    carnet_pdf:
+                      type:
+                        - string
+                        - 'null'
+                      description: Campo legado; vem nulo.
+                    carnet_pdf_cover:
+                      type:
+                        - string
+                        - 'null'
+                      description: Campo legado; vem nulo.
+                    carnet_parcels:
+                      type: number
+                      description: Quantidade de parcelas.
+                    carnet_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor de cada parcela.
+                    carnet_description:
+                      type:
+                        - string
+                        - 'null'
+                    carnet_date_start:
+                      type: string
+                      description: Primeiro vencimento, `AAAA-MM-DD HH:MM:SS`.
+                    carnet_deleted:
+                      type: boolean
+                      description: Sempre falso.
+                    carnet_error:
+                      type:
+                        - string
+                        - 'null'
+                    carnet_error_description:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo do erro quando `carnet_status` é 2.
+                    carnet_date_create:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    carnet_date_cancel:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cancelamento, `AAAA-MM-DD HH:MM:SS`.
+                    carnet_date_deleted:
+                      type:
+                        - string
+                        - 'null'
+                    carnet_type:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        Tipo das faturas.
+                        `0` - Contratual.
+                        `1` - Avulsa; todo carnê criado pela API é deste tipo.
+                    carnet_amount_total:
+                      type: string
+                      description: Valor total registrado; não é recalculado a cada fatura e costuma vir `0`.
+                    carnet_date_mail:
+                      type:
+                        - string
+                        - 'null'
+                    carnet_date_msg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último envio do carnê ao cliente, `AAAA-MM-DD HH:MM:SS`.
+                    bulk_mail_pk:
+                      type: number
+                      description: Campanha de e-mail usada no cadastro; 0 quando nenhuma.
+                    bulk_msg_pk:
+                      type: number
+                      description: Campanha de mensagens usada no cadastro; 0 quando nenhuma.
+                    contract_pk:
+                      type: number
+                    bank_account_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Forma de pagamento.
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Serviço lançado nas faturas.
+                    carnet_late:
+                      type:
+                        - boolean
+                        - 'null'
+                      description: Se alguma fatura em aberto já venceu; nulo quando não há fatura em aberto.
+                    bank_account_code:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código do banco ou da instituição da forma de pagamento.
+                    bank_account_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome da forma de pagamento.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Cliente do contrato.
+                    invoice_list:
+                      type:
+                        - string
+                        - 'null'
+                      description: Faturas em aberto, identificadores separados por vírgula na ordem de vencimento.
+                    count_cancel:
+                      type:
+                        - number
+                        - 'null'
+                      description: Faturas canceladas.
+                    count_wait:
+                      type:
+                        - number
+                        - 'null'
+                      description: Faturas em aberto, nem pagas nem canceladas.
+                    count_paid:
+                      type:
+                        - number
+                        - 'null'
+                      description: Faturas pagas.
+                    count_total:
+                      type:
+                        - number
+                        - 'null'
+                      description: Total de faturas do carnê; nulo quando o carnê não tem fatura.
+                    client_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome completo do cliente.
+          example:
+            success: true
+            total: 1
+            results:
+              - carnet_pk: 1283
+                carnet_id: null
+                carnet_status: 1
+                carnet_link: null
+                carnet_link_cover: null
+                carnet_pdf: null
+                carnet_pdf_cover: null
+                carnet_parcels: 3
+                carnet_amount: '90.00'
+                carnet_description: Parcelamento de instalação
+                carnet_date_start: '2026-08-25 00:00:00'
+                carnet_deleted: false
+                carnet_error: null
+                carnet_error_description: null
+                carnet_date_create: '2026-07-20 18:49:21'
+                carnet_date_cancel: null
+                carnet_date_deleted: null
+                carnet_type: 1
+                carnet_amount_total: '0'
+                carnet_date_mail: null
+                carnet_date_msg: '2026-07-20 18:50:02'
+                bulk_mail_pk: 14
+                bulk_msg_pk: 0
+                contract_pk: 77
+                bank_account_pk: 40
+                plan_pk: 12
+                carnet_late: false
+                bank_account_code: '085'
+                bank_account_identification: Boleto Ailos
+                client_pk: 460
+                invoice_list: '10521,10522'
+                count_cancel: 0
+                count_wait: 2
+                count_paid: 1
+                count_total: 3
+                client_name: Cliente Exemplo
+    '400':
+      description: Filtro com campo ambíguo
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

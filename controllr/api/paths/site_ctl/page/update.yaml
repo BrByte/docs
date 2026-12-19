@@ -1,0 +1,120 @@
+post:
+  tags:
+    - Site do Provedor
+  operationId: siteCtlPageUpdate
+  summary: Alterar página do site
+  description: |
+    Altera uma página do site.
+    Só os campos enviados mudam; um texto enviado vazio apaga o valor anterior.
+    Um `post_url` que começa com `/post`, `/public` ou `/news` é recusado com erro em `post_url`.
+    Para limpar as etiquetas envie `post_tags` como `{}`; vazio faz a alteração falhar.
+    O identificador não é conferido como página: com o `post_pk` de uma notícia ou de um slide, este endpoint altera a notícia ou o slide.
+    Devolve em `results[0]` o identificador e o título; quando `post_pk` não existe, nada muda, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `site_ctl/page/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            post_pk:
+              type: number
+              description: Página a alterar.
+              example: 27
+            post_url:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Endereço da página no site; não pode começar com `/post`, `/public` nem `/news`.
+              example: /quem-somos
+            post_title:
+              type: string
+              minLength: 4
+              maxLength: 256
+              description: Título da página.
+              example: Quem somos
+            post_content:
+              type: string
+              description: Conteúdo da página em HTML, sem limite de tamanho.
+              example: <p>Somos um provedor de internet da sua cidade.</p>
+            post_active:
+              type: boolean
+              description: Se a página aparece no site. Aceita `1`/`0`, `true`/`false` ou `on`/`off`.
+              example: true
+            post_feature:
+              type: boolean
+              description: Se a página é destaque.
+              example: false
+            post_template:
+              type: string
+              maxLength: 128
+              description: Modelo do tema usado para exibir a página, como `tpl-page-full.html`, `tpl-page-sidebar.html` ou `tpl-page-simple.html`.
+              example: tpl-page-full.html
+            post_desc:
+              type: string
+              description: Resumo da página, usado na pré-visualização ao compartilhar o link; sem limite de tamanho.
+              example: Conheça a história do provedor.
+            post_img:
+              type: string
+              maxLength: 1024
+              description: Endereço da imagem da página.
+              example: /public/assets/uploaddir/images/fachada.jpg
+            post_tags:
+              type: string
+              maxLength: 256
+              description: Etiquetas no formato `{etiqueta1,etiqueta2}`; `{}` deixa sem etiquetas.
+              example: '{institucional}'
+            post_lang:
+              type: number
+              minimum: 0
+              maximum: 2
+              description: Código do idioma da página, de 0 a 2; o painel não o usa e as páginas novas têm 0.
+              example: 0
+          required:
+            - post_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    post_pk:
+                      type: number
+                    post_title:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - post_pk: 27
+                post_title: Quem somos
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: post_url
+                msg: Invalid URL
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

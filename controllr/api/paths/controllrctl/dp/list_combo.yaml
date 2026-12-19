@@ -1,0 +1,94 @@
+post:
+  tags:
+    - Ponto de Distribuição
+  summary: Listar pontos de distribuição para seleção
+  description: |
+    Lista os pontos de distribuição habilitados e não excluídos, com poucos campos, para preencher uma lista de escolha, como a do cadastro da CPE.
+    Filtre com [where](#where), por exemplo pelo setor em `ds_pk`, e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/dp/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"ds_pk","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: dp_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de pontos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    dp_pk:
+                      type: number
+                      description: Identificador do ponto de distribuição.
+                    dp_name:
+                      type: string
+                    dp_limit:
+                      type: number
+                      description: Limite de clientes do ponto.
+                    dp_color:
+                      type: string
+                      description: Cor no mapa.
+                    ds_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Setor de distribuição do ponto.
+          example:
+            success: true
+            total: 2
+            results:
+              - dp_pk: 9
+                dp_name: CTO 15
+                dp_limit: 16
+                dp_color: '#FFFFFF'
+                ds_pk: 4
+              - dp_pk: 10
+                dp_name: CTO 16
+                dp_limit: 16
+                dp_color: '#FFFFFF'
+                ds_pk: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

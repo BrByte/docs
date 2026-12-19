@@ -1,0 +1,380 @@
+post:
+  tags:
+    - Perfis de Provisionamento
+  operationId: aaaCtlNasProvUpdate
+  summary: Alterar perfil de provisionamento
+  description: |
+    Altera um perfil de provisionamento.
+    Só `prov_pk` é obrigatório; os campos ausentes ficam como estão.
+    Nos vínculos (`attributes_pk`, `pool_*` e `tpl_*`), `0` desfaz o vínculo.
+    As expressões novas passam a valer na hora para as CPEs que usam o perfil.
+    A resposta traz o perfil alterado; se `prov_pk` não existe, vem `total` `0` e a lista vazia.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/nas_prov/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            prov_pk:
+              type: number
+              description: Perfil a alterar.
+              example: 3
+            prov_name:
+              type: string
+              minLength: 5
+              maxLength: 128
+              description: Nome do perfil.
+              example: Fibra PPPoE
+            prov_desc:
+              type: string
+              maxLength: 1024
+              description: Descrição do perfil.
+              example: Assinantes de fibra com PPPoE
+            prov_iframe_url:
+              type: string
+              maxLength: 4096
+              description: Endereço da página exibida na tela da CPE que usa o perfil; `{{cpe_pk}}` é trocado pelo identificador da CPE.
+              example: 'https://exemplo.com.br/cpe?id={{cpe_pk}}'
+            prov_vendor:
+              type: number
+              enum: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+              description: |
+                Fabricante a que o perfil se destina.
+                `0` - Genérico.
+                `1` - BrByte.
+                `2` - Mikrotik.
+                `3` - Cisco.
+                `4` - Huawei.
+                `5` - Ubiquiti.
+                `6` - Intelbras.
+                `7` - Accel.
+                `8` - Motorola (reservado).
+                `9` - VyOS.
+                `10` - SlackMini.
+                `11` - Juniper.
+              example: 2
+            prov_type:
+              type: number
+              enum: [0, 1]
+              description: 'Tipo do perfil: `0` manual, `1` automático. Só informativo.'
+              example: 0
+            prov_enabled:
+              type: boolean
+              description: 'Se o perfil está habilitado. Ausente, não muda. Só informativo: a validação da CPE não confere este campo.'
+              example: true
+            prov_auth_type:
+              type: number
+              enum: [0, 1, 2, 3, 4, 5]
+              description: |
+                Tipo de autenticação sugerido para a CPE.
+                `0` - DHCP.
+                `1` - IP x MAC.
+                `2` - Hotspot.
+                `3` - PPPoE.
+                `4` - IPoE (Circuit ID).
+                `5` - BGP.
+              example: 3
+            prov_mac_status:
+              type: number
+              enum: [0, 1, 2]
+              description: |
+                Tipo de MAC sugerido para a CPE.
+                `0` - dinâmico.
+                `1` - fixo.
+                `2` - automático.
+              example: 0
+            prov_v4_ip_status:
+              type: number
+              enum: [0, 1, 2]
+              description: Tipo de endereço IPv4 sugerido, com os códigos de `prov_mac_status`.
+              example: 0
+            prov_v6_px_status:
+              type: number
+              enum: [0, 1, 2]
+              description: Tipo de prefixo IPv6 sugerido, com os códigos de `prov_mac_status`.
+              example: 2
+            prov_v6_pd_status:
+              type: number
+              enum: [0, 1, 2]
+              description: Tipo de prefixo IPv6 delegado (PD) sugerido, com os códigos de `prov_mac_status`.
+              example: 2
+            prov_username:
+              type: string
+              maxLength: 128
+              description: Expressão regular que o usuário da CPE deve atender; vazia não valida.
+              example: '^[a-z0-9.]+$'
+            prov_password:
+              type: string
+              maxLength: 128
+              description: Expressão regular que a senha da CPE deve atender; vazia não valida.
+              example: ''
+            prov_circuit_id:
+              type: string
+              maxLength: 128
+              description: Expressão regular que o Circuit ID da CPE deve atender; vazia não valida.
+              example: ''
+            prov_interface:
+              type: string
+              maxLength: 128
+              description: Expressão regular que a interface do NAS da CPE deve atender; vazia não valida.
+              example: ''
+            attributes_pk:
+              type: number
+              minimum: 0
+              description: Conjunto de atributos RADIUS sugerido. `0` desfaz o vínculo.
+              example: 0
+            pool_v4_pk:
+              type: number
+              minimum: 0
+              description: Pool IPv4 sugerido. `0` desfaz o vínculo.
+              example: 2
+            pool_v6_px_pk:
+              type: number
+              minimum: 0
+              description: Pool de prefixos IPv6 sugerido. `0` desfaz o vínculo.
+              example: 5
+            pool_v6_pd_pk:
+              type: number
+              minimum: 0
+              description: Pool de prefixos IPv6 delegados (PD) sugerido. `0` desfaz o vínculo.
+              example: 6
+            tpl_up_pk:
+              type: number
+              minimum: 0
+              description: Template de comandos de subida. Gravado, mas não executado pelo sistema. `0` desfaz o vínculo.
+              example: 0
+            tpl_down_pk:
+              type: number
+              minimum: 0
+              description: Template de comandos de descida. Gravado, mas não executado pelo sistema. `0` desfaz o vínculo.
+              example: 0
+            tpl_dr_pk:
+              type: number
+              minimum: 0
+              description: Template de comandos de desconexão. Gravado, mas não executado pelo sistema. `0` desfaz o vínculo.
+              example: 0
+            tpl_status_pk:
+              type: number
+              minimum: 0
+              description: Template de comandos de mudança de situação. Gravado, mas não executado pelo sistema. `0` desfaz o vínculo.
+              example: 0
+            tpl_speed_pk:
+              type: number
+              minimum: 0
+              description: Template de comandos de mudança de velocidade. Gravado, mas não executado pelo sistema. `0` desfaz o vínculo.
+              example: 0
+          required:
+            - prov_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - success
+              - total
+              - results
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 'Quantidade de perfis alterados: 1, ou 0 se `prov_pk` não existe.'
+              results:
+                type: array
+                description: O perfil alterado; vazia se `prov_pk` não existe.
+                items:
+                  type: object
+                  properties:
+                    prov_pk:
+                      type: number
+                      description: Identificador do perfil.
+                    prov_name:
+                      type: string
+                      description: Nome do perfil.
+                    prov_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição do perfil.
+                    prov_iframe_url:
+                      type:
+                        - string
+                        - 'null'
+                      description: Endereço da página exibida na tela da CPE que usa o perfil; `{{cpe_pk}}` é trocado pelo identificador da CPE.
+                    prov_date_add:
+                      type: string
+                      description: Data do cadastro.
+                    prov_date_edt:
+                      type: string
+                      description: Data da última alteração.
+                    prov_vendor:
+                      type: number
+                      minimum: 0
+                      maximum: 11
+                      description: Fabricante a que o perfil se destina, com os códigos de `prov_vendor` do cadastro.
+                    prov_type:
+                      type: number
+                      enum: [0, 1]
+                      description: 'Tipo do perfil: `0` manual, `1` automático. Só informativo.'
+                    prov_enabled:
+                      type: boolean
+                      description: 'Se o perfil está habilitado. Só informativo: a validação da CPE não confere este campo.'
+                    prov_auth_type:
+                      type: number
+                      enum: [0, 1, 2, 3, 4, 5]
+                      description: |
+                        Tipo de autenticação sugerido para a CPE.
+                        `0` - DHCP.
+                        `1` - IP x MAC.
+                        `2` - Hotspot.
+                        `3` - PPPoE.
+                        `4` - IPoE (Circuit ID).
+                        `5` - BGP.
+                    prov_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Expressão regular que o usuário da CPE deve atender; vazia não valida.
+                    prov_password:
+                      type:
+                        - string
+                        - 'null'
+                      description: Expressão regular que a senha da CPE deve atender; vazia não valida.
+                    prov_circuit_id:
+                      type:
+                        - string
+                        - 'null'
+                      description: Expressão regular que o Circuit ID da CPE deve atender; vazia não valida.
+                    prov_interface:
+                      type:
+                        - string
+                        - 'null'
+                      description: Expressão regular que a interface do NAS da CPE deve atender; vazia não valida.
+                    prov_mac_status:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: |
+                        Tipo de MAC sugerido para a CPE.
+                        `0` - dinâmico.
+                        `1` - fixo.
+                        `2` - automático.
+                    prov_v4_ip_status:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: Tipo de endereço IPv4 sugerido para a CPE, com os códigos de `prov_mac_status`.
+                    prov_v6_px_status:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: Tipo de prefixo IPv6 sugerido para a CPE, com os códigos de `prov_mac_status`.
+                    prov_v6_pd_status:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: Tipo de prefixo IPv6 delegado (PD) sugerido para a CPE, com os códigos de `prov_mac_status`.
+                    attributes_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Conjunto de atributos RADIUS sugerido para a CPE.
+                    pool_v4_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool IPv4 sugerido para a CPE.
+                    pool_v6_px_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool de prefixos IPv6 sugerido para a CPE.
+                    pool_v6_pd_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool de prefixos IPv6 delegados (PD) sugerido para a CPE.
+                    tpl_up_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Template de comandos de subida. Gravado, mas não executado pelo sistema.
+                    tpl_down_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Template de comandos de descida. Gravado, mas não executado pelo sistema.
+                    tpl_dr_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Template de comandos de desconexão. Gravado, mas não executado pelo sistema.
+                    tpl_status_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Template de comandos de mudança de situação. Gravado, mas não executado pelo sistema.
+                    tpl_speed_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Template de comandos de mudança de velocidade. Gravado, mas não executado pelo sistema.
+          example:
+            success: true
+            total: 1
+            results:
+              - prov_pk: 3
+                prov_name: Fibra PPPoE
+                prov_desc: Assinantes de fibra com PPPoE
+                prov_iframe_url: null
+                prov_date_add: '2026-02-04 10:20:00'
+                prov_date_edt: '2026-02-09 16:41:12'
+                prov_vendor: 2
+                prov_type: 0
+                prov_enabled: true
+                prov_auth_type: 3
+                prov_username: '^[a-z0-9.]+$'
+                prov_password: ''
+                prov_circuit_id: ''
+                prov_interface: ''
+                prov_mac_status: 0
+                prov_v4_ip_status: 0
+                prov_v6_px_status: 2
+                prov_v6_pd_status: 2
+                attributes_pk: null
+                pool_v4_pk: 2
+                pool_v6_px_pk: 5
+                pool_v6_pd_pk: 6
+                tpl_up_pk: null
+                tpl_down_pk: null
+                tpl_dr_pk: null
+                tpl_status_pk: null
+                tpl_speed_pk: null
+    '400':
+      description: Parâmetros inválidos ou vínculo inexistente
+      content:
+        application/json:
+          examples:
+            parametro:
+              summary: Parâmetro inválido
+              value:
+                success: false
+                errors:
+                  - id: prov_name
+                    msg: Invalid Value Size|3|Min:5
+                code: 4
+            vinculo:
+              summary: Pool, atributos ou template inexistente
+              value:
+                success: false
+                code: 3
+                message: '23503'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

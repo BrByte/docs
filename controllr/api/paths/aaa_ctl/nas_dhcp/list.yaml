@@ -1,0 +1,300 @@
+post:
+  tags:
+    - Monitoramento do NAS
+  operationId: aaaCtlNasDhcpList
+  summary: Listar concessões DHCP dos NAS
+  description: |
+    Lista as concessões (leases) do servidor DHCP dos NAS, como estavam na última coleta que o Controllr fez em cada equipamento.
+    Os dados não vêm do cadastro: refletem o estado do NAS no momento da última leitura.
+    Sem `nas_pk`, junta numa só lista as concessões de todos os NAS; com `nas_pk`, só as daquele NAS.
+    Um `nas_pk` que não existe devolve a lista vazia, sem erro.
+
+    Não aceita [where](#where): filtre com os campos `filter_*` e com a busca `search_term` e `search_value`, que só vale quando os dois são enviados.
+    A busca é parcial e não diferencia maiúsculas de minúsculas.
+    Um `search_term` que não começa com `dhcplease_` devolve a lista vazia; um que começa com `dhcplease_` mas não está na lista aceita não filtra nada.
+    Sem `sort`, a lista é ordenada pelo nome do NAS; sem `dir`, a ordem é decrescente.
+    Sem `limit`, ou com 0, vêm todas as concessões.
+
+    `total` é a quantidade de concessões depois dos filtros, antes da paginação.
+    `info` resume os NAS percorridos: o nome do último, quantos foram e quantas concessões eles têm ao todo, sem os filtros.
+    As taxas de `info` vêm sempre 0 neste endpoint.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/nas_dhcp/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            nas_pk:
+              type: number
+              description: NAS cujas concessões listar. Ausente, 0 ou negativo, lista as de todos os NAS.
+              example: 1
+            filter_dhcplease_flags_dynamic:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Ausente, não filtra.
+                `1` - só concessões dinâmicas.
+                `0` - só concessões estáticas.
+              example: 1
+            filter_dhcplease_flags_radius:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Ausente, não filtra.
+                `1` - só concessões criadas por autenticação RADIUS.
+                `0` - só as que não vieram do RADIUS.
+              example: 1
+            filter_dhcplease_flags_disabled:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Ausente, não filtra.
+                `1` - só concessões desativadas no NAS.
+                `0` - só as ativas.
+              example: 0
+            filter_dhcplease_flags_blocked:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Ausente, não filtra.
+                `1` - só concessões bloqueadas no NAS.
+                `0` - só as não bloqueadas.
+              example: 0
+            search_term:
+              type: string
+              enum:
+                - dhcplease_macaddr
+                - dhcplease_ip
+                - dhcplease_hostname
+                - dhcplease_ag_circuit_id
+                - dhcplease_ag_remote_id
+                - dhcplease_device
+              description: |
+                Campo em que procurar `search_value`.
+                `dhcplease_macaddr` - MAC da concessão.
+                `dhcplease_ip` - IP da concessão.
+                `dhcplease_hostname` - nome informado pelo equipamento do cliente.
+                `dhcplease_ag_circuit_id` - Circuit-ID da opção 82.
+                `dhcplease_ag_remote_id` - Remote-ID da opção 82.
+                `dhcplease_device` - nome do NAS.
+              example: dhcplease_ip
+            search_value:
+              type: string
+              description: Texto procurado, em qualquer parte do campo escolhido em `search_term`.
+              example: 100.64.0.
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              enum:
+                - device_name
+                - device_pk
+                - device_ip
+                - dhcplease_index
+                - dhcplease_id
+                - dhcplease_ip
+                - dhcplease_macaddr
+                - dhcplease_clientid
+                - dhcplease_server
+                - dhcplease_status
+                - dhcplease_expires_after
+                - dhcplease_lastseen
+                - dhcplease_active_ip
+                - dhcplease_active_macaddr
+                - dhcplease_active_clientid
+                - dhcplease_active_server
+                - dhcplease_hostname
+                - dhcplease_ag_circuit_id
+                - dhcplease_ag_remote_id
+                - dhcplease_flags_radius
+                - dhcplease_flags_dynamic
+                - dhcplease_flags_blocked
+                - dhcplease_flags_disabled
+              description: Campo da resposta pelo qual ordenar.
+              example: dhcplease_ip
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Concessões que atendem aos filtros, antes da paginação.
+              info:
+                type: object
+                description: Resumo dos NAS percorridos.
+                properties:
+                  nas_name:
+                    type: string
+                    description: Nome do último NAS percorrido; com `nas_pk`, o nome dele. Vazio quando nenhum NAS foi percorrido.
+                  nas_count:
+                    type: number
+                    description: Quantidade de NAS percorridos.
+                  total:
+                    type: number
+                    description: Concessões desses NAS, sem os filtros.
+                  byte_rx:
+                    type: number
+                    description: Sempre 0 neste endpoint.
+                  byte_tx:
+                    type: number
+                    description: Sempre 0 neste endpoint.
+                  packet_rx:
+                    type: number
+                    description: Sempre 0 neste endpoint.
+                  packet_tx:
+                    type: number
+                    description: Sempre 0 neste endpoint.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    device_name:
+                      type: string
+                      description: Nome do NAS.
+                    device_pk:
+                      type: number
+                      description: Identificador do NAS (`nas_pk`).
+                    device_host:
+                      type: string
+                      description: Endereço pelo qual o Controllr acessa o NAS.
+                    auth_pk:
+                      type: number
+                      description: CPE cadastrada com o MAC da concessão (`dhcplease_active_macaddr`); 0 quando nenhuma.
+                    dhcplease_index:
+                      type: number
+                      description: Número da concessão no NAS.
+                    dhcplease_id:
+                      type: string
+                      description: Identificador da concessão no NAS.
+                    dhcplease_ip:
+                      type: string
+                      description: IP da concessão.
+                    dhcplease_macaddr:
+                      type: string
+                      description: MAC da concessão.
+                    dhcplease_clientid:
+                      type: string
+                      description: Client-ID DHCP.
+                    dhcplease_server:
+                      type: string
+                      description: Servidor DHCP do NAS que entregou a concessão.
+                    dhcplease_status:
+                      type: string
+                      description: Situação informada pelo NAS, como `bound` ou `waiting`.
+                    dhcplease_expires_after:
+                      type: string
+                      description: Tempo até expirar, como o NAS informa (por exemplo `2h58m12s`).
+                    dhcplease_expires_sec:
+                      type: number
+                      description: Tempo até expirar, em segundos.
+                    dhcplease_lastseen:
+                      type: string
+                      description: Tempo desde a última atividade, como o NAS informa.
+                    dhcplease_last_sec:
+                      type: number
+                      description: Tempo desde a última atividade, em segundos.
+                    dhcplease_active_ip:
+                      type: string
+                      description: IP em uso no momento.
+                    dhcplease_active_macaddr:
+                      type: string
+                      description: MAC em uso no momento.
+                    dhcplease_active_clientid:
+                      type: string
+                    dhcplease_active_server:
+                      type: string
+                    dhcplease_hostname:
+                      type: string
+                      description: Nome informado pelo equipamento do cliente.
+                    dhcplease_ag_circuit_id:
+                      type: string
+                      description: Circuit-ID da opção 82.
+                    dhcplease_ag_remote_id:
+                      type: string
+                      description: Remote-ID da opção 82.
+                    dhcplease_flags_radius:
+                      type: boolean
+                      description: Se a concessão foi criada por autenticação RADIUS.
+                    dhcplease_flags_dynamic:
+                      type: boolean
+                      description: Se a concessão é dinâmica.
+                    dhcplease_flags_blocked:
+                      type: boolean
+                    dhcplease_flags_disabled:
+                      type: boolean
+          example:
+            success: true
+            total: 1
+            info:
+              nas_name: NAS Exemplo
+              nas_count: 1
+              total: 1
+              byte_rx: 0
+              byte_tx: 0
+              packet_rx: 0
+              packet_tx: 0
+            results:
+              - device_name: NAS Exemplo
+                device_pk: 1
+                device_host: 192.0.2.1
+                auth_pk: 25
+                dhcplease_index: 4
+                dhcplease_id: '*4'
+                dhcplease_ip: 100.64.0.16
+                dhcplease_macaddr: '00:00:5E:00:53:01'
+                dhcplease_clientid: '1:0:0:5e:0:53:1'
+                dhcplease_server: dhcp1
+                dhcplease_status: bound
+                dhcplease_expires_after: 2h58m12s
+                dhcplease_expires_sec: 10692
+                dhcplease_lastseen: 1m4s
+                dhcplease_last_sec: 64
+                dhcplease_active_ip: 100.64.0.16
+                dhcplease_active_macaddr: '00:00:5E:00:53:01'
+                dhcplease_active_clientid: '1:0:0:5e:0:53:1'
+                dhcplease_active_server: dhcp1
+                dhcplease_hostname: cpe-cliente-exemplo
+                dhcplease_ag_circuit_id: ''
+                dhcplease_ag_remote_id: ''
+                dhcplease_flags_radius: true
+                dhcplease_flags_dynamic: true
+                dhcplease_flags_blocked: false
+                dhcplease_flags_disabled: false
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

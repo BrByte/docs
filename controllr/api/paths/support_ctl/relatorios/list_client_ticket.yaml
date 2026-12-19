@@ -1,0 +1,145 @@
+post:
+  tags:
+    - Clientes Ordem de Serviço
+  operationId: supportCtlRelatoriosListClientTicket
+  summary: Gerar relatório de tickets por cliente
+  description: |
+    Conta os tickets por cliente e por período de abertura: uma linha para cada cliente em cada dia, semana, mês ou ano.
+    `load_type` escolhe o período; ausente ou com outro valor, vale dia.
+    Entram os tickets não excluídos.
+    Os tickets sem cliente, como conversas com quem ainda não é cliente, formam linhas com `client_pk` e `client_complete_name` nulos.
+
+    `where` filtra os tickets antes da contagem, com os campos do ticket e do cliente, como `ticket_date_create`, `ticket_status`, `client_pk` ou `client_complete_name`.
+    `category_pk` existe no ticket e no cliente e não serve como filtro, porque a consulta falha.
+    Os campos calculados da resposta, como `ticket_date` e `ticket_count`, não servem como filtro, mas servem em `sort`.
+    Sem `sort` a ordem das linhas não é garantida.
+    `total` é o número de linhas do relatório, e `start` e `limit` paginam essas linhas.
+
+    As contagens por situação usam a situação atual do ticket, não a que ele tinha no período.
+    `ticket_count_sla` é calculado no momento da consulta.
+    O relatório cobre todos os tickets: não aplica a restrição por escritório nem a de operador restrito.
+
+    **Acesso:** área administrativa; permissão `support_ctl/report/client_ticket`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            load_type:
+              type: number
+              enum:
+                - 1
+                - 2
+                - 3
+                - 4
+              description: |
+                Período de cada linha. Ausente ou outro valor vale `1`.
+                `1` - dia.
+                `2` - semana, de segunda a domingo.
+                `3` - mês.
+                `4` - ano.
+              example: 3
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"client_pk","oper":5,"value":5},{"field":"AND"},{"field":"ticket_date_create","oper":4,"value":"2026-01-01 00:00:00"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: ticket_count
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Número de linhas do relatório, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Cliente; nulo para os tickets sem cliente.
+                    client_complete_name:
+                      type:
+                        - string
+                        - 'null'
+                    ticket_date:
+                      type: string
+                      description: Primeiro dia do período, `AAAA-MM-DD`; na semana, a segunda-feira.
+                    ticket_date_number:
+                      type: string
+                      description: |
+                        Número do período, em texto.
+                        Dia: o dia do mês.
+                        Semana: o número da semana no ano.
+                        Mês: o mês, de 1 a 12.
+                        Ano: o ano.
+                    ticket_count:
+                      type: number
+                      description: Tickets abertos no período.
+                    ticket_amount_total:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor desses tickets.
+                    ticket_count_new:
+                      type: number
+                      description: Quantos estão na situação Novo.
+                    ticket_count_open:
+                      type: number
+                      description: Quantos estão em andamento, nas situações Com o suporte, Com o cliente ou Aguardando ordem de serviço.
+                    ticket_count_close:
+                      type: number
+                      description: Quantos estão na situação Fechado.
+                    ticket_count_sla:
+                      type: number
+                      description: Quantos estão em andamento, sem data de fechamento, com SLA definido e já vencido.
+          example:
+            success: true
+            total: 1
+            results:
+              - client_pk: 5
+                client_complete_name: Cliente Exemplo
+                ticket_date: '2026-07-01'
+                ticket_date_number: '7'
+                ticket_count: 3
+                ticket_amount_total: '0'
+                ticket_count_new: 0
+                ticket_count_open: 1
+                ticket_count_close: 2
+                ticket_count_sla: 0
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

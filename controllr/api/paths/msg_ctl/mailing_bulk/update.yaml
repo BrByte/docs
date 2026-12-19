@@ -1,0 +1,188 @@
+post:
+  tags:
+    - E-mail Marketing - Campanhas
+  operationId: msgCtlMailingBulkUpdate
+  summary: Alterar campanha de e-mail
+  description: |
+    Altera uma campanha de e-mail.
+    Só os campos enviados mudam; a data da última alteração é sempre atualizada.
+    `bulk_date_start` ou `bulk_date_expire` enviados vazios apagam a data, e `bulk_ontimes` vazio apaga a agenda.
+    A regra de o fim vir depois do início só é conferida quando as duas datas vêm na mesma chamada.
+    A mudança vale no envio na hora, inclusive para as mensagens pendentes já criadas: desabilitar a campanha ou sair do período e da agenda suspende o envio delas.
+    Mudar o assunto ou o corpo não altera as mensagens já criadas, que guardam o texto da época em que foram geradas.
+    Devolve a campanha alterada em `results[0]`, no mesmo formato de `/msg_ctl/mailing_bulk/create`; quando `bulk_pk` não existe, `results` vem vazio e `total` é 0.
+    Os erros de validação respondem 400 com `code` 3.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/mailing_bulk/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bulk_pk:
+              type: number
+              minimum: 1
+              description: Campanha a alterar.
+              example: 1003
+            api_pk:
+              type: number
+              minimum: 1
+              description: Conta de envio de e-mail; precisa existir.
+              example: 1
+            bulk_name:
+              type: string
+              minLength: 5
+              maxLength: 128
+              description: Nome da campanha.
+              example: Aviso de manutenção
+            bulk_subject:
+              type: string
+              minLength: 5
+              maxLength: 256
+              description: Assunto do e-mail; aceita as variáveis dos modelos.
+              example: Manutenção programada na rede
+            bulk_body:
+              type: string
+              minLength: 5
+              description: Corpo do e-mail, em texto ou HTML conforme `bulk_type`. Sem limite de tamanho.
+              example: 'Olá <strong>{CLI_NAME}</strong>, a manutenção foi adiada para o dia 22.'
+            bulk_type:
+              type: number
+              enum: [0, 1]
+              description: |
+                `0` - texto simples.
+                `1` - HTML.
+              example: 1
+            bulk_status:
+              type: boolean
+              description: Se a campanha está habilitada. Aceita `true`/`false` ou `1`/`0`.
+              example: false
+            bulk_prio:
+              type: number
+              minimum: 0
+              description: Prioridade; as mensagens das campanhas de prioridade maior saem primeiro.
+              example: 2
+            bulk_date_start:
+              type: string
+              description: Início do período de envio, `AAAA-MM-DD HH:MM:SS`; vazio apaga.
+              example: '2026-03-22 08:00:00'
+            bulk_date_expire:
+              type: string
+              description: Fim do período de envio, `AAAA-MM-DD HH:MM:SS`; vazio apaga.
+              example: ''
+            bulk_send_expire:
+              type: number
+              minimum: 0
+              description: Validade de cada mensagem, em minutos desde a sua criação; 0 é sem validade.
+              example: 1440
+            bulk_ontimes:
+              type: string
+              maxLength: 128
+              description: Agenda de envio no formato de `/msg_ctl/mailing_bulk/create`; vazia envia a qualquer hora.
+              example: '8,08:00:00,20:00:00'
+          required:
+            - bulk_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  description: A campanha alterada, com os mesmos campos devolvidos por `/msg_ctl/mailing_bulk/create`.
+                  properties:
+                    bulk_pk:
+                      type: number
+                    bulk_date_add:
+                      type: string
+                    bulk_date_edt:
+                      type: string
+                    bulk_date_start:
+                      type:
+                        - string
+                        - 'null'
+                    bulk_date_expire:
+                      type:
+                        - string
+                        - 'null'
+                    bulk_ontimes:
+                      type: string
+                    bulk_send_expire:
+                      type: number
+                    bulk_send_type:
+                      type: number
+                    bulk_type:
+                      type: number
+                    bulk_status:
+                      type: number
+                    bulk_prio:
+                      type: number
+                    bulk_name:
+                      type: string
+                    bulk_subject:
+                      type: string
+                    bulk_body:
+                      type: string
+                    api_pk:
+                      type:
+                        - number
+                        - 'null'
+                    bulk_date_start_ts:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`bulk_date_start` em segundos desde 1970.'
+                    bulk_date_expire_ts:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`bulk_date_expire` em segundos desde 1970.'
+          example:
+            success: true
+            total: 1
+            results:
+              - bulk_pk: 1003
+                bulk_date_add: '2026-03-02 09:15:00'
+                bulk_date_edt: '2026-03-18 16:05:41'
+                bulk_date_start: '2026-03-22 08:00:00'
+                bulk_date_expire: null
+                bulk_ontimes: '8,08:00:00,20:00:00'
+                bulk_send_expire: 1440
+                bulk_send_type: 3
+                bulk_type: 1
+                bulk_status: 0
+                bulk_prio: 2
+                bulk_name: Aviso de manutenção
+                bulk_subject: Manutenção programada na rede
+                bulk_body: 'Olá <strong>{CLI_NAME}</strong>, a manutenção foi adiada para o dia 22.'
+                api_pk: 1
+                bulk_date_start_ts: 1774177200
+                bulk_date_expire_ts: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: bulk_ontimes
+                msg: Invalid OnTimes
+            code: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

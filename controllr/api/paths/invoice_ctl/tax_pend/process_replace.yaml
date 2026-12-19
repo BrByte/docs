@@ -1,0 +1,178 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxPendProcessReplace
+  summary: Emitir NFCom substituta
+  description: |
+    Gera uma NFCom substituta para uma NFCom já emitida, com os itens atuais da fatura dela; a substituta leva a chave da nota original e o motivo da substituição.
+    Funciona como `/invoice_ctl/tax_pend/process`, com o mesmo lote, os mesmos erros e a mesma resposta, mas só para o modelo NFCom (`62`) e para a fatura da nota em `tax_process_key`; `invoice_arr` é ignorado.
+    A substituta nasce na situação `0` (nenhuma) e não é enviada sozinha: depois de 5 minutos, envie-a com `/invoice_ctl/tax/generate`.
+    Quando a SEFAZ autoriza a substituta, o serviço de notas consulta a nota original, que passa a constar como substituída (`16`).
+
+    Confira o PK antes de chamar: se `tax_process_key` não for uma NFCom existente e não excluída, o lote não fica restrito a uma fatura e gera NFCom substitutas para todas as faturas com itens de NFCom do escritório do emissor.
+    Enquanto um lote pedido pelo mesmo operador ainda está em andamento, a chamada responde 400 com `Processing|in progress|Try again soon` em `DATABASE`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax_pend/process_replace`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tax_issuer_pk:
+              type: number
+              description: Emissor de NFCom que emite a substituta, o mesmo da nota original.
+              example: 3
+            tax_process_key:
+              type: number
+              minimum: 1
+              description: NFCom a substituir, o `tax_pk` de `/invoice_ctl/tax/list`.
+              example: 27841
+            tax_process_key_str:
+              type: string
+              minLength: 3
+              maxLength: 128
+              description: |
+                Motivo da substituição; os dois primeiros caracteres vão à SEFAZ como código do motivo, por exemplo `02 - Erro cadastral`.
+                `01` - erro de preço.
+                `02` - erro cadastral.
+                `03` - decisão judicial.
+                `04` - erro de tributação.
+                `05` - descontinuidade do serviço.
+              example: 02 - Erro cadastral
+            tax_process_model:
+              type: number
+              enum:
+                - 62
+              description: Modelo; sempre `62` (NFCom).
+              example: 62
+            tax_process_type:
+              type: number
+              description: |
+                Tipo de serviço gravado na nota.
+                `1` - telefonia.
+                `2` - comunicação de dados.
+                `3` - TV por assinatura.
+                `4` - provimento de internet.
+                `5` - multimídia.
+                `6` - outros.
+              example: 4
+            tax_process_serie_unique:
+              type: number
+              minimum: 0
+              maximum: 1
+              description: |
+                Série única.
+                `0` - não; a nota usa a série de `tax_process_serie`.
+                `1` - sim; a nota usa a série `0`.
+              example: 0
+            tax_process_serie:
+              type: number
+              minimum: 0
+              description: Série da nota. Obrigatória quando `tax_process_serie_unique` é `0`.
+              example: 1
+            tax_process_date_emission:
+              type: string
+              format: date
+              description: Data de emissão, `AAAA-MM-DD`.
+              example: '2026-03-15'
+            tax_process_date_ref_start:
+              type: string
+              format: date
+              description: Início do período de referência, `AAAA-MM-DD`; não pode ser posterior ao fim.
+              example: '2026-02-01'
+            tax_process_date_ref_end:
+              type: string
+              format: date
+              description: Fim do período de referência, `AAAA-MM-DD`.
+              example: '2026-02-28'
+            tax_process_observation:
+              type: string
+              maxLength: 512
+              description: Observação do lote, acrescentada à observação da nota.
+              example: Substituição por correção de endereço.
+            invoice_arr:
+              type: string
+              description: Ignorado nesta ação; a fatura é a da nota substituída.
+              example: ''
+          required:
+            - tax_issuer_pk
+            - tax_process_key
+            - tax_process_key_str
+            - tax_process_model
+            - tax_process_type
+            - tax_process_serie_unique
+            - tax_process_date_emission
+            - tax_process_date_ref_start
+            - tax_process_date_ref_end
+  responses:
+    '200':
+      description: |
+        OK.
+        Um erro que cancela o lote responde `success: false` com `code: 3` e o erro em `errors`, como em `/invoice_ctl/tax_pend/process`.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O lote criado, com os campos de `/invoice_ctl/tax_process/list`.
+                items:
+                  type: object
+                  properties:
+                    tax_process_pk:
+                      type: number
+                      description: Lote; filtre `/invoice_ctl/tax/list` por ele para achar a substituta.
+                    tax_issuer_pk:
+                      type: number
+                    tax_process_model:
+                      type: number
+                    tax_process_key:
+                      type: number
+                      description: NFCom substituída.
+                    tax_process_key_str:
+                      type: string
+                    tax_process_content_to_process:
+                      type:
+                        - string
+                        - 'null'
+                      description: Fatura da nota substituída; vazio quando a nota não foi encontrada.
+                    tax_process_date_emission:
+                      type: string
+                    tax_process_deleted:
+                      type: boolean
+          example:
+            success: true
+            total: 1
+            results:
+              - tax_process_pk: 311
+                tax_issuer_pk: 3
+                tax_process_model: 62
+                tax_process_key: 27841
+                tax_process_key_str: 02 - Erro cadastral
+                tax_process_content_to_process: '1201'
+                tax_process_date_emission: '2026-03-15'
+                tax_process_deleted: false
+    '400':
+      description: Parâmetro ausente ou inválido, modelo diferente de `62`, ou outro lote do mesmo operador em andamento.
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tax_process_model
+                msg: Replacement|Invalid|Model|21
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

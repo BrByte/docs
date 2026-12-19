@@ -1,0 +1,93 @@
+post:
+  tags:
+    - Relatório de Bloqueio
+  operationId: controllrctlReportBlockFlush
+  summary: Apagar o histórico de bloqueios até uma data
+  description: |
+    Apaga definitivamente do histórico de bloqueios todos os registros anteriores ao instante informado; um registro exatamente nesse instante fica.
+    Não há limite de quantidade nem confirmação.
+    Devolve os registros apagados em `results`, só com os campos do próprio registro (`report_pk`, `report_date`, `report_type`, `report_user`, `invoice_pk` e `cpe_pk`); `total` é a quantidade apagada.
+
+    **Acesso:** área administrativa; permissão `controllrctl/report_block/flush`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            flush_date:
+              type: string
+              description: Instante de corte, `AAAA-MM-DD HH:MM:SS`; os registros anteriores são apagados.
+              example: '2026-06-01 00:00:00'
+          required:
+            - flush_date
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de registros apagados.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    report_pk:
+                      type: number
+                    report_date:
+                      type: string
+                      description: '`AAAA-MM-DD HH:MM:SS`.'
+                    report_type:
+                      type: number
+                      description: Situação aplicada, com os códigos de `/controllrctl/report_block/list`.
+                    report_user:
+                      type: string
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                    cpe_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 2
+            results:
+              - report_pk: 8810
+                report_date: '2026-01-28 03:10:00'
+                report_type: 4
+                report_user: '-'
+                invoice_pk: 90180
+                cpe_pk: 341
+              - report_pk: 8811
+                report_date: '2026-01-29 03:10:00'
+                report_type: 4
+                report_user: '-'
+                invoice_pk: 90181
+                cpe_pk: 342
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: flush_date
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

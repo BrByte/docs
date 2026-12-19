@@ -1,0 +1,163 @@
+post:
+  tags:
+    - Op
+  operationId: supportCtlOpCreateCost
+  summary: Lançar custo no ticket
+  description: |
+    Registra um custo na linha do tempo de um ticket, como material ou deslocamento, e soma o valor ao total do ticket.
+    `op_amount` é o valor; ausente, zero ou negativo, o custo é registrado sem valor.
+    O custo recebe um número de 14 dígitos em `op_number` e fica ligado à ordem de serviço mais recente do ticket, quando houver.
+    Devolve a operação criada em `results[0]`.
+    Sem `op_client_show` o custo fica visível para o cliente; envie `op_client_show` falso para mantê-lo interno.
+    O custo nunca é enviado ao cliente pelo canal de mensagens.
+    Um ticket inexistente ou fora do alcance do operador, por escritório ou por ser um operador restrito, não recebe o custo e a resposta é um erro.
+
+    **Acesso:** área administrativa; permissão `support_ctl/op/create_cost`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            ticket_pk:
+              type: number
+              description: Ticket que recebe o custo.
+              example: 62
+            op_desc:
+              type: string
+              maxLength: 8192
+              description: Descrição do custo.
+              example: Cabo drop de 100 metros.
+            op_obs:
+              type: string
+              maxLength: 2048
+              description: Observação interna, que o cliente não vê.
+              example: Material retirado do depósito central.
+            op_amount:
+              type: number
+              description: Valor do custo, com até duas casas decimais. Só é gravado quando maior que zero.
+              example: 89.9
+            op_client_show:
+              type: boolean
+              description: |
+                Se o cliente vê o custo na área do cliente.
+                Ausente vale verdadeiro.
+              example: false
+          required:
+            - ticket_pk
+            - op_desc
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    op_pk:
+                      type: number
+                    ticket_pk:
+                      type: number
+                    op_os_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Ordem de serviço mais recente do ticket, quando houver.
+                    task_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tarefa da ordem de serviço ligada.
+                    op_type:
+                      type: number
+                      description: Sempre `20`, custo.
+                    op_code:
+                      type: number
+                    op_number:
+                      type: string
+                      description: Número do custo, com 14 dígitos.
+                    op_date_create:
+                      type: string
+                      description: Registro, `AAAA-MM-DD HH:MM:SS`.
+                    op_date_last:
+                      type: string
+                    op_status:
+                      type: number
+                    op_deleted:
+                      type: boolean
+                    op_desc:
+                      type: string
+                    op_obs:
+                      type:
+                        - string
+                        - 'null'
+                    op_amount:
+                      type: string
+                      description: Valor do custo; `0.0` quando não foi informado.
+                    op_client_show:
+                      type: boolean
+                    op_origin:
+                      type: number
+                    op_dispatch:
+                      type: number
+                      description: Sempre `0`; o custo não é enviado pelo canal de mensagens.
+                    op_invoice_status:
+                      type: number
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                    user_pk:
+                      type: number
+                      description: Operador que lançou o custo.
+          example:
+            success: true
+            total: 1
+            results:
+              - op_pk: 519
+                ticket_pk: 62
+                op_os_pk: 508
+                task_pk: 3
+                op_type: 20
+                op_code: 0
+                op_number: '00000000000519'
+                op_date_create: '2026-03-16 13:20:05'
+                op_date_last: '2026-03-16 13:20:05'
+                op_status: 0
+                op_deleted: false
+                op_desc: Cabo drop de 100 metros.
+                op_obs: Material retirado do depósito central.
+                op_amount: '89.90'
+                op_client_show: false
+                op_origin: 0
+                op_dispatch: 0
+                op_invoice_status: 0
+                invoice_pk: null
+                user_pk: 2
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: ticket_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

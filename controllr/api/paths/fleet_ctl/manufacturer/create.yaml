@@ -1,0 +1,81 @@
+post:
+  tags:
+    - Fabricante de Veículo
+  operationId: fleetCtlManufacturerCreate
+  summary: Cadastrar fabricante de veículo
+  description: |
+    Cadastra um fabricante de veículos, que depois é escolhido no cadastro dos modelos.
+    O nome não precisa ser único: enviar o mesmo nome duas vezes cria dois fabricantes.
+    Sem `manufacturer_active` o fabricante é cadastrado ativo.
+    Devolve o identificador e o nome do fabricante criado em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/manufacturer/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            manufacturer_name:
+              type: string
+              minLength: 3
+              maxLength: 192
+              description: Nome do fabricante.
+              example: Renault
+            manufacturer_obs:
+              type: string
+              maxLength: 256
+              description: Observação.
+              example: Representante regional em Campinas
+            manufacturer_active:
+              type: boolean
+              description: Se o fabricante está ativo. Ausente vale como verdadeiro.
+              example: true
+          required:
+            - manufacturer_name
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    manufacturer_pk:
+                      type: number
+                      description: Identificador do fabricante criado.
+                    manufacturer_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - manufacturer_pk: 25
+                manufacturer_name: Renault
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: manufacturer_name
+                msg: Invalid Value Size|2|Min:3
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

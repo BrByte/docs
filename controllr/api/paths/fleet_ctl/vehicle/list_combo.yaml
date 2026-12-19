@@ -1,0 +1,139 @@
+post:
+  tags:
+    - Veículo
+  operationId: fleetCtlVehicleListCombo
+  summary: Listar veículos para seleção
+  description: |
+    Lista os veículos com os campos usados numa caixa de seleção: nome, placa, odômetro, modelo, fabricante, fornecedor e operador.
+    Traz veículos em qualquer situação; para só os disponíveis filtre `vehicle_status` igual a 1.
+    Filtre com [where](#where) e pagine com `start` e `limit`; sem parâmetros devolve todos os veículos.
+    No filtro, o fabricante se escreve `fleet_vehicle_model.manufacturer_pk`; `manufacturer_pk` sozinho responde `success: false` com a mensagem `42702`.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/vehicle/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"vehicle_status","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: vehicle_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de veículos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    vehicle_pk:
+                      type: number
+                    vehicle_name:
+                      type: string
+                    vehicle_odometer:
+                      type:
+                        - number
+                        - 'null'
+                      description: Última leitura do odômetro, em quilômetros.
+                    vehicle_license_plate:
+                      type: string
+                      description: Placa.
+                    model_pk:
+                      type:
+                        - number
+                        - 'null'
+                    model_name:
+                      type:
+                        - string
+                        - 'null'
+                    model_model:
+                      type:
+                        - string
+                        - 'null'
+                      description: Versão do modelo.
+                    model_potency:
+                      type:
+                        - string
+                        - 'null'
+                      description: Potência do motor, em texto decimal.
+                    manufacturer_pk:
+                      type:
+                        - number
+                        - 'null'
+                    manufacturer_name:
+                      type:
+                        - string
+                        - 'null'
+                    suppliers_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Fornecedor de quem o veículo foi comprado.
+                    user_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do operador que está com o veículo.
+                    user_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Login do operador que está com o veículo.
+          example:
+            success: true
+            total: 1
+            results:
+              - vehicle_pk: 12
+                vehicle_name: Strada 01
+                vehicle_odometer: 13200
+                vehicle_license_plate: ABC1D23
+                model_pk: 2
+                model_name: Strada
+                model_model: Freedom 1.3
+                model_potency: '1.3'
+                manufacturer_pk: 3
+                manufacturer_name: Fiat
+                suppliers_name: Concessionária Exemplo
+                user_name: null
+                user_username: null
+    default:
+      description: Erro, como um filtro com campo ambíguo
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'

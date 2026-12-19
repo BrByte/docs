@@ -1,0 +1,95 @@
+post:
+  tags:
+    - Sessões Online
+  operationId: aaaCtlSessionOnlineDisconnect
+  summary: Desconectar sessão online
+  description: |
+    Derruba a conexão de um cliente: pede ao NAS que encerre a sessão indicada.
+    Envie em `session_key` a chave da sessão, como vem em [Listar sessões online](#post-/aaa_ctl/session_online/list); vale tanto a chave de contabilização (`key_acct`) quanto a de autenticação (`key_auth`).
+    Em caso de sucesso, devolve só `success`.
+
+    A desconexão é agendada e acontece cerca de meio segundo depois da resposta: o Controllr envia ao NAS um pedido RADIUS de desconexão (Disconnect-Request), ou roda o script de desconexão quando o NAS tem um configurado.
+    O sucesso confirma só o agendamento; se o NAS não atender o pedido, a sessão continua conectada.
+    Recusa com erro 400 quando a sessão não existe, quando não tem NAS identificado ou quando já foi encerrada.
+    A ação fica registrada no log de auditoria.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/session_online/disconnect`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            session_key:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Chave da sessão a desconectar (`session_key`, `key_acct` ou `key_auth` da listagem).
+              example: 3f9a1c0d5b7e4a2f8c6d0e1b2a3c4d5e
+          required:
+            - session_key
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Sessão não encontrada, sem NAS ou já encerrada.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              errors:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    msg:
+                      type: string
+              code:
+                type: number
+          examples:
+            not_found:
+              summary: Sessão não encontrada
+              value:
+                success: false
+                errors:
+                  - id: session_key
+                    msg: Session not found
+                code: 4
+            no_nas:
+              summary: Sessão sem NAS
+              value:
+                success: false
+                errors:
+                  - id: session_key
+                    msg: Session has no NAS
+                code: 4
+            terminated:
+              summary: Sessão já encerrada
+              value:
+                success: false
+                errors:
+                  - id: session_key
+                    msg: Session Terminated
+                code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

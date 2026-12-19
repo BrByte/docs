@@ -1,0 +1,67 @@
+post:
+  tags:
+    - Fluxo de Caixa
+  operationId: invoiceCtlCashFlowAnnexDelete
+  summary: Remover anexo do lançamento do caixa
+  description: |
+    Apaga definitivamente um arquivo anexado a um lançamento do fluxo de caixa.
+    `file_name` é o nome como vem em `/invoice_ctl/cash_flow/annex_list`.
+    Só são encontrados os arquivos que o serviço já carregou: consulte `/invoice_ctl/cash_flow/annex_list` do lançamento antes de remover, senão a chamada responde 400 com `Delete fail #-1`, como para um arquivo inexistente.
+    Um `financial_cashflow_pk` menor ou igual a zero responde 400 com `Not found`.
+    Devolve o nome do arquivo removido.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/cash_flow/annex_delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            financial_cashflow_pk:
+              type: number
+              minimum: 1
+              description: Lançamento dono do anexo.
+              example: 9312
+            file_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome do arquivo a remover.
+              example: comprovante-deposito.pdf
+          required:
+            - financial_cashflow_pk
+            - file_name
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              file_name:
+                type: string
+                description: Nome do arquivo removido.
+          example:
+            success: true
+            file_name: comprovante-deposito.pdf
+    '400':
+      description: Parâmetros inválidos ou arquivo não encontrado
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: file_name
+                msg: 'Delete fail #-1'
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

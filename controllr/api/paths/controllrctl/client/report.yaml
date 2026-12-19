@@ -1,0 +1,124 @@
+post:
+  tags:
+    - Cliente
+  operationId: controllrctlClientReport
+  summary: Listar clientes sem contrato ou sem CPE
+  description: |
+    Lista os clientes não excluídos que não têm contrato ativo ou que não têm CPE habilitada, conforme `report_type`.
+    Cada cliente vem com os mesmos campos de `/controllrctl/client/list`, menos `category_color`.
+    Filtre com [where](#where) e pagine com `start` e `limit`; para o identificador do cliente escreva o campo como no exemplo de `where`, porque `client_pk` sozinho é ambíguo, e os campos `cli_addr_*` não servem como filtro.
+    Um operador vinculado a escritórios vê só os clientes desses escritórios e os clientes sem escritório.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client/report`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            report_type:
+              type: number
+              enum: [0, 1]
+              description: |
+                `0` - clientes sem nenhuma CPE habilitada.
+                `1` - clientes sem nenhum contrato ativo.
+                Outro valor vale como `0`.
+              example: 1
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"client.client_pk","oper":6,"value":1},{"field":"AND"},{"field":"client_status","oper":5,"value":0}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: client_complete_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+          required:
+            - report_type
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de clientes que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: Os campos de `/controllrctl/client/list`, menos `category_color`.
+          example:
+            success: true
+            total: 1
+            results:
+              - client_pk: 65
+                client_status: 0
+                client_type: 0
+                client_app: 1
+                client_username: cliente.exemplo
+                client_name: Cliente
+                client_lastname: Exemplo
+                client_complete_name: Cliente Exemplo
+                client_doc1: '00000000000'
+                client_doc2: ''
+                client_doc3: ''
+                client_observations: ''
+                client_date_cad: '2026-03-02 10:15:00'
+                client_date_deactivation: null
+                client_date_birth: '1990-05-20'
+                client_date_deleted: null
+                client_date_last: '2026-03-02 10:15:00'
+                offices_pk: 1
+                offices_identification: Matriz
+                client_phones: 'Celular#-#11900000000'
+                client_emails: 'Principal#-#cliente@example.com'
+                group_pk: 1
+                cli_addr_address: Rua Exemplo
+                cli_addr_number: '100'
+                cli_addr_neighborhood: Centro
+                cli_addr_zipcode: '01000000'
+                cli_addr_province: São Paulo
+                cli_addr_state: SP
+                cli_addr_completation: ''
+                category_pk: 1
+                category_name: GERAL
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: report_type
+                msg: Required Field
+            code: 4
+    default:
+      description: Erro, como um filtro com campo ambíguo
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'

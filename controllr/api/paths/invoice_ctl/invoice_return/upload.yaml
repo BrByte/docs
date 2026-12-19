@@ -1,0 +1,75 @@
+post:
+  tags:
+    - Retorno Bancário
+  operationId: invoiceCtlInvoiceReturnUpload
+  summary: Enviar arquivo de retorno
+  description: |
+    Recebe um arquivo de retorno CNAB 240 ou CNAB 400 enviado pelo banco e o guarda para conferência.
+    O tipo é reconhecido pelo tamanho da primeira linha, 240 ou 400 caracteres; outro tamanho é recusado com `Invalid CNAB 240|400`.
+    Do cabeçalho saem o banco, a agência, a conta, o convênio, a sequência e a data do arquivo e o nome da empresa.
+    O arquivo é vinculado automaticamente à forma de pagamento ativa com a mesma agência, conta e, quando o arquivo traz, o mesmo convênio; quando não há exatamente uma, fica sem vínculo e precisa de `/invoice_ctl/invoice_return/updateBankAccount`.
+
+    Nada é baixado aqui: o passo seguinte é `/invoice_ctl/invoice_return/process`, que lê os títulos do arquivo, e depois `/invoice_ctl/invoice_return/paymentprocess`, que baixa as faturas.
+    O mesmo arquivo pode ser enviado mais de uma vez; cada envio cria um registro novo.
+    Devolve o arquivo registrado em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice_return/upload`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          properties:
+            file:
+              type: string
+              format: binary
+              description: Arquivo de retorno CNAB 240 ou 400, de até 100 MB; o nome do arquivo precisa ter de 5 a 128 caracteres.
+          required:
+            - file
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    processed_return_pk:
+                      type: number
+                      description: Identificador do arquivo de retorno registrado, o `return_pk` dos outros endpoints.
+                    processed_return_sequence:
+                      type: number
+                      description: Número sequencial do arquivo, informado pelo banco.
+          example:
+            success: true
+            total: 1
+            results:
+              - processed_return_pk: 61
+                processed_return_sequence: 214
+    '400':
+      description: Arquivo ausente, grande demais ou fora do formato CNAB
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: file
+                msg: Invalid CNAB 240|400 - [123]
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

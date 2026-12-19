@@ -1,0 +1,253 @@
+post:
+  tags:
+    - Funcionário
+  summary: Excluir funcionário
+  description: |
+    Marca um funcionário como excluído; ele deixa de aparecer nas listagens.
+    A situação não é alterada e os registros que apontam para o funcionário continuam ligados a ele.
+    Devolve o funcionário, com todos os campos e `staff_deleted` verdadeiro, em `results[0]`; quando `staff_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/staff/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            staff_pk:
+              type: number
+              description: Funcionário a excluir.
+              example: 28
+          required:
+            - staff_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    staff_pk:
+                      type: number
+                      description: Identificador do funcionário.
+                    staff_name:
+                      type:
+                        - string
+                        - 'null'
+                    staff_cpf:
+                      type:
+                        - string
+                        - 'null'
+                    staff_rg:
+                      type:
+                        - string
+                        - 'null'
+                    staff_rg_orgexp:
+                      type:
+                        - string
+                        - 'null'
+                      description: Órgão expedidor do RG.
+                    staff_mother_name:
+                      type:
+                        - string
+                        - 'null'
+                    staff_father_name:
+                      type:
+                        - string
+                        - 'null'
+                    staff_nationality:
+                      type:
+                        - string
+                        - 'null'
+                    staff_mail:
+                      type:
+                        - string
+                        - 'null'
+                    staff_phone:
+                      type:
+                        - string
+                        - 'null'
+                    staff_mobile:
+                      type:
+                        - string
+                        - 'null'
+                    staff_cep:
+                      type:
+                        - string
+                        - 'null'
+                    staff_address:
+                      type:
+                        - string
+                        - 'null'
+                      description: Logradouro.
+                    staff_number:
+                      type:
+                        - string
+                        - 'null'
+                    staff_completion:
+                      type:
+                        - string
+                        - 'null'
+                      description: Complemento.
+                    staff_neighborhood:
+                      type:
+                        - string
+                        - 'null'
+                      description: Bairro.
+                    staff_province:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cidade.
+                    staff_state:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sigla do estado (UF).
+                    staff_observations:
+                      type:
+                        - string
+                        - 'null'
+                    staff_birthdate:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data de nascimento, `AAAA-MM-DD`.
+                    staff_status:
+                      type: number
+                      description: |
+                        Situação.
+                        `1` - Ativo.
+                        `0` - Inativo.
+                    staff_deleted:
+                      type: boolean
+                      description: Sempre verdadeiro.
+                    staff_admission_date:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data de admissão, `AAAA-MM-DD`.
+                    staff_number_wallet:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número da carteira de trabalho.
+                    staff_ocupation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cargo.
+                    staff_income:
+                      type:
+                        - string
+                        - 'null'
+                      description: Salário, como texto decimal.
+                    staff_mk_access_enabled:
+                      type: number
+                      description: |
+                        Acesso aos concentradores (NAS) MikroTik.
+                        `1` - Habilitado.
+                        `0` - Desabilitado.
+                    staff_mk_access_subnet:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sub-rede de origem do acesso ao NAS, em notação CIDR.
+                    staff_mk_access_login:
+                      type:
+                        - string
+                        - 'null'
+                      description: Usuário de acesso ao NAS.
+                    staff_mk_access_password:
+                      type:
+                        - string
+                        - 'null'
+                      description: Senha de acesso ao NAS, em texto puro.
+                    staff_mk_access_groupname:
+                      type:
+                        - string
+                        - 'null'
+                      description: Grupo de usuários do MikroTik.
+                    staff_mk_access_ontimes:
+                      type:
+                        - string
+                        - 'null'
+                      description: Horários permitidos de acesso ao NAS, no formato de `staff_mk_access_ontimes` do cadastro.
+                    staff_siafi:
+                      type:
+                        - number
+                        - 'null'
+                      description: Código SIAFI da cidade.
+                    staff_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    staff_date_last:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - staff_pk: 28
+                staff_name: Funcionário Exemplo
+                staff_cpf: '00000000000'
+                staff_rg: '0000000'
+                staff_rg_orgexp: SSP/SP
+                staff_mother_name: Mãe Exemplo
+                staff_father_name: Pai Exemplo
+                staff_nationality: Brasileira
+                staff_mail: funcionario@example.com
+                staff_phone: '1100000000'
+                staff_mobile: '11900000000'
+                staff_cep: '01001000'
+                staff_address: Rua Exemplo
+                staff_number: '100'
+                staff_completion: Apto 12
+                staff_neighborhood: Centro
+                staff_province: São Paulo
+                staff_state: SP
+                staff_observations: Técnico de campo
+                staff_birthdate: '1990-05-20'
+                staff_status: 0
+                staff_deleted: true
+                staff_admission_date: '2026-02-01'
+                staff_number_wallet: '1234567'
+                staff_ocupation: Técnico
+                staff_income: '2800.00'
+                staff_mk_access_enabled: 0
+                staff_mk_access_subnet: null
+                staff_mk_access_login: null
+                staff_mk_access_password: null
+                staff_mk_access_groupname: null
+                staff_mk_access_ontimes: null
+                staff_siafi: 7107
+                staff_date_cad: '2026-02-01 09:30:00'
+                staff_date_last: '2026-06-10 08:00:00'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: staff_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,86 @@
+post:
+  tags:
+    - Controle de Estoque
+  summary: Excluir movimentação de estoque
+  description: |
+    Exclui uma movimentação de estoque e desfaz o efeito dela na quantidade total do produto: uma entrada excluída diminui a quantidade, uma retirada excluída a aumenta.
+    A movimentação sai das listas e do relatório, mas continua existindo com `control_deleted` verdadeiro.
+    Numa transferência entre depósitos, excluir uma das duas movimentações exclui também a outra.
+    A venda, a ordem de serviço ou a conta a pagar ligadas à movimentação não mudam.
+    Devolve a movimentação excluída em `results[0]`; quando `control_pk` não existe, `results` vem vazio e `total` é 0.
+    Excluir de novo uma movimentação já excluída responde com sucesso e não muda a quantidade.
+    Um operador restrito aos seus depósitos exclui movimentações de qualquer depósito.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_control/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            control_pk:
+              type: number
+              description: Movimentação a excluir.
+              example: 196
+          required:
+            - control_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando a movimentação existe, 0 quando `control_pk` não existe.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: A movimentação, com os mesmos campos da resposta de `/controllrctl/stock_control/create`, agora com `control_deleted` verdadeiro.
+          example:
+            success: true
+            total: 1
+            results:
+              - control_pk: 196
+                control_desc: Retirada para instalação
+                control_annex: null
+                control_user: Operador
+                control_qnt: '5'
+                control_unit: 52
+                control_type: 1
+                control_code: 2
+                control_date: '2026-03-10 14:30:00'
+                control_date_cad: '2026-03-10 14:31:12'
+                control_date_edt: '2026-03-11 10:20:05'
+                control_date_del: '2026-03-11 10:20:05'
+                control_deleted: true
+                twin_pk: null
+                product_pk: 12
+                storage_pk: 1
+                sale_pk: null
+                user_pk: 2
+                op_pk: 480
+                financial_payables_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: control_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

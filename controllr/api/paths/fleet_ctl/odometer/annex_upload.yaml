@@ -1,0 +1,80 @@
+post:
+  tags:
+    - Odômetro
+  operationId: fleetCtlOdometerAnnexUpload
+  summary: Anexar arquivo à leitura de odômetro
+  description: |
+    Anexa um arquivo a uma leitura de odômetro, como a foto do painel.
+    Envie como `multipart/form-data`, com o arquivo no campo `file` e `odometer_pk` no mesmo formulário; o arquivo pode ter até 1 GB.
+    O arquivo é guardado com o nome original enviado, de 1 a 128 caracteres, sem `/` e sem começar por ponto; qualquer tipo de arquivo é aceito.
+    O nome passa a ser o anexo da leitura, em `odometer_annex`, e é o nome usado em `/fleet_ctl/odometer/annex_view`.
+    A leitura guarda só o último anexo: um novo envio substitui `odometer_annex`, mas os arquivos anteriores continuam guardados e podem ser baixados pelo nome.
+    Enviar um arquivo com um nome que já existe na mesma leitura responde 400 com o erro `Upload annex fail` no campo `file`, assim como qualquer outra falha ao guardar.
+    Devolve `odometer_pk` e `odometer_annex` em `results[0]`.
+    Um `odometer_pk` que não existe guarda o arquivo assim mesmo e responde `success: true` com `results` vazio e `total` 0.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/odometer/annex_upload`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          properties:
+            file:
+              type: string
+              format: binary
+              description: Arquivo a anexar, de qualquer tipo, até 1 GB. O nome, de 1 a 128 caracteres, é o nome com que o arquivo é guardado.
+            odometer_pk:
+              type: number
+              minimum: 1
+              description: Leitura que recebe o anexo.
+              example: 31
+          required:
+            - file
+            - odometer_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    odometer_pk:
+                      type: number
+                    odometer_annex:
+                      type: string
+                      description: Nome com que o arquivo foi guardado, para `/fleet_ctl/odometer/annex_view`.
+          example:
+            success: true
+            total: 1
+            results:
+              - odometer_pk: 31
+                odometer_annex: painel.jpg
+    '400':
+      description: Parâmetros inválidos, nome repetido ou falha ao guardar o arquivo
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: file
+                msg: Upload annex fail
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

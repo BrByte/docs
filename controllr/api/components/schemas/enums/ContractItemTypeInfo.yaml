@@ -1,0 +1,15 @@
+type: number
+enum:
+  - 1
+  - 2
+  - 3
+  - 4
+  - 5
+description: >
+  Significado:
+  `1` - Internet
+  `2` - Cobrança
+  `3` - Desconto
+  `4` - Integração
+  `5` - Equipamento
+example: 1

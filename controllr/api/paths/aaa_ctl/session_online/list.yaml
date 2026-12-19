@@ -1,0 +1,610 @@
+post:
+  tags:
+    - Sessões Online
+  operationId: aaaCtlSessionOnlineList
+  summary: Listar sessões online
+  description: |
+    Lista as sessões de acesso que o Controllr mantém em memória: as conectadas e as que acabaram de se autenticar, cair ou ser rejeitadas e ainda não foram descartadas.
+    Cada sessão traz os dados RADIUS recebidos do NAS, o NAS, a CPE e o contrato a que pertence, as marcas de estado (`flag_*`) e as estatísticas em `stats`.
+    Com `session_key` de exatamente 32 caracteres, devolve só essa sessão, sem aplicar filtros nem paginação; se ela não existe, `results` vem vazio.
+    Um `session_key` de outro tamanho é ignorado e a lista vem completa.
+
+    Não aceita [where](#where): filtre com os campos `filter_*` e com a busca `search_term` e `search_value`, que só vale quando os dois são enviados.
+    Um `filter_*` com valor não numérico é ignorado, sem erro.
+    A busca é parcial e não diferencia maiúsculas de minúsculas, exceto `cpe_pk`, que exige o número exato.
+    Um `search_term` que não está na lista e não começa com `session_` devolve a lista vazia; um que começa com `session_` mas não está na lista não filtra nada.
+    `sort` aceita só os nomes da lista; `flag_in_us` ordena por `flag_in_use`, e os três nomes que começam com `stats` ordenam pelos campos `pkt_last_sec`, `tx_byte` e `rx_byte` do bloco `total` de `stats`.
+    Sem `sort`, a lista é ordenada por `session_key`; sem `dir`, a ordem é decrescente.
+    Sem `limit`, ou com 0, vêm todas.
+
+    `total` é a quantidade de sessões depois dos filtros, antes da paginação.
+    Em `stats.total`, `rx_byte` e `tx_byte` são o consumo informado pelo NAS, em KiB (apesar do nome), do ponto de vista dele: `rx` é o upload do cliente e `tx` o download.
+    Os demais campos de `stats` contam os pacotes RADIUS trocados com o NAS para a sessão; com `filter_list_complete` 1, vêm também separados por tipo de pacote.
+    `stats.rates` tem os mesmos campos de `stats.total`, mas vem sempre zerado.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/session_online/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            session_key:
+              type: string
+              minLength: 32
+              maxLength: 32
+              description: Chave de uma sessão; com ela, devolve só essa sessão. Com outro tamanho, é ignorada.
+              example: 3f9a1c0d5b7e4a2f8c6d0e1b2a3c4d5e
+            filter_nas_pk:
+              type: number
+              description: Só sessões deste NAS.
+              example: 1
+            filter_cpe_pk:
+              type: number
+              description: Só sessões desta CPE.
+              example: 25
+            filter_session_status:
+              type: number
+              enum: [0, 1, 2, 3, 4, 5, 6, 7, 8]
+              description: Só sessões nesta situação de autenticação; os valores estão em `session_status` da resposta.
+              example: 2
+            filter_is_auth:
+              type: number
+              enum: [0, 1]
+              description: '`1` só sessões autenticadas; `0` só as não autenticadas.'
+              example: 1
+            filter_terminated:
+              type: number
+              enum: [0, 1]
+              description: '`1` só sessões encerradas; `0` só as não encerradas.'
+              example: 0
+            filter_expired:
+              type: number
+              enum: [0, 1]
+              description: '`1` só sessões expiradas, sem atualização do NAS no prazo; `0` só as não expiradas.'
+              example: 0
+            filter_was_terminated:
+              type: number
+              enum: [0, 1]
+              description: '`1` só sessões que já tiveram o encerramento processado; `0` só as demais.'
+              example: 0
+            filter_closed:
+              type: number
+              enum: [0, 1]
+              description: '`1` só sessões fechadas; `0` só as abertas.'
+              example: 0
+            filter_service:
+              type: number
+              enum: [0, 1]
+              description: |
+                Dono da sessão.
+                `0` - só sessões de CPE (clientes).
+                `1` - só sessões de funcionários.
+              example: 0
+            filter_contract_status:
+              type: number
+              minimum: 0
+              description: |
+                Só sessões cujo contrato está numa das situações marcadas, somando os valores: `1` Desativado, `2` Ativado, `4` Alertado, `8` Pendente, `16` Bloqueado, `32` Cancelado.
+                Por exemplo, `18` traz os contratos ativados e os bloqueados. Sessões sem CPE ficam de fora. 0 não filtra.
+              example: 18
+            filter_cpe_status:
+              type: number
+              enum: [0, 1]
+              description: |
+                `1` - só sessões de CPE habilitada.
+                `0` - só sessões de CPE desabilitada ou sem CPE.
+              example: 1
+            filter_list_complete:
+              type: number
+              enum: [0, 1]
+              description: Com `1`, `stats` traz também os contadores separados por tipo de pacote RADIUS (`info_1` a `info_12`).
+              example: 0
+            search_term:
+              type: string
+              enum:
+                - session_username
+                - session_callingid
+                - session_calledid
+                - session_circuit_id
+                - session_v4_ip
+                - session_v6_px
+                - session_v6_pd
+                - session_nas_port_id
+                - nas_name
+                - cpe_pk
+              description: |
+                Campo em que procurar `search_value`.
+                `session_username` - login.
+                `session_callingid` - identificação de quem chama, em geral o MAC.
+                `session_calledid` - identificação chamada.
+                `session_circuit_id` - Circuit-ID.
+                `session_v4_ip` - IPv4.
+                `session_v6_px` - prefixo IPv6.
+                `session_v6_pd` - prefixo IPv6 delegado.
+                `session_nas_port_id` - porta no NAS.
+                `nas_name` - nome do NAS.
+                `cpe_pk` - CPE, pelo número exato.
+              example: session_username
+            search_value:
+              type: string
+              description: Texto procurado, em qualquer parte do campo escolhido em `search_term`; para `cpe_pk`, o número da CPE.
+              example: cliente
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              enum:
+                - session_key
+                - slot_id
+                - create_code
+                - session_status
+                - pass_code
+                - mac_code
+                - ip_code
+                - flag_start_acct
+                - flag_in_us
+                - flag_is_auth
+                - flag_is_saved
+                - flag_is_expired
+                - flag_is_closed
+                - flag_is_terminated
+                - flag_was_terminated
+                - flag_wait_disconnect
+                - flag_wait_coa
+                - session_username
+                - session_group
+                - session_realm
+                - session_callingid
+                - session_calledid
+                - session_v4_ip
+                - session_v6_px
+                - session_v6_pd
+                - session_service_type
+                - session_framed_proto
+                - session_idle_timeout
+                - session_timeout
+                - session_nas_ip
+                - session_nas_identifier
+                - session_nas_port_id
+                - session_nas_port_type
+                - session_nas_port
+                - contract_pk
+                - contract_status
+                - session_id
+                - session_ev_ts
+                - session_authentic
+                - session_acct_delay
+                - session_acct_time
+                - session_acct_interval
+                - session_terminate_cause
+                - session_acct_status
+                - nas_pk
+                - nas_name
+                - nas_enabled
+                - nas_vendor
+                - nas_addr
+                - cpe_pk
+                - cpe_status
+                - cpe_mac
+                - stats.total.pkt_last_sec
+                - stats.total.tx_byte
+                - stats.total.rx_byte
+              description: Campo da resposta pelo qual ordenar.
+              example: session_username
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sessões que atendem aos filtros, antes da paginação; com `session_key`, 1 ou 0.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    slot_id:
+                      type: number
+                      description: Posição da sessão na memória do Controllr.
+                    session_key:
+                      type: string
+                      description: Chave da sessão, usada em [Desconectar sessão online](#post-/aaa_ctl/session_online/disconnect); é `key_acct` quando a sessão está autenticada e `key_auth` antes disso.
+                    key_acct:
+                      type: string
+                      description: Chave de contabilização.
+                    key_auth:
+                      type: string
+                      description: Chave de autenticação.
+                    create_code:
+                      type: number
+                      description: Código de diagnóstico da criação da sessão.
+                    session_status:
+                      type: number
+                      enum: [0, 1, 2, 3, 4, 5, 6, 7, 8]
+                      description: |
+                        Situação da autenticação.
+                        `0` - iniciada.
+                        `1` - em login.
+                        `2` - autenticada.
+                        `3` - falhou: funcionário não encontrado.
+                        `4` - falhou: CPE não encontrada.
+                        `5` - falhou: CPE desabilitada.
+                        `6` - falhou: senha.
+                        `7` - falhou: MAC.
+                        `8` - falhou: IP.
+                    pass_code:
+                      type: number
+                      description: Código de diagnóstico da verificação de senha.
+                    mac_code:
+                      type: number
+                      description: Código de diagnóstico da verificação de MAC.
+                    ip_code:
+                      type: number
+                      description: Código de diagnóstico da entrega de IP.
+                    last_auth_sec:
+                      type: number
+                      description: Segundos desde a última autenticação; -1 quando nunca autenticou.
+                    last_save_sec:
+                      type: number
+                      description: Segundos desde a última gravação da sessão no banco; -1 quando nunca foi gravada.
+                    has_timer:
+                      type: number
+                      description: '`1` quando há uma verificação agendada para a sessão.'
+                    timer_id:
+                      type: number
+                    timer_last_interval:
+                      type: number
+                      description: Intervalo da última verificação agendada, em milissegundos.
+                    flag_dhcp_v4:
+                      type: number
+                      description: '`1` quando o IPv4 foi entregue por DHCP.'
+                    flag_dhcp_v6:
+                      type: number
+                      description: '`1` quando o IPv6 foi entregue por DHCP.'
+                    flag_start_acct:
+                      type: boolean
+                      description: Se o NAS já informou o início da contabilização.
+                    flag_is_mac:
+                      type: boolean
+                      description: Se o login é o MAC do equipamento.
+                    flag_in_use:
+                      type: boolean
+                    flag_is_auth:
+                      type: boolean
+                      description: Se a sessão está autenticada.
+                    flag_is_saved:
+                      type: boolean
+                      description: Se a sessão já foi gravada no banco.
+                    flag_is_expired:
+                      type: boolean
+                      description: Se o NAS deixou de atualizar a sessão no prazo.
+                    flag_is_closed:
+                      type: boolean
+                    flag_is_terminated:
+                      type: boolean
+                      description: Se a sessão foi encerrada.
+                    flag_was_terminated:
+                      type: boolean
+                    flag_wait_disconnect:
+                      type: boolean
+                      description: Se há um pedido de desconexão pendente.
+                    flag_wait_coa:
+                      type: boolean
+                      description: Se há uma mudança de parâmetros (CoA) pendente.
+                    flag_wait_save:
+                      type: boolean
+                    flag_wait_sql:
+                      type: boolean
+                    session_username:
+                      type: string
+                      description: Login.
+                    session_group:
+                      type: string
+                    session_realm:
+                      type: string
+                    session_callingid:
+                      type: string
+                      description: Identificação de quem chama (Calling-Station-Id), em geral o MAC do cliente.
+                    session_calledid:
+                      type: string
+                      description: Identificação chamada (Called-Station-Id).
+                    session_circuit_id:
+                      type: string
+                      description: Circuit-ID informado pelo NAS.
+                    session_v4_ip:
+                      type: string
+                      description: IPv4 entregue.
+                    session_v6_px:
+                      type: string
+                      description: Prefixo IPv6 da conexão.
+                    session_v6_pd:
+                      type: string
+                      description: Prefixo IPv6 delegado.
+                    session_service_type:
+                      type: number
+                      description: Tipo de serviço RADIUS (Service-Type), como `2` para Framed.
+                    session_framed_proto:
+                      type: number
+                      description: Protocolo RADIUS (Framed-Protocol), como `1` para PPP.
+                    session_idle_timeout:
+                      type: number
+                      description: Tempo máximo ocioso, em segundos; 0 é sem limite.
+                    session_timeout:
+                      type: number
+                      description: Tempo máximo de sessão, em segundos; 0 é sem limite.
+                    session_nas_ip:
+                      type: string
+                      description: IP do NAS informado no pacote RADIUS.
+                    session_nas_identifier:
+                      type: string
+                    session_nas_port_id:
+                      type: string
+                      description: Porta no NAS, como a interface PPPoE.
+                    session_nas_port_type:
+                      type: number
+                      description: Tipo de porta RADIUS (NAS-Port-Type), como `15` para Ethernet.
+                    session_nas_port:
+                      type: number
+                    session_id:
+                      type: string
+                      description: Identificador da sessão no NAS (Acct-Session-Id).
+                    session_ev_ts:
+                      type: number
+                      description: Horário do último evento informado pelo NAS, em segundos desde 1970 (Unix).
+                    session_authentic:
+                      type: number
+                      description: Quem autenticou (Acct-Authentic) - `1` RADIUS, `2` o próprio NAS.
+                    session_acct_delay:
+                      type: number
+                      description: Atraso informado pelo NAS no envio do consumo, em segundos.
+                    session_acct_time:
+                      type: number
+                      description: Tempo conectado informado pelo NAS, em segundos.
+                    session_acct_interval:
+                      type: number
+                      description: Intervalo entre atualizações de consumo, em segundos.
+                    session_terminate_cause:
+                      type: number
+                      description: Motivo do encerramento (Acct-Terminate-Cause); 0 enquanto conectada. Os valores estão em [Listar o histórico de sessões](#post-/aaa_ctl/session_history/list).
+                    session_acct_status:
+                      type: number
+                      description: |
+                        Último tipo de contabilização recebido (Acct-Status-Type).
+                        `1` - início.
+                        `2` - fim.
+                        `3` - atualização.
+                    nas_pk:
+                      type: number
+                      description: NAS da sessão; 0 quando não identificado.
+                    nas_name:
+                      type: string
+                    nas_enabled:
+                      type: boolean
+                    nas_vendor:
+                      type: number
+                      description: Fabricante do NAS, o mesmo código do cadastro do NAS.
+                    nas_addr:
+                      type: string
+                      description: Endereço do NAS no cadastro.
+                    contract_status:
+                      type: number
+                      enum: [0, 1, 2, 3, 4, 5]
+                      description: |
+                        Situação do contrato da CPE; 0 quando a sessão não tem CPE.
+                        `0` - Desativado.
+                        `1` - Ativado.
+                        `2` - Alertado.
+                        `3` - Pendente.
+                        `4` - Bloqueado.
+                        `5` - Cancelado.
+                    contract_pk:
+                      type: number
+                      description: Contrato da CPE; 0 quando não há.
+                    cpe_pk:
+                      type: number
+                      description: CPE da sessão; 0 quando não há.
+                    cpe_status:
+                      type: number
+                      description: '`1` quando a CPE está habilitada.'
+                    cpe_mac:
+                      type: string
+                      description: MAC cadastrado na CPE.
+                    staff_pk:
+                      type: number
+                      description: Funcionário da sessão, quando o login foi de um funcionário; 0 quando não.
+                    staff_name:
+                      type: string
+                    stats:
+                      type: object
+                      description: Estatísticas da sessão.
+                      properties:
+                        total:
+                          type: object
+                          description: Acumulados desde o início da sessão.
+                          properties:
+                            read_bytes:
+                              type: number
+                              description: Bytes de pacotes RADIUS da sessão processados com sucesso.
+                            read_count:
+                              type: number
+                              description: Pacotes RADIUS da sessão processados com sucesso.
+                            fail_bytes:
+                              type: number
+                            fail_count:
+                              type: number
+                              description: Pacotes RADIUS da sessão que falharam.
+                            rx_byte:
+                              type: number
+                              description: Volume enviado pelo cliente (upload), em KiB, informado pelo NAS.
+                            rx_pkt:
+                              type: number
+                            tx_byte:
+                              type: number
+                              description: Volume recebido pelo cliente (download), em KiB, informado pelo NAS.
+                            tx_pkt:
+                              type: number
+                            pkt_byte:
+                              type: number
+                            pkt_byte_fail:
+                              type: number
+                            pkt_count:
+                              type: number
+                            pkt_count_fail:
+                              type: number
+                            pkt_first_ts:
+                              type: number
+                              description: Primeiro pacote, em segundos desde 1970 (Unix).
+                            pkt_last_ts:
+                              type: number
+                              description: Último pacote, em segundos desde 1970 (Unix).
+                            pkt_first_sec:
+                              type: number
+                              description: Segundos desde o primeiro pacote; -1 quando não houve.
+                            pkt_last_sec:
+                              type: number
+                              description: Segundos desde o último pacote; -1 quando não houve.
+                            pkt_fail_ts:
+                              type: number
+                            pkt_fail_sec:
+                              type: number
+                        rates:
+                          type: object
+                          description: Mesmos campos de `total`; hoje vem sempre zerado.
+          example:
+            success: true
+            total: 1
+            results:
+              - slot_id: 12
+                session_key: 3f9a1c0d5b7e4a2f8c6d0e1b2a3c4d5e
+                key_acct: 3f9a1c0d5b7e4a2f8c6d0e1b2a3c4d5e
+                key_auth: 9b8a7c6d5e4f30211a2b3c4d5e6f7a8b
+                create_code: 0
+                session_status: 2
+                pass_code: 0
+                mac_code: 0
+                ip_code: 0
+                last_auth_sec: 108148
+                last_save_sec: 42
+                has_timer: 1
+                timer_id: 5
+                timer_last_interval: 300000
+                flag_dhcp_v4: 0
+                flag_dhcp_v6: 0
+                flag_start_acct: true
+                flag_is_mac: false
+                flag_in_use: true
+                flag_is_auth: true
+                flag_is_saved: true
+                flag_is_expired: false
+                flag_is_closed: false
+                flag_is_terminated: false
+                flag_was_terminated: false
+                flag_wait_disconnect: false
+                flag_wait_coa: false
+                flag_wait_save: false
+                flag_wait_sql: false
+                session_username: cliente.exemplo
+                session_group: ''
+                session_realm: ''
+                session_callingid: '00:00:5E:00:53:03'
+                session_calledid: pppoe-clientes
+                session_circuit_id: ''
+                session_v4_ip: 100.64.0.30
+                session_v6_px: ''
+                session_v6_pd: ''
+                session_service_type: 2
+                session_framed_proto: 1
+                session_idle_timeout: 0
+                session_timeout: 0
+                session_nas_ip: 192.0.2.1
+                session_nas_identifier: NAS Exemplo
+                session_nas_port_id: vlan100-clientes
+                session_nas_port_type: 15
+                session_nas_port: 15728652
+                session_id: '81a00012'
+                session_ev_ts: 1773162160
+                session_authentic: 1
+                session_acct_delay: 0
+                session_acct_time: 108148
+                session_acct_interval: 300
+                session_terminate_cause: 0
+                session_acct_status: 3
+                nas_pk: 1
+                nas_name: NAS Exemplo
+                nas_enabled: true
+                nas_vendor: 1
+                nas_addr: 192.0.2.1
+                contract_status: 1
+                contract_pk: 10
+                cpe_pk: 25
+                cpe_status: 1
+                cpe_mac: '00:00:5E:00:53:03'
+                staff_pk: 0
+                staff_name: ''
+                stats:
+                  total:
+                    read_bytes: 102400
+                    read_count: 362
+                    fail_bytes: 0
+                    fail_count: 0
+                    rx_byte: 1048576
+                    rx_pkt: 1200450
+                    tx_byte: 8388608
+                    tx_pkt: 6300120
+                    pkt_byte: 0
+                    pkt_byte_fail: 0
+                    pkt_count: 0
+                    pkt_count_fail: 0
+                    pkt_first_ts: 1773054012
+                    pkt_last_ts: 1773162160
+                    pkt_first_sec: 108148
+                    pkt_last_sec: 42
+                    pkt_fail_ts: 0
+                    pkt_fail_sec: -1
+                  rates:
+                    read_bytes: 0
+                    read_count: 0
+                    fail_bytes: 0
+                    fail_count: 0
+                    rx_byte: 0
+                    rx_pkt: 0
+                    tx_byte: 0
+                    tx_pkt: 0
+                    pkt_byte: 0
+                    pkt_byte_fail: 0
+                    pkt_count: 0
+                    pkt_count_fail: 0
+                    pkt_first_ts: 0
+                    pkt_last_ts: 0
+                    pkt_first_sec: -1
+                    pkt_last_sec: -1
+                    pkt_fail_ts: 0
+                    pkt_fail_sec: -1
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

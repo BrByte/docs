@@ -1,0 +1,151 @@
+post:
+  tags:
+    - Tarefas do Suporte
+  operationId: supportCtlTaskDelete
+  summary: Excluir tarefa de ordem de serviço
+  description: |
+    Exclui uma tarefa de ordem de serviço (OS) definitivamente, junto com a lista de materiais dela.
+    Uma tarefa já usada em alguma OS, mesmo cancelada ou excluída, não pode ser excluída: a chamada responde 400 com `message` `23503` e nada muda.
+    Para tirar de uso uma tarefa que já tem OS, desative-a com `/support_ctl/task/update`.
+    Devolve a tarefa excluída, com todos os campos, em `results[0]`; quando `task_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `support_ctl/task/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            task_pk:
+              type: number
+              minimum: 1
+              description: Tarefa a excluir.
+              example: 23
+          required:
+            - task_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  description: A tarefa excluída, com os mesmos campos de `/support_ctl/task/list` sem o nome do modelo e os contadores.
+                  properties:
+                    task_pk:
+                      type: number
+                    task_name:
+                      type: string
+                    task_desc:
+                      type: string
+                    task_color:
+                      type: string
+                    task_date_cad:
+                      type: string
+                    task_date_last:
+                      type: string
+                    task_deleted:
+                      type: boolean
+                    task_active:
+                      type: boolean
+                    task_client_active:
+                      type: boolean
+                    task_ivr_active:
+                      type: boolean
+                    task_step_desc:
+                      type: number
+                    task_undo_desc:
+                      type: number
+                    task_finish_desc:
+                      type: number
+                    task_finish_sign:
+                      type: number
+                    task_finish_annex:
+                      type: number
+                    task_finish_loc:
+                      type: number
+                    task_finish_obs:
+                      type: number
+                    task_address_loc:
+                      type: number
+                    task_amount:
+                      type: string
+                    task_priority:
+                      type: number
+                    task_sla:
+                      type: number
+                      description: Prazo de atendimento sugerido, em minutos.
+                    task_book_extra:
+                      type: number
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                    tpl_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - task_pk: 23
+                task_name: 2.3 Instalação Fibra Empresarial
+                task_desc: Instalação de internet por fibra para empresas
+                task_color: '#00F000'
+                task_date_cad: '2026-03-01 10:00:00'
+                task_date_last: '2026-03-01 10:00:00'
+                task_deleted: false
+                task_active: true
+                task_client_active: false
+                task_ivr_active: true
+                task_step_desc: 0
+                task_undo_desc: 0
+                task_finish_desc: 0
+                task_finish_sign: 0
+                task_finish_annex: 0
+                task_finish_loc: 0
+                task_finish_obs: 0
+                task_address_loc: 0
+                task_amount: '0'
+                task_priority: 5
+                task_sla: 2880
+                task_book_extra: 0
+                plan_pk: null
+                tpl_pk: 2
+    '400':
+      description: Parâmetros inválidos, ou a tarefa já foi usada em alguma ordem de serviço
+      content:
+        application/json:
+          examples:
+            parametro:
+              summary: Parâmetro ausente ou inválido
+              value:
+                success: false
+                errors:
+                  - id: task_pk
+                    msg: Required Field
+                code: 4
+            em_uso:
+              summary: Tarefa usada em ordem de serviço
+              value:
+                success: false
+                code: 3
+                message: '23503'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

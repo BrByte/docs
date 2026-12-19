@@ -1,0 +1,117 @@
+post:
+  tags:
+    - Endereço
+  operationId: controllrctlAddressesListCombo
+  summary: Listar endereços de clientes para seleção
+  description: |
+    Lista os endereços de clientes em forma resumida, para preencher uma caixa de seleção.
+    Cada endereço traz o identificador, o nome, o logradouro com o número em um só texto, a marca de padrão e o cliente.
+    Sem filtro, devolve os endereços de todos os clientes; para os de um cliente, filtre por `client_pk` com [where](#where).
+    No filtro, `address` é o logradouro sem o número.
+
+    Com `join` 1 cada endereço traz também `client_complete_name`, `client_type` e `client_status`.
+    Nesse modo `client_pk` sem prefixo faz a consulta falhar: no filtro e na ordenação use a forma com o prefixo `addresses`, como no exemplo de `where`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/addresses/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            join:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                `1` - inclui nome, tipo e situação do cliente em cada endereço.
+                Ausente ou `0` - só os campos do endereço.
+              example: 0
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"addresses.client_pk","oper":5,"value":35}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: address_identification
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de endereços que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    address_pk:
+                      type: number
+                      description: Identificador do endereço.
+                    address_identification:
+                      type: string
+                      description: Nome do endereço para o cliente, como `Casa`.
+                    address:
+                      type: string
+                      description: Logradouro e número, separados por vírgula.
+                    address_default:
+                      type: number
+                      description: '`1` quando é o endereço padrão do cliente, `0` quando não.'
+                    client_pk:
+                      type: number
+                      description: Cliente dono do endereço.
+                    client_complete_name:
+                      type: string
+                      description: Nome completo do cliente. Só com `join` 1.
+                    client_type:
+                      type: number
+                      description: '`0` pessoa física, `1` pessoa jurídica. Só com `join` 1.'
+                    client_status:
+                      type: number
+                      description: '`0` ativo, `1` desativado, `2` interessado. Só com `join` 1.'
+          example:
+            success: true
+            total: 2
+            results:
+              - address_pk: 1287
+                address_identification: Casa
+                address: Rua das Palmeiras, 120
+                address_default: 1
+                client_pk: 35
+              - address_pk: 1288
+                address_identification: Trabalho
+                address: Avenida Afonso Pena, 1500
+                address_default: 0
+                client_pk: 35
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

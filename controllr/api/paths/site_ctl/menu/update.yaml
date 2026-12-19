@@ -1,0 +1,103 @@
+post:
+  tags:
+    - Site do Provedor
+  operationId: siteCtlMenuUpdate
+  summary: Alterar item do menu do site
+  description: |
+    Altera um item do menu do site.
+    Só os campos enviados mudam.
+    `menu_father_pk` 0 move o item para o primeiro nível; um item pai que é o próprio item ou um dos seus subitens é recusado com erro em `menu_father_pk`.
+    Um `menu_order` ou `menu_target` negativo é ignorado.
+    Devolve em `results[0]` o identificador e o título do item; quando `menu_pk` não existe, nada muda, `results` vem vazio e `total` é 0.
+    O menu publicado no site é atualizado logo após a resposta.
+    Aspas duplas (`"`) ou barra invertida no título ou no link tornam inválido o JSON de `/site_ctl/menu/list` e `/site_ctl/menu/list_tree`.
+
+    **Acesso:** área administrativa; permissão `site_ctl/menu/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            menu_pk:
+              type: number
+              description: Item a alterar.
+              example: 14
+            menu_title:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Texto do item no menu.
+              example: Planos
+            menu_href:
+              type: string
+              maxLength: 512
+              description: Link aberto pelo item; vazio apaga o link.
+              example: /planos
+            menu_father_pk:
+              type: number
+              description: Novo item pai; 0 move o item para o primeiro nível.
+              example: 0
+            menu_order:
+              type: number
+              description: Posição entre os itens do mesmo nível; menor vem primeiro.
+              example: 2
+            menu_target:
+              type: number
+              enum: [0, 1]
+              description: |
+                Onde o link abre.
+                `0` - na mesma aba.
+                `1` - em uma nova aba.
+              example: 1
+            menu_active:
+              type: boolean
+              description: Se o item aparece no site. Aceita `1`/`0`, `true`/`false` ou `on`/`off`.
+              example: true
+          required:
+            - menu_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    menu_pk:
+                      type: number
+                    menu_title:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - menu_pk: 14
+                menu_title: Planos
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: menu_father_pk
+                msg: Invalid Value
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

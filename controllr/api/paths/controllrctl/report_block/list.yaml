@@ -1,0 +1,201 @@
+post:
+  tags:
+    - Relatório de Bloqueio
+  operationId: controllrctlReportBlockList
+  summary: Listar o histórico de bloqueios
+  description: |
+    Lista o histórico de mudanças de situação de logins (CPEs) por cobrança, com a fatura que as motivou, o contrato e o cliente.
+    A versão atual do sistema não acrescenta registros a este histórico: a lista traz só o que foi gravado por versões anteriores.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+    No filtro, `client_pk` e `contract_pk` existem em mais de uma origem e, sem prefixo, fazem a consulta falhar: use os prefixos `client` e `contract`, como no exemplo de `where`.
+    Não há filtro de escritório: o operador vê registros de clientes de todos os escritórios.
+    `invoice_amount_document` vem como texto.
+
+    **Acesso:** área administrativa; permissão `controllrctl/report_block/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"client.client_pk","oper":5,"value":35},{"field":"AND"},{"field":"report_date","oper":3,"value":"2026-01-01 00:00:00"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: report_date
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de registros que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    report_pk:
+                      type: number
+                      description: Identificador do registro.
+                    report_date:
+                      type: string
+                      description: Data da mudança, `AAAA-MM-DD HH:MM:SS`.
+                    report_type:
+                      type: number
+                      enum: [0, 1, 2, 3, 4, 5]
+                      description: |
+                        Situação aplicada.
+                        `0` - Desativado.
+                        `1` - Ativo.
+                        `2` - Alertado.
+                        `3` - Pendente.
+                        `4` - Bloqueado.
+                        `5` - Cancelado.
+                    report_user:
+                      type: string
+                      description: Quem aplicou a mudança; `-` quando não informado.
+                    cpe_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Login (CPE) afetado.
+                    cpe_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Usuário do login.
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fatura que motivou a mudança.
+                    invoice_date_due:
+                      type:
+                        - string
+                        - 'null'
+                      description: Vencimento da fatura, `AAAA-MM-DD`.
+                    invoice_date_credit:
+                      type:
+                        - string
+                        - 'null'
+                      description: Crédito do pagamento, `AAAA-MM-DD HH:MM:SS`; nulo enquanto não paga.
+                    invoice_nosso_num:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nosso número do boleto.
+                    invoice_amount_document:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor da fatura, como texto.
+                    invoice_deleted:
+                      type:
+                        - boolean
+                        - 'null'
+                      description: Se a fatura foi excluída.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                    client_complete_name:
+                      type:
+                        - string
+                        - 'null'
+                    client_username:
+                      type:
+                        - string
+                        - 'null'
+                    client_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`0` ativo, `1` desativado, `2` interessado.'
+                    client_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`0` pessoa física, `1` pessoa jurídica.'
+                    client_date_cad:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cadastro do cliente, `AAAA-MM-DD HH:MM:SS`.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório do cliente.
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                    contract_number:
+                      type:
+                        - number
+                        - 'null'
+                      description: Número do contrato.
+                    contract_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: Situação atual do contrato, com os mesmos códigos de `report_type`.
+          example:
+            success: true
+            total: 1
+            results:
+              - report_pk: 8812
+                report_date: '2026-03-01 03:10:00'
+                report_type: 4
+                report_user: '-'
+                cpe_pk: 341
+                cpe_username: cliente.exemplo
+                invoice_pk: 90210
+                invoice_date_due: '2026-02-10'
+                invoice_date_credit: null
+                invoice_nosso_num: '000000090210'
+                invoice_amount_document: '99.90'
+                invoice_deleted: false
+                client_pk: 35
+                client_complete_name: Cliente Exemplo
+                client_username: cliente.exemplo
+                client_status: 0
+                client_type: 0
+                client_date_cad: '2026-01-14 10:22:31'
+                offices_pk: 1
+                contract_pk: 130
+                contract_number: 130
+                contract_status: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

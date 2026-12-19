@@ -1,0 +1,184 @@
+post:
+  tags:
+    - Serviços
+  operationId: controllrctlCoServiceList
+  summary: Listar serviços
+  description: |
+    Lista o catálogo de serviços, sem os planos de Internet.
+    Cada serviço vem com todos os campos do cadastro, inclusive as chaves de acesso da integração, e com o uso do serviço nos contratos.
+    `count_item_ref` e `sum_item_ref` dão quantos itens de contrato não excluídos usam o serviço e a soma dos seus valores líquidos (valor menos desconto mais acréscimos).
+    Os pares `count_item_N` e `sum_item_N` separam esses itens pelo tipo do item, para os tipos 0, 1, 2, 3, 4, 5 e 14; `count_item_un` e `sum_item_un` juntam os demais tipos.
+    `count_item_deleted` e `sum_item_deleted` contam os itens de contrato excluídos.
+    As somas vêm nulas quando o serviço não tem itens.
+    Um operador vinculado a escritórios, que não seja administrador, vê só os serviços desses escritórios.
+    Filtre com [where](#where) sobre os campos do serviço e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/co_service/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"plan_item_type","oper":5,"value":4}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: plan_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de serviços que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                description: Cada serviço traz os campos do cadastro, os mesmos devolvidos por `/controllrctl/co_service/create`, e os campos de uso abaixo.
+                items:
+                  type: object
+                  properties:
+                    plan_pk:
+                      type: number
+                    plan_name:
+                      type: string
+                    plan_tag:
+                      type: string
+                    plan_desc:
+                      type:
+                        - string
+                        - 'null'
+                    plan_color:
+                      type: string
+                    plan_amount:
+                      type: string
+                      description: Valor, como texto decimal.
+                    plan_active:
+                      type: boolean
+                    plan_run:
+                      type: number
+                    plan_item_type:
+                      type: number
+                      description: Tipo do serviço; veja `plan_item_type` em `/controllrctl/co_service/create`.
+                    plan_sub_type:
+                      type: number
+                      description: Parceiro da integração; veja `plan_sub_type` em `/controllrctl/co_service/create`.
+                    plan_tax_model:
+                      type: number
+                    offices_pk:
+                      type: number
+                    tax_trib_pk:
+                      type:
+                        - number
+                        - 'null'
+                    plan_key_1:
+                      type:
+                        - string
+                        - 'null'
+                      description: Chave de acesso da integração, em texto puro; também vêm `plan_key_2`, `plan_key_3` e `plan_key_4`.
+                    plan_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    plan_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    count_item_ref:
+                      type: number
+                      description: Itens de contrato não excluídos com o serviço.
+                    sum_item_ref:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores líquidos desses itens, como texto decimal.
+                    count_item_0:
+                      type: number
+                      description: Itens do tipo 0; existem também `count_item_1` a `count_item_5` e `count_item_14`.
+                    sum_item_0:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos itens do tipo 0; existem também `sum_item_1` a `sum_item_5` e `sum_item_14`.
+                    count_item_un:
+                      type: number
+                      description: Itens de outros tipos.
+                    sum_item_un:
+                      type:
+                        - string
+                        - 'null'
+                    count_item_deleted:
+                      type: number
+                      description: Itens de contrato excluídos com o serviço.
+                    sum_item_deleted:
+                      type:
+                        - string
+                        - 'null'
+                    count_item_5:
+                      type: number
+                      description: Itens do tipo 5.
+                    sum_item_5:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos itens do tipo 5.
+          example:
+            success: true
+            total: 1
+            results:
+              - plan_pk: 12
+                plan_name: Aluguel de roteador
+                plan_tag: aluguel_roteador
+                plan_desc: Comodato de roteador wireless
+                plan_color: '#0030FF'
+                plan_amount: '15.00'
+                plan_active: true
+                plan_run: 1
+                plan_item_type: 5
+                plan_sub_type: 0
+                plan_tax_model: 21
+                offices_pk: 1
+                tax_trib_pk: 3
+                plan_key_1: null
+                plan_date_add: '2026-03-10 09:12:44'
+                plan_date_edt: '2026-03-11 14:03:41'
+                count_item_ref: 32
+                sum_item_ref: '480.00'
+                count_item_0: 0
+                sum_item_0: null
+                count_item_5: 32
+                sum_item_5: '480.00'
+                count_item_un: 0
+                sum_item_un: null
+                count_item_deleted: 2
+                sum_item_deleted: '30.00'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

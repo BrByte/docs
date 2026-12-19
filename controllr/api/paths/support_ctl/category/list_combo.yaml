@@ -1,0 +1,99 @@
+post:
+  tags:
+    - Categorias de Suporte
+  operationId: supportCtlCategoryListCombo
+  summary: Listar categorias de ticket para seleção
+  description: |
+    Lista as categorias de ticket com os campos que um formulário precisa para oferecê-las numa caixa de seleção.
+    Traz todas as categorias, ativas ou não; para só as ativas, filtre com [where](#where) por `category_active`, que pode ser usado no filtro mesmo sem vir na resposta.
+    A prioridade e o prazo de atendimento vêm para preencher os valores sugeridos do ticket quando a categoria é escolhida.
+
+    **Acesso:** área administrativa; permissão `support_ctl/category/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"category_active","oper":5,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: category_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de categorias que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    category_pk:
+                      type: number
+                      description: Identificador da categoria.
+                    category_name:
+                      type: string
+                    category_color:
+                      type: string
+                      description: Cor de destaque no painel, como `#FFF300`.
+                    category_priority:
+                      type: number
+                      description: Prioridade sugerida para o ticket, de 1 a 10.
+                    category_sla:
+                      type: number
+                      description: Prazo de atendimento sugerido para o ticket, em minutos; 0 é sem prazo.
+          example:
+            success: true
+            total: 3
+            results:
+              - category_pk: 4
+                category_name: Instalação
+                category_color: '#00BAFF'
+                category_priority: 5
+                category_sla: 2880
+              - category_pk: 8
+                category_name: Ouvidoria e Administrativo
+                category_color: '#5900FF'
+                category_priority: 5
+                category_sla: 2880
+              - category_pk: 1
+                category_name: Suporte Técnico
+                category_color: '#FFF300'
+                category_priority: 5
+                category_sla: 2880
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

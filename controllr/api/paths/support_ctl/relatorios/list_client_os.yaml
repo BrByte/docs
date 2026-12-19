@@ -1,0 +1,147 @@
+post:
+  tags:
+    - Clientes Ordem de Serviço
+  operationId: supportCtlRelatoriosListClientOs
+  summary: Gerar relatório de ordens de serviço por cliente
+  description: |
+    Conta as ordens de serviço pelo cliente do ticket e por período de criação: uma linha para cada cliente em cada dia, semana, mês ou ano.
+    `load_type` escolhe o período; ausente ou com outro valor, vale dia.
+    Entram as ordens de serviço não excluídas, inclusive as de tickets que foram excluídos.
+    As OS de tickets sem cliente formam linhas com `client_pk` e `client_complete_name` nulos.
+
+    `where` filtra as OS antes da contagem, com os campos da OS, do ticket e do cliente, como `op_date_create`, `op_status`, `task_pk`, `ticket_status` ou `client_complete_name`.
+    Para filtrar um cliente escreva o campo como no exemplo de `where`: `client_pk`, `staff_pk`, `user_pk` e `category_pk` existem em mais de uma origem e, sem prefixo, fazem a consulta falhar.
+    Os campos calculados da resposta, como `os_date` e `os_count`, não servem como filtro, mas servem em `sort`.
+    Sem `sort` a ordem das linhas não é garantida.
+    `total` é o número de linhas do relatório, e `start` e `limit` paginam essas linhas.
+
+    `op_amount_total_paid` soma o valor das OS com cobrança gerada e ainda não paga: apesar do nome, as OS cuja cobrança já foi paga não entram.
+    `os_count_sla` é calculado no momento da consulta.
+    O relatório cobre todas as OS: não aplica a restrição por escritório nem a de operador restrito.
+
+    **Acesso:** área administrativa; permissão `support_ctl/report/client_os`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            load_type:
+              type: number
+              enum:
+                - 1
+                - 2
+                - 3
+                - 4
+              description: |
+                Período de cada linha. Ausente ou outro valor vale `1`.
+                `1` - dia.
+                `2` - semana, de segunda a domingo.
+                `3` - mês.
+                `4` - ano.
+              example: 3
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"client.client_pk","oper":5,"value":5},{"field":"AND"},{"field":"op_date_create","oper":4,"value":"2026-01-01 00:00:00"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: os_count
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Número de linhas do relatório, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Cliente do ticket das OS; nulo quando o ticket não tem cliente.
+                    client_complete_name:
+                      type:
+                        - string
+                        - 'null'
+                    os_date:
+                      type: string
+                      description: Primeiro dia do período, `AAAA-MM-DD`; na semana, a segunda-feira.
+                    os_date_number:
+                      type: string
+                      description: |
+                        Número do período, em texto.
+                        Dia: o dia do mês.
+                        Semana: o número da semana no ano.
+                        Mês: o mês, de 1 a 12.
+                        Ano: o ano.
+                    os_count:
+                      type: number
+                      description: OS criadas no período.
+                    op_amount_total:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor dessas OS.
+                    op_amount_total_paid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor das OS com cobrança gerada e ainda não paga; as já pagas não entram.
+                    os_count_cancel:
+                      type: number
+                      description: Quantas foram canceladas.
+                    os_count_close:
+                      type: number
+                      description: Quantas foram fechadas sem terem sido canceladas.
+                    os_count_sla:
+                      type: number
+                      description: Quantas não foram finalizadas nem canceladas e têm o SLA definido e já vencido.
+          example:
+            success: true
+            total: 1
+            results:
+              - client_pk: 5
+                client_complete_name: Cliente Exemplo
+                os_date: '2026-07-01'
+                os_date_number: '7'
+                os_count: 2
+                op_amount_total: '150.00'
+                op_amount_total_paid: '0'
+                os_count_cancel: 0
+                os_count_close: 2
+                os_count_sla: 0
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

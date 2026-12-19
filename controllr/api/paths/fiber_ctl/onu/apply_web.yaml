@@ -1,0 +1,400 @@
+post:
+  tags:
+    - Fibra Registrada
+  operationId: fiberCtlOnuApplyWeb
+  summary: Configurar o acesso web da ONU
+  description: |
+    Grava o usuário e a senha de acesso à página de gerência da ONU e envia à OLT o modelo de comandos de acesso web escolhido em `web_tpl_pk`.
+    `web_tpl_pk` é obrigatório na prática: ausente, inexistente ou de outro tipo responde 400; o modelo passa a ser o modelo web da ONU.
+    Envie `onu_webcfg_login` e `onu_webcfg_password`; sem eles, vale o que já está guardado na ONU.
+    A ONU é identificada pela OLT e pela posição na PON (`frame_id`, `slot_id`, `port_id`, `onu_id`), como aparece em `/fiber_ctl/onu/list`; não encontrada, responde 400 com `ONU not found [f/s/p/o]`.
+    Só vale para OLTs acessadas diretamente; uma OLT sincronizada de um gerenciador de fibra responde 400 com `Olt PK [N] not found`.
+    Todos os campos de configuração aceitos aqui são os mesmos de `/fiber_ctl/onu/apply_wan`: os enviados atualizam o cadastro da ONU, os ausentes mantêm o valor atual, qualquer que seja a ação.
+    O cadastro é criado na primeira configuração da ONU e atualizado nas seguintes; a resposta traz o cadastro gravado em `results[0]`, com o login, o cliente, o contrato e o ponto de distribuição vinculados.
+    Os comandos vão para uma fila e são enviados à OLT em seguida, sem esperar; acompanhe em `onu_cmd_status` de `/fiber_ctl/onu/list`.
+    Um comando do mesmo tipo ainda em envio para a ONU responde 400 com `Waiting for the response from the previous one`.
+    Um texto maior que o tamanho do cadastro, ou um serial já cadastrado na mesma OLT, responde com o erro do banco.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/onu/apply_web`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            olt_pk:
+              type: number
+              description: OLT da ONU.
+              example: 3
+            frame_id:
+              type: number
+              description: Frame (chassi) da ONU, como em `/fiber_ctl/onu/list`.
+              example: 1
+            slot_id:
+              type: number
+              description: Slot (placa) da ONU.
+              example: 12
+            port_id:
+              type: number
+              description: Porta PON da ONU.
+              example: 1
+            onu_id:
+              type: number
+              description: Número da ONU na porta PON.
+              example: 1
+            cpe_pk:
+              type: number
+              description: Login (CPE) a vincular à ONU; o cliente e o contrato exibidos vêm dele. Ausente ou 0 mantém o vínculo atual.
+              example: 17
+            contract_pk:
+              type: number
+              description: Aceito mas sem efeito duradouro; o contrato exibido vem do login vinculado.
+              example: 10
+            wan_tpl_pk:
+              type: number
+              description: Modelo de comandos WAN a usar e guardar na ONU; precisa ser do tipo WAN. Ausente ou 0 mantém o atual.
+              example: 1002
+            web_tpl_pk:
+              type: number
+              description: Modelo de comandos de acesso web a enviar; precisa ser do tipo Web e passa a ser o modelo web da ONU.
+              example: 1003
+            wifi_tpl_pk:
+              type: number
+              description: Modelo de comandos de Wi-Fi; precisa ser do tipo Wi-Fi.
+              example: 1004
+            onu_name:
+              type: string
+              maxLength: 64
+              description: Nome da ONU. Até 64 caracteres; mais que isso responde erro ao gravar.
+              example: cliente.exemplo
+            onu_wancfg_conntype:
+              type: number
+              enum:
+                - 1
+                - 2
+              description: |
+                Tipo de conexão WAN; ausente mantém o atual.
+                `1` - bridge.
+                `2` - roteador.
+              example: 2
+            onu_wancfg_vlanid:
+              type: number
+              minimum: 0
+              description: VLAN de serviço. Ausente mantém a atual.
+              example: 200
+            onu_wancfg_user_vlanid:
+              type: number
+              minimum: 0
+              description: VLAN do usuário. Ausente mantém a atual.
+              example: 200
+            onu_wancfg_cos:
+              type: number
+              minimum: 0
+              description: Prioridade (CoS) da VLAN. Ausente mantém a atual.
+              example: 0
+            onu_wancfg_tcont:
+              type: number
+              minimum: 0
+              description: T-CONT. Ausente mantém o atual.
+              example: 2
+            onu_wancfg_gemport:
+              type: number
+              minimum: 0
+              description: GEM port. Ausente mantém a atual.
+              example: 1
+            onu_wancfg_svlan:
+              type: number
+              minimum: 0
+              description: VLAN externa (S-VLAN, QinQ). Ausente mantém a atual.
+              example: 0
+            onu_wancfg_stpid:
+              type: number
+              minimum: 0
+              description: TPID da S-VLAN. Ausente mantém o atual.
+              example: 0
+            onu_wancfg_scos:
+              type: number
+              minimum: 0
+              description: Prioridade (CoS) da S-VLAN. Ausente mantém a atual.
+              example: 0
+            onu_wancfg_pon_profile:
+              type: string
+              maxLength: 64
+              description: Perfil PON usado pelo modelo de comandos. Até 64 caracteres.
+              example: perfil-200
+            onu_wancfg_pppoe_username:
+              type: string
+              maxLength: 64
+              description: Usuário PPPoE configurado na ONU em modo roteador. Até 64 caracteres.
+              example: cliente.exemplo
+            onu_wancfg_pppoe_passwd:
+              type: string
+              maxLength: 64
+              description: Senha PPPoE. Até 64 caracteres.
+              example: senha-exemplo
+            onu_wancfg_pppoe_svcname:
+              type: string
+              maxLength: 120
+              description: Nome de serviço PPPoE. Usado pelo modelo de comandos, mas não guardado no cadastro.
+              example: ''
+            onu_webcfg_login:
+              type: string
+              maxLength: 32
+              description: Usuário de acesso à página de gerência da ONU. Até 32 caracteres.
+              example: admin
+            onu_webcfg_password:
+              type: string
+              maxLength: 32
+              description: Senha de acesso à página de gerência. Até 32 caracteres.
+              example: senha-web
+            onu_wificfg_name:
+              type: string
+              maxLength: 32
+              description: Nome da rede Wi-Fi (SSID). Até 32 caracteres.
+              example: Cliente Exemplo
+            onu_wificfg_password:
+              type: string
+              maxLength: 64
+              description: Senha da rede Wi-Fi. Até 64 caracteres.
+              example: senha-wifi
+          required:
+            - olt_pk
+            - frame_id
+            - slot_id
+            - port_id
+            - onu_id
+            - web_tpl_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    onu_pk:
+                      type: number
+                      description: Identificador do cadastro da ONU.
+                    olt_pk:
+                      type: number
+                    cpe_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Login (CPE) vinculado.
+                    wan_tpl_pk:
+                      type:
+                        - number
+                        - 'null'
+                    web_tpl_pk:
+                      type:
+                        - number
+                        - 'null'
+                    wifi_tpl_pk:
+                      type:
+                        - number
+                        - 'null'
+                    onu_frame_id:
+                      type: number
+                    onu_slot_id:
+                      type: number
+                    onu_port_id:
+                      type: number
+                    onu_onu_id:
+                      type: number
+                    onu_name:
+                      type: string
+                    onu_serial:
+                      type: string
+                      description: Serial em maiúsculas.
+                    onu_conntype:
+                      type: number
+                      description: '`0` não definido, `1` bridge, `2` roteador.'
+                    onu_vlan:
+                      type: number
+                    onu_user_vlan:
+                      type: number
+                    onu_cos:
+                      type: number
+                    onu_tcont:
+                      type: number
+                    onu_gemport:
+                      type: number
+                    onu_svlan:
+                      type: number
+                    onu_stpid:
+                      type: number
+                    onu_scos:
+                      type: number
+                    onu_pon_profile:
+                      type: string
+                    onu_username:
+                      type: string
+                      description: Usuário PPPoE.
+                    onu_password:
+                      type: string
+                      description: Senha PPPoE, em texto puro.
+                    onu_web_login:
+                      type: string
+                    onu_web_passwd:
+                      type: string
+                    onu_ssid_name:
+                      type: string
+                    onu_ssid_passwd:
+                      type: string
+                    onu_date_add:
+                      type: string
+                      description: '`AAAA-MM-DD HH:MM:SS`.'
+                    onu_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Cliente do login vinculado.
+                    client_complete_name:
+                      type:
+                        - string
+                        - 'null'
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                    contract_number:
+                      type:
+                        - number
+                        - 'null'
+                    cpe_username:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_password:
+                      type:
+                        - string
+                        - 'null'
+                      description: Senha do login vinculado, em texto puro.
+                    cpe_sessions:
+                      type:
+                        - number
+                        - 'null'
+                    cpe_circuit_id:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_v4_ip_last:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_v6_px_last:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_v6_pd_last:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_dp_port:
+                      type:
+                        - number
+                        - 'null'
+                    dp_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Ponto de distribuição do login.
+                    dp_name:
+                      type:
+                        - string
+                        - 'null'
+                    dp_id:
+                      type:
+                        - number
+                        - 'null'
+                    ds_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Setor de distribuição.
+                    ds_name:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - onu_pk: 2
+                olt_pk: 3
+                cpe_pk: 17
+                wan_tpl_pk: 1002
+                web_tpl_pk: 1003
+                wifi_tpl_pk: null
+                onu_frame_id: 1
+                onu_slot_id: 12
+                onu_port_id: 1
+                onu_onu_id: 1
+                onu_name: cliente.exemplo
+                onu_serial: ZTEGC0000001
+                onu_conntype: 2
+                onu_vlan: 200
+                onu_user_vlan: 200
+                onu_cos: 0
+                onu_tcont: 2
+                onu_gemport: 1
+                onu_svlan: 0
+                onu_stpid: 0
+                onu_scos: 0
+                onu_pon_profile: ''
+                onu_username: cliente.exemplo
+                onu_password: senha-exemplo
+                onu_web_login: admin
+                onu_web_passwd: senha-web
+                onu_ssid_name: ''
+                onu_ssid_passwd: ''
+                onu_date_add: '2026-07-02 17:57:53'
+                onu_date_edt: '2026-07-02 18:10:04'
+                client_pk: 5
+                client_complete_name: Cliente Exemplo
+                contract_pk: 10
+                contract_number: 10
+                cpe_username: cliente.exemplo
+                cpe_password: senha-exemplo
+                cpe_sessions: 1
+                cpe_circuit_id: ''
+                cpe_v4_ip_last: 100.64.0.10
+                cpe_v6_px_last: ''
+                cpe_v6_pd_last: ''
+                cpe_dp_port: 3
+                dp_pk: 4
+                dp_name: CTO 01
+                dp_id: 1
+                ds_pk: 2
+                ds_name: Setor Centro
+    '400':
+      description: Parâmetros inválidos ou ONU não encontrada
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: web_tpl_pk
+                msg: 'Template [-1] not found'
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

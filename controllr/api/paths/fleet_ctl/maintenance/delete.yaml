@@ -1,0 +1,125 @@
+post:
+  tags:
+    - Manutenção de Frota
+  operationId: fleetCtlMaintenanceDelete
+  summary: Excluir manutenção de veículo
+  description: |
+    Exclui definitivamente uma manutenção de veículo.
+    A conta a pagar ligada a ela não é excluída.
+    Devolve a manutenção excluída em `results[0]`, com os campos gravados; quando `maintenance_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/maintenance/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            maintenance_pk:
+              type: number
+              description: Manutenção a excluir.
+              example: 18
+          required:
+            - maintenance_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    maintenance_pk:
+                      type: number
+                    maintenance_desc:
+                      type:
+                        - string
+                        - 'null'
+                    maintenance_status:
+                      type: number
+                      description: Situação; veja `/fleet_ctl/maintenance/list`.
+                    maintenance_odometer_alert:
+                      type:
+                        - number
+                        - 'null'
+                    maintenance_date_sched:
+                      type:
+                        - string
+                        - 'null'
+                    maintenance_date_alert:
+                      type:
+                        - string
+                        - 'null'
+                    maintenance_date_executed:
+                      type:
+                        - string
+                        - 'null'
+                    maintenance_date_add:
+                      type: string
+                    maintenance_date_edt:
+                      type: string
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                    vehicle_pk:
+                      type:
+                        - number
+                        - 'null'
+                    suppliers_pk:
+                      type:
+                        - number
+                        - 'null'
+                    financial_payables_pk:
+                      type:
+                        - number
+                        - 'null'
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - maintenance_pk: 18
+                maintenance_desc: Troca de óleo e filtro
+                maintenance_status: 3
+                maintenance_odometer_alert: 85000
+                maintenance_date_sched: '2026-06-01 09:00:00'
+                maintenance_date_alert: '2026-05-25 09:00:00'
+                maintenance_date_executed: null
+                maintenance_date_add: '2026-05-10 14:02:31'
+                maintenance_date_edt: '2026-05-12 10:15:00'
+                category_pk: 4
+                vehicle_pk: 2
+                suppliers_pk: null
+                financial_payables_pk: null
+                user_pk: 7
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: maintenance_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

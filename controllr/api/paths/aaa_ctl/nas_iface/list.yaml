@@ -1,0 +1,324 @@
+post:
+  tags:
+    - Monitoramento do NAS
+  operationId: aaaCtlNasIfaceList
+  summary: Listar interfaces dos NAS
+  description: |
+    Lista as interfaces de rede dos NAS, com contadores e taxas de tráfego, como estavam na última coleta que o Controllr fez em cada equipamento.
+    Os dados não vêm do cadastro: refletem o estado do NAS no momento da última leitura.
+    Sem `nas_pk`, junta numa só lista as interfaces de todos os NAS; com `nas_pk`, só as daquele NAS.
+    Um `nas_pk` que não existe devolve a lista vazia, sem erro.
+
+    Não aceita [where](#where): filtre com os campos `filter_interface_*` e com a busca `search_term` e `search_value`, que só vale quando os dois são enviados.
+    A busca é parcial e não diferencia maiúsculas de minúsculas.
+    Atenção ao prefixo: `search_term` usa `interface_`, não `iface_` como os campos da resposta.
+    Um `search_term` que não começa com `interface_` devolve a lista vazia; um que começa com `interface_` mas não está na lista aceita não filtra nada.
+    Sem `sort`, a lista é ordenada pelo nome do NAS; sem `dir`, a ordem é decrescente.
+    Sem `limit`, ou com 0, vêm todas.
+
+    `total` é a quantidade de interfaces depois dos filtros, antes da paginação.
+    `info` resume os NAS percorridos: o nome do último, quantos foram, quantas interfaces eles têm ao todo, sem os filtros, e a soma das taxas de tráfego das interfaces deles.
+    Cada interface traz os acumulados (`iface_stats_*`) e as taxas da última coleta (`iface_rates_*`), por segundo.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/nas_iface/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            nas_pk:
+              type: number
+              description: NAS cujas interfaces listar. Ausente, 0 ou negativo, lista as de todos os NAS.
+              example: 1
+            filter_interface_type:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+                - 3
+              description: |
+                Tipo de interface. Ausente, não filtra.
+                `0` - Ethernet (tipo começando com `eth`).
+                `1` - VLAN.
+                `2` - PPP, PPPoE e outras com tipo começando com `pp`.
+                `3` - bridge.
+              example: 1
+            filter_interface_flags_dynamic:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Ausente, não filtra.
+                `1` - só interfaces dinâmicas, criadas pelo NAS, como as de sessões PPPoE.
+                `0` - só as configuradas.
+              example: 0
+            filter_interface_flags_disabled:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Ausente, não filtra.
+                `1` - só interfaces desativadas.
+                `0` - só as ativas.
+              example: 0
+            filter_interface_flags_running:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Ausente, não filtra.
+                `1` - só interfaces em funcionamento.
+                `0` - só as paradas.
+              example: 1
+            search_term:
+              type: string
+              enum:
+                - interface_name
+                - interface_macaddr
+                - interface_device
+              description: |
+                Campo em que procurar `search_value`.
+                `interface_name` - nome da interface.
+                `interface_macaddr` - MAC da interface.
+                `interface_device` - nome do NAS.
+              example: interface_name
+            search_value:
+              type: string
+              description: Texto procurado, em qualquer parte do campo escolhido em `search_term`.
+              example: vlan
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              enum:
+                - device_name
+                - device_pk
+                - device_ip
+                - iface_index
+                - iface_id
+                - iface_name
+                - iface_type
+                - iface_comment
+                - iface_mtu
+                - iface_l2mtu
+                - iface_l2mtu_max
+                - iface_stats_byte_rx
+                - iface_stats_byte_tx
+                - iface_stats_packet_rx
+                - iface_stats_packet_tx
+                - iface_stats_drop_rx
+                - iface_stats_drop_tx
+                - iface_stats_error_rx
+                - iface_stats_error_tx
+                - iface_rates_byte_rx
+                - iface_rates_byte_tx
+                - iface_rates_packet_rx
+                - iface_rates_packet_tx
+                - iface_rates_drop_rx
+                - iface_rates_drop_tx
+                - iface_rates_error_rx
+                - iface_rates_error_tx
+                - iface_flags_running
+                - iface_flags_disabled
+                - iface_flags_dynamic
+              description: Campo da resposta pelo qual ordenar.
+              example: iface_rates_byte_tx
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Interfaces que atendem aos filtros, antes da paginação.
+              info:
+                type: object
+                description: Resumo dos NAS percorridos.
+                properties:
+                  nas_name:
+                    type: string
+                    description: Nome do último NAS percorrido; com `nas_pk`, o nome dele. Vazio quando nenhum NAS foi percorrido.
+                  nas_count:
+                    type: number
+                    description: Quantidade de NAS percorridos.
+                  total:
+                    type: number
+                    description: Interfaces desses NAS, sem os filtros.
+                  byte_rx:
+                    type: number
+                    description: Soma das taxas de recepção das interfaces desses NAS, em bytes por segundo.
+                  byte_tx:
+                    type: number
+                    description: Soma das taxas de transmissão, em bytes por segundo.
+                  packet_rx:
+                    type: number
+                    description: Soma das taxas de recepção, em pacotes por segundo.
+                  packet_tx:
+                    type: number
+                    description: Soma das taxas de transmissão, em pacotes por segundo.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    device_name:
+                      type: string
+                      description: Nome do NAS.
+                    device_pk:
+                      type: number
+                      description: Identificador do NAS (`nas_pk`).
+                    device_host:
+                      type: string
+                      description: Endereço pelo qual o Controllr acessa o NAS.
+                    auth_pk:
+                      type: number
+                      description: Sempre 0 neste endpoint.
+                    iface_index:
+                      type: number
+                      description: Número da interface no NAS.
+                    iface_id:
+                      type: string
+                      description: Identificador da interface no NAS; é o `info_id` de [Consultar o tráfego de uma interface do NAS](#post-/aaa_ctl/nas_iface/traffic).
+                    iface_name:
+                      type: string
+                    iface_type:
+                      type: string
+                      description: Tipo informado pelo NAS, como `ether`, `vlan`, `pppoe-in` ou `bridge`.
+                    iface_comment:
+                      type: string
+                      description: Comentário cadastrado no NAS.
+                    iface_mtu:
+                      type: number
+                    iface_l2mtu:
+                      type: number
+                    iface_l2mtu_max:
+                      type: number
+                    iface_stats_byte_rx:
+                      type: number
+                      description: Bytes recebidos, acumulado informado pelo NAS.
+                    iface_stats_byte_tx:
+                      type: number
+                      description: Bytes enviados, acumulado informado pelo NAS.
+                    iface_stats_packet_rx:
+                      type: number
+                    iface_stats_packet_tx:
+                      type: number
+                    iface_stats_drop_rx:
+                      type: number
+                      description: Pacotes descartados na recepção.
+                    iface_stats_drop_tx:
+                      type: number
+                      description: Pacotes descartados na transmissão.
+                    iface_stats_error_rx:
+                      type: number
+                      description: Erros na recepção.
+                    iface_stats_error_tx:
+                      type: number
+                      description: Erros na transmissão.
+                    iface_rates_byte_rx:
+                      type: number
+                      description: Taxa de recepção, em bytes por segundo.
+                    iface_rates_byte_tx:
+                      type: number
+                      description: Taxa de transmissão, em bytes por segundo.
+                    iface_rates_packet_rx:
+                      type: number
+                      description: Pacotes por segundo.
+                    iface_rates_packet_tx:
+                      type: number
+                      description: Pacotes por segundo.
+                    iface_rates_drop_rx:
+                      type: number
+                      description: Descartes por segundo.
+                    iface_rates_drop_tx:
+                      type: number
+                      description: Descartes por segundo.
+                    iface_rates_error_rx:
+                      type: number
+                      description: Erros por segundo.
+                    iface_rates_error_tx:
+                      type: number
+                      description: Erros por segundo.
+                    iface_flags_running:
+                      type: boolean
+                      description: Se a interface está em funcionamento.
+                    iface_flags_disabled:
+                      type: boolean
+                      description: Se a interface está desativada no NAS.
+                    iface_flags_dynamic:
+                      type: boolean
+                      description: Se a interface foi criada dinamicamente pelo NAS.
+          example:
+            success: true
+            total: 1
+            info:
+              nas_name: NAS Exemplo
+              nas_count: 1
+              total: 12
+              byte_rx: 2621440.0
+              byte_tx: 12582912.0
+              packet_rx: 4100.0
+              packet_tx: 9800.0
+            results:
+              - device_name: NAS Exemplo
+                device_pk: 1
+                device_host: 192.0.2.1
+                auth_pk: 0
+                iface_index: 7
+                iface_id: '*7'
+                iface_name: vlan100-clientes
+                iface_type: vlan
+                iface_comment: Clientes PPPoE
+                iface_mtu: 1500
+                iface_l2mtu: 1594
+                iface_l2mtu_max: 0
+                iface_stats_byte_rx: 918734562341
+                iface_stats_byte_tx: 4123987654321
+                iface_stats_packet_rx: 1234567890
+                iface_stats_packet_tx: 3456789012
+                iface_stats_drop_rx: 0
+                iface_stats_drop_tx: 12
+                iface_stats_error_rx: 0
+                iface_stats_error_tx: 0
+                iface_rates_byte_rx: 1310720.0
+                iface_rates_byte_tx: 6291456.0
+                iface_rates_packet_rx: 2050.0
+                iface_rates_packet_tx: 4900.0
+                iface_rates_drop_rx: 0.0
+                iface_rates_drop_tx: 0.0
+                iface_rates_error_rx: 0.0
+                iface_rates_error_tx: 0.0
+                iface_flags_running: true
+                iface_flags_disabled: false
+                iface_flags_dynamic: false
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

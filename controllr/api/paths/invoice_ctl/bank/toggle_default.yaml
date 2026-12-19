@@ -1,0 +1,96 @@
+post:
+  tags:
+    - Formas de Pagamento
+  operationId: invoiceCtlBankToggleDefault
+  summary: Alternar a forma de pagamento padrão
+  description: |
+    Marca ou desmarca uma forma de pagamento como a padrão do sistema.
+    Envie em `bank_cur_status` o estado atual da marcação: `0` marca a forma de pagamento como padrão e `1` (ou qualquer valor maior) a desmarca.
+    Ao marcar, a padrão anterior é desmarcada, de modo que só uma fica padrão; ao desmarcar, o sistema fica sem forma de pagamento padrão.
+    Devolve o cadastro alterado em `results[0]`, com as credenciais em texto puro; quando `bank_account_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bank/toggle_default`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bank_account_pk:
+              type: number
+              minimum: 0
+              description: Forma de pagamento a marcar ou desmarcar.
+              example: 3
+            bank_cur_status:
+              type: number
+              minimum: 0
+              description: |
+                Estado atual da marcação de padrão.
+                `0` - não é a padrão; passa a ser.
+                `1` - é a padrão; deixa de ser.
+              example: 0
+          required:
+            - bank_account_pk
+            - bank_cur_status
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O cadastro alterado, com os campos de `/invoice_ctl/bank/list` exceto `offices_identification` e `total_contracts`.
+                items:
+                  type: object
+                  properties:
+                    bank_account_pk:
+                      type: number
+                    bank_account_identification:
+                      type: string
+                    bank_account_default:
+                      type: number
+                      description: '`1` quando passou a ser a padrão, `0` quando deixou de ser.'
+                    bank_account_code:
+                      type: string
+                      description: |
+                        Instituição, como enviada no cadastro.
+                        `0` - carteira do próprio provedor, sem integração.
+                        `001` Banco do Brasil, `033` Santander, `085` Ailos, `104` Caixa, `237` Bradesco, `323` Mercado Pago, `341` Itaú, `364` Efí, `422` Safra, `748` Sicredi, `756` Sicoob.
+                        `asaas`, `conekta`, `efi`, `femsa`, `galaxpay`, `iugu`, `juno`, `openpay`, `pagoralia`, `paypal`, `safe2pay`, `toku` - gateways.
+                    bank_account_active:
+                      type: number
+                      description: '`1` habilitada, `0` desabilitada.'
+          example:
+            success: true
+            total: 1
+            results:
+              - bank_account_pk: 3
+                bank_account_code: '756'
+                bank_account_identification: Sicoob - Cobrança
+                bank_account_active: 1
+                bank_account_default: 1
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: bank_cur_status
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

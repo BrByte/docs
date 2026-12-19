@@ -1,0 +1,101 @@
+post:
+  tags:
+    - ASN do CPE
+  operationId: aaaCtlAsnupCreate
+  summary: Cadastrar ASN de upstream da CPE
+  description: |
+    Registra um ASN de upstream para a CPE de um cliente com sessão BGP; o registro é só informativo.
+    Uma CPE inexistente responde com o erro do banco.
+    Devolve o registro criado em `results[0]`, com os campos de `/aaa_ctl/asnup/list` exceto `cpe_username`.
+    A permissão deste endpoint não vem cadastrada na instalação padrão.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/asnup/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            cpe_pk:
+              type: number
+              description: CPE do cliente com sessão BGP.
+              example: 1201
+            asnup_number:
+              type: number
+              description: Número do sistema autônomo de upstream.
+              example: 64500
+            asnup_status:
+              type: number
+              enum: [0, 1]
+              description: |
+                Ausente, o registro fica desativado.
+                `0` - desativado.
+                `1` - ativado.
+              example: 1
+            asnup_name:
+              type: string
+              maxLength: 128
+              description: Nome do sistema autônomo.
+              example: Transito Exemplo
+            asnup_desc:
+              type: string
+              maxLength: 256
+              description: Descrição.
+              example: Operadora de trânsito
+            asnup_obs:
+              type: string
+              maxLength: 512
+              description: Observação interna.
+              example: ''
+          required:
+            - cpe_pk
+            - asnup_number
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O registro criado.
+                items:
+                  type: object
+          example:
+            success: true
+            total: 1
+            results:
+              - asnup_pk: 7
+                asnup_date_add: '2026-01-10 09:12:00'
+                asnup_date_edt: null
+                asnup_date_last: '2026-01-10 09:12:00'
+                asnup_number: 64500
+                asnup_name: Transito Exemplo
+                asnup_desc: Operadora de trânsito
+                asnup_obs: ''
+                asnup_status: 1
+                cpe_pk: 1201
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: asnup_status
+                msg: Value must be less than or equal to|1
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

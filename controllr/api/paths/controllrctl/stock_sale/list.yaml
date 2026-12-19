@@ -1,0 +1,273 @@
+post:
+  tags:
+    - Venda
+  summary: Listar vendas
+  description: |
+    Lista as vendas de produtos do estoque, com o cliente, o número do contrato, o operador que registrou a venda e os dados da fatura, quando houver.
+    Filtre com [where](#where) sobre os campos da resposta e pagine com `start` e `limit`.
+    `client_pk` e `contract_pk` existem também no contrato e na fatura: no filtro, escreva-os como no exemplo, ou a chamada responde com erro.
+    Os itens de cada venda vêm por Listar itens da venda.
+    Um `where` inválido é ignorado e a lista vem sem esse filtro.
+    Não há restrição por escritório.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_sale/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"stock_sale.client_pk","oper":5,"value":5},{"field":"AND"},{"field":"stock_sale.contract_pk","oper":5,"value":45}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: sale_date
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de vendas que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    sale_pk:
+                      type: number
+                      description: Identificador da venda.
+                    sale_date:
+                      type: string
+                      description: Data da venda, `AAAA-MM-DD HH:MM:SS`.
+                    sale_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    sale_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    sale_amount:
+                      type: string
+                      description: Valor total da venda, a soma dos itens não cancelados, número decimal em texto.
+                    client_pk:
+                      type: number
+                      description: Cliente da venda.
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Contrato da venda.
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fatura da venda; nula enquanto não gerada.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que registrou a venda.
+                    client_complete_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do cliente.
+                    client_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`0` pessoa física, `1` pessoa jurídica.'
+                    contract_number:
+                      type:
+                        - number
+                        - 'null'
+                      description: Número do contrato.
+                    invoice_amount_document:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor da fatura, número decimal em texto. Os campos `invoice_*` são nulos enquanto a venda não tem fatura.
+                    invoice_amount_nf:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor da nota fiscal da fatura, número decimal em texto.
+                    invoice_amount_paid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor pago, número decimal em texto.
+                    invoice_date_credit:
+                      type:
+                        - string
+                        - 'null'
+                      description: Pagamento, `AAAA-MM-DD HH:MM:SS`; nulo enquanto não paga.
+                    invoice_date_document:
+                      type:
+                        - string
+                        - 'null'
+                      description: Emissão da fatura, `AAAA-MM-DD HH:MM:SS`.
+                    invoice_date_due:
+                      type:
+                        - string
+                        - 'null'
+                      description: Vencimento, `AAAA-MM-DD`.
+                    invoice_discount_due_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Desconto por pagamento até o vencimento, número decimal em texto.
+                    invoice_document_number:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número do documento da fatura.
+                    invoice_msg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Mensagem impressa na fatura.
+                    invoice_nf_date_emitted:
+                      type:
+                        - string
+                        - 'null'
+                      description: Emissão da nota fiscal da fatura, `AAAA-MM-DD HH:MM:SS`.
+                    invoice_nosso_num:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nosso número; preenchido quando a fatura é liberada.
+                    invoice_payment_method:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Meio de pagamento.
+                        `0` - Nenhum.
+                        `1` - Dinheiro.
+                        `2` - Banco.
+                        `3` - Cartão.
+                        `4` - Cheque.
+                        `5` - Gateway de pagamento.
+                        `6` - Depósito.
+                        `7` - QR Code.
+                    invoice_payment_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: Forma de pagamento registrada na fatura.
+                    invoice_proportional:
+                      type:
+                        - boolean
+                        - 'null'
+                      description: Se a fatura é proporcional.
+                    invoice_remittance_date_emission:
+                      type:
+                        - string
+                        - 'null'
+                      description: Envio da fatura em remessa bancária, `AAAA-MM-DD HH:MM:SS`.
+                    invoice_remittance_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Remessa bancária.
+                        `0` - Não gerada.
+                        `1` - Gerada.
+                        `2` - Aceita.
+                        `3` - Recusada.
+                    invoice_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Tipo da fatura; a gerada pela venda é `3`.
+                        `0` - Contratual.
+                        `1` - Avulsa.
+                        `2` - Suporte.
+                        `3` - Venda.
+                    user_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Login do operador que registrou a venda.
+                    user_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do operador que registrou a venda.
+          example:
+            success: true
+            total: 1
+            results:
+              - sale_pk: 88
+                sale_date: '2026-06-02 10:00:00'
+                sale_date_cad: '2026-06-02 10:00:00'
+                sale_date_edt: '2026-06-02 10:00:00'
+                sale_amount: '45.00000'
+                client_pk: 5
+                contract_pk: 45
+                invoice_pk: 1520
+                user_pk: 2
+                client_complete_name: Cliente Exemplo
+                client_type: 0
+                contract_number: 45
+                invoice_amount_document: '45.00'
+                invoice_amount_nf: null
+                invoice_amount_paid: null
+                invoice_date_credit: null
+                invoice_date_document: '2026-06-02 10:05:00'
+                invoice_date_due: '2026-06-10'
+                invoice_discount_due_amount: '0'
+                invoice_document_number: '1520'
+                invoice_msg: null
+                invoice_nf_date_emitted: null
+                invoice_nosso_num: '000000000001520'
+                invoice_payment_method: null
+                invoice_payment_type: 0
+                invoice_proportional: false
+                invoice_remittance_date_emission: null
+                invoice_remittance_status: 0
+                invoice_type: 3
+                user_username: operador
+                user_name: Operador
+    '400':
+      description: Filtro com campo ambíguo
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,96 @@
+post:
+  tags:
+    - DNS ACL View
+  summary: Criar
+  description: |
+    Associa uma rede a uma view (`access-control-view` do Unbound).
+    O `acl_view_cidr` aceita IPv4 ou IPv6, com ou sem máscara; sem máscara é usado /32 (IPv4) ou /128 (IPv6).
+    O endereço é normalizado para o endereço de rede (ex.: `192.168.1.10/24` vira `192.168.1.0/24`).
+    Cada rede só pode estar associada a uma view; uma rede já cadastrada retorna `Duplicated` (código 4).
+
+    Se a view informada em `view_name` não existir, ela é criada automaticamente, com `view_first` desligado.
+    O `view_name` aceita apenas `a-z`, `0-9`, `-` e `_`.
+    Este endpoint aceita nomes de até 256 caracteres, mas `view/create` limita o nome a 32; prefira respeitar o limite de 32.
+
+    Responde com a associação criada, salva a configuração de views e de ACL e agenda o recarregamento do Unbound.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/acl_view/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - acl_view_cidr
+            - view_name
+          properties:
+            acl_view_cidr:
+              type: string
+              minLength: 1
+              maxLength: 64
+              description: Rede (IPv4 ou IPv6, com ou sem máscara).
+              example: 192.168.1.0/24
+            view_name:
+              type: string
+              minLength: 1
+              maxLength: 256
+              description: View da rede. Criada automaticamente se não existir.
+              example: clientes
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    acl_view_cidr:
+                      type: string
+                    view_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - acl_view_cidr: 192.168.1.0/24
+                view_name: clientes
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            cidr_invalido:
+              summary: CIDR inválido
+              value:
+                success: false
+                errors:
+                  - id: acl_view_cidr
+                    msg: Invalid IP/CIDR
+                code: 3
+            nome_invalido:
+              summary: Nome de view inválido
+              value:
+                success: false
+                errors:
+                  - id: view_name
+                    msg: Invalid|0-9a-z_-
+                code: 3
+            duplicada:
+              summary: Rede já associada
+              value:
+                success: false
+                errors:
+                  - id: acl_view_cidr
+                    msg: Duplicated|192.168.1.0/24
+                code: 4

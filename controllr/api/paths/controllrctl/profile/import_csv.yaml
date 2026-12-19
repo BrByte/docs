@@ -1,0 +1,288 @@
+post:
+  tags:
+    - Perfil do Contrato
+  operationId: controllrctlProfileImportCsv
+  summary: Importar perfis de contrato de arquivo CSV
+  description: |
+    Cadastra perfis de contrato em lote a partir de um arquivo CSV.
+    Envie como `multipart/form-data`, com o arquivo no campo `file` e os valores padrão nos demais campos do mesmo formulário.
+    O arquivo pode ter até 10 MB e é apagado do servidor depois do processamento, com sucesso ou não.
+    Cada linha é um perfil, com 34 colunas separadas por `;`; linhas podem terminar em `\r\n` ou `\n` e linhas vazias são ignoradas.
+    A primeira linha só é pulada quando `header` é verdadeiro.
+    Nas colunas de sim ou não, `sim`, `s`, `yes`, `1` e `t` valem sim e qualquer outro texto vale não.
+    Uma coluna vazia usa o valor do campo de mesmo nome do formulário.
+
+    Colunas, na ordem:
+    1. Identificador do perfil; vazio usa o próximo disponível, e um identificador que já existe recusa a linha.
+    2. Nome, obrigatório.
+    3. Ativo, sim ou não; vazio recusa a linha.
+    4. Descrição, obrigatória.
+    5. Controle automático, sim ou não.
+    6. Age em feriados, sim ou não.
+    7. Dias para o alerta.
+    8. Aviso de alerta, sim ou não.
+    9. E-mail no alerta.
+    10. SMS no alerta.
+    11. Dias para a pendência.
+    12. Aviso de pendência, sim ou não.
+    13. E-mail na pendência.
+    14. SMS na pendência.
+    15. Dias para o bloqueio.
+    16. Aviso de bloqueio, sim ou não.
+    17. E-mail no bloqueio.
+    18. SMS no bloqueio.
+    19. Dias para o cancelamento.
+    20. Aviso de cancelamento, sim ou não.
+    21. E-mail no cancelamento.
+    22. SMS no cancelamento.
+    23. Primeira fatura proporcional, sim ou não.
+    24. Dias de antecedência para gerar a fatura.
+    25. Mínimo de dias para a fatura proporcional.
+    26. Multa, em %.
+    27. Juros por dia, em %.
+    28 a 34. Domingo a sábado: os dias em que o controle automático age, sim ou não, só em minúsculas.
+
+    Cada etapa ligada precisa de mais dias que as anteriores, tanto nos campos do formulário (senão responde 400 com `Min Value N`) quanto em cada linha (senão a linha é recusada).
+    Os perfis importados ficam com o tipo de serviço Internet, sem notas fiscais, sem layout de impressão e sem os envios da criação, do vencimento e do pagamento da fatura; o primeiro perfil do sistema vira o padrão.
+    Devolve uma linha de resultado por linha do arquivo, na ordem, com `status` `1` para os perfis cadastrados e `0` para as linhas recusadas, com o motivo em `observation`.
+    Uma linha recusada não impede as demais.
+
+    A importação inteira falha, sem gravar nenhum perfil e respondendo com o erro do banco, quando:
+    - uma coluna de dias, multa ou juros não é número;
+    - uma coluna de e-mail ou SMS (9, 10, 13, 14, 17, 18, 21 e 22) está preenchida;
+    - uma coluna de e-mail ou SMS está vazia e o campo correspondente do formulário não é `1`, ou não existe o modelo de envio em massa número 1 de e-mail e de mensagem;
+    - uma das colunas 5, 12, 16, 20 ou 23 está vazia e o campo correspondente do formulário foi omitido.
+    Na prática, só importa com as oito colunas de e-mail e SMS vazias, os oito campos `profile_*_mail` e `profile_*_sms` iguais a `1`, e então todos os perfis importados recebem o modelo número 1 em todas as etapas.
+    A coluna 8 vazia não usa `profile_alert_notice`: o aviso de alerta fica sem valor e o valor do formulário vai para a regra de feriados.
+
+    **Acesso:** área administrativa; permissão `controllrctl/profile/import_csv`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          properties:
+            file:
+              type: string
+              format: binary
+              description: Arquivo CSV com os perfis, até 10 MB. O nome do arquivo deve ter de 1 a 128 caracteres.
+            header:
+              type: boolean
+              description: Verdadeiro pula a primeira linha do arquivo, o cabeçalho. Omitido, a primeira linha é importada.
+              example: true
+            profile_check_holiday:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Padrão da coluna 6, se o controle automático age em feriados.
+                `0` - Não.
+                `1` - Sim.
+              example: 0
+            profile_alert_days:
+              type: number
+              description: Padrão da coluna 7, dias após o vencimento para o alerta; `0` desliga a etapa.
+              example: 3
+            profile_pend_days:
+              type: number
+              description: Padrão da coluna 11, dias para a pendência; quando maior que 0, precisa ser maior que `profile_alert_days`.
+              example: 10
+            profile_block_days:
+              type: number
+              description: Padrão da coluna 15, dias para o bloqueio; quando maior que 0, precisa ser maior que os dias das etapas anteriores.
+              example: 15
+            profile_cancel_days:
+              type: number
+              description: Padrão da coluna 19, dias para o cancelamento; quando maior que 0, precisa ser maior que os dias das etapas anteriores.
+              example: 90
+            profile_gen_day_adv:
+              type: number
+              description: Padrão da coluna 24, dias de antecedência ao vencimento para gerar a fatura.
+              example: 10
+            profile_gen_min_days:
+              type: number
+              description: Padrão da coluna 25, mínimo de dias de uso para a fatura proporcional.
+              example: 5
+            profile_rate_fine:
+              type: number
+              description: Padrão da coluna 26, multa por atraso, em %.
+              example: 2
+            profile_rate_interest:
+              type: number
+              description: Padrão da coluna 27, juros por dia de atraso, em %.
+              example: 0.033
+            profile_auto_control:
+              type: boolean
+              description: Padrão da coluna 5, controle automático. Envie sempre.
+              example: true
+            profile_gen_prop:
+              type: boolean
+              description: Padrão da coluna 23, primeira fatura proporcional. Envie sempre.
+              example: true
+            profile_alert_notice:
+              type: boolean
+              description: Valor usado quando a coluna 8 está vazia; vai para a regra de feriados, não para o aviso de alerta.
+              example: false
+            profile_alert_mail:
+              type: number
+              description: Usado quando a coluna 9 está vazia, como modelo de envio em massa de e-mail; só `1` funciona.
+              example: 1
+            profile_alert_sms:
+              type: number
+              description: Usado quando a coluna 10 está vazia, como modelo de envio em massa de mensagem; só `1` funciona.
+              example: 1
+            profile_pend_notice:
+              type: boolean
+              description: Padrão da coluna 12, aviso de pendência. Envie sempre.
+              example: true
+            profile_pend_mail:
+              type: number
+              description: Usado quando a coluna 13 está vazia, como modelo de envio em massa de e-mail; só `1` funciona.
+              example: 1
+            profile_pend_sms:
+              type: number
+              description: Usado quando a coluna 14 está vazia, como modelo de envio em massa de mensagem; só `1` funciona.
+              example: 1
+            profile_block_notice:
+              type: boolean
+              description: Padrão da coluna 16, aviso de bloqueio. Envie sempre.
+              example: true
+            profile_block_mail:
+              type: number
+              description: Usado quando a coluna 17 está vazia, como modelo de envio em massa de e-mail; só `1` funciona.
+              example: 1
+            profile_block_sms:
+              type: number
+              description: Usado quando a coluna 18 está vazia, como modelo de envio em massa de mensagem; só `1` funciona.
+              example: 1
+            profile_cancel_notice:
+              type: boolean
+              description: Padrão da coluna 20, aviso de cancelamento. Envie sempre.
+              example: false
+            profile_cancel_mail:
+              type: number
+              description: Usado quando a coluna 21 está vazia, como modelo de envio em massa de e-mail; só `1` funciona.
+              example: 1
+            profile_cancel_sms:
+              type: number
+              description: Usado quando a coluna 22 está vazia, como modelo de envio em massa de mensagem; só `1` funciona.
+              example: 1
+            sunday:
+              type: boolean
+              description: Padrão da coluna 28, se o controle automático age aos domingos.
+              example: false
+            monday:
+              type: boolean
+              description: Padrão da coluna 29, segundas.
+              example: true
+            tuesday:
+              type: boolean
+              description: Padrão da coluna 30, terças.
+              example: true
+            wednesday:
+              type: boolean
+              description: Padrão da coluna 31, quartas.
+              example: true
+            thursday:
+              type: boolean
+              description: Padrão da coluna 32, quintas.
+              example: true
+            friday:
+              type: boolean
+              description: Padrão da coluna 33, sextas.
+              example: true
+            saturday:
+              type: boolean
+              description: Padrão da coluna 34, sábados.
+              example: false
+          required:
+            - file
+            - profile_check_holiday
+            - profile_alert_days
+            - profile_pend_days
+            - profile_block_days
+            - profile_cancel_days
+            - profile_gen_day_adv
+            - profile_gen_min_days
+            - profile_rate_fine
+            - profile_rate_interest
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de linhas de resultado.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Identificador do perfil cadastrado; nulo nas linhas recusadas.
+                    number:
+                      type:
+                        - number
+                        - 'null'
+                      description: Posição da linha no arquivo, a partir de 0, contando o cabeçalho.
+                    name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome lido da linha.
+                    status:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        `1` - Cadastrado.
+                        `0` - Recusado.
+                    observation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo da recusa, em inglês, como `Profile name must be informed`, `Invalid profile active`, `Min Value 11` ou `ID already registered in the system (5)`.
+          example:
+            success: true
+            total: 2
+            results:
+              - pk: 7
+                number: 1
+                name: Plano Rural
+                status: 1
+                observation: null
+              - pk: null
+                number: 2
+                name: ''
+                status: 0
+                observation: Profile name must be informed
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: profile_pend_days
+                msg: Min Value 4
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '23503'

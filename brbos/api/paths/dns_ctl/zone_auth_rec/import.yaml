@@ -1,0 +1,107 @@
+post:
+  tags:
+    - Auth Zone - Registros
+  summary: Importar
+  description: |
+    Importa registros para uma zona autoritativa a partir do texto de um arquivo de zona.
+    A zona precisa existir e não pode ser secundária (ligada a um HUB).
+
+    `zone_content` é o conteúdo de um arquivo de zona no formato padrão (RFC 1035), lido pela ldns com o nome da zona como origem.
+    São aceitas as diretivas `$ORIGIN` e `$TTL`, nomes relativos, `@` e qualquer tipo de registro que a ldns reconheça.
+    O SOA não é obrigatório.
+    Diferente de `zone_auth_rec/create`, os registros importados não passam pelo validador de tipos e valores.
+    Se o texto não puder ser interpretado, nada é alterado e retorna `Invalid Parser`.
+
+    Os nomes dos registros são gravados relativos à zona (`www.example.com.` vira `www`); o próprio nome da zona e nomes fora dela ficam absolutos.
+    Os valores são gravados no formato de apresentação da ldns (nomes em `rec_value` ficam absolutos, terminados em ponto).
+    Registros sem TTL recebem o `$TTL` do conteúdo ou, sem ele, 3600.
+
+    `zone_clean` define como os registros são combinados:
+
+    - verdadeiro: todos os registros atuais da zona são apagados antes da importação, e a zona fica só com os registros importados.
+    - falso: os registros importados são acrescentados aos atuais; um registro com os mesmos nome, classe, tipo e valor de um já existente é descartado (o TTL não entra na comparação).
+
+    Regrava o arquivo da zona e marca a zona para transferência aos clientes HUB.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_auth_rec/import`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name
+            - zone_content
+            - zone_clean
+          properties:
+            zone_name:
+              type: string
+              minLength: 1
+              maxLength: 511
+              description: Nome da zona autoritativa. O ponto final é opcional.
+              example: example.com.
+            zone_content:
+              type: string
+              minLength: 1
+              description: Texto do arquivo de zona, com uma entrada por linha.
+              example: |
+                $TTL 3600
+                @    IN SOA ns1.example.com. admin.example.com. 2026102501 7200 3600 1209600 3600
+                @    IN NS  ns1.example.com.
+                ns1  IN A   192.0.2.1
+                www  IN A   192.0.2.10
+            zone_clean:
+              type: boolean
+              description: Apaga os registros atuais antes de importar.
+              example: false
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            parser:
+              summary: Conteúdo inválido
+              value:
+                success: false
+                errors:
+                  - id: zone_content
+                    msg: Invalid Parser
+                code: 3
+            obrigatorio:
+              summary: Campo obrigatório
+              value:
+                success: false
+                errors:
+                  - id: zone_clean
+                    msg: Required Field
+                code: 3
+            zona:
+              summary: Zona inexistente
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Invalid Zone
+                code: 3
+            secundaria:
+              summary: Zona secundária
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Secondary Zone
+                code: 3

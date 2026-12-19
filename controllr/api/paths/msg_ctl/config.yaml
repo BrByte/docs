@@ -1,0 +1,24 @@
+post:
+  tags:
+    - Mensageria - Serviço
+  operationId: msgCtlConfig
+  summary: Acessar a configuração da mensageria
+  description: |
+    Endereço reservado para a configuração da mensageria, sem nenhuma ação implementada.
+    Não deve ser chamado: não lê parâmetros e não altera nada.
+    Um operador comum recebe erro de permissão, porque não existe permissão que libere este endereço.
+    Quando a permissão é aceita, o serviço não envia resposta e a requisição fica aberta até o tempo limite do servidor.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  responses:
+    '200':
+      description: Não há resposta de sucesso; a requisição fica sem retorno.
+    default:
+      description: Erro de permissão
+      content:
+        application/json:
+          example:
+            success: false
+            code: -2
+            message: Access Denied

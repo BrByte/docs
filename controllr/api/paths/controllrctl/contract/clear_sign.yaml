@@ -1,0 +1,225 @@
+post:
+  tags:
+    - Contrato
+  operationId: controllrctlContractClearSign
+  summary: Apagar a assinatura eletrônica do contrato
+  description: |
+    Apaga a assinatura eletrônica de um contrato: o traçado, a data e o IP de onde o cliente assinou.
+    O contrato volta a aparecer como não assinado e o cliente pode assiná-lo de novo pelo link de assinatura.
+    A operação não tem volta: a assinatura apagada não é guardada em outro lugar.
+    O código de assinatura (`contract_sign_code`) e os dados da requisição da assinatura antiga (`contract_sign_info`, `contract_sign_hash`) são mantidos.
+    Devolve o contrato alterado em `results[0]`; quando `contract_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/contract/clear_sign`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            contract_pk:
+              type: number
+              description: Contrato cuja assinatura será apagada.
+              example: 55
+          required:
+            - contract_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contract_pk:
+                      type: number
+                      description: Identificador do contrato.
+                    contract_number:
+                      type: number
+                    contract_pay_day:
+                      type: number
+                      description: Dia de vencimento.
+                    contract_free:
+                      type: number
+                      description: '`1` contrato cortesia, sem cobrança; `0` normal.'
+                    contract_amount:
+                      type: string
+                      description: Valor mensal, a soma dos itens ativos; 0 num contrato cortesia.
+                    contract_activation_amount:
+                      type: string
+                    contract_pay_discount:
+                      type: string
+                    contract_pay_method:
+                      type: number
+                    contract_date_cad:
+                      type: string
+                      description: '`AAAA-MM-DD HH:MM:SS`.'
+                    contract_status:
+                      type: number
+                      description: Situação, de `0` Desativado a `5` Cancelado.
+                    contract_deleted:
+                      type: boolean
+                    contract_observations:
+                      type:
+                        - string
+                        - 'null'
+                    contract_tax_obs:
+                      type:
+                        - string
+                        - 'null'
+                    contract_block_type:
+                      type: number
+                    contract_date_last_paymentobservation:
+                      type:
+                        - string
+                        - 'null'
+                    contract_tax_cfop:
+                      type: number
+                    contract_nf55_cfop:
+                      type: number
+                    contract_block_auto:
+                      type: number
+                    contract_date_deleted:
+                      type:
+                        - string
+                        - 'null'
+                    contract_date_deactivation:
+                      type:
+                        - string
+                        - 'null'
+                    contract_date_activation:
+                      type:
+                        - string
+                        - 'null'
+                    contract_notice:
+                      type: number
+                    contract_client_show:
+                      type: boolean
+                    contract_client_print:
+                      type: boolean
+                    contract_up_code:
+                      type: number
+                    contract_sign_code:
+                      type: number
+                    contract_sign_info:
+                      type:
+                        - string
+                        - 'null'
+                    contract_sign_draw:
+                      type:
+                        - string
+                        - 'null'
+                    contract_sign_date:
+                      type:
+                        - string
+                        - 'null'
+                    contract_sign_ip:
+                      type:
+                        - string
+                        - 'null'
+                    contract_sign_hash:
+                      type:
+                        - string
+                        - 'null'
+                    contract_reason:
+                      type:
+                        - string
+                        - 'null'
+                    contract_layouts_pk:
+                      type:
+                        - number
+                        - 'null'
+                    client_pk:
+                      type: number
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                    bank_account_pk:
+                      type:
+                        - number
+                        - 'null'
+                    bank_card_pk:
+                      type:
+                        - number
+                        - 'null'
+                    address_pk:
+                      type:
+                        - number
+                        - 'null'
+                    profile_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - contract_pk: 55
+                contract_number: 1013
+                contract_pay_day: 10
+                contract_free: 0
+                contract_amount: '99.90'
+                contract_activation_amount: '0'
+                contract_pay_discount: '0.00'
+                contract_pay_method: 2
+                contract_date_cad: '2026-03-02 14:43:58'
+                contract_status: 1
+                contract_deleted: false
+                contract_observations: ''
+                contract_tax_obs: null
+                contract_block_type: 0
+                contract_date_last_paymentobservation: null
+                contract_tax_cfop: 5307
+                contract_nf55_cfop: 0
+                contract_block_auto: 1
+                contract_date_deleted: null
+                contract_date_deactivation: null
+                contract_date_activation: '2026-03-02 00:00:00'
+                contract_notice: 0
+                contract_client_show: true
+                contract_client_print: true
+                contract_up_code: 0
+                contract_sign_code: 482913
+                contract_sign_info: 'POST /sign/contract_submit HTTP/1.0'
+                contract_sign_draw: null
+                contract_sign_date: null
+                contract_sign_ip: null
+                contract_sign_hash: '9e107d9d372bb6826bd81d3542a419d6'
+                contract_reason: ''
+                contract_layouts_pk: 1
+                client_pk: 65
+                offices_pk: 1
+                bank_account_pk: 1
+                bank_card_pk: null
+                address_pk: 120
+                profile_pk: 3
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: contract_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Erro
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: Internal Failure

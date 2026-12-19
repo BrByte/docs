@@ -1,0 +1,48 @@
+get:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxPrint
+  summary: Imprimir notas fiscais
+  description: |
+    Devolve uma página HTML, pronta para imprimir, com o documento de cada nota fiscal informada, como o DANFE-COM, o DANFE ou a nota de serviço; não é uma resposta JSON.
+    Cada nota sai no modelo de impressão do emissor, ou no modelo de `tpl_pk`, com o código de barras da chave de acesso e o QR Code de consulta da nota.
+    As notas saem em ordem de número.
+    Os PKs das notas vão no caminho, depois de `items`; não há corpo.
+    Imprime qualquer nota, inclusive canceladas e excluídas, e não altera nada.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax/print`.
+  parameters:
+    - name: tax_pk
+      in: path
+      required: true
+      description: Notas a imprimir, como em `/invoice_ctl/tax/list`; um PK ou vários separados por vírgula, sem espaços.
+      schema:
+        type: string
+      example: 27841,27842
+    - name: tpl_pk
+      in: query
+      required: false
+      description: Modelo de impressão a usar, como em `/invoice_ctl/tax_tpl/list`. Ausente, cada nota usa o modelo do emissor.
+      schema:
+        type: number
+      example: 4
+  responses:
+    '200':
+      description: Página HTML com as notas, pronta para impressão.
+      content:
+        text/html:
+          schema:
+            type: string
+    '404':
+      description: |
+        Lista de notas ausente ou com valor não numérico (corpo vazio), ou nenhuma nota encontrada (página "404 - Not Found").
+      content:
+        text/html:
+          schema:
+            type: string
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,266 @@
+post:
+  tags:
+    - Monitoramento do NAS
+  operationId: aaaCtlNasPppList
+  summary: Listar conexões PPP ativas nos NAS
+  description: |
+    Lista as conexões PPP (como PPPoE) ativas nos NAS, como estavam na última coleta que o Controllr fez em cada equipamento.
+    Os dados não vêm do cadastro nem das sessões RADIUS: refletem o estado do NAS no momento da última leitura.
+    Sem `nas_pk`, junta numa só lista as conexões de todos os NAS; com `nas_pk`, só as daquele NAS.
+    Um `nas_pk` que não existe devolve a lista vazia, sem erro.
+
+    Não aceita [where](#where): filtre com `filter_ppp_flags_radius` e com a busca `search_term` e `search_value`, que só vale quando os dois são enviados.
+    A busca é parcial e não diferencia maiúsculas de minúsculas.
+    Um `search_term` que não começa com `ppp_` devolve a lista vazia; um que começa com `ppp_` mas não está na lista aceita não filtra nada.
+    Sem `sort`, a lista é ordenada pelo endereço do NAS; sem `dir`, a ordem é decrescente.
+    `ppp_uptime` ordena pelo texto do tempo conectado; para ordenar pelo tempo, use `ppp_uptime_sec`.
+    Sem `limit`, ou com 0, vêm todas.
+
+    `total` é a quantidade de conexões depois dos filtros, antes da paginação.
+    `info` resume os NAS percorridos: o nome do último, quantos foram, quantas conexões eles têm ao todo, sem os filtros, e a soma das taxas de tráfego PPP deles.
+    Cada conexão traz os acumulados de tráfego (`ppp_stats_*`) e as taxas da última coleta (`ppp_rates_*`), por segundo.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/nas_ppp/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            nas_pk:
+              type: number
+              description: NAS cujas conexões listar. Ausente, 0 ou negativo, lista as de todos os NAS.
+              example: 1
+            filter_ppp_flags_radius:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Ausente, não filtra.
+                `1` - só conexões autenticadas por RADIUS.
+                `0` - só as autenticadas pelo próprio NAS.
+              example: 1
+            search_term:
+              type: string
+              enum:
+                - ppp_name
+                - ppp_callerid
+                - ppp_address
+                - ppp_device
+              description: |
+                Campo em que procurar `search_value`.
+                `ppp_name` - login da conexão.
+                `ppp_callerid` - identificação de quem chama, em geral o MAC do equipamento do cliente.
+                `ppp_address` - IP entregue à conexão.
+                `ppp_device` - nome do NAS.
+              example: ppp_name
+            search_value:
+              type: string
+              description: Texto procurado, em qualquer parte do campo escolhido em `search_term`.
+              example: cliente
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              enum:
+                - device_ip
+                - device_name
+                - device_pk
+                - ppp_id
+                - ppp_index
+                - ppp_callerid
+                - ppp_encoding
+                - ppp_flags_radius
+                - ppp_limit_bytes_in
+                - ppp_limit_bytes_out
+                - ppp_name
+                - ppp_address
+                - ppp_rates_byte_rx
+                - ppp_rates_byte_tx
+                - ppp_rates_packet_rx
+                - ppp_rates_packet_tx
+                - ppp_service
+                - ppp_session_id
+                - ppp_stats_byte_rx
+                - ppp_stats_byte_tx
+                - ppp_stats_packet_rx
+                - ppp_stats_packet_tx
+                - ppp_uptime
+                - ppp_uptime_sec
+              description: Campo da resposta pelo qual ordenar.
+              example: ppp_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Conexões que atendem aos filtros, antes da paginação.
+              info:
+                type: object
+                description: Resumo dos NAS percorridos.
+                properties:
+                  nas_name:
+                    type: string
+                    description: Nome do último NAS percorrido; com `nas_pk`, o nome dele. Vazio quando nenhum NAS foi percorrido.
+                  nas_count:
+                    type: number
+                    description: Quantidade de NAS percorridos.
+                  total:
+                    type: number
+                    description: Conexões PPP desses NAS, sem os filtros.
+                  byte_rx:
+                    type: number
+                    description: Soma das taxas de recepção das conexões PPP desses NAS, em bytes por segundo.
+                  byte_tx:
+                    type: number
+                    description: Soma das taxas de transmissão, em bytes por segundo.
+                  packet_rx:
+                    type: number
+                    description: Soma das taxas de recepção, em pacotes por segundo.
+                  packet_tx:
+                    type: number
+                    description: Soma das taxas de transmissão, em pacotes por segundo.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    device_name:
+                      type: string
+                      description: Nome do NAS.
+                    device_pk:
+                      type: number
+                      description: Identificador do NAS (`nas_pk`).
+                    device_host:
+                      type: string
+                      description: Endereço pelo qual o Controllr acessa o NAS.
+                    auth_pk:
+                      type: number
+                      description: Sempre 0 neste endpoint.
+                    ppp_index:
+                      type: number
+                      description: Número da conexão no NAS.
+                    ppp_id:
+                      type: string
+                      description: Identificador da conexão no NAS; é o `info_id` de [Consultar o tráfego de uma conexão PPP](#post-/aaa_ctl/nas_ppp/traffic).
+                    ppp_name:
+                      type: string
+                      description: Login da conexão.
+                    ppp_address:
+                      type: string
+                      description: IP entregue à conexão.
+                    ppp_service:
+                      type: string
+                      description: Serviço informado pelo NAS, como `pppoe`.
+                    ppp_callerid:
+                      type: string
+                      description: Identificação de quem chama, em geral o MAC do equipamento do cliente.
+                    ppp_uptime:
+                      type: string
+                      description: Tempo conectado, como o NAS informa.
+                    ppp_uptime_sec:
+                      type: number
+                      description: Tempo conectado, em segundos.
+                    ppp_encoding:
+                      type: string
+                      description: Criptografia e compressão informadas pelo NAS.
+                    ppp_session_id:
+                      type: string
+                      description: Identificador da sessão no NAS.
+                    ppp_limit_bytes_in:
+                      type: number
+                      description: Limite de bytes de entrada configurado no NAS; 0 é sem limite.
+                    ppp_limit_bytes_out:
+                      type: number
+                      description: Limite de bytes de saída configurado no NAS; 0 é sem limite.
+                    ppp_stats_byte_rx:
+                      type: number
+                      description: Bytes recebidos desde a conexão.
+                    ppp_stats_byte_tx:
+                      type: number
+                      description: Bytes enviados desde a conexão.
+                    ppp_stats_packet_rx:
+                      type: number
+                    ppp_stats_packet_tx:
+                      type: number
+                    ppp_rates_byte_rx:
+                      type: number
+                      description: Taxa de recepção, em bytes por segundo.
+                    ppp_rates_byte_tx:
+                      type: number
+                      description: Taxa de transmissão, em bytes por segundo.
+                    ppp_rates_packet_rx:
+                      type: number
+                      description: Taxa de recepção, em pacotes por segundo.
+                    ppp_rates_packet_tx:
+                      type: number
+                      description: Taxa de transmissão, em pacotes por segundo.
+                    ppp_flags_radius:
+                      type: boolean
+                      description: Se a conexão foi autenticada por RADIUS.
+          example:
+            success: true
+            total: 1
+            info:
+              nas_name: NAS Exemplo
+              nas_count: 1
+              total: 1
+              byte_rx: 31250.0
+              byte_tx: 250000.0
+              packet_rx: 45.0
+              packet_tx: 190.0
+            results:
+              - device_name: NAS Exemplo
+                device_pk: 1
+                device_host: 192.0.2.1
+                auth_pk: 0
+                ppp_index: 12
+                ppp_id: '*C'
+                ppp_name: cliente.exemplo
+                ppp_address: 100.64.0.30
+                ppp_service: pppoe
+                ppp_callerid: '00:00:5E:00:53:03'
+                ppp_uptime: 3d4h10m2s
+                ppp_uptime_sec: 274202
+                ppp_encoding: ''
+                ppp_session_id: '0x81A00012'
+                ppp_limit_bytes_in: 0
+                ppp_limit_bytes_out: 0
+                ppp_stats_byte_rx: 1073741824
+                ppp_stats_byte_tx: 8589934592
+                ppp_stats_packet_rx: 1200450
+                ppp_stats_packet_tx: 6300120
+                ppp_rates_byte_rx: 31250.0
+                ppp_rates_byte_tx: 250000.0
+                ppp_rates_packet_rx: 45.0
+                ppp_rates_packet_tx: 190.0
+                ppp_flags_radius: true
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

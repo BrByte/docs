@@ -1,0 +1,76 @@
+post:
+  tags:
+    - Odômetro
+  operationId: fleetCtlOdometerUpdate
+  summary: Alterar a descrição da leitura de odômetro
+  description: |
+    Altera a descrição de uma leitura de odômetro; é o único campo que pode mudar depois do registro.
+    Para corrigir o valor, o tipo, a data ou o veículo, exclua a leitura e registre outra.
+    A data da última alteração é sempre atualizada, mesmo sem `odometer_desc`.
+    Devolve o identificador e a descrição em `results[0]`; quando `odometer_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/odometer/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            odometer_pk:
+              type: number
+              description: Leitura a alterar.
+              example: 31
+            odometer_desc:
+              type: string
+              maxLength: 256
+              description: Descrição.
+              example: Saída para instalação no bairro Centro, com troca de motorista
+          required:
+            - odometer_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    odometer_pk:
+                      type: number
+                    odometer_desc:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - odometer_pk: 31
+                odometer_desc: Saída para instalação no bairro Centro, com troca de motorista
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: odometer_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

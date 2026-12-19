@@ -1,0 +1,120 @@
+post:
+  tags:
+    - Templates de NAS
+  operationId: aaaCtlNasTplDelete
+  summary: Excluir template de comandos
+  description: |
+    Exclui um template de comandos.
+    Os templates com identificador menor que 1000 vêm com o sistema e não podem ser excluídos.
+    Um template ligado a um perfil de provisionamento também não pode ser excluído; desfaça o vínculo antes.
+    A exclusão não pode ser desfeita.
+    A resposta traz o template excluído; se `tpl_pk` não existe, vem `total` `0` e a lista vazia.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/nas_tpl/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tpl_pk:
+              type: number
+              minimum: 1000
+              description: Template a excluir.
+              example: 1001
+          required:
+            - tpl_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - success
+              - total
+              - results
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 'Quantidade de templates excluídos: 1, ou 0 se `tpl_pk` não existe.'
+              results:
+                type: array
+                description: O template excluído; vazia se `tpl_pk` não existe.
+                items:
+                  type: object
+                  properties:
+                    tpl_pk:
+                      type: number
+                      description: Identificador do template. Os menores que 1000 vêm com o sistema.
+                    tpl_name:
+                      type: string
+                      description: Nome do template.
+                    tpl_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição do template. Não é gravada por esta API.
+                    tpl_date_add:
+                      type: string
+                      description: Data do cadastro.
+                    tpl_date_edt:
+                      type: string
+                      description: Data da última alteração.
+                    tpl_vendor:
+                      type: number
+                      minimum: 0
+                      maximum: 11
+                      description: Fabricante a que o template se destina, com os códigos de `tpl_vendor` do cadastro.
+                    tpl_type:
+                      type: number
+                      description: Momento de uso do template, com os códigos de `tpl_type` do cadastro. Só informativo.
+                    tpl_body:
+                      type: string
+                      description: 'Corpo do template: os comandos, com marcações `{{...}}`.'
+                    tpl_enabled:
+                      type: boolean
+                      description: 'Se o template está habilitado. Só informativo: a execução não confere este campo.'
+          example:
+            success: true
+            total: 1
+            results:
+              - tpl_pk: 1001
+                tpl_name: Bloqueio PPPoE
+                tpl_desc: null
+                tpl_date_add: '2026-02-04 10:20:00'
+                tpl_date_edt: '2026-02-09 16:41:12'
+                tpl_vendor: 2
+                tpl_type: 1
+                tpl_body: "/ppp secret disable [find name=\"{{cpe.cpe_username}}\"]\n"
+                tpl_enabled: true
+    '400':
+      description: Parâmetro inválido, template do sistema ou template em uso
+      content:
+        application/json:
+          examples:
+            parametro:
+              summary: Template do sistema
+              value:
+                success: false
+                errors:
+                  - id: tpl_pk
+                    msg: Value must be greater than|1000
+                code: 3
+            em_uso:
+              summary: Template ligado a um perfil de provisionamento
+              value:
+                success: false
+                code: 3
+                message: '23503'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

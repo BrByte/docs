@@ -1,0 +1,69 @@
+post:
+  tags:
+    - Site do Provedor
+  operationId: siteCtlPostDelete
+  summary: Excluir notícia do site
+  description: |
+    Exclui definitivamente uma notícia do site do provedor.
+    Só exclui notícias: o identificador de uma página ou de um slide não exclui nada.
+    Devolve o identificador e o título da notícia excluída em `results[0]`; quando `post_pk` não é de uma notícia, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `site_ctl/post/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            post_pk:
+              type: number
+              minimum: 1
+              description: Notícia a excluir.
+              example: 31
+          required:
+            - post_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    post_pk:
+                      type: number
+                    post_title:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - post_pk: 31
+                post_title: Cobertura de fibra chega ao centro
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: post_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,351 @@
+post:
+  tags:
+    - Interessados
+  summary: Cadastrar interessado
+  description: |
+    Cadastra um interessado num lead, com os dados pessoais e o endereço informados ou ligado a um cliente e um endereço já cadastrados.
+    `lead_pk` é obrigatório; um lead inexistente responde `success: false` com a mensagem `Lead|Not Found`.
+    Para um cliente já cadastrado, envie `client_pk`: os campos de dados pessoais são ignorados e o nome do interessado passa a ser o do cliente.
+    Sem `client_pk`, `interest_type`, `interest_name` e `interest_lastname` são obrigatórios.
+    Para um endereço já cadastrado, envie `address_pk`: os campos `interest_addr_*` são ignorados.
+    Envie sempre `interest_status`: sem ele o interessado é gravado com a situação `-1`, que não corresponde a nenhuma situação.
+
+    O que mais acontece depende da configuração do lead:
+    sem `client_pk`, quando o documento informado em `interest_doc1` é de um cliente cadastrado, o interessado é ligado a esse cliente;
+    quando não há cliente com o documento e o lead cria clientes, um cliente novo é cadastrado com os dados do interessado, a categoria e o escritório do lead;
+    quando o lead cria endereço, telefone ou e-mail, eles são cadastrados no cliente a partir dos campos do interessado, se ainda não existirem;
+    quando o lead abre ticket, um ticket é aberto na categoria de suporte do lead.
+    O interessado fica sempre no escritório 1.
+    Devolve o interessado cadastrado em `results[0]`, já com os vínculos criados.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client_interest/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            lead_pk:
+              type: number
+              description: Lead de origem do interessado.
+              example: 2
+            plan_pk:
+              type: number
+              description: Plano de interesse.
+              example: 3
+            client_pk:
+              type: number
+              description: Cliente já cadastrado a vincular. Vazio ou ausente cadastra um interessado com os dados pessoais.
+              example: 0
+            interest_type:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Tipo de pessoa. Obrigatório sem `client_pk`.
+                `0` - pessoa física.
+                `1` - pessoa jurídica.
+              example: 0
+            interest_name:
+              type: string
+              minLength: 2
+              maxLength: 250
+              description: Nome ou razão social. Obrigatório sem `client_pk`.
+              example: Cliente
+            interest_lastname:
+              type: string
+              minLength: 2
+              maxLength: 88
+              description: Sobrenome ou nome fantasia. Obrigatório sem `client_pk`.
+              example: Exemplo
+            interest_doc1:
+              type: string
+              maxLength: 32
+              description: |
+                CPF ou CNPJ; pode ser vazio. Ignorado com `client_pk`.
+                Quando o provedor exige documento válido, precisa ser um CPF válido para pessoa física ou um CNPJ válido para pessoa jurídica.
+              example: '00000000000'
+            interest_doc2:
+              type: string
+              maxLength: 25
+              description: RG ou inscrição estadual. Ignorado com `client_pk`.
+              example: ''
+            interest_obs:
+              type: string
+              maxLength: 255
+              description: Observação.
+              example: Pediu contato no período da tarde.
+            interest_email_addr:
+              type: string
+              maxLength: 190
+              description: E-mail de contato.
+              example: cliente@example.com
+            interest_phone_number:
+              type: string
+              maxLength: 30
+              description: Telefone de contato; pode ser vazio.
+              example: '67999990000'
+            interest_status:
+              type: number
+              enum: [0, 1, 2, 3, 4, 5, 6, 7, 8]
+              description: |
+                Situação. Envie sempre: sem ela o interessado fica com a situação `-1`.
+                `0` - Cancelado.
+                `1` - Novo.
+                `2` - Em andamento.
+                `3` - Contato agendado.
+                `4` - Falha no contato.
+                `5` - Contato ruim.
+                `6` - Cliente inválido.
+                `7` - Não interessado.
+                `8` - Sucesso.
+              example: 1
+            interest_ref_code:
+              type: string
+              maxLength: 30
+              description: Código de referência, como o de uma campanha ou indicação; pode ser vazio.
+              example: SITE2026
+            address_pk:
+              type: number
+              description: Endereço já cadastrado do cliente a vincular. Vazio, `0` ou ausente usa os campos `interest_addr_*`.
+              example: 0
+            interest_addr_address:
+              type: string
+              maxLength: 200
+              description: Logradouro. Ignorado com `address_pk`.
+              example: Rua Exemplo
+            interest_addr_number:
+              type: string
+              maxLength: 15
+              description: Número. Ignorado com `address_pk`.
+              example: '100'
+            interest_addr_neighborhood:
+              type: string
+              maxLength: 100
+              description: Bairro. Ignorado com `address_pk`.
+              example: Centro
+            interest_addr_province:
+              type: string
+              maxLength: 100
+              description: Cidade. Ignorado com `address_pk`.
+              example: Campo Grande
+            interest_addr_state:
+              type: string
+              maxLength: 2
+              description: UF, como `MS`. Ignorado com `address_pk`.
+              example: MS
+            interest_addr_zipcode:
+              type: string
+              maxLength: 15
+              description: CEP. Ignorado com `address_pk`.
+              example: '79000000'
+            interest_addr_obs:
+              type: string
+              maxLength: 100
+              description: Complemento do endereço. Ignorado com `address_pk`.
+              example: Casa 2
+            interest_addr_siafi:
+              type: number
+              description: Código SIAFI da cidade; pode ser vazio. Ignorado com `address_pk`.
+              example: 9051
+          required:
+            - lead_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O interessado cadastrado, com os mesmos campos `interest_*` e os vínculos de `/controllrctl/client_interest/list`.
+                items:
+                  type: object
+                  properties:
+                    interest_pk:
+                      type: number
+                      description: Identificador do interessado criado.
+                    interest_status:
+                      type: number
+                    interest_name:
+                      type:
+                        - string
+                        - 'null'
+                    interest_lastname:
+                      type:
+                        - string
+                        - 'null'
+                    interest_type:
+                      type: number
+                    interest_doc1:
+                      type:
+                        - string
+                        - 'null'
+                    interest_ref_code:
+                      type:
+                        - string
+                        - 'null'
+                    interest_date_cad:
+                      type: string
+                    lead_pk:
+                      type: number
+                    offices_pk:
+                      type: number
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Cliente vinculado, inclusive o criado pelo lead; nulo quando nenhum cliente foi vinculado.
+                    address_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Endereço vinculado ou criado pelo lead.
+                    phone_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Telefone criado pelo lead.
+                    email_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: E-mail criado pelo lead.
+                    ticket_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Ticket aberto pelo lead.
+                    interest_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    interest_date_contact:
+                      type:
+                        - string
+                        - 'null'
+                    interest_date_sched:
+                      type:
+                        - string
+                        - 'null'
+                    interest_date_convert:
+                      type:
+                        - string
+                        - 'null'
+                    interest_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observação.
+                    interest_doc2:
+                      type:
+                        - string
+                        - 'null'
+                      description: RG ou inscrição estadual.
+                    interest_phone_number:
+                      type:
+                        - string
+                        - 'null'
+                    interest_email_addr:
+                      type:
+                        - string
+                        - 'null'
+                    interest_addr_address:
+                      type:
+                        - string
+                        - 'null'
+                    interest_addr_number:
+                      type:
+                        - string
+                        - 'null'
+                    interest_addr_neighborhood:
+                      type:
+                        - string
+                        - 'null'
+                    interest_addr_state:
+                      type:
+                        - string
+                        - 'null'
+                    interest_addr_province:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cidade.
+                    interest_addr_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Complemento do endereço.
+                    interest_addr_zipcode:
+                      type:
+                        - string
+                        - 'null'
+                    interest_addr_siafi:
+                      type:
+                        - number
+                        - 'null'
+                      description: Código SIAFI da cidade.
+          example:
+            success: true
+            total: 1
+            results:
+              - interest_pk: 48
+                interest_date_cad: '2026-03-10 12:15:23'
+                interest_date_edt: '2026-03-10 12:15:23'
+                interest_date_contact: null
+                interest_date_sched: null
+                interest_date_convert: null
+                interest_status: 1
+                interest_name: Cliente
+                interest_lastname: Exemplo
+                interest_obs: Pediu contato no período da tarde.
+                interest_type: 0
+                interest_doc1: '00000000000'
+                interest_doc2: ''
+                interest_phone_number: '67999990000'
+                interest_email_addr: cliente@example.com
+                interest_addr_address: Rua Exemplo
+                interest_addr_number: '100'
+                interest_addr_neighborhood: Centro
+                interest_addr_state: MS
+                interest_addr_province: Campo Grande
+                interest_addr_obs: Casa 2
+                interest_addr_zipcode: '79000000'
+                interest_addr_siafi: 9051
+                interest_ref_code: SITE2026
+                lead_pk: 2
+                offices_pk: 1
+                client_pk: 1042
+                plan_pk: 3
+                address_pk: 1310
+                phone_pk: 2211
+                email_pk: null
+                ticket_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: interest_name
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

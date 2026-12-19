@@ -1,0 +1,116 @@
+post:
+  tags:
+    - Contas
+  operationId: invoiceCtlBillSetMultiple
+  summary: Alterar várias contas a pagar
+  description: |
+    Aplica as mesmas alterações a várias contas a pagar de uma vez.
+    Informe as contas em `bills_pk_arr` e ao menos um dos campos a alterar; sem nenhum, responde 400 com a mensagem `Nothing to Update`.
+    Escritório, fornecedor e categoria só mudam com valor maior que 0; o valor da conta, com valor maior ou igual a 0.
+    A situação, as datas e os pagamentos não mudam aqui.
+    Devolve em `results` cada conta alterada, com os campos de `/invoice_ctl/bill/create`; identificadores que não existem são ignorados.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bill/set_multiple`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bills_pk_arr:
+              type: string
+              description: Contas a alterar, identificadores separados por vírgula, sem espaços.
+              example: 812,813,814
+            offices_pk:
+              type: number
+              description: Novo escritório.
+              example: 1
+            suppliers_pk:
+              type: number
+              description: Novo fornecedor.
+              example: 12
+            category_pk:
+              type: number
+              description: Nova categoria.
+              example: 3
+            financial_payables_amount:
+              type: number
+              minimum: 0
+              description: Novo valor de cada conta, com até duas casas decimais.
+              example: 350.75
+            financial_payables_desc:
+              type: string
+              minLength: 1
+              maxLength: 255
+              description: Nova descrição.
+              example: Energia elétrica da sede
+            financial_payables_obs:
+              type: string
+              maxLength: 2048
+              description: Nova observação; vazio apaga o valor.
+              example: Reajuste de tarifa a partir de agosto.
+          required:
+            - bills_pk_arr
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de contas alteradas.
+              results:
+                type: array
+                description: As contas alteradas, com os campos de `/invoice_ctl/bill/create`.
+                items:
+                  type: object
+          example:
+            success: true
+            total: 1
+            results:
+              - financial_payables_pk: 812
+                financial_payables_desc: Energia elétrica da sede
+                financial_payables_link: null
+                financial_payables_info: null
+                financial_payables_obs: Reajuste de tarifa a partir de agosto.
+                financial_payables_date_cad: '2026-08-01 09:12:44'
+                financial_payables_date_del: null
+                financial_payables_date_edt: null
+                financial_payables_date_due: '2026-08-10 00:00:00'
+                financial_payables_date_paid: null
+                financial_payables_status: 0
+                financial_payables_amount: '350.75'
+                financial_payables_amount_paid: null
+                financial_payables_annex: null
+                financial_payables_parcel: 1
+                financial_payables_total_parcel: 3
+                financial_payables_ref_pk: null
+                financial_payables_drop_bank: false
+                financial_payables_type_due: null
+                financial_payables_user_paid: null
+                category_pk: 3
+                offices_pk: 1
+                suppliers_pk: 12
+    '400':
+      description: Parâmetros inválidos ou nada a alterar
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: Error
+                msg: Nothing to Update
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

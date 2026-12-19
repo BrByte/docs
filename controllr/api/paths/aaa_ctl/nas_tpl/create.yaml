@@ -1,0 +1,156 @@
+post:
+  tags:
+    - Templates de NAS
+  operationId: aaaCtlNasTplCreate
+  summary: Cadastrar template de comandos
+  description: |
+    Cadastra um template de comandos.
+    Um template de comandos é um texto com os comandos para o equipamento do NAS, com marcações `{{...}}` trocadas na hora pelos parâmetros do NAS (`{{nas.chave}}`), da CPE (`{{cpe.chave}}`) e do plano (`{{plan.chave}}`).
+    Os templates são rodados com `/aaa_ctl/nas_tpl/execute`.
+    O template passa a valer na hora para a execução.
+    O corpo não é guardado no log de auditoria.
+    A resposta traz o template criado.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/nas_tpl/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tpl_name:
+              type: string
+              minLength: 5
+              maxLength: 128
+              description: Nome do template.
+              example: Bloqueio PPPoE
+            tpl_vendor:
+              type: number
+              enum: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+              description: |
+                Fabricante a que o template se destina. Só informativo.
+                `0` - Genérico.
+                `1` - BrByte.
+                `2` - Mikrotik.
+                `3` - Cisco.
+                `4` - Huawei.
+                `5` - Ubiquiti.
+                `6` - Intelbras.
+                `7` - Accel.
+                `8` - Motorola (reservado).
+                `9` - VyOS.
+                `10` - SlackMini.
+                `11` - Juniper.
+              example: 2
+            tpl_type:
+              type: number
+              minimum: 0
+              maximum: 32767
+              description: |
+                Momento de uso do template. Só informativo.
+                `0` - subida (UP).
+                `1` - descida (DOWN).
+                `2` - situação (STATUS).
+                `3` - velocidade (SPEED).
+              example: 1
+            tpl_body:
+              type: string
+              minLength: 5
+              description: |
+                Corpo do template: os comandos, um por linha, com marcações `{{...}}`.
+                Não é validado aqui; erros de marcação só aparecem ao executar.
+              example: "/ppp secret disable [find name=\"{{cpe.cpe_username}}\"]\n"
+            tpl_enabled:
+              type: boolean
+              description: 'Se o template está habilitado. Ausente, fica habilitado. Só informativo: a execução não confere este campo.'
+              example: true
+          required:
+            - tpl_name
+            - tpl_vendor
+            - tpl_type
+            - tpl_body
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - success
+              - total
+              - results
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de templates criados, sempre 1.
+              results:
+                type: array
+                description: O template criado.
+                items:
+                  type: object
+                  properties:
+                    tpl_pk:
+                      type: number
+                      description: Identificador do template. Os menores que 1000 vêm com o sistema.
+                    tpl_name:
+                      type: string
+                      description: Nome do template.
+                    tpl_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição do template. Não é gravada por esta API.
+                    tpl_date_add:
+                      type: string
+                      description: Data do cadastro.
+                    tpl_date_edt:
+                      type: string
+                      description: Data da última alteração.
+                    tpl_vendor:
+                      type: number
+                      minimum: 0
+                      maximum: 11
+                      description: Fabricante a que o template se destina, com os códigos de `tpl_vendor` do cadastro.
+                    tpl_type:
+                      type: number
+                      description: Momento de uso do template, com os códigos de `tpl_type` do cadastro. Só informativo.
+                    tpl_body:
+                      type: string
+                      description: 'Corpo do template: os comandos, com marcações `{{...}}`.'
+                    tpl_enabled:
+                      type: boolean
+                      description: 'Se o template está habilitado. Só informativo: a execução não confere este campo.'
+          example:
+            success: true
+            total: 1
+            results:
+              - tpl_pk: 1001
+                tpl_name: Bloqueio PPPoE
+                tpl_desc: null
+                tpl_date_add: '2026-02-04 10:20:00'
+                tpl_date_edt: '2026-02-09 16:41:12'
+                tpl_vendor: 2
+                tpl_type: 1
+                tpl_body: "/ppp secret disable [find name=\"{{cpe.cpe_username}}\"]\n"
+                tpl_enabled: true
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tpl_body
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

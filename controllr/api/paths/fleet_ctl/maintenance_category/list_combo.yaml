@@ -1,0 +1,79 @@
+post:
+  tags:
+    - Categoria de Manutenção de Frota
+  operationId: fleetCtlMaintenanceCategoryListCombo
+  summary: Listar categorias de manutenção ativas para seleção
+  description: |
+    Lista só o identificador e o nome das categorias de manutenção ativas, para preencher uma caixa de seleção.
+    Categorias inativas nunca vêm, mesmo com um filtro que as peça.
+    Filtre com [where](#where) sobre os campos da categoria e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/maintenance_category/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"category_name","oper":10,"value":"%óleo%"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: category_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de categorias ativas que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    category_pk:
+                      type: number
+                      description: Identificador da categoria.
+                    category_name:
+                      type: string
+          example:
+            success: true
+            total: 2
+            results:
+              - category_pk: 1
+                category_name: Alinhamento da direção
+              - category_pk: 4
+                category_name: Água e óleo
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

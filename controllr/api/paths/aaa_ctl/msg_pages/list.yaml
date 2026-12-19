@@ -1,0 +1,75 @@
+post:
+  tags:
+    - Páginas de Mensagem
+  operationId: aaaCtlMsgPagesList
+  summary: Ler o HTML de uma tela de mensagem ao cliente
+  description: |
+    Devolve o HTML de uma das telas de mensagem que o cliente vê nos estágios de cobrança: alerta, redução de velocidade (pendência), bloqueio e cancelamento.
+    Cada estágio tem duas telas: a `-main` é a página para onde a navegação do cliente é redirecionada, e a `-client` é a mensagem mostrada na área do cliente.
+    Envie em `page_name` um dos nomes da lista; qualquer outro nome é recusado.
+    A resposta não é JSON: vem com HTTP 202 e `Content-Type: text/plain`, e o corpo é o HTML da tela, como foi gravado por `/aaa_ctl/msg_pages/save`.
+    Quando a tela ainda não existe no servidor, responde 400 com `Failed loading file`.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/msg_pages/list`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            page_name:
+              type: string
+              enum:
+                - brb-alert-main
+                - brb-alert-client
+                - brb-pendency-main
+                - brb-pendency-client
+                - brb-block-main
+                - brb-block-client
+                - brb-cancel-main
+                - brb-cancel-client
+              description: |
+                Tela a ler.
+                `brb-alert-main` e `brb-alert-client` - 1º estágio, alerta.
+                `brb-pendency-main` e `brb-pendency-client` - 2º estágio, pendência com redução de velocidade.
+                `brb-block-main` e `brb-block-client` - 3º estágio, bloqueio.
+                `brb-cancel-main` e `brb-cancel-client` - 4º estágio, cancelamento.
+              example: brb-block-client
+          required:
+            - page_name
+  responses:
+    '202':
+      description: HTML da tela
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: |
+            <!DOCTYPE html><html lang="pt"><head><title>Mensagem ao Cliente</title></head><body><h2>Acesso bloqueado!</h2></body></html>
+    '400':
+      description: Tela desconhecida ou ainda não gravada
+      content:
+        application/json:
+          examples:
+            nome_invalido:
+              summary: Nome fora da lista
+              value:
+                success: false
+                errors:
+                  - id: page_name
+                    msg: Invalid File [0]
+                code: 4
+            sem_arquivo:
+              summary: Tela ainda não gravada no servidor
+              value:
+                success: false
+                code: 3
+                message: Failed loading file
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

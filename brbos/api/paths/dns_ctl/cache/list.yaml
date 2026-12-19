@@ -1,0 +1,103 @@
+post:
+  tags:
+    - DNS Status
+  summary: Listar
+  description: |
+    Obtem a lista de registros presentes no cache do Unbound.
+    O cache é lido de forma assíncrona: a consulta marca que alguém está vendo o cache e o daemon passa a extrair o conteúdo do Unbound periodicamente enquanto houver consultas nos últimos 30 segundos.
+    Por isso a primeira chamada após um período sem uso pode retornar a lista vazia ou desatualizada; repita a chamada alguns segundos depois.
+
+    A partir da segunda chamada, a resposta fica em cache no servidor web por 5 segundos (por URL e corpo da requisição).
+
+    `total` é sempre a quantidade total de registros do cache, mesmo quando há filtro de busca.
+
+    Campos aceitos em `sort`: `rec_fqdn`, `rec_ttl`, `rec_type`, `rec_value`.
+    Campos aceitos em `search_term`: `req_fqdn` e `req_value` (prefixo `req_`, diferente dos nomes de resposta; ambos por parte do valor, sem diferenciar maiúsculas).
+    Qualquer outro valor em `search_term`, inclusive `rec_fqdn`, retorna a lista vazia.
+
+    `rec_type` e `rec_class` seguem os códigos numéricos do DNS (ex.: `rec_type` 1 = A, 5 = CNAME, 28 = AAAA; `rec_class` 1 = IN).
+
+    **Acesso:** área administrativa; permissão `dns_ctl/cache/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            search_term:
+              type: string
+              enum: [req_fqdn, req_value]
+              description: Campo para busca.
+              example: req_fqdn
+            search_value:
+              type: string
+              description: Valor de busca.
+              example: google
+            start:
+              type: number
+              example: 0
+            limit:
+              type: number
+              example: 15
+            sort:
+              type: string
+              enum: [rec_fqdn, rec_ttl, rec_type, rec_value]
+              example: rec_fqdn
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              example: ASC
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+                description: Quantidade total de registros no cache (não considera o filtro).
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    rec_fqdn:
+                      type: string
+                      description: Nome do registro.
+                    rec_ttl:
+                      type: integer
+                      description: TTL restante em segundos.
+                    rec_type:
+                      type: integer
+                      description: Tipo do registro (código numérico DNS).
+                    rec_class:
+                      type: integer
+                      description: Classe do registro (1 = IN).
+                    rec_value:
+                      type: string
+                      description: Valor do registro.
+          example:
+            success: true
+            total: 15230
+            results:
+              - rec_fqdn: www.google.com.
+                rec_ttl: 187
+                rec_type: 1
+                rec_class: 1
+                rec_value: 142.250.79.36
+    400:
+      description: Falha na operação
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: Application Failure

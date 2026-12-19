@@ -1,0 +1,99 @@
+post:
+  tags:
+    - Modelo de Veículo
+  operationId: fleetCtlVehicleModelListCombo
+  summary: Listar modelos de veículos para seleção
+  description: |
+    Lista os modelos de veículos ativos com os campos usados numa caixa de seleção: nome, versão, potência e combustível.
+    Os modelos inativos nunca vêm, mesmo com filtro.
+    Filtre com [where](#where) e pagine com `start` e `limit`; sem parâmetros devolve todos os modelos ativos.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/vehicle_model/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"manufacturer_pk","oper":5,"value":3}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: model_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de modelos ativos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    model_pk:
+                      type: number
+                    model_name:
+                      type: string
+                    model_model:
+                      type:
+                        - string
+                        - 'null'
+                      description: Versão do modelo.
+                    model_potency:
+                      type:
+                        - string
+                        - 'null'
+                      description: Potência do motor, em texto decimal.
+                    model_fuel:
+                      type:
+                        - number
+                        - 'null'
+                      description: Combustível, com os códigos de `/fleet_ctl/vehicle_model/create`.
+          example:
+            success: true
+            total: 2
+            results:
+              - model_pk: 2
+                model_name: Strada
+                model_model: Freedom 1.3
+                model_potency: '1.3'
+                model_fuel: 9
+              - model_pk: 1
+                model_name: Uno
+                model_model: null
+                model_potency: null
+                model_fuel: 8
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

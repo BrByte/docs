@@ -1,0 +1,364 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxIssuerListMem
+  summary: Consultar o estado dos emissores de nota fiscal
+  description: |
+    Mostra o estado em execução dos emissores carregados: conexão com o provedor ou a SEFAZ, autenticação, fila, contadores de requisições e uso da licença.
+    Os dados vêm da memória do serviço de faturamento, não do cadastro: emissores excluídos não aparecem e os demais aparecem mesmo desabilitados.
+    Filtre pelos campos `filter_*` e pela busca `search_term` e `search_value`; pagine com `start` e `limit`.
+    Com um `search_term` que não começa com `tax_issuer_`, nenhum emissor volta; os demais campos `tax_issuer_*` não filtram.
+
+    Os campos de conexão (`client_state` a `socket_state`) só vêm nos emissores que têm conexão aberta.
+    A resposta traz em texto aberto os tokens do provedor (`tax_issuer_key_1`, `tax_issuer_key_2`, `tax_issuer_key_auth` e `tax_issuer_key_refresh`): trate-a como sigilosa.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax_issuer/list_mem`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            search_term:
+              type: string
+              description: 'Campo da busca por texto: `tax_issuer_pk` (igual), `tax_issuer_name`, `tax_issuer_desc` ou `tax_issuer_tag` (contém, sem diferenciar maiúsculas).'
+              example: tax_issuer_name
+            search_value:
+              type: string
+              description: Valor buscado em `search_term`.
+              example: nfcom
+            filter_tax_issuer_enabled:
+              type: number
+              enum: [0, 1]
+              description: Só emissores habilitados (`1`) ou desabilitados (`0`).
+              example: 1
+            filter_tax_issuer_nf_active:
+              type: number
+              enum: [0, 1]
+              description: Só emissores ativos (`1`) ou inativos (`0`).
+              example: 1
+            filter_tax_issuer_nf_model:
+              type: number
+              description: Só emissores deste modelo de nota.
+              example: 62
+            filter_tax_issuer_type:
+              type: number
+              description: Só emissores deste tipo, de 0 a 10.
+              example: 6
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: |
+                Campo pelo qual ordenar; só estes são aceitos:
+                `tax_issuer_pk`, `tax_issuer_type`, `tax_issuer_name`, `tax_issuer_tag`, `tax_issuer_color`, `tax_issuer_desc`, `tax_issuer_nf_model`, `tax_issuer_nf_number`, `tax_issuer_key_1`, `tax_issuer_key_2`, `tax_issuer_date_create`, `tax_issuer_date_update`, `tax_issuer_initialized`, `tax_issuer_active`, `tax_issuer_connected`, `tax_issuer_running`, `tax_issuer_sandbox`, `tax_issuer_debug` e `tax_counter_total`.
+              example: tax_issuer_name
+            dir:
+              type: string
+              enum: [ASC, DESC]
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de emissores depois dos filtros, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tax_issuer_pk:
+                      type: number
+                      description: Identificador do emissor.
+                    tax_issuer_name:
+                      type: string
+                    tax_issuer_color:
+                      type: string
+                    tax_issuer_desc:
+                      type: string
+                    tax_issuer_tag:
+                      type: string
+                    tax_issuer_enabled:
+                      type: boolean
+                      description: Habilitado.
+                    tax_issuer_nf_active:
+                      type: boolean
+                      description: Ativo.
+                    tax_issuer_type:
+                      type: number
+                      description: Tipo de emissor, de 0 a 10.
+                    tax_issuer_nf_model:
+                      type: number
+                      description: Modelo das notas.
+                    tax_issuer_nf_count:
+                      type: number
+                    tax_issuer_nf_number:
+                      type: number
+                      description: Número da próxima nota.
+                    tax_issuer_process_limit:
+                      type: number
+                    tax_issuer_key_1:
+                      type: string
+                      description: Token de acesso à API do provedor, em texto aberto.
+                    tax_issuer_key_2:
+                      type: string
+                      description: Chave 2, em texto aberto.
+                    tax_issuer_key_auth:
+                      type: string
+                      description: Token de sessão do provedor, em texto aberto.
+                    tax_issuer_key_refresh:
+                      type: string
+                      description: Token de renovação, em texto aberto.
+                    tax_issuer_key_expire:
+                      type: number
+                    tax_issuer_key_date:
+                      type: string
+                    tax_issuer_ssl_id_1:
+                      type: number
+                      description: Certificado digital.
+                    tax_issuer_ssl_id_2:
+                      type: number
+                    tax_issuer_auth_code:
+                      type: number
+                      description: Código da última autenticação no provedor.
+                    tax_issuer_auth_err:
+                      type: string
+                    tax_issuer_auth_msg:
+                      type: string
+                    retry_count:
+                      type: number
+                      description: Tentativas de reconexão feitas.
+                    retry_max:
+                      type: number
+                    wait_retry_counter:
+                      type: number
+                    wait_retry_max:
+                      type: number
+                    tax_issuer_date_create:
+                      type: string
+                      description: '`AAAA-MM-DD HH:MM:SS`.'
+                    tax_issuer_date_update:
+                      type: string
+                      description: '`AAAA-MM-DD HH:MM:SS`.'
+                    tax_counter_timer:
+                      type: number
+                    tax_counter_total:
+                      type: number
+                      description: Notas processadas desde que o emissor foi carregado.
+                    tax_license_limit:
+                      type: number
+                      description: Limite de NF-e e NFS-e da licença.
+                    tax_license_used:
+                      type: number
+                      description: NF-e e NFS-e já usadas da licença.
+                    is_limited:
+                      type: boolean
+                      description: Verdadeiro quando o emissor é de NF-e ou NFS-e (tipos 5, 8, 9 e 10) e o uso passou do limite da licença.
+                    stats:
+                      type: array
+                      description: Contadores de requisições ao provedor, um por operação.
+                      items:
+                        type: object
+                        properties:
+                          index:
+                            type: number
+                            description: |
+                              Operação contada.
+                              `0` - todas.
+                              `1` - autenticação.
+                              `2` - consulta.
+                              `3` - criação.
+                              `4` - atualização.
+                              `5` - desativação.
+                              `6` - cancelamento.
+                              `7` - inutilização.
+                              `8` - substituição.
+                          req_ok:
+                            type: number
+                            description: Requisições enviadas com sucesso.
+                          req_fail:
+                            type: number
+                            description: Requisições que falharam no envio.
+                          res_ok:
+                            type: number
+                            description: Respostas de sucesso.
+                          res_fail:
+                            type: number
+                            description: Respostas de falha.
+                          req_ok_sec:
+                            type: number
+                            description: Segundos desde o último envio com sucesso; -1 nunca.
+                          req_fail_sec:
+                            type: number
+                            description: Segundos desde a última falha de envio; -1 nunca.
+                          res_ok_sec:
+                            type: number
+                            description: Segundos desde a última resposta de sucesso; -1 nunca.
+                          res_fail_sec:
+                            type: number
+                            description: Segundos desde a última resposta de falha; -1 nunca.
+                          tm_ok_delta:
+                            type: number
+                            description: Tempo da última resposta de sucesso, em milissegundos.
+                          tm_ok_min:
+                            type: number
+                          tm_ok_max:
+                            type: number
+                          tm_fail_delta:
+                            type: number
+                            description: Tempo da última resposta de falha, em milissegundos.
+                          tm_fail_min:
+                            type: number
+                          tm_fail_max:
+                            type: number
+                    is_debug:
+                      type: boolean
+                    is_sandbox:
+                      type: boolean
+                      description: Em homologação.
+                    is_active:
+                      type: boolean
+                    is_connected:
+                      type: boolean
+                      description: Conectado ao provedor ou à SEFAZ.
+                    is_initialized:
+                      type: boolean
+                    is_running:
+                      type: boolean
+                    has_failure:
+                      type: boolean
+                      description: Em falha.
+                    is_authorized:
+                      type: boolean
+                      description: Autenticado no provedor.
+                    is_processing:
+                      type: boolean
+                      description: Emissão automática programada.
+                    init_ts:
+                      type: number
+                      description: Início do emissor, em segundos desde 1970.
+                    last_cmd_ts:
+                      type: number
+                    ts_req_delta:
+                      type: number
+                      description: Tempo da última requisição, em milissegundos.
+                    ts_auth_delta:
+                      type: number
+                    ts_init_delta:
+                      type: number
+                      description: Segundos desde o início do emissor.
+                    ts_expire_in:
+                      type: number
+                      description: Sempre -1.
+                    client_state:
+                      type: number
+                      description: 'Só quando o emissor tem conexão: `1` pode enviar.'
+                    list_size:
+                      type: number
+                      description: 'Só quando o emissor tem conexão: requisições na fila.'
+                    socket_uptime:
+                      type: number
+                      description: 'Só quando o emissor tem conexão: segundos conectado; -1 desconectado.'
+                    socket_fd:
+                      type: number
+                      description: Só quando o emissor tem conexão.
+                    socket_state:
+                      type: number
+                      description: Só quando o emissor tem conexão.
+          example:
+            success: true
+            total: 1
+            results:
+              - tax_issuer_pk: 1001
+                tax_issuer_name: NFCom - Matriz
+                tax_issuer_color: '#26935D'
+                tax_issuer_desc: NFCom - Nota Fiscal de Comunicação
+                tax_issuer_tag: nfcom
+                tax_issuer_enabled: true
+                tax_issuer_nf_active: true
+                tax_issuer_type: 6
+                tax_issuer_nf_model: 62
+                tax_issuer_nf_count: 0
+                tax_issuer_nf_number: 1520
+                tax_issuer_process_limit: 0
+                tax_issuer_key_1: ''
+                tax_issuer_key_2: ''
+                tax_issuer_key_auth: ''
+                tax_issuer_key_refresh: ''
+                tax_issuer_key_expire: 0
+                tax_issuer_key_date: ''
+                tax_issuer_ssl_id_1: 3
+                tax_issuer_ssl_id_2: 0
+                tax_issuer_auth_code: 0
+                tax_issuer_auth_err: ''
+                tax_issuer_auth_msg: ''
+                retry_count: 0
+                retry_max: 5
+                wait_retry_counter: 0
+                wait_retry_max: 5
+                tax_issuer_date_create: '2026-03-02 10:15:00'
+                tax_issuer_date_update: '2026-03-02 10:15:00'
+                tax_counter_timer: 0
+                tax_counter_total: 1198
+                tax_license_limit: 5000
+                tax_license_used: 0
+                is_limited: false
+                stats:
+                  - index: 0
+                    req_ok: 1198
+                    req_fail: 0
+                    res_ok: 1190
+                    res_fail: 8
+                    req_ok_sec: 312
+                    req_fail_sec: -1
+                    res_ok_sec: 311
+                    res_fail_sec: 86000
+                    tm_ok_delta: 420
+                    tm_ok_min: 180
+                    tm_ok_max: 2900
+                    tm_fail_delta: 0
+                    tm_fail_min: 0
+                    tm_fail_max: 0
+                is_debug: false
+                is_sandbox: false
+                is_active: true
+                is_connected: true
+                is_initialized: true
+                is_running: true
+                has_failure: false
+                is_authorized: true
+                is_processing: false
+                init_ts: 1772457300
+                last_cmd_ts: 1772460000
+                ts_req_delta: 420
+                ts_auth_delta: 311
+                ts_init_delta: 3011
+                ts_expire_in: -1
+                client_state: 1
+                list_size: 0
+                socket_uptime: 2990
+                socket_fd: 41
+                socket_state: 2
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

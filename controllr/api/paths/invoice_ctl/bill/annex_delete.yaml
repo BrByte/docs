@@ -1,0 +1,68 @@
+post:
+  tags:
+    - Contas
+  operationId: invoiceCtlBillAnnexDelete
+  summary: Remover anexo da conta a pagar
+  description: |
+    Apaga definitivamente um arquivo anexado a uma conta a pagar.
+    `file_name` é o nome como vem em `/invoice_ctl/bill/annex_list`.
+    Só é removido um arquivo que o serviço já conhece: liste os anexos da conta antes, porque depois de um reinício do serviço um arquivo ainda não listado responde 400 com a mensagem `Delete fail #-1`, como um arquivo inexistente.
+    `financial_payables_pk` menor ou igual a 0 responde 400 com a mensagem `Not found`.
+    Devolve o nome do arquivo removido.
+    Os anexos não são restritos por escritório.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bill/annex_delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            financial_payables_pk:
+              type: number
+              minimum: 1
+              description: Conta a pagar dona do anexo.
+              example: 812
+            file_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome do arquivo a apagar.
+              example: fatura-energia-agosto.pdf
+          required:
+            - financial_payables_pk
+            - file_name
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              file_name:
+                type: string
+                description: Nome do arquivo apagado.
+          example:
+            success: true
+            file_name: fatura-energia-agosto.pdf
+    '400':
+      description: Parâmetros inválidos ou arquivo não encontrado
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: file_name
+                msg: 'Delete fail #-1'
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

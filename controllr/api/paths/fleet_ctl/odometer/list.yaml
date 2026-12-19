@@ -1,0 +1,172 @@
+post:
+  tags:
+    - Odômetro
+  operationId: fleetCtlOdometerList
+  summary: Listar leituras de odômetro
+  description: |
+    Lista as leituras de odômetro registradas para os veículos, com o nome, a placa e a situação do veículo e o operador que registrou cada leitura.
+    Filtre com [where](#where) e pagine com `start` e `limit`; para as leituras de um veículo use `vehicle_pk`.
+    No filtro, use `fleet_odometer.user_pk` para o operador que registrou: `user_pk` sozinho é ambíguo e a consulta responde com erro.
+    Sem parâmetros devolve todas as leituras, sem ordem garantida; ordene por `odometer_date_reg` ou `odometer_pk` para ter a sequência.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/odometer/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"vehicle_pk","oper":5,"value":2}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: odometer_date_reg
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de leituras que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    odometer_pk:
+                      type: number
+                      description: Identificador da leitura.
+                    odometer_value:
+                      type:
+                        - number
+                        - 'null'
+                      description: Quilometragem lida, em quilômetros inteiros.
+                    odometer_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição.
+                    odometer_annex:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do último arquivo anexado, para `/fleet_ctl/odometer/annex_view`.
+                    odometer_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Tipo da leitura.
+                        `0` - Saída.
+                        `1` - Entrada.
+                        `2` - Outros.
+                    odometer_date_reg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data e hora da leitura, `AAAA-MM-DD HH:MM:SS`.
+                    odometer_date_add:
+                      type: string
+                      description: Registro no sistema, `AAAA-MM-DD HH:MM:SS`.
+                    odometer_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    vehicle_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Veículo da leitura.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que registrou a leitura.
+                    vehicle_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Situação atual do veículo.
+                        `0` - Ocupado.
+                        `1` - Disponível.
+                        `2` - Em manutenção.
+                        `3` - Avariado.
+                        `4` - Roubado.
+                        `5` - Fora de operação.
+                    vehicle_name:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_desc:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_license_plate:
+                      type:
+                        - string
+                        - 'null'
+                      description: Placa do veículo.
+                    user_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do operador que registrou.
+                    user_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Login do operador que registrou.
+          example:
+            success: true
+            total: 1
+            results:
+              - odometer_pk: 31
+                odometer_value: 84250
+                odometer_desc: Saída para instalação no bairro Centro
+                odometer_annex: painel.jpg
+                odometer_type: 0
+                odometer_date_reg: '2026-05-12 08:05:00'
+                odometer_date_add: '2026-05-12 08:06:41'
+                odometer_date_edt: '2026-05-12 08:06:41'
+                vehicle_pk: 2
+                user_pk: 5
+                vehicle_status: 0
+                vehicle_name: Strada 02
+                vehicle_desc: Veículo da equipe de instalação
+                vehicle_license_plate: ABC1D23
+                user_name: Operador Exemplo
+                user_username: operador
+    default:
+      description: Erro, como um filtro com campo ambíguo
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'

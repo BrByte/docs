@@ -1,0 +1,69 @@
+post:
+  tags:
+    - Retorno Bancário
+  operationId: invoiceCtlInvoiceReturnProcess
+  summary: Ler os títulos do arquivo de retorno
+  description: |
+    Lê os títulos de um arquivo de retorno enviado por `/invoice_ctl/invoice_return/upload` e os guarda para conferência em `/invoice_ctl/invoice_return/listprocesseds`.
+    Cada título é casado com a fatura pelo nosso número, na forma de pagamento vinculada ao arquivo; títulos sem data de ocorrência são descartados.
+    As ocorrências de entrada confirmada, entrada rejeitada e baixa já atualizam a situação de remessa da fatura; nenhuma fatura é dada como paga aqui.
+    A baixa dos pagamentos é feita depois, em `/invoice_ctl/invoice_return/paymentprocess`.
+
+    O arquivo precisa estar vinculado a uma forma de pagamento: sem vínculo, responde `success: false` com `Invalid Account`; vincule antes com `/invoice_ctl/invoice_return/updateBankAccount`.
+    Um arquivo já lido responde `success: false` com `Already Processed`.
+    Só um arquivo é lido por vez no sistema inteiro: enquanto outro está sendo lido, responde 400 com `Processing Sequence` em `return_pk`.
+    A resposta de sucesso é só `{"success": true}`, enviada antes de a leitura terminar; acompanhe `return_processed` em `/invoice_ctl/invoice_return/list`.
+    Um `return_pk` inexistente também responde sucesso, sem ler nada.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice_return/process`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            return_pk:
+              type: number
+              description: Arquivo de retorno a ler.
+              example: 61
+          required:
+            - return_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Parâmetros inválidos, outro arquivo em leitura, arquivo sem forma de pagamento ou já lido
+      content:
+        application/json:
+          examples:
+            em_leitura:
+              summary: Outro arquivo sendo lido
+              value:
+                success: false
+                errors:
+                  - id: return_pk
+                    msg: Processing Sequence [214]
+                code: 4
+            sem_vinculo:
+              summary: Arquivo sem forma de pagamento
+              value:
+                success: false
+                code: 3
+                message: Invalid Account []
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

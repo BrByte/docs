@@ -1,0 +1,72 @@
+post:
+  tags:
+    - Manutenção de Frota
+  operationId: fleetCtlMaintenanceInfo
+  summary: Contar alertas de manutenção
+  description: |
+    Devolve, numa única linha, quantas manutenções estão em cada tipo de alerta, os números dos indicadores do painel de manutenções.
+    `count_financial_payables_late` conta as manutenções cuja conta a pagar está em aberto e vencida.
+    `count_date_alert` conta as que não foram canceladas nem concluídas e cuja data de alerta já passou.
+    `count_odometer_alert` conta as que têm o odômetro do veículo igual ou acima da quilometragem de alerta, qualquer que seja a situação.
+    Restrinja a contagem com [where](#where) sobre os campos da manutenção, como `vehicle_pk` ou `maintenance_status`.
+    Quando nenhuma manutenção atende ao filtro, os três contadores vêm nulos.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/maintenance/info`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"vehicle_pk","oper":5,"value":2}]'
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    count_financial_payables_late:
+                      type:
+                        - number
+                        - 'null'
+                      description: Manutenções com a conta a pagar em aberto e vencida.
+                    count_date_alert:
+                      type:
+                        - number
+                        - 'null'
+                      description: Manutenções abertas, em análise ou agendadas com a data de alerta vencida.
+                    count_odometer_alert:
+                      type:
+                        - number
+                        - 'null'
+                      description: Manutenções com o odômetro do veículo na quilometragem de alerta ou acima.
+          example:
+            success: true
+            total: 1
+            results:
+              - count_financial_payables_late: 1
+                count_date_alert: 3
+                count_odometer_alert: 2
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

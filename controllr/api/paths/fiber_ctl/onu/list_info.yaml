@@ -1,0 +1,76 @@
+post:
+  tags:
+    - Fibra Registrada
+  operationId: fiberCtlOnuListInfo
+  summary: Atualizar os sinais da ONU
+  description: |
+    Pede à OLT uma leitura imediata do estado e dos sinais ópticos de uma ONU autorizada, sem esperar a leitura periódica.
+    A ONU é identificada pela OLT e pela posição na PON (`frame_id`, `slot_id`, `port_id`, `onu_id`), como aparece em `/fiber_ctl/onu/list`.
+    Não devolve os valores: responde `{"success": true}` assim que a consulta é enviada, e a leitura aparece em `/fiber_ctl/onu/list` quando a OLT responde, em geral em poucos segundos.
+    Funciona com OLTs Fiberhome, Digistar, Huawei, ZTE, Parks, V-Solution, Furukawa, Datacom, Intelbras, C-Data, Chima e Phyhome; as demais respondem 400 com `Invalid vendor [N]`.
+    Enquanto outro comando para a mesma ONU aguarda resposta da OLT, responde 400 com `Waiting for the response from the previous one`.
+    Uma OLT sincronizada de um gerenciador de fibra responde 400 com `Olt PK [N] not found`.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/onu/list_info`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            olt_pk:
+              type: number
+              description: OLT da ONU.
+              example: 3
+            frame_id:
+              type: number
+              description: Frame (chassi) da ONU.
+              example: 1
+            slot_id:
+              type: number
+              description: Slot (placa) da ONU.
+              example: 12
+            port_id:
+              type: number
+              description: Porta PON da ONU.
+              example: 1
+            onu_id:
+              type: number
+              description: Número da ONU na porta PON.
+              example: 1
+          required:
+            - olt_pk
+            - frame_id
+            - slot_id
+            - port_id
+            - onu_id
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Parâmetros inválidos ou ONU não encontrada
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: onu_id
+                msg: Waiting for the response from the previous one
+            code: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

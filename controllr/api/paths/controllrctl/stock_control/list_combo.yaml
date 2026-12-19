@@ -1,0 +1,78 @@
+post:
+  tags:
+    - Controle de Estoque
+  summary: Listar movimentações de estoque para seleção
+  description: |
+    Lista as movimentações de estoque não excluídas só com o identificador e a descrição, para preencher campos de seleção.
+    Filtre com [where](#where) sobre os campos da movimentação e pagine com `start` e `limit`.
+    Um operador restrito aos seus depósitos vê só as movimentações dos depósitos onde está cadastrado e ativo.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_control/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"product_pk","oper":5,"value":12}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: control_pk
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de movimentações que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    control_pk:
+                      type: number
+                      description: Identificador da movimentação.
+                    control_desc:
+                      type: string
+          example:
+            success: true
+            total: 2
+            results:
+              - control_pk: 196
+                control_desc: Retirada para instalação
+              - control_pk: 195
+                control_desc: Compra de conectores
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

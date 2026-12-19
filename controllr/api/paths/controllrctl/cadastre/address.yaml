@@ -1,0 +1,133 @@
+post:
+  tags:
+    - Área do Cliente
+  operationId: controllrctlCadastreAddress
+  summary: Listar os endereços do cliente logado
+  description: |
+    Lista os endereços do cliente logado; nunca devolve endereços de outro cliente.
+    Não aceita filtro; pagine com `start` e `limit`.
+    Latitude e longitude vêm como texto.
+
+    **Acesso:** área do cliente; permissão `controllrctl/cadastre/address`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: address_identification
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de endereços do cliente, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    address_pk:
+                      type: number
+                      description: Identificador do endereço.
+                    client_pk:
+                      type: number
+                      description: O cliente logado.
+                    address_identification:
+                      type: string
+                      description: Nome do endereço, como `Casa`.
+                    address:
+                      type: string
+                      description: Logradouro.
+                    address_number:
+                      type:
+                        - string
+                        - 'null'
+                    address_completation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Complemento.
+                    address_neighborhood:
+                      type:
+                        - string
+                        - 'null'
+                      description: Bairro.
+                    address_siafi:
+                      type: number
+                      description: Código SIAFI da cidade.
+                    address_province:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cidade.
+                    address_state:
+                      type:
+                        - string
+                        - 'null'
+                      description: UF.
+                    address_zipcode:
+                      type:
+                        - string
+                        - 'null'
+                      description: CEP, só dígitos.
+                    address_default:
+                      type: number
+                      description: '`1` quando é o endereço padrão, `0` quando não.'
+                    address_latitude:
+                      type: string
+                      description: Latitude em graus decimais, como texto; `0` quando não informada.
+                    address_longitude:
+                      type: string
+                      description: Longitude em graus decimais, como texto; `0` quando não informada.
+          example:
+            success: true
+            total: 1
+            results:
+              - address_pk: 1287
+                address_identification: Casa
+                address: Rua das Palmeiras
+                address_number: '120'
+                address_neighborhood: Centro
+                address_siafi: 9051
+                address_province: Campo Grande
+                address_state: MS
+                address_zipcode: '79002000'
+                address_completation: Apto 31
+                address_default: 1
+                address_latitude: '-20.4696998596191406'
+                address_longitude: '-54.6200981140136719'
+                client_pk: 35
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

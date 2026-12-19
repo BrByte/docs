@@ -1,0 +1,256 @@
+post:
+  tags:
+    - Cliente
+  summary: Listar clientes
+  description: |
+    Lista os clientes que não foram excluídos, com o escritório, a categoria, o endereço padrão, os telefones e os e-mails de cada um.
+    Filtre com [where](#where) sobre qualquer campo da resposta e pagine com `start` e `limit`.
+    Para filtrar pelo identificador do cliente, escreva o campo como no exemplo de `where`: `client_pk` sozinho é ambíguo e a consulta responde com erro.
+    Os telefones e os e-mails vêm cada um numa única string, com a identificação e o valor separados por `#-#` e os itens separados por `, `.
+    Os campos `cli_addr_*` são do endereço marcado como padrão e vêm nulos quando o cliente não tem um; eles não servem como campo do filtro.
+    Um operador vinculado a escritórios vê só os clientes desses escritórios e os clientes sem escritório.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"client.client_pk","oper":5,"value":65},{"field":"AND"},{"field":"client_status","oper":5,"value":0}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: client_complete_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de clientes que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    client_pk:
+                      type: number
+                      description: Identificador do cliente.
+                    client_status:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: |
+                        Situação.
+                        `0` - Ativo.
+                        `1` - Desativado.
+                        `2` - Interessado, só em cadastros antigos.
+                    client_type:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        `0` - pessoa física.
+                        `1` - pessoa jurídica.
+                    client_app:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`1` quando o cliente pode usar o aplicativo do assinante; `0` ou nulo quando não pode.'
+                    client_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Login do cliente na área do cliente.
+                    client_name:
+                      type: string
+                      description: Nome, ou razão social de pessoa jurídica.
+                    client_lastname:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sobrenome.
+                    client_complete_name:
+                      type: string
+                      description: Nome completo, montado a partir do nome e do sobrenome; para pessoa jurídica é só o nome.
+                    client_doc1:
+                      type:
+                        - string
+                        - 'null'
+                      description: CPF ou CNPJ.
+                    client_doc2:
+                      type:
+                        - string
+                        - 'null'
+                      description: RG ou inscrição estadual.
+                    client_doc3:
+                      type:
+                        - string
+                        - 'null'
+                      description: Terceiro documento, de uso livre.
+                    client_observations:
+                      type:
+                        - string
+                        - 'null'
+                    client_date_cad:
+                      type: string
+                      description: Data do cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    client_date_deactivation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data da última desativação, `AAAA-MM-DD`.
+                    client_date_birth:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data de nascimento ou de fundação, `AAAA-MM-DD`.
+                    client_date_deleted:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sempre nulo nesta lista.
+                    client_date_last:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório do cliente.
+                    offices_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do escritório.
+                    client_phones:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Telefones no formato `identificação#-#número`, separados por `, `.'
+                    client_emails:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'E-mails no formato `identificação#-#endereço`, separados por `, `.'
+                    group_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Perfil de acesso do cliente na área do cliente.
+                    cli_addr_address:
+                      type:
+                        - string
+                        - 'null'
+                      description: Logradouro do endereço padrão.
+                    cli_addr_number:
+                      type:
+                        - string
+                        - 'null'
+                    cli_addr_neighborhood:
+                      type:
+                        - string
+                        - 'null'
+                    cli_addr_zipcode:
+                      type:
+                        - string
+                        - 'null'
+                      description: CEP.
+                    cli_addr_province:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cidade.
+                    cli_addr_state:
+                      type:
+                        - string
+                        - 'null'
+                      description: UF.
+                    cli_addr_completation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Complemento, até 150 caracteres.
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Categoria do cliente.
+                    category_name:
+                      type:
+                        - string
+                        - 'null'
+                    category_color:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cor da categoria, como `#000000`.
+          example:
+            success: true
+            total: 1
+            results:
+              - client_pk: 65
+                client_status: 0
+                client_type: 0
+                client_app: 1
+                client_username: cliente.exemplo
+                client_name: Cliente
+                client_lastname: Exemplo
+                client_complete_name: Cliente Exemplo
+                client_doc1: '00000000000'
+                client_doc2: ''
+                client_doc3: ''
+                client_observations: ''
+                client_date_cad: '2026-03-02 10:15:00'
+                client_date_deactivation: null
+                client_date_birth: '1990-05-20'
+                client_date_deleted: null
+                client_date_last: '2026-03-02 10:15:00'
+                offices_pk: 1
+                offices_identification: Matriz
+                client_phones: 'Celular#-#11900000000'
+                client_emails: 'Principal#-#cliente@example.com'
+                group_pk: 1
+                cli_addr_address: Rua Exemplo
+                cli_addr_number: '100'
+                cli_addr_neighborhood: Centro
+                cli_addr_zipcode: '01000000'
+                cli_addr_province: São Paulo
+                cli_addr_state: SP
+                cli_addr_completation: ''
+                category_pk: 1
+                category_name: GERAL
+                category_color: '#000000'
+    default:
+      description: Erro, como um filtro com campo ambíguo
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'

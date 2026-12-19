@@ -1,0 +1,129 @@
+post:
+  tags:
+    - Item da Venda
+  summary: Listar itens da venda
+  description: |
+    Lista os itens de venda, inclusive os cancelados, com o nome do produto.
+    Filtre com [where](#where), normalmente por `sale_pk`, e pagine com `start` e `limit`.
+    Um `where` inválido é ignorado e a lista vem sem esse filtro.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_sale_item/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"sale_pk","oper":5,"value":88}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: sale_item_pk
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de itens que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    sale_item_pk:
+                      type: number
+                      description: Identificador do item.
+                    sale_pk:
+                      type: number
+                      description: Venda do item.
+                    product_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Produto vendido; nulo quando o produto foi excluído.
+                    storage_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Almoxarifado de onde o produto saiu.
+                    sale_item_qnt:
+                      type: string
+                      description: Quantidade, número decimal em texto.
+                    sale_item_unit:
+                      type: number
+                      description: Unidade de medida, de 0 a 60; veja `sale_item_unit` em Adicionar item à venda.
+                    sale_item_amount_unit:
+                      type: string
+                      description: Preço unitário, número decimal em texto.
+                    sale_item_amount_total:
+                      type: string
+                      description: Valor do item, quantidade vezes preço unitário, calculado ao adicionar o item; número decimal em texto.
+                    sale_item_canceled:
+                      type: boolean
+                      description: Se o item foi cancelado; um item cancelado não entra no valor da venda nem na fatura.
+                    sale_item_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    sale_item_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que adicionou ou alterou o item por último.
+                    product_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do produto; nulo quando o produto foi excluído.
+          example:
+            success: true
+            total: 1
+            results:
+              - sale_item_pk: 140
+                sale_pk: 88
+                product_pk: 31
+                storage_pk: 2
+                sale_item_qnt: '30.000'
+                sale_item_unit: 58
+                sale_item_amount_unit: '1.50'
+                sale_item_amount_total: '45.00000'
+                sale_item_canceled: false
+                sale_item_date_cad: '2026-06-02 10:01:00'
+                sale_item_date_edt: '2026-06-02 10:01:00'
+                user_pk: 2
+                product_name: Conector RJ45
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

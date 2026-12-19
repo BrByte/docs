@@ -1,0 +1,73 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxRemExport
+  summary: Baixar o pacote da remessa de notas fiscais
+  description: |
+    Devolve um ZIP com os arquivos das notas da remessa, para entregar à contabilidade ou importar no validador do fisco.
+    Nada é enviado à SEFAZ nem a provedor: o arquivo só é montado e baixado.
+    Também aceita os campos na query string, como o painel faz ao abrir `?tax_rem_pk=318` numa nova janela.
+
+    O conteúdo depende do tipo do emissor:
+    - Validador ICMS 115/03: o `identificacao.ini` e os arquivos mestre (M), item (I) e dados cadastrais (D) do Convênio ICMS 115/03.
+    - Diginota Arquivo: `fatp_nf.txt` e `clie_nf.txt`.
+    - Sefaz NFe API e NFCom API: um XML por nota, `NFe_<chave>.xml` ou `NFCOM_<chave>.xml`.
+
+    Para os outros tipos não há pacote e a resposta é 404.
+
+    O pacote fica guardado depois do primeiro download e é devolvido assim nas chamadas seguintes, mesmo que as notas mudem.
+    Envie `tax_rem_force` maior que 0, ou chame antes a regeração da remessa, para montá-lo de novo.
+    Qualquer falha responde 404 com o corpo vazio: remessa inexistente ou sem notas, uma nota sem XML ou sem chave, ou um tipo de emissor sem pacote.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax_rem/export`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tax_rem_pk:
+              type: number
+              description: Remessa a baixar.
+              example: 318
+            tax_rem_force:
+              type: number
+              description: Maior que 0 monta o pacote de novo em vez de devolver o guardado.
+              example: 0
+            tax_rem_type:
+              type: number
+              description: |
+                Forma de montar o ZIP.
+                `0` ou ausente - padrão.
+                Maior que 0 - modo legado, mais lento; não use.
+              example: 0
+          required:
+            - tax_rem_pk
+  responses:
+    '200':
+      description: O pacote ZIP da remessa, com o nome `nf-rem-<tax_rem_pk com 8 dígitos>.zip`
+      content:
+        application/zip:
+          schema:
+            type: string
+            format: binary
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tax_rem_pk
+                msg: Required Field
+            code: 4
+    '404':
+      description: Remessa sem arquivos, pacote incompleto ou falha ao montá-lo; o corpo vem vazio
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

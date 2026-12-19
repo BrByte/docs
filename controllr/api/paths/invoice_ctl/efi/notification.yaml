@@ -1,0 +1,145 @@
+post:
+  tags:
+    - Webhooks de Pagamento
+  operationId: invoiceCtlEfiNotification
+  summary: Receber notificação de pagamento da Efí
+  description: |
+    Recebe as notificações (webhooks) que a Efí envia sobre boletos, carnês, cartões e PIX.
+    É o endereço que o sistema informa à Efí: não é feito para ser chamado por integradores.
+    `/invoice_ctl/gerencianet/notification` é o mesmo endpoint com o nome antigo da Efí e se comporta igual.
+
+    A Efí usa dois formatos:
+    - API de cobranças (boleto, carnê, cartão): envia o campo de formulário `notification` com o token da notificação, no endereço `/service/efi/notification?bank_pk=<conta>&invoice_pk=<fatura>` que o sistema informa ao emitir cada cobrança;
+    - API PIX: envia JSON com a lista `pix` (pagamentos, com `txid` e `endToEndId`), `recs` (autorizações de Pix Automático, com `idRec`) ou `cobsr` (cobranças recorrentes, com `txid` e `idRec`), no endereço cadastrado por `/invoice_ctl/bank/webhook`.
+    O JSON `{"evento": "teste_webhook"}` da validação do cadastro é respondido com sucesso e não é gravado.
+    O sistema não verifica assinatura nem a origem da chamada: toda notificação nesses formatos é registrada.
+
+    Nada é baixado com base no corpo recebido: em alguns segundos o sistema consulta a Efí, com as credenciais da conta, e age conforme a resposta.
+    Token de notificação: para cada evento da resposta com situação `paid` ou `settled`, a fatura indicada pela Efí no `custom_id` é baixada com o valor e a data informados; com `canceled`, o registro da cobrança no gateway passa a cancelado.
+    PIX: a cobrança `txid` é consultada; `CONCLUIDA` baixa a fatura da conta ligada a essa cobrança com o valor e o horário do PIX, e uma cobrança removida passa o registro a cancelado.
+    Pix Automático: a autorização do cliente é atualizada para aprovada, cancelada, rejeitada ou expirada; cobrança recorrente `CONCLUIDA` baixa a fatura.
+    A baixa só vale para uma fatura emitida pela mesma conta e ainda sem pagamento; se o valor pago for menor que o da fatura, a diferença é lançada como desconto.
+    No PIX, sem `invoice_pk` na URL a fatura é a da operação de pagamento com aquele `txid` na conta `bank_pk`.
+    Sem `bank_pk`, a notificação é atribuída à conta da fatura indicada e, sem fatura, à primeira conta Efí carregada; com mais de uma conta Efí, envie sempre `bank_pk`.
+    Cada notificação e o resultado da consulta aparecem em `/invoice_ctl/invoice_notice/list`.
+
+    Responde 200 com o número da notificação gravada em `results[0].notice_pk`; numa lista PIX, o da primeira.
+    Uma notificação com o mesmo token de outra ainda não processada não é gravada e recebe 200 com `success: false`.
+    Responde HTTP 400 sem corpo, com a linha de status `400 Bad Request`, quando não há `notification` e o corpo não é um JSON nesses formatos.
+    Um JSON com `evento` diferente de `teste_webhook` não recebe resposta.
+
+    **Acesso:** pública, sem login.
+  security: []
+  parameters:
+    - name: bank_pk
+      in: query
+      required: false
+      description: Conta bancária (Efí) a que a notificação pertence.
+      schema:
+        type: number
+      example: 42
+    - name: invoice_pk
+      in: query
+      required: false
+      description: Fatura a que a notificação se refere; o sistema a inclui no endereço que informa por cobrança.
+      schema:
+        type: number
+      example: 224
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            notification:
+              type: string
+              description: Token da notificação na API de cobranças da Efí; é o que o sistema consulta.
+              example: 7f8e9d0c-1b2a-3c4d-5e6f-708192a3b4c5
+          required:
+            - notification
+      application/json:
+        schema:
+          type: object
+          properties:
+            evento:
+              type: string
+              description: '`teste_webhook` na validação do cadastro do webhook.'
+              example: teste_webhook
+            pix:
+              type: array
+              description: Pagamentos PIX recebidos.
+              items:
+                type: object
+                properties:
+                  txid:
+                    type: string
+                    description: Identificador da cobrança PIX; itens sem ele são ignorados.
+                    example: 7a1b2c3d4e5f60718293a4b5c6d7e8f9
+                  endToEndId:
+                    type: string
+                    description: Identificador do PIX.
+                    example: E09089356202601101200abcdef12345
+            recs:
+              type: array
+              description: Mudanças em autorizações de Pix Automático.
+              items:
+                type: object
+                properties:
+                  idRec:
+                    type: string
+                    description: Identificador da recorrência.
+                    example: RR0908935620260110abcdef123
+            cobsr:
+              type: array
+              description: Cobranças recorrentes de Pix Automático.
+              items:
+                type: object
+                properties:
+                  txid:
+                    type: string
+                    description: Identificador da cobrança recorrente.
+                    example: 7a1b2c3d4e5f60718293a4b5c6d7e8f9
+                  idRec:
+                    type: string
+                    description: Identificador da recorrência.
+                    example: RR0908935620260110abcdef123
+        example:
+          pix:
+            - txid: 7a1b2c3d4e5f60718293a4b5c6d7e8f9
+              endToEndId: E09089356202601101200abcdef12345
+  responses:
+    '200':
+      description: Notificação gravada; a consulta à Efí acontece depois.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    notice_pk:
+                      type: number
+                      description: Número da notificação, o mesmo de `/invoice_ctl/invoice_notice/list`.
+          example:
+            success: true
+            total: 1
+            results:
+              - notice_pk: 15873
+    '400':
+      description: Sem corpo; a linha de status é `400 Bad Request`. Faltou `notification` e o JSON não tem `pix`, `recs`, `cobsr` nem `evento`.
+    default:
+      description: Falha de banco de dados, ou lista PIX sem nenhum item com `txid`.
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 'FAILURE: DataBase Connection'

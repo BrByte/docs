@@ -1,0 +1,164 @@
+post:
+  tags:
+    - Consumo
+  operationId: aaaCtlUsageListMonth
+  summary: Listar consumo mensal
+  description: |
+    Lista o consumo mensal das conexões: um registro por conexão por mês, com bytes de upload e de download.
+    `usage_date` é o primeiro dia do mês em que a conexão teve consumo registrado, não necessariamente o dia 1; para um mês inteiro filtre por intervalo de datas.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+
+    Na área administrativa vêm todos os campos do registro, a conexão, o cliente, o escritório do cliente e o nome do plano; não há filtro por escritório do operador.
+    `cpe_pk`, `plan_pk`, `client_pk` e `offices_pk` existem em mais de uma origem e, escritos assim no filtro, respondem com o erro do banco: use `aaa_usage_m.cpe_pk`, `aaa_usage_m.plan_pk` e `aaa_cpe.client_pk`, e filtre o escritório por `offices_identification`. Pelo mesmo motivo, não ordene por `cpe_pk`.
+
+    Na área do cliente valem só as conexões do próprio cliente que não foram excluídas e que estão liberadas para ele ver, inclusive o consumo; as demais não aparecem, mesmo pedidas no filtro.
+    Ali cada registro traz só a data, os bytes, a conexão, o cliente e o nome do plano.
+
+    **Acesso:** área administrativa e área do cliente; permissão `aaa_ctl/usage/list_month`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"usage_date","oper":5,"value":"2026-05-01"},{"field":"aaa_usage_m.cpe_pk","oper":5,"value":"57"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: usage_date
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de registros que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    usage_date:
+                      type: string
+                      description: 'Primeiro dia do mês com consumo, `AAAA-MM-DD`.'
+                    usage_rx_byte:
+                      type: number
+                      description: Bytes enviados pelo cliente (upload).
+                    usage_tx_byte:
+                      type: number
+                      description: Bytes recebidos pelo cliente (download).
+                    usage_pk:
+                      type: number
+                      description: Só na área administrativa.
+                    usage_date_add:
+                      type: string
+                      description: Só na área administrativa. Primeiro registro, `AAAA-MM-DD HH:MM:SS`.
+                    usage_date_last:
+                      type: string
+                      description: Só na área administrativa. Último registro, `AAAA-MM-DD HH:MM:SS`.
+                    usage_rx_pkt:
+                      type: number
+                      description: Só na área administrativa. Pacotes enviados pelo cliente.
+                    usage_tx_pkt:
+                      type: number
+                      description: Só na área administrativa. Pacotes recebidos pelo cliente.
+                    usage_time:
+                      type: number
+                      description: Só na área administrativa. Tempo conectado, em segundos.
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área administrativa. Plano registrado no consumo.
+                    cpe_pk:
+                      type: number
+                      description: Conexão.
+                    cpe_username:
+                      type: string
+                      description: Usuário da conexão.
+                    cpe_mac:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_circuit_id:
+                      type:
+                        - string
+                        - 'null'
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                    client_complete_name:
+                      type:
+                        - string
+                        - 'null'
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área administrativa. Escritório do cliente.
+                    offices_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    plan_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Plano registrado no consumo.
+          example:
+            success: true
+            total: 1
+            results:
+              - usage_date: '2026-05-01'
+                usage_rx_byte: 38221904120
+                usage_tx_byte: 512003311872
+                usage_pk: 4410
+                usage_date_add: '2026-05-01 00:04:10'
+                usage_date_last: '2026-05-31 23:59:10'
+                usage_rx_pkt: 95220110
+                usage_tx_pkt: 401220398
+                usage_time: 2671200
+                plan_pk: 8
+                cpe_pk: 57
+                cpe_username: cliente.fibra
+                cpe_mac: 00:00:5E:00:53:01
+                cpe_circuit_id: ''
+                client_pk: 120
+                client_complete_name: Cliente Exemplo
+                offices_pk: 1
+                offices_identification: Matriz
+                plan_name: 100MB Fibra
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,71 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxPendTotal
+  summary: Totalizar faturas pendentes de nota fiscal
+  description: |
+    Soma as faturas pendentes de nota fiscal que atendem aos filtros: a quantidade de linhas (uma por nota a gerar), a quantidade de itens e o valor total.
+    Aceita os mesmos `where_invoice` e `where` de `/invoice_ctl/tax_pend/list` e considera as mesmas linhas, de todos os escritórios.
+    Devolve uma única linha em `results`.
+    Não envie `start`, `limit` nem `sort`: eles se aplicam à linha do total, e com `start` maior que zero `results` vem vazio.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax_pend/total`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where_invoice:
+              type: string
+              description: 'Filtro dos grupos de itens, pelos campos da fatura e da tributação: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"invoice_date_due","oper":4,"value":"2026-03-01"},{"field":"AND"},{"field":"invoice_date_due","oper":3,"value":"2026-03-31"}]'
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"tax_complete","oper":5,"value":true}]'
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    total_count:
+                      type: number
+                      description: Quantidade de linhas, uma por nota a gerar.
+                    total_item_count:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos itens.
+                    total_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores.
+          example:
+            success: true
+            total: 1
+            results:
+              - total_count: 812
+                total_item_count: '1290'
+                total_amount: '81312.40'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

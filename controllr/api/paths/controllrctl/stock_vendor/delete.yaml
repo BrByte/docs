@@ -1,0 +1,99 @@
+post:
+  tags:
+    - Fabricante
+  summary: Excluir fabricante
+  description: |
+    Marca um fabricante como excluído; ele deixa de aparecer nas listagens.
+    Os modelos de estoque ligados ao fabricante continuam apontando para ele.
+    Devolve o fabricante, com todos os campos, `vendor_deleted` verdadeiro e a data da exclusão, em `results[0]`; quando `vendor_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_vendor/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            vendor_pk:
+              type: number
+              description: Fabricante a excluir.
+              example: 9
+          required:
+            - vendor_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    vendor_pk:
+                      type: number
+                      description: Identificador do fabricante.
+                    vendor_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do fabricante.
+                    vendor_description:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição.
+                    vendor_active:
+                      type: boolean
+                      description: Se o fabricante está ativo; só os ativos aparecem na lista para seleção.
+                    vendor_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    vendor_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    vendor_date_del:
+                      type:
+                        - string
+                        - 'null'
+                      description: Exclusão, `AAAA-MM-DD HH:MM:SS`.
+                    vendor_deleted:
+                      type: boolean
+                      description: Sempre verdadeiro.
+          example:
+            success: true
+            total: 1
+            results:
+              - vendor_pk: 9
+                vendor_name: Fabricante Exemplo
+                vendor_description: Equipamentos de rede
+                vendor_active: true
+                vendor_date_add: '2026-04-01 08:00:00'
+                vendor_date_edt: '2026-07-01 15:00:00'
+                vendor_date_del: '2026-07-01 15:00:00'
+                vendor_deleted: true
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: vendor_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,49 @@
+post:
+  tags:
+    - DNS View
+  summary: Deletar
+  description: |
+    Remove uma view DNS, localizada pelo nome exato (diferenciando maiúsculas).
+    Junto com a view são removidas todas as suas zonas locais e todas as redes associadas a ela (`acl_view`).
+    Salva toda a configuração do DNS e agenda o recarregamento do Unbound.
+
+    Quando a view não é encontrada, o erro é reportado no campo `view_name_old`, embora o parâmetro enviado seja `view_name`.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/view/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - view_name
+          properties:
+            view_name:
+              type: string
+              minLength: 1
+              description: Nome da view a remover.
+              example: clientes
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: view_name_old
+                msg: Not Found|clientes
+            code: 3

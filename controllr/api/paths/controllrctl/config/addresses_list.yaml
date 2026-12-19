@@ -1,0 +1,59 @@
+post:
+  tags:
+    - Configuração do Sistema
+  operationId: controllrctlConfigAddressesList
+  summary: Consultar os endereços do servidor
+  description: |
+    Devolve os endereços do servidor configurados no sistema, os da tela de endereços do servidor, e a chave do servidor.
+    Não recebe parâmetros.
+    Um endereço nunca configurado vem como texto vazio.
+    Os endereços de notificação MTLS da mesma tela não vêm aqui.
+
+    **Acesso:** área administrativa; permissão `controllrctl/config/addresses_list`.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              data:
+                type: object
+                properties:
+                  server_address:
+                    type: string
+                    description: Endereço do servidor (rede interna).
+                  server_client_address:
+                    type: string
+                    description: Endereço da área do cliente (rede interna).
+                  server_external_address:
+                    type: string
+                    description: Endereço externo do servidor.
+                  server_client_external_address:
+                    type: string
+                    description: Endereço externo da área do cliente.
+                  server_notify_external_address:
+                    type: string
+                    description: Endereço externo que recebe as notificações dos parceiros, como gateways de pagamento.
+                  server_key:
+                    type: string
+                    description: Chave do servidor usada na integração com os concentradores MikroTik, em texto puro.
+          example:
+            success: true
+            data:
+              server_address: https://192.168.0.10:8443
+              server_client_address: ''
+              server_external_address: https://painel.example.com
+              server_client_external_address: https://cliente.example.com
+              server_notify_external_address: https://notifica.example.com
+              server_key: 3f8a2b1c9d4e5f60
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

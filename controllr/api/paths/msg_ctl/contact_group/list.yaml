@@ -1,0 +1,109 @@
+post:
+  tags:
+    - Contatos - Grupos
+  operationId: msgCtlContactGroupList
+  summary: Listar grupos de contatos
+  description: |
+    Lista os grupos de contatos cadastrados, com nome e descrição.
+    A API não tem endpoint para incluir membros num grupo; o grupo é só o cadastro.
+    Filtre com [where](#where) sobre os campos da resposta e pagine com `start` e `limit`.
+    Um filtro que não pode ser interpretado responde 400.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"group_name","oper":10,"value":"%suporte%"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: group_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de grupos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    group_pk:
+                      type: number
+                      description: Identificador do grupo.
+                    group_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    group_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    group_enabled:
+                      type:
+                        - boolean
+                        - 'null'
+                      description: Sempre nulo; a API não altera este campo.
+                    group_name:
+                      type: string
+                      description: Nome do grupo.
+                    group_desc:
+                      type: string
+                      description: Descrição do grupo.
+          example:
+            success: true
+            total: 1
+            results:
+              - group_pk: 1
+                group_date_cad: '2026-02-10 11:25:00'
+                group_date_edt: null
+                group_enabled: null
+                group_name: Equipe de suporte
+                group_desc: Operadores do plantão de suporte
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: where
+                msg: Malformed filter
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

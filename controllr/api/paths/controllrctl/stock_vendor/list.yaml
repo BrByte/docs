@@ -1,0 +1,187 @@
+post:
+  tags:
+    - Fabricante
+  summary: Listar fabricantes
+  description: |
+    Lista os fabricantes que não foram excluídos, ativos e inativos, cada um com o resumo dos equipamentos do estoque dos seus modelos: quantos há em cada situação e a soma dos valores de compra e de locação.
+    Os resumos contam só equipamentos não excluídos; as situações contadas são em estoque, instalado, roubado e danificado, e `count_total` inclui também as demais.
+    Filtre com [where](#where) sobre os campos do fabricante e pagine com `start` e `limit`; os campos de resumo podem ser usados em `sort`, mas não em `where`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_vendor/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"vendor_name","oper":10,"value":"%Exemplo%"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: vendor_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de fabricantes que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    vendor_pk:
+                      type: number
+                      description: Identificador do fabricante.
+                    vendor_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do fabricante.
+                    vendor_description:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição.
+                    vendor_active:
+                      type: boolean
+                      description: Se o fabricante está ativo; só os ativos aparecem na lista para seleção.
+                    vendor_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    vendor_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    vendor_date_del:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sempre nulo.
+                    vendor_deleted:
+                      type: boolean
+                      description: Sempre falso.
+                    count_total:
+                      type: number
+                      description: Equipamentos não excluídos dos modelos do fabricante.
+                    count_stock:
+                      type: number
+                      description: Desses, quantos estão em estoque.
+                    count_installed:
+                      type: number
+                      description: Quantos estão instalados.
+                    count_stolen:
+                      type: number
+                      description: Quantos estão marcados como roubados.
+                    count_damaged:
+                      type: number
+                      description: Quantos estão marcados como danificados.
+                    sum_rent_total:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor de locação dos equipamentos, como texto decimal; nulo quando o fabricante não tem equipamentos.
+                    sum_rent_stock:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor de locação dos equipamentos em estoque.
+                    sum_rent_installed:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor de locação dos equipamentos instalados.
+                    sum_rent_stolen:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor de locação dos equipamentos roubados.
+                    sum_rent_damaged:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor de locação dos equipamentos danificados.
+                    sum_buy_total:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor de compra dos equipamentos, como texto decimal; nulo quando o fabricante não tem equipamentos.
+                    sum_buy_stock:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor de compra dos equipamentos em estoque.
+                    sum_buy_installed:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor de compra dos equipamentos instalados.
+                    sum_buy_stolen:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor de compra dos equipamentos roubados.
+                    sum_buy_damaged:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor de compra dos equipamentos danificados.
+          example:
+            success: true
+            total: 1
+            results:
+              - vendor_pk: 9
+                vendor_name: Fabricante Exemplo
+                vendor_description: Equipamentos de rede
+                vendor_active: true
+                vendor_date_add: '2026-04-01 08:00:00'
+                vendor_date_edt: '2026-04-10 11:20:00'
+                vendor_date_del: null
+                vendor_deleted: false
+                count_total: 120
+                count_stock: 30
+                count_installed: 85
+                count_stolen: 2
+                count_damaged: 3
+                sum_rent_total: '1200.00'
+                sum_rent_stock: '300.00'
+                sum_rent_installed: '850.00'
+                sum_rent_stolen: '20.00'
+                sum_rent_damaged: '30.00'
+                sum_buy_total: '24000.00'
+                sum_buy_stock: '6000.00'
+                sum_buy_installed: '17000.00'
+                sum_buy_stolen: '400.00'
+                sum_buy_damaged: '600.00'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

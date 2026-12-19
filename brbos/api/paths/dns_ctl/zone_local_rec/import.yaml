@@ -1,0 +1,107 @@
+post:
+  tags:
+    - Zona Local - Registros
+  summary: Importar
+  description: |
+    Importa registros para uma zona local a partir de um texto no formato de arquivo de zona (RFC 1035).
+    Informe `view_name` quando a zona pertencer a uma view.
+    O processamento é feito durante a requisição: a resposta só é enviada depois que os registros já foram incorporados à zona.
+
+    **Formato de `zone_content`**
+
+    Um registro por linha, no formato `nome [ttl] [classe] tipo valor`, aceitando as diretivas `$ORIGIN` e `$TTL`.
+    A origem padrão é o nome da zona: nomes sem ponto final são completados com ele e os registros são gravados com o nome completo (terminado em ponto).
+    Sem `$TTL` e sem TTL na linha, o TTL é 3600.
+    O registro SOA é opcional.
+    Diferente de `zone_local_rec/create`, qualquer tipo de registro reconhecido pelo parser é aceito, não só os da tabela de `zone_local_rec/create`.
+
+    Se o conteúdo não puder ser lido, nada é importado e a resposta é o erro `Invalid Parser` em `zone_content`.
+
+    Antes de incorporar qualquer registro, todos os valores são conferidos: o valor precisa ser ASCII imprimível, sem `'` e `\`, e sem `"` exceto em TXT e CAA.
+    Se algum registro falhar, a importação inteira é recusada, com um erro em `rec_value` descrevendo o caractere e outro em `zone_content` indicando o registro.
+
+    Registros iguais a um já existente (mesmo nome, tipo, classe e valor) não são duplicados.
+    Com `zone_clean` ligado, todos os registros da zona são removidos antes de incorporar os importados.
+
+    Salva a configuração e recarrega o Unbound.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_local_rec/import`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name
+            - zone_content
+            - zone_clean
+          properties:
+            view_name:
+              type: string
+              maxLength: 32
+              description: View da zona. Vazio ou omitido para zona global.
+              example: ""
+            zone_name:
+              type: string
+              minLength: 1
+              maxLength: 511
+              description: Nome da zona local.
+              example: example.com.
+            zone_content:
+              type: string
+              minLength: 1
+              description: Conteúdo no formato de arquivo de zona. Sem limite de tamanho.
+              example: |
+                $TTL 3600
+                www     IN A     192.168.0.10
+                mail    IN A     192.168.0.20
+                @       IN MX    10 mail
+            zone_clean:
+              type: boolean
+              description: Se `true`, remove todos os registros da zona antes de importar.
+              example: false
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            parser:
+              summary: Conteúdo inválido
+              value:
+                success: false
+                errors:
+                  - id: zone_content
+                    msg: Invalid Parser
+                code: 3
+            valor:
+              summary: Valor que não pode ser gravado
+              value:
+                success: false
+                errors:
+                  - id: rec_value
+                    msg: "Invalid value|character [']|position 5|cannot be written to a zone"
+                  - id: zone_content
+                    msg: "Invalid Record|txt.example.com.|TXT"
+                code: 3
+            zona:
+              summary: Zona inexistente
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Invalid Zone
+                code: 3

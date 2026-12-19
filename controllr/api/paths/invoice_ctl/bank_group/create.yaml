@@ -1,0 +1,154 @@
+post:
+  tags:
+    - Grupos da Forma de Pagamento
+  operationId: invoiceCtlBankGroupCreate
+  summary: Liberar forma de pagamento para um perfil da área do cliente
+  description: |
+    Liga uma forma de pagamento a um perfil de acesso da área do cliente, definindo quais meios dela os clientes do perfil podem usar para pagar faturas pela área do cliente.
+    Só formas de pagamento do tipo gateway, ativas e não excluídas, aparecem para o cliente; e um meio só aparece se estiver ligado tanto na forma de pagamento quanto na ligação.
+    Os meios não enviados ficam liberados.
+    Cada forma de pagamento pode ter uma única ligação por perfil; repetir o par é recusado.
+    Devolve a ligação criada em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bank_group/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bank_group_status:
+              type: number
+              minimum: 0
+              maximum: 1
+              description: '`1` ativa, `0` inativa; uma ligação inativa não libera nada para o perfil.'
+              example: 1
+            bank_group_billet:
+              type: boolean
+              description: Libera o boleto para o perfil, se a forma de pagamento emitir boleto.
+              example: true
+            bank_group_card:
+              type: boolean
+              description: Libera o cartão para o perfil, se a forma de pagamento aceitar cartão.
+              example: false
+            bank_group_pix:
+              type: boolean
+              description: Libera o Pix para o perfil, se a forma de pagamento emitir Pix.
+              example: true
+            bank_group_checkout:
+              type: boolean
+              description: Libera a página de pagamento (checkout) para o perfil, se a forma de pagamento oferecer.
+              example: false
+            bank_account_pk:
+              type: number
+              minimum: 0
+              description: Forma de pagamento; veja `/invoice_ctl/bank/list`.
+              example: 35
+            group_pk:
+              type: number
+              minimum: 0
+              description: Perfil de acesso da área do cliente; veja `/web_client/acl_role/list`.
+              example: 2
+          required:
+            - bank_group_status
+            - bank_account_pk
+            - group_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: A ligação gravada, com os campos próprios de `/invoice_ctl/bank_group/list` (sem os dados da forma de pagamento e do perfil).
+                items:
+                  type: object
+                  properties:
+                    bank_group_pk:
+                      type: number
+                    bank_group_status:
+                      type: number
+                    bank_account_pk:
+                      type: number
+                    group_pk:
+                      type: number
+                    bank_group_date_cad:
+                      type: string
+                      description: Data e hora do cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    bank_group_date_edt:
+                      type: string
+                      description: Data e hora do cadastro; não muda quando a ligação é alterada.
+                    bank_group_billet:
+                      type: boolean
+                      description: Libera o boleto para o perfil.
+                    bank_group_card:
+                      type: boolean
+                      description: Libera o cartão para o perfil.
+                    bank_group_pix:
+                      type: boolean
+                      description: Libera o Pix para o perfil.
+                    bank_group_checkout:
+                      type: boolean
+                      description: Libera a página de pagamento (checkout) para o perfil.
+              code:
+                type: number
+                description: Presente quando `success` é falso; `3` é uma recusa do banco de dados.
+              state:
+                type: string
+                description: Código SQLSTATE da recusa, como `20000` (regra de negócio) ou `23505` (registro duplicado).
+              message:
+                type: string
+                description: Motivo da recusa; `Internal Failure` quando o motivo está em `errors`.
+              info:
+                type: string
+                description: Detalhe da recusa.
+          examples:
+            criada:
+              summary: Ligação criada
+              value:
+                success: true
+                total: 1
+                results:
+                  - bank_group_pk: 4
+                    bank_group_date_cad: '2026-03-10 14:22:05'
+                    bank_group_date_edt: '2026-03-10 14:22:05'
+                    bank_group_status: 1
+                    bank_group_billet: true
+                    bank_group_card: false
+                    bank_group_pix: true
+                    bank_group_checkout: false
+                    bank_account_pk: 35
+                    group_pk: 2
+            duplicada:
+              summary: A forma de pagamento já está ligada a este perfil
+              value:
+                success: false
+                code: 3
+                state: '23505'
+                message: duplicate key value violates unique constraint
+                info: Can't create duplicated entry
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: group_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,114 @@
+post:
+  tags:
+    - Estados
+  operationId: controllrctlCoStatesImportCsv
+  summary: Importar estados de arquivo CSV
+  description: |
+    Cadastra estados em lote a partir de um arquivo CSV.
+    Envie como `multipart/form-data`, com o arquivo no campo `file` e os demais campos no mesmo formulário.
+    Hoje o servidor web não recebe arquivos nesta rota: o envio chega sem os dados do arquivo e responde 400 com `Required Field`.
+
+    O arquivo pode ter até 10 MB e é apagado do servidor depois do processamento.
+    Cada linha é um estado, com 5 colunas separadas por `;`: identificador (vazio usa o próximo disponível), nome, sigla, observação e região.
+    Linhas podem terminar em `\r\n` ou `\n` e linhas vazias são ignoradas; a primeira linha só é pulada quando `header` é verdadeiro.
+    Um estado com o mesmo nome de outro já cadastrado é recusado; a comparação ignora maiúsculas.
+    As colunas de sigla, observação e região não são gravadas: o estado é cadastrado só com o nome.
+    Com `states_remove_current` 1 todos os estados são apagados antes da importação.
+
+    Devolve uma linha de resultado por linha do arquivo, com `status` `1` para os estados cadastrados e `0` para os recusados, com o motivo em `observation`.
+    Um identificador que não é número faz a importação inteira falhar, sem apagar nem cadastrar nada.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          properties:
+            file:
+              type: string
+              format: binary
+              description: Arquivo CSV com os estados, até 10 MB.
+            states_remove_current:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                `1` - apaga todos os estados antes de importar.
+                `0` - mantém os estados cadastrados.
+              example: 0
+            header:
+              type: boolean
+              description: Verdadeiro pula a primeira linha do arquivo, o cabeçalho. Omitido, a primeira linha é importada.
+              example: true
+          required:
+            - file
+            - states_remove_current
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Número de linhas processadas.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Estado cadastrado; nulo quando a linha foi recusada.
+                    number:
+                      type: number
+                      description: Posição da linha no arquivo, a partir de 0, contando o cabeçalho.
+                    name:
+                      type: string
+                      description: Nome do estado lido da linha.
+                    status:
+                      type: number
+                      enum:
+                        - 0
+                        - 1
+                      description: '`1` cadastrado, `0` recusado.'
+                    observation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo da recusa, como `A State with this name already exists`.
+          example:
+            success: true
+            total: 1
+            results:
+              - pk: null
+                number: 1
+                name: Mato Grosso do Sul
+                status: 0
+                observation: A State with this name already exists
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: file_name
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

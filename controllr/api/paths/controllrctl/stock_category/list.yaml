@@ -1,0 +1,178 @@
+post:
+  tags:
+    - Categoria do Estoque
+  summary: Listar categorias de estoque
+  description: |
+    Lista as categorias de estoque, ativas e inativas, com a contagem e os valores dos equipamentos de cada uma.
+    Filtre com [where](#where) sobre os campos da categoria e pagine com `start` e `limit`.
+    Os totais consideram só os equipamentos não excluídos e são separados pela situação do equipamento: em estoque, instalado, roubado e danificado.
+    `count_total`, `sum_rent_total` e `sum_buy_total` incluem também os equipamentos nas situações Recuperar e Outro.
+    As somas vêm como texto com o valor decimal, e vêm nulas quando a categoria não tem equipamento naquela situação.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_category/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"category_active","oper":5,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: category_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de categorias que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    category_pk:
+                      type: number
+                      description: Identificador da categoria.
+                    category_name:
+                      type: string
+                    category_desc:
+                      type:
+                        - string
+                        - 'null'
+                    category_color:
+                      type: string
+                      description: Cor de destaque no painel.
+                    category_active:
+                      type: boolean
+                    category_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    category_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    count_total:
+                      type: number
+                      description: Equipamentos da categoria, em qualquer situação.
+                    count_stock:
+                      type: number
+                      description: Equipamentos em estoque.
+                    count_installed:
+                      type: number
+                      description: Equipamentos instalados.
+                    count_stolen:
+                      type: number
+                      description: Equipamentos roubados.
+                    count_damaged:
+                      type: number
+                      description: Equipamentos danificados.
+                    sum_rent_total:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor de aluguel de todos os equipamentos.
+                    sum_rent_stock:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor de aluguel dos equipamentos em estoque.
+                    sum_rent_installed:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor de aluguel dos equipamentos instalados.
+                    sum_rent_stolen:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor de aluguel dos equipamentos roubados.
+                    sum_rent_damaged:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor de aluguel dos equipamentos danificados.
+                    sum_buy_total:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor de compra de todos os equipamentos.
+                    sum_buy_stock:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor de compra dos equipamentos em estoque.
+                    sum_buy_installed:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor de compra dos equipamentos instalados.
+                    sum_buy_stolen:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor de compra dos equipamentos roubados.
+                    sum_buy_damaged:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor de compra dos equipamentos danificados.
+          example:
+            success: true
+            total: 1
+            results:
+              - category_pk: 1
+                category_name: ONU
+                category_desc: Terminais ópticos instalados no cliente
+                category_color: '#6BC853'
+                category_active: true
+                category_date_add: '2026-01-16 08:34:47'
+                category_date_edt: '2026-01-19 10:35:42'
+                count_total: 9
+                count_stock: 4
+                count_installed: 5
+                count_stolen: 0
+                count_damaged: 0
+                sum_rent_total: '88.00'
+                sum_rent_stock: '0.00'
+                sum_rent_installed: '88.00'
+                sum_rent_stolen: null
+                sum_rent_damaged: null
+                sum_buy_total: '592.70'
+                sum_buy_stock: '97.40'
+                sum_buy_installed: '495.30'
+                sum_buy_stolen: null
+                sum_buy_damaged: null
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

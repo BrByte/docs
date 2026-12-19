@@ -1,0 +1,84 @@
+post:
+  tags:
+    - Fabricante de Veículo
+  operationId: fleetCtlManufacturerUpdate
+  summary: Alterar fabricante de veículo
+  description: |
+    Altera um fabricante de veículos.
+    Só os campos enviados mudam; a data da última alteração é sempre atualizada.
+    Desativar um fabricante o tira de `/fleet_ctl/manufacturer/list_combo`, sem mudar os modelos e veículos que já o usam.
+    Devolve o identificador e o nome do fabricante em `results[0]`; quando `manufacturer_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/manufacturer/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            manufacturer_pk:
+              type: number
+              description: Fabricante a alterar.
+              example: 25
+            manufacturer_name:
+              type: string
+              minLength: 3
+              maxLength: 192
+              description: Nome do fabricante.
+              example: Renault
+            manufacturer_obs:
+              type: string
+              maxLength: 256
+              description: Observação.
+              example: Representante regional em Campinas
+            manufacturer_active:
+              type: boolean
+              description: Se o fabricante está ativo.
+              example: false
+          required:
+            - manufacturer_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    manufacturer_pk:
+                      type: number
+                    manufacturer_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - manufacturer_pk: 25
+                manufacturer_name: Renault
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: manufacturer_active
+                msg: Invalid Boolean
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

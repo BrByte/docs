@@ -1,0 +1,52 @@
+name: brbos
+description: BrbOS, as a command line and as MCP tools.
+
+sources:
+  brbos:
+    type: openapi
+    # The MCP tools: DNS, without deletes.
+    # Every operation stays a command at the command line.
+    mcp:
+      include:
+        - /dns_ctl/**
+      exclude:
+        - /**/delete
+    path: ../api/openapi.yaml
+    endpoint: "{$config.api}"
+    hints:
+      post.login:
+        skip: true
+    # Credentials: the environment when set, else the saved settings. auth login asks for what neither gives.
+    auth:
+      type: "{$config.auth}"
+      username: { first: ["{$env.BRBOS_USERNAME}", "{$config.username}"] }
+      password: { first: ["{$env.BRBOS_PASSWORD}", "{$config.password}"] }
+      login:
+        path: /login
+        contentType: application/x-www-form-urlencoded
+        body:
+          username: { first: ["{$env.BRBOS_USERNAME}", "{$config.username}"] }
+          password: { first: ["{$env.BRBOS_PASSWORD}", "{$config.password}"] }
+
+configSchema:
+  auth:
+    type: string
+    enum: [cookie, basic, none]
+    default: cookie
+    description: Authentication method
+  api:
+    type: string
+    format: uri
+    description: The BrbOS address, such as https://brbos.example.com:8080
+  username:
+    type: string
+    description: The BrbOS user; auth login asks for it when it is not saved
+  password:
+    type: string
+    writeOnly: true
+    description: Optional; Basic sends it on each request and auth login uses it, and auth login asks for it when it is not saved
+
+defaults:
+  http:
+    headers:
+      Cookie: { when: "$env.BRBOS_COOKIE", value: "{$env.BRBOS_COOKIE}" }

@@ -1,0 +1,222 @@
+post:
+  tags:
+    - Site do Provedor
+  operationId: siteCtlConfigInfo
+  summary: Consultar a configuração do site
+  description: |
+    Devolve a configuração do site do provedor: título, tema, telefones, redes sociais e os módulos Facebook, WhatsApp e Anatel.
+    Não recebe parâmetros.
+    A resposta não segue o formato das listagens: os dados vêm no objeto `data`, sem `total` nem `results`.
+    Os valores refletem o que foi gravado pelos endpoints `/site_ctl/config/set*`; uma consulta feita no mesmo instante de uma alteração pode ainda trazer o valor anterior.
+    Na área administrativa `data` é um objeto plano com todos os campos, inclusive os dos módulos desligados, o `facebook_app_id` e a página de login (`login_page`).
+    Na área pública `data` traz só o que o site precisa para se montar, agrupado em `contact`, `social` e `mobile`.
+    Na área pública os blocos `facebook`, `wpp` e `anatel` só aparecem quando o módulo correspondente está ativo.
+    Um valor configurado com aspas duplas (`"`) ou barra invertida torna a resposta um JSON inválido.
+
+    **Acesso:** área administrativa e pública, sem login; permissão `site_ctl/config/info`.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              data:
+                type: object
+                description: A configuração; o formato muda conforme a área, veja a descrição de cada campo.
+                properties:
+                  login_page:
+                    type: number
+                    enum: [0, 1]
+                    description: |
+                      Só na área administrativa.
+                      Página de login da área do cliente.
+                      `0` - página padrão.
+                      `1` - página do site (`/client` com o visual do site).
+                  facebook_active:
+                    type: number
+                    enum: [0, 1]
+                    description: Só na área administrativa. Se o módulo do Facebook está ativo.
+                  facebook_url:
+                    type: string
+                    description: Só na área administrativa. Endereço da página do Facebook.
+                  facebook_title:
+                    type: string
+                    description: Só na área administrativa. Título exibido no bloco do Facebook.
+                  facebook_app_id:
+                    type: string
+                    description: Só na área administrativa. Identificador do aplicativo do Facebook.
+                  wpp_active:
+                    type: number
+                    enum: [0, 1]
+                    description: Só na área administrativa. Se o botão do WhatsApp está ativo.
+                  website_phone:
+                    type: string
+                    description: Só na área administrativa. Telefone de contato exibido no site.
+                  website_wpp:
+                    type: string
+                    description: Só na área administrativa. Número do WhatsApp.
+                  anatel_active:
+                    type: number
+                    enum: [0, 1]
+                    description: Só na área administrativa. Se o selo da Anatel está ativo.
+                  anatel_scm:
+                    type: string
+                    description: Só na área administrativa. Código Fistel ou número da outorga exibido no selo.
+                  anatel_title:
+                    type: string
+                    description: Só na área administrativa. Título do selo da Anatel.
+                  website_theme:
+                    type: string
+                    description: Só na área administrativa. Tema do site.
+                  website_style_color:
+                    type: string
+                    description: Só na área administrativa. Arquivo de cor do tema.
+                  website_style_client:
+                    type: string
+                    description: Só na área administrativa. Tema da área do cliente; vazio quando não definido.
+                  twitter_url:
+                    type: string
+                    description: Só na área administrativa.
+                  instagram_url:
+                    type: string
+                    description: Só na área administrativa.
+                  linkedin_url:
+                    type: string
+                    description: Só na área administrativa.
+                  website_title:
+                    type: string
+                    description: Só na área administrativa. Título do site.
+                  menu_home:
+                    type: number
+                    description: Só na área administrativa. Menu do aplicativo do cliente usado na tela inicial; 0 quando não definido.
+                  menu_config:
+                    type: number
+                    description: Só na área administrativa. Menu do aplicativo do cliente usado no menu lateral; 0 quando não definido.
+                  menu_support:
+                    type: number
+                    description: Só na área administrativa. Menu do aplicativo do cliente usado no suporte; 0 quando não definido.
+                  facebook:
+                    type: object
+                    description: Só na área pública, e só quando o módulo do Facebook está ativo.
+                    properties:
+                      page:
+                        type: string
+                        description: Endereço da página do Facebook.
+                      title:
+                        type: string
+                  wpp:
+                    type: object
+                    description: Só na área pública, e só quando o botão do WhatsApp está ativo.
+                    properties:
+                      phone:
+                        type: string
+                        description: Número do WhatsApp.
+                  anatel:
+                    type: object
+                    description: Só na área pública, e só quando o selo da Anatel está ativo.
+                    properties:
+                      scm:
+                        type: string
+                      title:
+                        type: string
+                  contact:
+                    type: object
+                    description: Só na área pública.
+                    properties:
+                      phone:
+                        type: string
+                        description: Telefone de contato exibido no site.
+                  title:
+                    type: string
+                    description: Só na área pública. Título do site.
+                  theme:
+                    type: string
+                    description: Só na área pública. Tema do site.
+                  color:
+                    type: string
+                    description: Só na área pública. Arquivo de cor do tema.
+                  style_client:
+                    type: string
+                    description: Só na área pública. Tema da área do cliente.
+                  social:
+                    type: object
+                    description: Só na área pública. Endereços das redes sociais; vazios quando não configurados.
+                    properties:
+                      twitter:
+                        type: string
+                      instagram:
+                        type: string
+                      linkedin:
+                        type: string
+                  mobile:
+                    type: object
+                    description: Só na área pública. Os mesmos `menu_home`, `menu_config` e `menu_support` da área administrativa.
+                    properties:
+                      menu_home:
+                        type: number
+                      menu_config:
+                        type: number
+                      menu_support:
+                        type: number
+          examples:
+            adm:
+              summary: Na área administrativa
+              value:
+                success: true
+                data:
+                  login_page: 0
+                  facebook_active: 1
+                  facebook_url: https://www.facebook.com/provedorexemplo
+                  facebook_title: Curta nossa página
+                  facebook_app_id: '1234567890'
+                  wpp_active: 1
+                  website_phone: (11) 4000-0000
+                  website_wpp: '11900000000'
+                  anatel_active: 0
+                  anatel_scm: '00000000000'
+                  anatel_title: Autorizada Anatel
+                  website_theme: brbyte-default
+                  website_style_color: green.css
+                  website_style_client: ''
+                  twitter_url: ''
+                  instagram_url: https://www.instagram.com/provedorexemplo
+                  linkedin_url: ''
+                  website_title: Provedor Exemplo
+                  menu_home: 1
+                  menu_config: 2
+                  menu_support: 0
+            pub:
+              summary: Na área pública
+              value:
+                success: true
+                data:
+                  facebook:
+                    page: https://www.facebook.com/provedorexemplo
+                    title: Curta nossa página
+                  wpp:
+                    phone: '11900000000'
+                  contact:
+                    phone: (11) 4000-0000
+                  title: Provedor Exemplo
+                  theme: brbyte-default
+                  color: green.css
+                  style_client: ''
+                  social:
+                    twitter: ''
+                    instagram: https://www.instagram.com/provedorexemplo
+                    linkedin: ''
+                  mobile:
+                    menu_home: 1
+                    menu_config: 2
+                    menu_support: 0
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

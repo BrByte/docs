@@ -1,0 +1,187 @@
+post:
+  tags:
+    - Relatórios Financeiros
+  operationId: invoiceCtlInvoiceReportList
+  summary: Listar recebimentos por período
+  description: |
+    Agrupa as faturas pela data de pagamento, por dia, semana, mês ou ano, e devolve por período a quantidade, o total, a média e a divisão por meio de pagamento.
+    O período segue `load_type`; cada item traz o início do período e o número dele (dia do mês, semana do ano, mês ou ano).
+    O relatório não aplica filtro próprio: sem [where](#where) entram também as faturas não pagas, agrupadas num período com data nula, e as faturas excluídas.
+    Para o relatório de recebimentos, filtre como no exemplo, por data de pagamento preenchida ou num intervalo e por faturas não excluídas.
+    O filtro aceita campos da fatura e do contrato; `client_pk` e `bank_account_pk`, que existem nos dois, devem levar o prefixo da fatura, como `bank_account_pk` no exemplo.
+    Um filtro com JSON malformado é ignorado e o relatório vem sem filtro.
+    O relatório não é restrito pelos escritórios do operador.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice_report/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            load_type:
+              type: number
+              enum: [1, 2, 3, 4]
+              description: |
+                Período de agrupamento; ausente ou outro valor agrupa por dia.
+                `1` - dia.
+                `2` - semana.
+                `3` - mês.
+                `4` - ano.
+              example: 3
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"invoice_date_credit","oper":4,"value":"2026-01-01 00:00:00"},{"field":"AND"},{"field":"invoice_date_credit","oper":3,"value":"2026-12-31 23:59:59"},{"field":"AND"},{"field":"invoice_deleted","oper":7,"value":false},{"field":"AND"},{"field":"invoice.bank_account_pk","oper":5,"value":3}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 31
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: invoice_report_date
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de períodos, sem considerar `start` e `limit`.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    invoice_report_date:
+                      type:
+                        - string
+                        - 'null'
+                      description: Primeiro dia do período, `AAAA-MM-DD`; nulo no grupo das faturas não pagas.
+                    invoice_report_date_number:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número do período como texto, conforme `load_type`; dia do mês, semana do ano, mês ou ano.
+                    invoice_report_count:
+                      type: number
+                      description: Quantidade de faturas no período.
+                    invoice_report_count_money:
+                      type: number
+                      description: Faturas pagas em dinheiro.
+                    invoice_report_count_bank:
+                      type: number
+                      description: Faturas pagas por banco ou boleto.
+                    invoice_report_count_card:
+                      type: number
+                      description: Faturas pagas com cartão.
+                    invoice_report_count_check:
+                      type: number
+                      description: Faturas pagas com cheque.
+                    invoice_report_count_gateway:
+                      type: number
+                      description: Faturas pagas por API ou página de pagamento (checkout).
+                    invoice_report_count_deposit:
+                      type: number
+                      description: Faturas pagas por depósito ou transferência.
+                    invoice_report_count_pix:
+                      type: number
+                      description: Faturas pagas por QR code ou Pix.
+                    invoice_report_total:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor pago no período, como texto decimal.
+                    invoice_report_avg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor pago médio por fatura no período, como texto decimal.
+                    invoice_report_money:
+                      type: string
+                      description: Soma paga em dinheiro.
+                    invoice_report_bank:
+                      type: string
+                      description: Soma paga por banco ou boleto.
+                    invoice_report_card:
+                      type: string
+                      description: Soma paga com cartão.
+                    invoice_report_check:
+                      type: string
+                      description: Soma paga com cheque.
+                    invoice_report_gateway:
+                      type: string
+                      description: Soma paga por API ou página de pagamento (checkout).
+                    invoice_report_deposit:
+                      type: string
+                      description: Soma paga por depósito ou transferência.
+                    invoice_report_pix:
+                      type: string
+                      description: Soma paga por QR code ou Pix.
+          example:
+            success: true
+            total: 2
+            results:
+              - invoice_report_date: '2026-11-01'
+                invoice_report_date_number: '11'
+                invoice_report_count: 412
+                invoice_report_count_money: 20
+                invoice_report_count_bank: 250
+                invoice_report_count_card: 12
+                invoice_report_count_check: 0
+                invoice_report_count_gateway: 30
+                invoice_report_count_deposit: 10
+                invoice_report_count_pix: 90
+                invoice_report_total: '37010.80'
+                invoice_report_avg: '89.8320388349514563'
+                invoice_report_money: '1798.00'
+                invoice_report_bank: '22475.00'
+                invoice_report_card: '1078.80'
+                invoice_report_check: '0'
+                invoice_report_gateway: '2697.00'
+                invoice_report_deposit: '899.00'
+                invoice_report_pix: '8063.00'
+              - invoice_report_date: '2026-12-01'
+                invoice_report_date_number: '12'
+                invoice_report_count: 198
+                invoice_report_count_money: 8
+                invoice_report_count_bank: 110
+                invoice_report_count_card: 6
+                invoice_report_count_check: 0
+                invoice_report_count_gateway: 14
+                invoice_report_count_deposit: 4
+                invoice_report_count_pix: 56
+                invoice_report_total: '17790.20'
+                invoice_report_avg: '89.8494949494949495'
+                invoice_report_money: '719.20'
+                invoice_report_bank: '9883.50'
+                invoice_report_card: '539.40'
+                invoice_report_check: '0'
+                invoice_report_gateway: '1258.60'
+                invoice_report_deposit: '359.60'
+                invoice_report_pix: '5029.90'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

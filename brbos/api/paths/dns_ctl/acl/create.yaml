@@ -1,0 +1,101 @@
+post:
+  tags:
+    - DNS ACL
+  summary: Criar
+  description: |
+    Cria uma ACL DNS (`access-control` do Unbound) para uma rede.
+    O `acl_cidr` aceita IPv4 ou IPv6, com ou sem máscara; sem máscara é usado /32 (IPv4) ou /128 (IPv6).
+    O endereço é normalizado para o endereço de rede (ex.: `192.168.1.10/24` vira `192.168.1.0/24`).
+
+    Se já existir uma ACL para a mesma rede, nenhuma nova é criada: a ACL existente tem a ação substituída por `acl_type` e é retornada.
+    Responde com a ACL, salva a configuração de ACL e recarrega o Unbound imediatamente.
+
+    Ações aceitas em `acl_type`:
+
+    | Código | Ação |
+    | ------ | ---- |
+    | 0 | deny |
+    | 1 | refuse |
+    | 2 | allow |
+    | 3 | allow_snoop |
+    | 4 | deny_non_local |
+    | 5 | refuse_non_local |
+
+    **Acesso:** área administrativa; permissão `dns_ctl/acl/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - acl_cidr
+            - acl_type
+          properties:
+            acl_cidr:
+              type: string
+              minLength: 1
+              maxLength: 64
+              description: Rede da ACL (IPv4 ou IPv6, com ou sem máscara).
+              example: 192.168.1.0/24
+            acl_type:
+              type: integer
+              minimum: 0
+              maximum: 5
+              description: Ação da ACL, conforme a tabela acima.
+              example: 2
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    acl_index:
+                      type: integer
+                    acl_cidr:
+                      type: string
+                    acl_type:
+                      type: integer
+                    hub_index:
+                      type: integer
+          example:
+            success: true
+            total: 1
+            results:
+              - acl_index: 2
+                acl_cidr: 192.168.1.0/24
+                acl_type: 2
+                hub_index: 0
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            cidr_invalido:
+              summary: CIDR inválido
+              value:
+                success: false
+                errors:
+                  - id: acl_cidr
+                    msg: Invalid IP/CIDR
+                code: 3
+            tipo_invalido:
+              summary: Ação fora da faixa
+              value:
+                success: false
+                errors:
+                  - id: acl_type
+                    msg: Value must be less than or equal to|5
+                code: 3

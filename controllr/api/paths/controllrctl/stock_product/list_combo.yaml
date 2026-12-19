@@ -1,0 +1,126 @@
+post:
+  tags:
+    - Produtos
+  summary: Listar produtos para seleção
+  description: |
+    Lista de forma resumida os produtos ativos, para preencher campos de seleção, como ao lançar um produto numa venda ou no estoque.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+    Com `storage_pk`, a lista traz também `product_storage_qnt`, o saldo do produto naquele almoxarifado (entradas menos saídas), e passa a incluir só os produtos que têm algum lançamento nesse almoxarifado.
+    Com `storage_pk`, um operador restrito aos próprios almoxarifados só recebe resultados se estiver vinculado e ativo naquele almoxarifado; caso contrário a lista vem vazia.
+    Um `where` inválido é ignorado e a lista vem sem esse filtro.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_product/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            storage_pk:
+              type: number
+              description: Almoxarifado cujo saldo deve vir em `product_storage_qnt`; restringe a lista aos produtos com lançamentos nele.
+              example: 2
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"product_name","oper":10,"value":"%RJ45%"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: product_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de produtos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    product_pk:
+                      type: number
+                      description: Identificador do produto.
+                    product_name:
+                      type:
+                        - string
+                        - 'null'
+                    product_color:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cor de destaque no painel.
+                    product_qnt:
+                      type: string
+                      description: Quantidade total em estoque, somando todos os almoxarifados, número decimal em texto.
+                    product_unit:
+                      type: number
+                      description: Unidade de medida, de 0 a 60; veja `product_unit` em Cadastrar produto.
+                    product_amount_sale:
+                      type: string
+                      description: Preço de venda, número decimal em texto.
+                    product_condition:
+                      type: number
+                      description: '`0` novo, `1` usado, `2` recondicionado.'
+                    product_barcode:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código de barras.
+                    product_storage_qnt:
+                      type: string
+                      description: Saldo no almoxarifado de `storage_pk`, número decimal em texto. Só quando `storage_pk` é enviado.
+          example:
+            success: true
+            total: 1
+            results:
+              - product_pk: 31
+                product_name: Conector RJ45
+                product_color: '#000000'
+                product_qnt: '480'
+                product_unit: 58
+                product_amount_sale: '1.50'
+                product_condition: 0
+                product_barcode: '7890000000017'
+                product_storage_qnt: '300'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: storage_pk
+                msg: Invalid Number
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

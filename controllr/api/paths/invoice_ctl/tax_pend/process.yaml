@@ -1,0 +1,241 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxPendProcess
+  summary: Emitir notas fiscais das faturas pendentes
+  description: |
+    Gera, em um lote, as notas fiscais de um emissor para as faturas informadas, escolhidas em `/invoice_ctl/tax_pend/list`.
+    As notas são criadas durante a própria chamada: uma por fatura, com os itens pendentes do modelo pedido cujo plano é do escritório do emissor, numeradas em sequência a partir do próximo número do emissor.
+    Cada nota grava os dados do cliente, do endereço e da tributação daquele momento, as datas do lote e a observação do emissor, a do contrato e a do lote.
+
+    O que acontece depois depende do emissor:
+    - Emissor que transmite por API (NF-e, NFCom, NFS-e Nacional, NFS-e de São Paulo e de Viamão, Focus NFS-e, Diginota API e Nubefact): as notas nascem em `1` (criação aguardando) e o serviço de notas as envia para autorização logo depois, fora desta chamada, uma por vez; o resultado aparece em `/invoice_ctl/tax/list`. Com o emissor em homologação, as notas vão para o ambiente de homologação.
+    - Emissor por arquivo (NF modelo 21 e 22 pelo validador do Convênio ICMS 115/03, arquivo Diginota ou Nota Fatura): as notas nascem em `2` (criada) e só chegam à autoridade fiscal no arquivo da remessa.
+    Na Focus NFS-e a nota nasce sem número; o número vem do provedor.
+
+    Faturas cujo cliente não tem CPF ou CNPJ, ou tem o endereço incompleto, são puladas sem erro, assim como faturas sem itens pendentes para o emissor e o modelo; um lote que não encontra nenhuma fatura é aceito e não gera nota.
+    Qualquer um dos erros abaixo cancela o lote inteiro, sem gerar nenhuma nota, e responde `success: false` com o erro:
+    - `Invalid CFOP|Contract|<contrato>`: contrato sem CFOP, para modelos diferentes de NFS-e (`51`) e NF-e (`55`).
+    - `Value must be greater than|$ 0.00|...`: grupo de itens com valor negativo.
+    - `Value must be less than or equal to|<data>|Invoice|...`: fatura com vencimento além do limite de dias do emissor.
+    - `Issuer|Busy|Processing|<emissor>`: outro lote do mesmo emissor está sendo gerado.
+    - `Remittance already generated`: o emissor já tem remessa no mês e ano da data de emissão.
+    - `Invalid Emmiter` ou `Emmiter|Deleted`: emissor inexistente ou excluído.
+    Enquanto um lote pedido pelo mesmo operador ainda está em andamento, a chamada responde 400 com `Processing|in progress|Try again soon` em `DATABASE`.
+
+    Devolve em `results[0]` o lote criado; as notas geradas aparecem em `/invoice_ctl/tax/list` com o `tax_process_pk` do lote, e o lote em `/invoice_ctl/tax_process/list`.
+    Para emitir uma NFCom substituta use `/invoice_ctl/tax_pend/process_replace`; não envie `tax_process_key` aqui.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax_pend/process`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tax_issuer_pk:
+              type: number
+              description: Emissor que emite as notas, como em `/invoice_ctl/tax_issuer/list`.
+              example: 3
+            invoice_arr:
+              type: string
+              minLength: 1
+              description: Faturas a emitir, os `invoice_pk` de `/invoice_ctl/tax_pend/list`, separados por vírgula, sem espaços.
+              example: 1201,1202,1203
+            tax_process_model:
+              type: number
+              description: |
+                Modelo das notas; só os itens pendentes deste modelo entram.
+                `21` - NF de serviço de comunicação (NFSC).
+                `22` - NF de serviço de telecomunicação (NFST).
+                `51` - NFS-e.
+                `55` - NF-e.
+                `62` - NFCom.
+                `99` - fatura de débito.
+              example: 62
+            tax_process_type:
+              type: number
+              description: |
+                Tipo de serviço gravado nas notas.
+                `1` - telefonia.
+                `2` - comunicação de dados.
+                `3` - TV por assinatura.
+                `4` - provimento de internet.
+                `5` - multimídia.
+                `6` - outros.
+              example: 4
+            tax_process_serie_unique:
+              type: number
+              minimum: 0
+              maximum: 1
+              description: |
+                Série única.
+                `0` - não; as notas usam a série de `tax_process_serie`.
+                `1` - sim; as notas usam a série `0`.
+              example: 0
+            tax_process_serie:
+              type: number
+              minimum: 0
+              description: Série das notas. Obrigatória quando `tax_process_serie_unique` é `0`.
+              example: 1
+            tax_process_date_emission:
+              type: string
+              format: date
+              description: Data de emissão das notas, `AAAA-MM-DD`.
+              example: '2026-03-01'
+            tax_process_date_ref_start:
+              type: string
+              format: date
+              description: Início do período de referência, `AAAA-MM-DD`; não pode ser posterior ao fim.
+              example: '2026-02-01'
+            tax_process_date_ref_end:
+              type: string
+              format: date
+              description: Fim do período de referência, `AAAA-MM-DD`.
+              example: '2026-02-28'
+            tax_process_observation:
+              type: string
+              maxLength: 512
+              description: Observação do lote, acrescentada à observação de cada nota.
+              example: Serviços de fevereiro de 2026.
+            tax_process_key:
+              type: number
+              description: |
+                NFCom substituída.
+                Não envie nesta ação: com modelo `62` e valor maior que zero, faturas que já têm NFCom recebem uma nova nota.
+                Para substituir uma NFCom use `/invoice_ctl/tax_pend/process_replace`.
+              example: 0
+            tax_process_key_str:
+              type: string
+              maxLength: 128
+              description: Justificativa da substituição; só tem efeito com `tax_process_key`.
+              example: ''
+          required:
+            - tax_issuer_pk
+            - invoice_arr
+            - tax_process_model
+            - tax_process_type
+            - tax_process_serie_unique
+            - tax_process_date_emission
+            - tax_process_date_ref_start
+            - tax_process_date_ref_end
+  responses:
+    '200':
+      description: |
+        OK.
+        Um erro que cancela o lote responde `success: false` com `code: 3` e o erro em `errors`.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O lote criado, com os campos de `/invoice_ctl/tax_process/list`.
+                items:
+                  type: object
+                  properties:
+                    tax_process_pk:
+                      type: number
+                      description: Lote; filtre `/invoice_ctl/tax/list` por ele para ver as notas geradas.
+                    tax_issuer_pk:
+                      type: number
+                    tax_process_model:
+                      type: number
+                    tax_process_type:
+                      type: number
+                    tax_process_serie:
+                      type: number
+                    tax_process_date_emission:
+                      type: string
+                    tax_process_date_ref_start:
+                      type: string
+                    tax_process_date_ref_end:
+                      type: string
+                    tax_process_observation:
+                      type:
+                        - string
+                        - 'null'
+                    tax_process_content_to_process:
+                      type: string
+                      description: As faturas pedidas.
+                    tax_process_key:
+                      type: number
+                      description: '`-1` quando não enviado.'
+                    tax_process_key_str:
+                      type:
+                        - string
+                        - 'null'
+                    tax_process_deleted:
+                      type: boolean
+              code:
+                type: number
+                description: Presente quando `success` é falso; `3` é uma recusa do banco de dados.
+              state:
+                type: string
+                description: Código SQLSTATE da recusa, como `20000` (regra de negócio) ou `23505` (registro duplicado).
+              message:
+                type: string
+                description: Motivo da recusa; `Internal Failure` quando o motivo está em `errors`.
+              errors:
+                type: array
+                description: Campos recusados, cada um com `id` e `msg`.
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    msg:
+                      type: string
+          examples:
+            lote:
+              summary: Lote criado
+              value:
+                success: true
+                total: 1
+                results:
+                  - tax_process_pk: 310
+                    tax_issuer_pk: 3
+                    tax_process_model: 62
+                    tax_process_type: 4
+                    tax_process_serie: 1
+                    tax_process_date_emission: '2026-03-01'
+                    tax_process_date_ref_start: '2026-02-01'
+                    tax_process_date_ref_end: '2026-02-28'
+                    tax_process_observation: Serviços de fevereiro de 2026.
+                    tax_process_content_to_process: 1201,1202,1203
+                    tax_process_key: -1
+                    tax_process_key_str: null
+                    tax_process_deleted: false
+            cfop:
+              summary: Contrato sem CFOP
+              value:
+                success: false
+                code: 3
+                state: '20000'
+                message: Internal Failure
+                errors:
+                  - id: tax_process_cfop
+                    msg: Invalid CFOP|Contract|77
+    '400':
+      description: Parâmetro ausente ou inválido, período invertido, ou outro lote do mesmo operador em andamento.
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: DATABASE
+                msg: Processing|in progress|Try again soon|ID [41]
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

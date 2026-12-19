@@ -1,0 +1,165 @@
+post:
+  tags:
+    - Retorno Bancário
+  operationId: invoiceCtlInvoiceReturnList
+  summary: Listar arquivos de retorno
+  description: |
+    Lista os arquivos de retorno CNAB enviados, com os dados do cabeçalho, a forma de pagamento vinculada e os totais.
+    Filtre com [where](#where) sobre os campos da resposta e pagine com `start` e `limit`.
+    O conteúdo do arquivo não vem; use `/invoice_ctl/invoice_return/download`.
+
+    `return_processed` diz se os títulos do arquivo já foram lidos por `/invoice_ctl/invoice_return/process`.
+    Os campos `return_file_*` resumem todos os títulos lidos; `return_qtd`, `return_total_amount` e `return_total_tariff_amount` resumem só os já baixados por `/invoice_ctl/invoice_return/paymentprocess`.
+    Não aplica restrição por escritório nem por forma de pagamento.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice_return/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"return_processed","oper":5,"value":0}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: return_pk
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de arquivos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    return_pk:
+                      type: number
+                      description: Identificador do arquivo de retorno.
+                    return_cnab:
+                      type: number
+                      description: Tamanho da linha do arquivo, `240` ou `400`; `241` e `401` quando as linhas terminam em CRLF.
+                    return_date:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data de geração informada pelo banco, `AAAA-MM-DD`.
+                    return_date_sended:
+                      type: string
+                      description: Envio do arquivo, `AAAA-MM-DD HH:MM:SS`.
+                    return_date_processed:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quando os títulos foram lidos, `AAAA-MM-DD HH:MM:SS`.
+                    return_processed:
+                      type: number
+                      enum: [0, 1]
+                      description: '`1` quando os títulos já foram lidos.'
+                    return_file_return_qtd:
+                      type: number
+                      description: Quantidade de títulos lidos do arquivo.
+                    return_file_total_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores pagos dos títulos lidos.
+                    return_file_total_tariff_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma das tarifas dos títulos lidos.
+                    return_qtd:
+                      type:
+                        - number
+                        - 'null'
+                      description: Quantidade de títulos já baixados.
+                    return_total_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores pagos dos títulos já baixados.
+                    return_total_tariff_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma das tarifas dos títulos já baixados.
+                    return_company_name:
+                      type: string
+                      description: Nome da empresa no cabeçalho do arquivo.
+                    return_sequence:
+                      type: number
+                      description: Número sequencial do arquivo, informado pelo banco.
+                    return_bank:
+                      type: number
+                      description: Código do banco.
+                    return_bank_agency:
+                      type: string
+                    return_bank_account:
+                      type: string
+                    return_bank_account_num_convenio:
+                      type: string
+                      description: Convênio do cedente.
+                    bank_account_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Forma de pagamento vinculada; nula quando nenhuma foi reconhecida.
+          example:
+            success: true
+            total: 1
+            results:
+              - return_pk: 61
+                return_cnab: 240
+                return_date: '2026-07-11'
+                return_date_sended: '2026-07-11 08:30:00'
+                return_date_processed: '2026-07-11 08:31:02'
+                return_processed: 1
+                return_file_return_qtd: 3
+                return_file_total_amount: '299.70'
+                return_file_total_tariff_amount: '5.40'
+                return_qtd: 3
+                return_total_amount: '299.70'
+                return_total_tariff_amount: '5.40'
+                return_company_name: PROVEDOR EXEMPLO LTDA
+                return_sequence: 214
+                return_bank: 237
+                return_bank_agency: '1234'
+                return_bank_account: '56789'
+                return_bank_account_num_convenio: '0'
+                bank_account_pk: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

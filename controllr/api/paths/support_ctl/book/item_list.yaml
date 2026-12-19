@@ -1,0 +1,216 @@
+post:
+  tags:
+    - Reserva
+  operationId: supportCtlBookItemList
+  summary: Listar itens de estoque da ordem de serviço
+  description: |
+    Lista os itens de estoque de uma ordem de serviço: os produtos reservados para a tarefa da OS e os produtos já lançados nela.
+    Cada linha junta a reserva (`book_*`) e o lançamento (`control_*`) do mesmo produto.
+    Produto reservado e ainda não lançado: os campos `control_*` vêm nulos.
+    Produto reservado e já lançado: os dois grupos vêm preenchidos.
+    Produto lançado fora da reserva, numa tarefa que aceita itens extras: os campos `book_*` e `op_pk` vêm nulos.
+    Lançamentos cancelados não aparecem.
+    Uma OS que não existe devolve a lista vazia.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+    `product_pk` e `op_pk` não podem ser usados no filtro, porque a consulta falha; para filtrar um produto use `product_name`.
+    Não aplica a restrição por escritório nem a de operador restrito.
+
+    **Acesso:** área administrativa; permissão `support_ctl/book/item_list`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            op_pk:
+              type: number
+              description: Ordem de serviço.
+              example: 196
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"book_type","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: book_pk
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+          required:
+            - op_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de itens que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    op_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: A ordem de serviço; nulo num item lançado fora da reserva.
+                    product_pk:
+                      type: number
+                    product_name:
+                      type:
+                        - string
+                        - 'null'
+                    product_unit:
+                      type: number
+                      description: Código da unidade de medida do produto, como `58` unidade.
+                    product_qnt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Saldo atual do produto em estoque, somando todos os depósitos.
+                    control_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Lançamento do item na OS; nulo enquanto o item não foi lançado. É o valor que `/support_ctl/book/item_cancel` recebe.
+                    control_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição informada no lançamento.
+                    control_qnt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quantidade lançada.
+                    control_date:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data do lançamento, `AAAA-MM-DD HH:MM:SS`.
+                    control_type:
+                      type:
+                        - number
+                        - 'null'
+                      enum: [0, 1, null]
+                      description: |
+                        Sentido do lançamento.
+                        `0` - entrada: o produto voltou ao estoque.
+                        `1` - saída: o produto saiu do estoque.
+                    control_code:
+                      type:
+                        - number
+                        - 'null'
+                      enum: [7, 8, null]
+                      description: |
+                        Origem do lançamento.
+                        `7` - lançado na OS por um operador sem restrição.
+                        `8` - lançado na OS por um operador restrito.
+                    book_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Reserva do produto na tarefa; nulo num item lançado fora da reserva.
+                    book_type:
+                      type:
+                        - number
+                        - 'null'
+                      enum: [0, 1, null]
+                      description: |
+                        Sentido previsto na reserva.
+                        `0` - recolher.
+                        `1` - instalar.
+                    book_qnt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quantidade prevista na reserva.
+                    book_min:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quantidade mínima aceita no lançamento; `0` é sem mínimo.
+                    book_max:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quantidade máxima aceita no lançamento; `0` é sem máximo.
+                    book_desc:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 2
+            results:
+              - op_pk: 196
+                product_pk: 7
+                product_name: Roteador Wi-Fi
+                product_unit: 58
+                product_qnt: '41'
+                control_pk: 315
+                control_desc: Instalado na sala
+                control_qnt: '1.00'
+                control_date: '2026-07-03 14:20:05'
+                control_type: 1
+                control_code: 7
+                book_pk: 12
+                book_type: 1
+                book_qnt: '1'
+                book_min: '1'
+                book_max: '2'
+                book_desc: Roteador Wi-Fi
+              - op_pk: 196
+                product_pk: 9
+                product_name: Cabo drop
+                product_unit: 38
+                product_qnt: '1200'
+                control_pk: null
+                control_desc: null
+                control_qnt: null
+                control_date: null
+                control_type: null
+                control_code: null
+                book_pk: 13
+                book_type: 1
+                book_qnt: '50'
+                book_min: '0'
+                book_max: '300'
+                book_desc: Cabo drop
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            errors:
+              - id: op_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

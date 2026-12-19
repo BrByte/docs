@@ -1,0 +1,61 @@
+post:
+  tags:
+    - Mensageria - Conversas
+  operationId: msgCtlMessengerContactMsgReact
+  summary: Reagir a uma mensagem da conversa
+  description: |
+    Grava a reação do operador logado a uma mensagem, com um emoji.
+    Cada operador tem no máximo uma reação por mensagem: reagir de novo troca a anterior, e `emoji` vazio ou ausente remove a reação.
+    No WhatsApp a reação é enviada também ao contato, quando a mensagem tem identificador no canal; nos outros canais fica só no histórico.
+    A resposta é só `{"success": true}`, sem esperar a gravação: uma mensagem inexistente, ou de campanha (sem ticket), também responde sucesso e nada muda.
+    Um emoji que não seja UTF-8 válido responde 400 em `emoji`.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_contact/msg_react`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            msg_pk:
+              type: number
+              minimum: 1
+              description: Mensagem que recebe a reação.
+              example: 9120
+            emoji:
+              type: string
+              maxLength: 32
+              description: O emoji, como caractere UTF-8. Vazio ou ausente remove a reação do operador.
+              example: 👍
+          required:
+            - msg_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: emoji
+                msg: Unreadable emoji
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

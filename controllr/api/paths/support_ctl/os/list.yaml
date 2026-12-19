@@ -1,0 +1,785 @@
+post:
+  tags:
+    - Ordem de Serviço
+  operationId: supportCtlOsList
+  summary: Listar ordens de serviço
+  description: |
+    Lista as ordens de serviço que não foram excluídas.
+    Cada OS vem com o ticket, o cliente, o contrato, a tarefa, o operador que a criou, o técnico responsável, o endereço de atendimento e a conexão do cliente com o plano e o ponto de distribuição.
+    Filtre com [where](#where) sobre qualquer campo da resposta e pagine com `start` e `limit`; para ler uma OS, filtre por `op_pk`.
+
+    A situação da OS não é um campo: ela segue as datas.
+    - Nova: sem `op_date_sched`.
+    - Agendada: com `op_date_sched` e sem `op_date_answer`.
+    - Atendida: com `op_date_answer` e sem `op_date_start`.
+    - Iniciada: com `op_date_start` e sem `op_date_finish`.
+    - Finalizada: com `op_date_finish` e sem `op_date_close`.
+    - Fechada: com `op_date_close`.
+    - Cancelada: com `op_date_cancel`, que vale sobre as demais.
+    `op_code` traz a última ação aplicada à OS.
+
+    `sla_expired` restringe a lista pelo prazo, contado a partir do agendamento; já o campo `sla_expired` da resposta conta o prazo a partir da criação da OS.
+    Com `search_lat` e `search_lng` diferentes de 0, cada OS traz em `distance` a distância em metros até o endereço de atendimento, que também serve para filtrar e ordenar.
+    Um operador vinculado a escritórios vê só as OS de clientes desses escritórios.
+    Um operador restrito vê só as OS que criou ou das quais é o técnico responsável.
+    A resposta traz dados de acesso da conexão do cliente, como `cpe_password`, `cpe_access_password` e `cpe_wifi_encryption_password`.
+
+    **Acesso:** área administrativa; permissão `support_ctl/os/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"op_date_close","oper":7,"value":null},{"field":"AND"},{"field":"op_date_cancel","oper":7,"value":null}]'
+            sla_expired:
+              type: number
+              enum: [0, 1]
+              description: |
+                Ausente, não filtra pelo prazo.
+                `1` - só OS com o prazo vencido.
+                `0` - só OS com prazo ainda não vencido.
+                Os dois valores consideram só OS não finalizadas nem canceladas, com `op_sla` maior que 0 e agendadas, e contam o prazo a partir do agendamento.
+            search_lat:
+              type: number
+              description: |
+                Latitude do ponto de referência para `distance`.
+                Só tem efeito com `search_lng`, e os dois diferentes de 0.
+              example: -23.5505
+            search_lng:
+              type: number
+              description: 'Longitude do ponto de referência para `distance`.'
+              example: -46.6333
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: 'op_date_sched'
+            dir:
+              type: string
+              enum: [ASC, DESC]
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: 'ASC'
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de OS que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    op_pk:
+                      type: number
+                      description: 'Identificador da ordem de serviço; é o `op_os_pk` das ações sobre ela.'
+                    op_date_create:
+                      type: string
+                      description: 'Criação, `AAAA-MM-DD HH:MM:SS`.'
+                    op_date_last:
+                      type: string
+                      description: 'Última alteração, `AAAA-MM-DD HH:MM:SS`.'
+                    op_type:
+                      type: number
+                      description: |
+                        Tipo da operação.
+                        `1` - ordem de serviço.
+                        `2` - alteração ou agendamento da OS.
+                        `3` - atendimento, ou atendimento desfeito.
+                        `4` - início, ou início desfeito.
+                        `5` - finalização, ou finalização desfeita.
+                        `6` - fechamento.
+                        `7` - reabertura.
+                        `8` - cancelamento.
+                        `9` - assinatura.
+                        `30` - localização.
+                    op_code:
+                      type: number
+                      description: 'Última ação aplicada à OS, com os mesmos códigos de `op_type`.'
+                    op_status:
+                      type: number
+                    op_deleted:
+                      type: boolean
+                    op_number:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Protocolo da OS: a data de criação `AAAAMMDD` seguida de uma sequência de 6 dígitos.'
+                    op_priority:
+                      type: number
+                      description: Prioridade, de 0 a 10.
+                    op_sla:
+                      type: number
+                      description: Prazo de atendimento em minutos; 0 é sem prazo.
+                    op_date_sched:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Agendamento, `AAAA-MM-DD HH:MM:SS`.'
+                    op_date_answer:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Atendimento, `AAAA-MM-DD HH:MM:SS`.'
+                    op_date_start:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Início, `AAAA-MM-DD HH:MM:SS`.'
+                    op_date_finish:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Finalização, `AAAA-MM-DD HH:MM:SS`.'
+                    op_date_close:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Fechamento, `AAAA-MM-DD HH:MM:SS`.'
+                    op_date_cancel:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Cancelamento, `AAAA-MM-DD HH:MM:SS`.'
+                    op_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição do serviço.
+                    op_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observação interna.
+                    op_file:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Assinatura do cliente, registrada por `/support_ctl/os/sign`.'
+                    op_amount:
+                      type: string
+                      description: Valor da OS, que entra no valor total do ticket.
+                    op_client_show:
+                      type: boolean
+                      description: Se o cliente vê a OS na linha do tempo do ticket.
+                    op_origin:
+                      type: number
+                      description: 'Origem; `0` é o painel do operador.'
+                    op_dispatch:
+                      type: number
+                      description: 'Envio pelo canal de mensagens; `0` é não enviar.'
+                    op_pos_lat:
+                      type:
+                        - number
+                        - 'null'
+                      description: 'Latitude registrada por `/support_ctl/os/set_location`.'
+                    op_pos_lng:
+                      type:
+                        - number
+                        - 'null'
+                      description: 'Longitude registrada por `/support_ctl/os/set_location`.'
+                    op_pos_accuracy:
+                      type:
+                        - number
+                        - 'null'
+                    op_pos_dir:
+                      type:
+                        - number
+                        - 'null'
+                    op_pos_alt:
+                      type:
+                        - number
+                        - 'null'
+                    op_pos_spd:
+                      type:
+                        - number
+                        - 'null'
+                    ticket_pk:
+                      type: number
+                      description: Ticket da OS.
+                    op_os_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: OS anterior do mesmo ticket, quando já havia uma na criação.
+                    task_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: 'Tarefa da OS, de `/support_ctl/task/list`.'
+                    op_invoice_status:
+                      type: number
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                    invoice_details_pk:
+                      type:
+                        - number
+                        - 'null'
+                    staff_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Técnico responsável.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que criou a OS.
+                    address_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Endereço de atendimento.
+                    cpe_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Conexão do cliente (CPE) a que a OS se refere.
+                    op_date_diff_sched:
+                      type:
+                        - number
+                        - 'null'
+                      description: Segundos entre o agendamento e o início; nulo enquanto falta uma das datas.
+                    op_date_diff_answer:
+                      type:
+                        - number
+                        - 'null'
+                      description: Segundos entre o atendimento e o início; nulo enquanto falta uma das datas.
+                    op_date_diff_finish:
+                      type:
+                        - number
+                        - 'null'
+                      description: Segundos entre o início e a finalização; nulo enquanto falta uma das datas.
+                    op_date_diff_close:
+                      type:
+                        - number
+                        - 'null'
+                      description: Segundos entre a finalização e o fechamento; nulo enquanto falta uma das datas.
+                    sla_expired:
+                      type: boolean
+                      description: 'Se o prazo venceu: OS não finalizada nem cancelada, com `op_sla` maior que 0, criada há mais de `op_sla` minutos.'
+                    op_client:
+                      type: boolean
+                      description: Verdadeiro quando a OS não tem operador que a criou nem técnico responsável.
+                    distance:
+                      type: number
+                      description: |
+                        Distância em metros entre o ponto de `search_lat` e `search_lng` e o endereço de atendimento.
+                        Só vem quando os dois são enviados e diferentes de 0.
+                    address_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificação do endereço de atendimento.
+                    address:
+                      type:
+                        - string
+                        - 'null'
+                      description: Logradouro do endereço de atendimento.
+                    address_number:
+                      type:
+                        - string
+                        - 'null'
+                    address_neighborhood:
+                      type:
+                        - string
+                        - 'null'
+                      description: Bairro.
+                    address_siafi:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código SIAFI do município.
+                    address_province:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cidade.
+                    address_state:
+                      type:
+                        - string
+                        - 'null'
+                      description: UF.
+                    address_zipcode:
+                      type:
+                        - string
+                        - 'null'
+                      description: CEP.
+                    address_completation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Complemento.
+                    address_latitude:
+                      type:
+                        - number
+                        - 'null'
+                    address_longitude:
+                      type:
+                        - number
+                        - 'null'
+                    ticket_protocol:
+                      type:
+                        - string
+                        - 'null'
+                      description: Protocolo do ticket.
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Contrato do ticket.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Cliente do ticket.
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Categoria do ticket.
+                    ticket_date_create:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Abertura do ticket, `AAAA-MM-DD HH:MM:SS`.'
+                    ticket_date_last:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Última movimentação do ticket, `AAAA-MM-DD HH:MM:SS`.'
+                    ticket_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor total do ticket.
+                    user_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Login do operador que criou a OS.
+                    user_name:
+                      type:
+                        - string
+                        - 'null'
+                    staff_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Login do técnico responsável.
+                    staff_name:
+                      type:
+                        - string
+                        - 'null'
+                    task_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome da tarefa.
+                    task_desc:
+                      type:
+                        - string
+                        - 'null'
+                    task_color:
+                      type:
+                        - string
+                        - 'null'
+                    task_undo_desc:
+                      type:
+                        - number
+                        - 'null'
+                      description: Exigência de descrição ao desfazer uma etapa; acima de 1 é obrigatória.
+                    task_step_desc:
+                      type:
+                        - number
+                        - 'null'
+                      description: Exigência de descrição ao avançar de etapa; acima de 1 é obrigatória.
+                    task_finish_sign:
+                      type:
+                        - number
+                        - 'null'
+                      description: Exigência de assinatura para finalizar; acima de 1 é obrigatória.
+                    task_finish_annex:
+                      type:
+                        - number
+                        - 'null'
+                      description: Exigência de anexo para finalizar; acima de 1 é obrigatória.
+                    task_finish_desc:
+                      type:
+                        - number
+                        - 'null'
+                      description: Exigência de descrição para finalizar; acima de 1 é obrigatória.
+                    task_finish_loc:
+                      type:
+                        - number
+                        - 'null'
+                      description: Exigência de localização para finalizar; acima de 1 é obrigatória.
+                    task_address_loc:
+                      type:
+                        - number
+                        - 'null'
+                      description: 'Como a localização registrada atualiza o endereço: acima de 1 sempre, 1 só quando o endereço está sem coordenadas.'
+                    task_book_extra:
+                      type:
+                        - number
+                        - 'null'
+                    contract_number:
+                      type:
+                        - number
+                        - 'null'
+                    contract_status:
+                      type:
+                        - number
+                        - 'null'
+                    contract_date_cad:
+                      type:
+                        - string
+                        - 'null'
+                    contract_pay_day:
+                      type:
+                        - number
+                        - 'null'
+                      description: Dia de vencimento do contrato.
+                    client_complete_name:
+                      type:
+                        - string
+                        - 'null'
+                    client_observations:
+                      type:
+                        - string
+                        - 'null'
+                    client_status:
+                      type:
+                        - number
+                        - 'null'
+                    client_type:
+                      type:
+                        - number
+                        - 'null'
+                    cpe_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: 'Conexão do cliente (CPE) da OS; este e os demais campos `cpe_*` vêm nulos quando a OS não tem conexão.'
+                    cpe_state:
+                      type:
+                        - number
+                        - 'null'
+                    cpe_deleted:
+                      type:
+                        - boolean
+                        - 'null'
+                    cpe_notice:
+                      type:
+                        - number
+                        - 'null'
+                    cpe_auth_type:
+                      type:
+                        - number
+                        - 'null'
+                    cpe_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Usuário de autenticação da conexão.
+                    cpe_password:
+                      type:
+                        - string
+                        - 'null'
+                      description: Senha de autenticação da conexão.
+                    cpe_circuit_id:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_nas_interface:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_v4_ip:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_v4_ip_last:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_v6_px:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_v6_px_last:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_v6_pd:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_v6_pd_last:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_v4_ip_status:
+                      type:
+                        - number
+                        - 'null'
+                    cpe_v6_px_status:
+                      type:
+                        - number
+                        - 'null'
+                    cpe_v6_pd_status:
+                      type:
+                        - number
+                        - 'null'
+                    cpe_mac:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_mac_last:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_mac_status:
+                      type:
+                        - number
+                        - 'null'
+                    cpe_sessions:
+                      type:
+                        - number
+                        - 'null'
+                    cpe_access_login:
+                      type:
+                        - string
+                        - 'null'
+                      description: Usuário de acesso ao equipamento do cliente.
+                    cpe_access_password:
+                      type:
+                        - string
+                        - 'null'
+                      description: Senha de acesso ao equipamento do cliente.
+                    cpe_access_port:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_obs:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_tx_byte:
+                      type:
+                        - number
+                        - 'null'
+                    cpe_rx_byte:
+                      type:
+                        - number
+                        - 'null'
+                    cpe_wifi_encryption_type:
+                      type:
+                        - number
+                        - 'null'
+                    cpe_wifi_encryption_password:
+                      type:
+                        - string
+                        - 'null'
+                      description: Senha do Wi-Fi.
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Plano da conexão.
+                    plan_name:
+                      type:
+                        - string
+                        - 'null'
+                    dp_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Ponto de distribuição da conexão.
+                    cpe_dp_port:
+                      type:
+                        - number
+                        - 'null'
+                      description: Porta no ponto de distribuição.
+                    dp_name:
+                      type:
+                        - string
+                        - 'null'
+                    dp_desc:
+                      type:
+                        - string
+                        - 'null'
+                    dp_num:
+                      type:
+                        - number
+                        - 'null'
+                    dp_limit:
+                      type:
+                        - number
+                        - 'null'
+                    dp_lat:
+                      type:
+                        - number
+                        - 'null'
+                    dp_lng:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - op_pk: 480
+                op_date_create: '2026-03-09 16:40:12'
+                op_date_last: '2026-03-10 09:15:00'
+                op_type: 1
+                op_code: 3
+                op_status: 0
+                op_deleted: false
+                op_number: '20260309000004'
+                op_priority: 5
+                op_sla: 1440
+                op_date_sched: '2026-03-10 08:00:00'
+                op_date_answer: '2026-03-10 09:15:00'
+                op_date_start: null
+                op_date_finish: null
+                op_date_close: null
+                op_date_cancel: null
+                op_desc: 'Trocar o cabo de entrada e testar a conexão.'
+                op_obs: 'Cliente prefere visita pela manhã.'
+                op_file: null
+                op_amount: '80'
+                op_client_show: true
+                op_origin: 0
+                op_dispatch: 0
+                op_pos_lat: null
+                op_pos_lng: null
+                op_pos_accuracy: null
+                op_pos_dir: null
+                op_pos_alt: null
+                op_pos_spd: null
+                ticket_pk: 62
+                op_os_pk: null
+                task_pk: 3
+                op_invoice_status: 0
+                invoice_pk: null
+                invoice_details_pk: null
+                staff_pk: 7
+                user_pk: 2
+                address_pk: 5
+                cpe_pk: 21
+                op_date_diff_sched: null
+                op_date_diff_answer: null
+                op_date_diff_finish: null
+                op_date_diff_close: null
+                sla_expired: false
+                op_client: false
+                address_identification: 'Residência'
+                address: 'Rua Exemplo'
+                address_number: '100'
+                address_neighborhood: 'Centro'
+                address_siafi: '7107'
+                address_province: 'São Paulo'
+                address_state: 'SP'
+                address_zipcode: '01000-000'
+                address_completation: ''
+                address_latitude: -23.5505
+                address_longitude: -46.6333
+                ticket_protocol: '202603090000012'
+                contract_pk: 10
+                client_pk: 5
+                category_pk: 1
+                ticket_date_create: '2026-03-09 16:20:03'
+                ticket_date_last: '2026-03-10 09:15:00'
+                ticket_amount: '80'
+                user_username: 'operador'
+                user_name: 'Operador'
+                staff_username: 'tecnico'
+                staff_name: 'Técnico'
+                task_name: 'Manutenção'
+                task_desc: 'Visita técnica de manutenção.'
+                task_color: '#0A689F'
+                task_undo_desc: 0
+                task_step_desc: 0
+                task_finish_sign: 2
+                task_finish_annex: 0
+                task_finish_desc: 2
+                task_finish_loc: 0
+                task_address_loc: 1
+                task_book_extra: 0
+                contract_number: 10
+                contract_status: 1
+                contract_date_cad: '2025-11-04 10:00:00'
+                contract_pay_day: 10
+                client_complete_name: 'Cliente Exemplo'
+                client_observations: ''
+                client_status: 0
+                client_type: 0
+                cpe_status: 1
+                cpe_state: 1
+                cpe_deleted: false
+                cpe_notice: 0
+                cpe_auth_type: 3
+                cpe_username: 'cliente.exemplo'
+                cpe_password: 'exemplo'
+                cpe_circuit_id: null
+                cpe_nas_interface: null
+                cpe_v4_ip: ''
+                cpe_v4_ip_last: '100.64.0.10'
+                cpe_v6_px: ''
+                cpe_v6_px_last: ''
+                cpe_v6_pd: ''
+                cpe_v6_pd_last: ''
+                cpe_v4_ip_status: 0
+                cpe_v6_px_status: 0
+                cpe_v6_pd_status: 0
+                cpe_mac: ''
+                cpe_mac_last: '00:00:5E:00:53:01'
+                cpe_mac_status: 0
+                cpe_sessions: 1
+                cpe_access_login: 'admin'
+                cpe_access_password: 'exemplo'
+                cpe_access_port: '8080'
+                cpe_obs: ''
+                cpe_tx_byte: 0
+                cpe_rx_byte: 0
+                cpe_wifi_encryption_type: 0
+                cpe_wifi_encryption_password: 'exemplo'
+                plan_pk: 2
+                plan_name: 'Fibra 500M'
+                dp_pk: 4
+                cpe_dp_port: 3
+                dp_name: 'CTO-01'
+                dp_desc: ''
+                dp_num: 1
+                dp_limit: 16
+                dp_lat: -23.5507
+                dp_lng: -46.6331
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

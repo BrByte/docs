@@ -1,0 +1,52 @@
+post:
+  tags:
+    - Consumo
+  operationId: aaaCtlUsageListConfig
+  summary: Consultar a janela da taxa média de consumo
+  description: |
+    Mostra a janela do dia usada no cálculo da taxa média de consumo (`avg_rate_rx` e `avg_rate_tx` em `/aaa_ctl/usage/list_day`).
+    Devolve dois itens: `avg_rate_start_sec`, o início da janela, e `avg_rate_end_sec`, o fim, ambos em segundos desde a meia-noite.
+    São os valores em uso pelo serviço, já corrigidos: se o início for maior que o fim os dois são trocados, um início fora de 0 a 86399 vira 0 e um fim fora de 1 a 86400 vira 86400.
+    O padrão é das 08:00:00 (28800) às 23:59:59 (86399).
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/usage/list_config`.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    config_key:
+                      type: string
+                      enum:
+                        - avg_rate_start_sec
+                        - avg_rate_end_sec
+                    config_value:
+                      type: number
+                      description: Segundos desde a meia-noite.
+          example:
+            success: true
+            total: 2
+            results:
+              - config_key: avg_rate_start_sec
+                config_value: 28800
+              - config_key: avg_rate_end_sec
+                config_value: 86399
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

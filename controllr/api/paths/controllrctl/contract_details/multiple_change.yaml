@@ -1,0 +1,151 @@
+post:
+  tags:
+    - Detalhes do Contrato
+  operationId: controllrctlContractDetailsMultipleChange
+  summary: Alterar serviços dos contratos em lote
+  description: |
+    Altera de uma vez vários serviços de contrato do mesmo tipo, aplicando a todos os mesmos valores.
+    `contract_item_type` é obrigatório e diz o tipo dos serviços e o que vai em `contract_item_pk_arr`, uma lista de identificadores separados por vírgula: o `selection_id` de `/controllrctl/contract_details/list`.
+    `1` Internet - os logins (`cpe_pk`); mudam `plan_pk`, `contract_item_discount`, `contract_item_others`, `contract_item_client_show` e `contract_item_free`; os demais campos são ignorados.
+    `5` Equipamento - os equipamentos (`equipment_pk`), em todos os itens de equipamento que os usam; mudam todos os campos menos `contract_item_free`.
+    Demais tipos - os itens (`item_pk`); mudam todos os campos menos `contract_item_rent` e `contract_item_free`, e `contract_item_amount` só quando maior que 0; num desconto, o valor é gravado como negativo.
+    Só os campos enviados mudam; uma descrição vazia não é gravada.
+    As regras do serviço valem como em `/controllrctl/contract_item/charge_update`; uma recusa responde com `success` falso e `code` 3 e nada é alterado.
+    Itens excluídos também são alterados se estiverem na lista.
+    Alterações em itens de integração feitas aqui não são levadas à plataforma externa.
+    Sem `contract_item_pk_arr`, nada é alterado e a resposta vem com `total` 0.
+    Com `contract_item_pk_arr` vazio, responde com `success` falso.
+    Devolve os serviços alterados em `results`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/contract_details/multiple_change`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            contract_item_type:
+              type: number
+              description: |
+                Tipo dos serviços a alterar.
+                `1` - Internet.
+                `2` - Cobrança.
+                `3` - Desconto.
+                `4` - Integração.
+                `5` - Equipamento.
+              example: 2
+            contract_item_pk_arr:
+              type: string
+              description: 'Serviços a alterar, identificadores separados por vírgula: o `selection_id` da listagem.'
+              example: 46,52
+            plan_pk:
+              type: number
+              minimum: 1
+              description: Novo serviço.
+              example: 12
+            contract_item_description:
+              type: string
+              maxLength: 128
+              description: Nova descrição, até 128 caracteres. Ignorada na internet.
+              example: Taxa de instalação
+            contract_item_amount:
+              type: number
+              description: Novo valor. Ignorado na internet; nos tipos 2 a 4 só é gravado quando maior que 0.
+              example: 20
+            contract_item_discount:
+              type: number
+              description: Novo desconto. Um valor negativo é ignorado.
+              example: 0
+            contract_item_others:
+              type: number
+              description: Novos acréscimos. Um valor negativo é ignorado.
+              example: 0
+            contract_item_client_show:
+              type: boolean
+              description: Se o serviço aparece para o cliente na área do cliente.
+              example: true
+            contract_item_free:
+              type: boolean
+              description: Se o login é cortesia, sem cobrança. Só na internet.
+              example: false
+            contract_item_rent:
+              type: boolean
+              description: Se o equipamento é cobrado como locação. Só nos equipamentos.
+              example: true
+            contract_item_gen_nf:
+              type: number
+              description: |
+                Modelo de nota fiscal emitida para o item.
+                `0` - Nenhum.
+                `21` - NFSC.
+                `22` - NFST.
+                `51` - NFSe.
+                `55` - NFe.
+                `62` - NFCom.
+                `99` - Fatura.
+                Ignorado na internet.
+              example: 0
+          required:
+            - contract_item_type
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de serviços alterados.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    item_pk:
+                      type: number
+                      description: Serviço alterado; na internet, o `cpe_pk`.
+                    item_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição do item. Não vem na internet.
+                    contract_pk:
+                      type: number
+          example:
+            success: true
+            total: 2
+            results:
+              - item_pk: 46
+                item_name: Taxa de instalação
+                contract_pk: 49
+              - item_pk: 52
+                item_name: Taxa de instalação
+                contract_pk: 51
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: contract_item_type
+                msg: Required Field
+            code: 4
+    default:
+      description: Erro, como uma regra do serviço que recusou a alteração
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Internal Failure
+            errors:
+              - id: plan_pk
+                msg: Contract|Limit|1 <= 1

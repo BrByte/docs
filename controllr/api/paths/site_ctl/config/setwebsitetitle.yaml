@@ -1,0 +1,74 @@
+post:
+  tags:
+    - Site do Provedor
+  operationId: siteCtlConfigSetwebsitetitle
+  summary: Alterar o título do site
+  description: |
+    Grava o título do site do provedor.
+    O título aparece no site, em `/site_ctl/config/info` e como nome do aplicativo em `/site_ctl/config/manifest`.
+    Devolve em `results[0]` o identificador e a chave da configuração gravada.
+    Quando a instalação não tem essa configuração, nada é gravado e `results` vem vazio, com `total` 0.
+    A alteração vale para o site logo após a resposta.
+    Aspas duplas, barra invertida ou quebra de linha no título quebram as respostas de `/site_ctl/config/info` e `/site_ctl/config/manifest`.
+
+    **Acesso:** área administrativa; permissão `site_ctl/config/setwebsitetitle`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            website_title:
+              type: string
+              minLength: 1
+              maxLength: 50
+              description: Título do site.
+              example: Provedor Exemplo
+          required:
+            - website_title
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    config_pk:
+                      type: number
+                    config_key:
+                      type: string
+                      description: Sempre `website_title`.
+          example:
+            success: true
+            total: 1
+            results:
+              - config_pk: 412
+                config_key: website_title
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: website_title
+                msg: Invalid Value Size|62|Max:50
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

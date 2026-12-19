@@ -1,0 +1,115 @@
+post:
+  tags:
+    - Fabricante
+  summary: Alterar fabricante
+  description: |
+    Altera um fabricante.
+    `vendor_active` é obrigatório também na alteração; o nome e a descrição só mudam quando enviados.
+    Devolve o fabricante alterado, com todos os campos, em `results[0]`; quando `vendor_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_vendor/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            vendor_pk:
+              type: number
+              description: Fabricante a alterar.
+              example: 9
+            vendor_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome do fabricante.
+              example: Fabricante Exemplo
+            vendor_description:
+              type: string
+              maxLength: 250
+              description: Descrição, até 250 caracteres.
+              example: Equipamentos de rede
+            vendor_active:
+              type: boolean
+              description: Se o fabricante está ativo; só os ativos aparecem na lista para seleção. Aceita `1`/`0` ou `true`/`false`.
+              example: true
+          required:
+            - vendor_pk
+            - vendor_active
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    vendor_pk:
+                      type: number
+                      description: Identificador do fabricante.
+                    vendor_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do fabricante.
+                    vendor_description:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição.
+                    vendor_active:
+                      type: boolean
+                      description: Se o fabricante está ativo; só os ativos aparecem na lista para seleção.
+                    vendor_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    vendor_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    vendor_date_del:
+                      type:
+                        - string
+                        - 'null'
+                      description: Exclusão, `AAAA-MM-DD HH:MM:SS`; nulo enquanto não excluído.
+                    vendor_deleted:
+                      type: boolean
+                      description: Se o fabricante está excluído.
+          example:
+            success: true
+            total: 1
+            results:
+              - vendor_pk: 9
+                vendor_name: Fabricante Exemplo
+                vendor_description: Equipamentos de rede
+                vendor_active: false
+                vendor_date_add: '2026-04-01 08:00:00'
+                vendor_date_edt: '2026-04-10 11:20:00'
+                vendor_date_del: null
+                vendor_deleted: false
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: vendor_active
+                msg: Invalid Boolean
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,85 @@
+post:
+  tags:
+    - Categorias de Contas
+  operationId: invoiceCtlBillCategoryUpdate
+  summary: Alterar categoria de contas a pagar
+  description: |
+    Altera uma categoria de contas a pagar; só os campos enviados mudam.
+    Envie ao menos um campo além de `category_pk`: sem nenhum, a chamada responde 400 com `code` 3 e o código do erro do banco em `message`.
+    Uma categoria excluída também pode ser alterada, mas continua fora de `/invoice_ctl/bill_category/list`.
+    Devolve a categoria alterada em `results[0]`, com os campos de `/invoice_ctl/bill_category/list`; quando `category_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bill_category/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            category_pk:
+              type: number
+              description: Categoria a alterar.
+              example: 3
+            category_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome da categoria.
+              example: Energia
+            category_color:
+              type: string
+              minLength: 1
+              maxLength: 16
+              description: Cor da categoria no painel, como `#FF2B00`.
+              example: '#FF2B00'
+            category_active:
+              type: boolean
+              description: Se a categoria está ativa. Aceita também `1` e `0`.
+              example: false
+          required:
+            - category_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando a categoria foi alterada, 0 quando não existe.
+              results:
+                type: array
+                description: A categoria alterada, com os campos de `/invoice_ctl/bill_category/list`.
+                items:
+                  type: object
+          example:
+            success: true
+            total: 1
+            results:
+              - category_pk: 3
+                category_name: Energia
+                category_color: '#FF2B00'
+                category_active: 0
+                category_deleted: false
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: category_name
+                msg: Invalid Value Size|0|Min:1
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

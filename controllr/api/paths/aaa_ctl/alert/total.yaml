@@ -1,0 +1,120 @@
+post:
+  tags:
+    - Alertas DDoS
+  operationId: aaaCtlAlertTotal
+  summary: Totalizar alertas de ataque DDoS
+  description: |
+    Totaliza os alertas de ataque DDoS numa única linha, sem agrupamento.
+    Delimite os alertas com [where](#where) sobre os campos do alerta, como `alert_date_start` e `alert_prefix`.
+    A linha traz a quantidade de alertas, a quantidade por situação e a soma, o máximo e a média da duração, do volume e do pico.
+    As somas e médias que podem passar de um inteiro vêm como texto decimal; sem nenhum alerta, as contagens vêm 0 e os demais campos nulos.
+
+    Na área administrativa o total cobre todos os alertas.
+
+    Na área do cliente o total cobre só os alertas dos prefixos ligados aos contratos do próprio cliente.
+
+    **Acesso:** área administrativa e área do cliente; permissão `aaa_ctl/alert/total`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"alert_date_start","oper":4,"value":"2026-01-01"}]'
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    report_count:
+                      type: number
+                      description: Quantidade de alertas.
+                    alert_status_0:
+                      type: number
+                      description: Alertas com situação desconhecida.
+                    alert_status_1:
+                      type: number
+                      description: Alertas de ataques finalizados.
+                    alert_status_2:
+                      type: number
+                      description: Alertas de ataques em andamento.
+                    alert_time_sum:
+                      type:
+                        - number
+                        - 'null'
+                      description: Soma das durações, em segundos.
+                    alert_time_max:
+                      type:
+                        - number
+                        - 'null'
+                      description: Maior duração, em segundos.
+                    alert_time_avg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Duração média, em segundos, como texto decimal.
+                    alert_vol_sum:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos volumes, em bytes, como texto decimal.
+                    alert_vol_max:
+                      type:
+                        - number
+                        - 'null'
+                      description: Maior volume, em bytes.
+                    alert_vol_avg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Volume médio, em bytes, como texto decimal.
+                    alert_peak_max:
+                      type:
+                        - number
+                        - 'null'
+                      description: Maior pico, em bits por segundo.
+                    alert_peak_avg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Pico médio, em bits por segundo, como texto decimal.
+          example:
+            success: true
+            total: 1
+            results:
+              - report_count: 128
+                alert_status_0: 0
+                alert_status_1: 120
+                alert_status_2: 8
+                alert_time_sum: 7680
+                alert_time_max: 300
+                alert_time_avg: '60.0000000000000000'
+                alert_vol_sum: '219902325555'
+                alert_vol_max: 23407571763
+                alert_vol_avg: '1717986918.3984375000'
+                alert_peak_max: 3049259008
+                alert_peak_avg: '536870912.0000000000'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

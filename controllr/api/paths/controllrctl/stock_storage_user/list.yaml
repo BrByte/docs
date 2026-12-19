@@ -1,0 +1,144 @@
+post:
+  tags:
+    - Usuário do Depósito
+  summary: Listar vínculos de operadores aos depósitos
+  description: |
+    Lista os vínculos entre operadores e depósitos, ativos e inativos, com as permissões de cada vínculo, o nome e as regras do depósito e o login, o nome e o grupo de acesso do operador.
+    Filtre com [where](#where) sobre qualquer campo da resposta, como `user_pk` para os depósitos de um operador ou `storage_pk` para os operadores de um depósito, e pagine com `start` e `limit`.
+    Para um operador restrito aos seus depósitos a consulta falha sempre, com HTTP 400 e `code` 3.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_storage_user/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"user_pk","oper":5,"value":12},{"field":"AND"},{"field":"storage_user_active","oper":5,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: storage_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de vínculos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    storage_user_pk:
+                      type: number
+                      description: Identificador do vínculo.
+                    storage_user_active:
+                      type: boolean
+                      description: Se o vínculo está ativo.
+                    storage_user_in:
+                      type: boolean
+                      description: Permissão de entrada.
+                    storage_user_withdraw:
+                      type: boolean
+                      description: Permissão de retirada.
+                    storage_user_sale:
+                      type: boolean
+                      description: Permissão de venda.
+                    storage_user_negative:
+                      type: boolean
+                      description: Permissão de deixar o saldo negativo.
+                    storage_user_retroactive:
+                      type: boolean
+                      description: Permissão de lançamento retroativo.
+                    storage_pk:
+                      type: number
+                      description: Depósito.
+                    user_pk:
+                      type: number
+                      description: Operador.
+                    storage_name:
+                      type: string
+                    storage_active:
+                      type: boolean
+                      description: Se o depósito está ativo.
+                    storage_allow_in:
+                      type: boolean
+                      description: Se o depósito aceita entradas.
+                    storage_allow_withdraw:
+                      type: boolean
+                      description: Se o depósito aceita retiradas.
+                    user_username:
+                      type: string
+                      description: Login do operador.
+                    user_name:
+                      type: string
+                      description: Nome do operador.
+                    user_active:
+                      type: number
+                      description: '`1` quando o operador está ativo, `0` quando não.'
+                    role_pk:
+                      type: number
+                      description: Grupo de acesso do operador.
+          example:
+            success: true
+            total: 1
+            results:
+              - storage_user_pk: 9
+                storage_user_active: true
+                storage_user_in: true
+                storage_user_withdraw: true
+                storage_user_sale: false
+                storage_user_negative: false
+                storage_user_retroactive: false
+                storage_pk: 4
+                user_pk: 12
+                storage_name: Depósito Centro
+                storage_active: true
+                storage_allow_in: true
+                storage_allow_withdraw: true
+                user_username: operador
+                user_name: Operador Exemplo
+                user_active: 1
+                role_pk: 3
+    '400':
+      description: Consulta recusada para operador restrito aos seus depósitos
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 42P01
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

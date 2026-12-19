@@ -1,0 +1,136 @@
+post:
+  tags:
+    - Requisições em Andamento
+  operationId: invoiceCtlReqWatchlistList
+  summary: Listar processamentos de faturamento em andamento
+  description: |
+    Lista os processamentos demorados do faturamento, em andamento e concluídos: geração de faturas, geração de carnês e emissão de notas fiscais.
+    Enquanto um processamento do mesmo tipo está em andamento (na emissão de notas fiscais, do mesmo operador), um novo pedido é recusado com a mensagem `Processing|in progress|Try again soon|ID [<req_id>]`, e esta lista mostra o que está ocupando a vez.
+    A lista fica só em memória: guarda os 1024 processamentos mais recentes e é perdida quando o serviço reinicia.
+    Não aceita filtro; ordene com `sort` e `dir` e pagine com `start` e `limit`.
+    `sort` aceita só `req_id`, `req_code`, `req_date`, `req_start_ts` e `req_end_ts`; sem `sort`, a lista vem por `req_id`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/req_watchlist/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              enum:
+                - req_id
+                - req_code
+                - req_date
+                - req_start_ts
+                - req_end_ts
+              description: Campo da resposta pelo qual ordenar.
+              example: req_id
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de processamentos guardados, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    req_id:
+                      type: number
+                      description: Identificador do processamento, crescente desde o início do serviço.
+                    req_code:
+                      type: number
+                      enum: [2052, 2095, 2096, 2221]
+                      description: |
+                        Tipo do processamento.
+                        `2052` - geração de carnê.
+                        `2095` - geração de fatura.
+                        `2096` - geração de faturas em lote.
+                        `2221` - emissão de notas fiscais.
+                    req_slot:
+                      type: number
+                      description: Posição interna do registro; sem significado para o integrador.
+                    req_user:
+                      type: string
+                      description: Login do operador que pediu; `brbyte` na emissão automática de notas fiscais.
+                    req_msg:
+                      type: string
+                      description: 'O que está sendo processado, como `contract_pk: {1024}` ou `tax_issuer_pk: {3}, invoice: {...}`.'
+                    req_date:
+                      type: string
+                      description: Início, `AAAA-MM-DD HH:MM:SS`.
+                    req_error_message:
+                      type: string
+                      description: Mensagem de erro, vazia quando terminou sem erro ou ainda está em andamento.
+                    req_error_column:
+                      type: string
+                      description: Sempre vazio.
+                    req_num_rows:
+                      type: number
+                      description: Registros gerados, depois de terminar.
+                    req_start_ts:
+                      type: number
+                      description: Início, em segundos desde 1970-01-01 (Unix).
+                    req_end_ts:
+                      type: number
+                      description: Fim, em segundos desde 1970-01-01 (Unix); 0 enquanto em andamento.
+                    req_duration_sec:
+                      type: number
+                      description: Duração em segundos; enquanto em andamento, o tempo decorrido até agora.
+                    req_finished:
+                      type: boolean
+                      description: Se o processamento terminou.
+                    req_has_error:
+                      type: boolean
+                      description: Se terminou com erro.
+          example:
+            success: true
+            total: 1
+            results:
+              - req_id: 12
+                req_code: 2095
+                req_slot: 0
+                req_user: operador
+                req_msg: 'contract_pk: {1024}'
+                req_date: '2026-05-02 01:30:07'
+                req_error_message: ''
+                req_error_column: ''
+                req_num_rows: 1
+                req_start_ts: 1777696207
+                req_end_ts: 1777696219
+                req_duration_sec: 12
+                req_finished: true
+                req_has_error: false
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

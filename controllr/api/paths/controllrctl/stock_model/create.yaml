@@ -1,0 +1,168 @@
+post:
+  tags:
+    - Modelos
+  summary: Cadastrar modelo de equipamento
+  description: |
+    Cadastra um modelo de equipamento do estoque, como um modelo de roteador ou de ONU, ao qual os equipamentos são vinculados.
+    O NCM, o código de barras (CEAN) e as tributações de remessa e de retorno são usados na nota fiscal de comodato dos equipamentos do modelo.
+    Só `model_name` é obrigatório; os campos ausentes ficam com o valor padrão (valor e códigos 0, vínculos vazios).
+    Não há verificação de nome repetido.
+    Devolve o modelo criado, com todos os campos, em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_model/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            model_name:
+              type: string
+              maxLength: 150
+              description: Nome do modelo.
+              example: Roteador Wi-Fi AC1200
+            model_description:
+              type: string
+              maxLength: 250
+              description: Descrição livre.
+              example: Roteador dual band para planos residenciais
+            model_amount:
+              type: number
+              minimum: 0
+              description: Valor de referência do modelo, em reais, com duas casas decimais.
+              example: 180.00
+            category_pk:
+              type: number
+              description: Categoria de estoque do modelo.
+              example: 3
+            suppliers_pk:
+              type: number
+              description: Fornecedor do modelo.
+              example: 7
+            vendor_pk:
+              type: number
+              description: Fabricante do modelo.
+              example: 2
+            model_cean:
+              type: number
+              minimum: 0
+              description: Código de barras (GTIN/EAN) do modelo, usado na nota fiscal.
+              example: 7891234567895
+            model_ncm:
+              type: number
+              minimum: 0
+              description: Código NCM do modelo; obrigatório para emitir a nota fiscal de comodato.
+              example: 85176277
+            tax_trib_install_pk:
+              type: number
+              description: Tributação usada na nota fiscal de remessa (instalação) dos equipamentos do modelo.
+              example: 3
+            tax_trib_return_pk:
+              type: number
+              description: Tributação usada na nota fiscal de retorno (devolução) dos equipamentos do modelo.
+              example: 4
+          required:
+            - model_name
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    model_pk:
+                      type: number
+                      description: Identificador do modelo.
+                    model_name:
+                      type:
+                        - string
+                        - 'null'
+                    model_description:
+                      type:
+                        - string
+                        - 'null'
+                    model_amount:
+                      type: string
+                      description: Valor de referência, número decimal em texto.
+                    model_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    model_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    model_cean:
+                      type: number
+                      description: Código de barras (GTIN/EAN); 0 quando não informado.
+                    model_ncm:
+                      type: number
+                      description: Código NCM; 0 quando não informado.
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Categoria de estoque.
+                    suppliers_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fornecedor.
+                    vendor_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fabricante.
+                    tax_trib_install_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tributação da nota fiscal de remessa.
+                    tax_trib_return_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tributação da nota fiscal de retorno.
+          example:
+            success: true
+            total: 1
+            results:
+              - model_pk: 14
+                model_name: Roteador Wi-Fi AC1200
+                model_description: Roteador dual band para planos residenciais
+                model_amount: '180.00'
+                model_date_add: '2026-05-04 09:12:30'
+                model_date_edt: '2026-05-04 09:12:30'
+                model_cean: 7891234567895
+                model_ncm: 85176277
+                category_pk: 3
+                suppliers_pk: 7
+                vendor_pk: 2
+                tax_trib_install_pk: 3
+                tax_trib_return_pk: 4
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: model_name
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

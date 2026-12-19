@@ -1,0 +1,83 @@
+post:
+  tags:
+    - Avisos de Contrato
+  operationId: controllrctlContractNoticeTotal
+  summary: Contar avisos de contrato
+  description: |
+    Conta os avisos de contrato, por vigência e por tipo, numa única linha em `results[0]`.
+    Aceita o mesmo [where](#where) de `/controllrctl/contract_notice/list`, inclusive a forma de escrever `contract_pk`, `invoice_pk` e `client_pk`.
+    Um `where` inválido é ignorado e a contagem vem sem esse filtro.
+
+    **Acesso:** área administrativa; permissão `controllrctl/contract_notice/total`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"notice_read_date","oper":7,"value":null}]'
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    total_inactive:
+                      type: number
+                      description: Avisos que não são mais os vigentes.
+                    total_active:
+                      type: number
+                      description: Avisos vigentes.
+                    total_disabled:
+                      type: number
+                      description: Avisos de contrato desativado; na prática sempre 0.
+                    total_enabled:
+                      type: number
+                      description: Avisos de reativação.
+                    total_alerted:
+                      type: number
+                      description: Avisos de alerta.
+                    total_pendency:
+                      type: number
+                      description: Avisos de pendência.
+                    total_blocked:
+                      type: number
+                      description: Avisos de bloqueio.
+                    total_canceled:
+                      type: number
+                      description: Avisos de cancelamento.
+          example:
+            success: true
+            total: 1
+            results:
+              - total_inactive: 640
+                total_active: 172
+                total_disabled: 0
+                total_enabled: 301
+                total_alerted: 288
+                total_pendency: 95
+                total_blocked: 104
+                total_canceled: 24
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

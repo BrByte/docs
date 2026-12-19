@@ -1,0 +1,76 @@
+post:
+  tags:
+    - Dia de Pagamento
+  operationId: controllrctlPayDayList
+  summary: Listar dias de vencimento
+  description: |
+    Lista os dias do mês cadastrados como opções de dia de vencimento, os oferecidos ao escolher o vencimento de um contrato.
+    A lista é só uma sugestão: o cadastro de contrato não confere o dia de vencimento contra ela, e a importação de contratos por CSV acrescenta à lista os dias que ainda não estão nela.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/pay_day/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"pay_day","oper":3,"value":15}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 31
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: pay_day
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de dias que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    pay_day:
+                      type: number
+                      description: Dia do mês, de 1 a 31.
+          example:
+            success: true
+            total: 3
+            results:
+              - pay_day: 5
+              - pay_day: 10
+              - pay_day: 20
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

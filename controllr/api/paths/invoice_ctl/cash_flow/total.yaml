@@ -1,0 +1,138 @@
+post:
+  tags:
+    - Fluxo de Caixa
+  operationId: invoiceCtlCashFlowTotal
+  summary: Somar os lançamentos do caixa
+  description: |
+    Soma os lançamentos do fluxo de caixa que não foram excluídos, separando entradas (`sum_*`) e saídas (`deb_*`) pela origem do lançamento.
+    `sum_cash` e `deb_cash` são o total geral; `*_manual` os lançamentos manuais, `*_transf` as transferências, `*_bill` as contas a pagar e `*_pay` os pagamentos de faturas.
+    O saldo é a entrada menos a saída de cada par.
+    Use o mesmo [where](#where) de `/invoice_ctl/cash_flow/list`, com a forma de pagamento, o escritório e o cliente escritos como no exemplo.
+    Sem `group_bank_account` volta uma única linha em `results[0]` e `total` vem 0.
+    Com `group_bank_account` verdadeiro volta uma linha por forma de pagamento, com `bank_account_pk` e `bank_account_identification`, e `total` é a quantidade de linhas.
+    As mesmas restrições da lista valem aqui: só as formas de pagamento em que o operador tem permissão ativa e, quando vinculado a escritórios, só os desses escritórios.
+    Para os totais sem essas restrições use `/invoice_ctl/cash_flow/total_all`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/cash_flow/total`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"financial_cashflow.bank_account_pk","oper":5,"value":36},{"field":"AND"},{"field":"financial_cashflow_date","oper":4,"value":"2026-08-01 00:00:00"}]'
+            group_bank_account:
+              type: boolean
+              description: Verdadeiro devolve uma linha por forma de pagamento; ausente, uma linha só.
+              example: false
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de formas de pagamento com `group_bank_account`; sem ele, sempre 0.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    bank_account_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Forma de pagamento. Só com `group_bank_account`.
+                    bank_account_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome da forma de pagamento. Só com `group_bank_account`.
+                    sum_cash:
+                      type:
+                        - string
+                        - 'null'
+                      description: Total de entradas; nulo quando nenhum lançamento atende ao filtro.
+                    deb_cash:
+                      type:
+                        - string
+                        - 'null'
+                      description: Total de saídas.
+                    sum_manual:
+                      type:
+                        - string
+                        - 'null'
+                      description: Entradas lançadas manualmente.
+                    deb_manual:
+                      type:
+                        - string
+                        - 'null'
+                      description: Saídas lançadas manualmente.
+                    sum_transf:
+                      type:
+                        - string
+                        - 'null'
+                      description: Transferências recebidas.
+                    deb_transf:
+                      type:
+                        - string
+                        - 'null'
+                      description: Transferências enviadas.
+                    sum_bill:
+                      type:
+                        - string
+                        - 'null'
+                      description: Entradas de contas a pagar.
+                    deb_bill:
+                      type:
+                        - string
+                        - 'null'
+                      description: Contas a pagar quitadas.
+                    sum_pay:
+                      type:
+                        - string
+                        - 'null'
+                      description: Pagamentos de faturas recebidos.
+                    deb_pay:
+                      type:
+                        - string
+                        - 'null'
+                      description: Saídas ligadas a pagamentos de faturas.
+          example:
+            success: true
+            total: 0
+            results:
+              - sum_cash: '15230.40'
+                deb_cash: '4120.00'
+                sum_manual: '300.00'
+                deb_manual: '120.00'
+                sum_transf: '1000.00'
+                deb_transf: '1000.00'
+                sum_bill: '0'
+                deb_bill: '3000.00'
+                sum_pay: '13930.40'
+                deb_pay: '0'
+    '400':
+      description: Filtro com campo ambíguo
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

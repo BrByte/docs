@@ -1,0 +1,77 @@
+post:
+  tags:
+    - Fluxo de Caixa
+  operationId: invoiceCtlCashFlowAnnexUpload
+  summary: Anexar arquivo ao lançamento do caixa
+  description: |
+    Anexa um arquivo a um lançamento do fluxo de caixa, como o comprovante de um depósito.
+    Envie como `multipart/form-data`, com o arquivo no campo `file` e o lançamento em `cf_pk`; aqui o lançamento se chama `cf_pk`, e não `financial_cashflow_pk` como nas outras ações de anexo.
+    O arquivo é guardado com o nome original, de 1 a 128 caracteres, que não pode começar com ponto nem conter `/`.
+    Evite no nome os caracteres `\`, `"`, `%`, `?` e `#`: o arquivo é aceito, mas `/invoice_ctl/cash_flow/annex_view` não consegue entregá-lo.
+    Qualquer tipo de arquivo é aceito.
+    Um nome que já está na lista de anexos do lançamento responde 400 com `Duplicated file`; quando a lista do lançamento ainda não foi consultada desde que o serviço iniciou, o nome repetido não é detectado e o arquivo anterior é substituído.
+    O lançamento não é conferido: um `cf_pk` inexistente, mas maior que zero, também recebe o anexo.
+    Devolve o nome, o MD5 e o tamanho em bytes do arquivo recebido.
+    Em qualquer erro o arquivo enviado é descartado.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/cash_flow/annex_upload`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          properties:
+            file:
+              type: string
+              format: binary
+              description: Arquivo a anexar; o nome, de 1 a 128 caracteres, é o nome com que fica guardado.
+            cf_pk:
+              type: number
+              minimum: 1
+              description: Lançamento que recebe o anexo.
+              example: 9312
+          required:
+            - file
+            - cf_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              file_name:
+                type: string
+                description: Nome com que o arquivo foi guardado.
+              file_md5:
+                type: string
+                description: MD5 do conteúdo.
+              file_size:
+                type: number
+                description: Tamanho em bytes.
+          example:
+            success: true
+            file_name: comprovante-deposito.pdf
+            file_md5: 9e107d9d372bb6826bd81d3542a419d6
+            file_size: 92160
+    '400':
+      description: Parâmetros inválidos ou arquivo recusado
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: file
+                msg: Duplicated file
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

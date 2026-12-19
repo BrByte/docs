@@ -1,0 +1,277 @@
+post:
+  tags:
+    - CPE
+  operationId: aaaCtlCpeSetMultiple
+  summary: Alterar várias CPEs de uma vez
+  description: |
+    Aplica a mesma alteração a várias CPEs, informadas em `cpe_pk_arr` separadas por vírgula; só os campos enviados mudam.
+    Um identificador que não é número recusa o pedido inteiro, com o erro em `cpe_pk`.
+    `plan_pk` e `nas_pk` só mudam com valor maior que 0.
+    Em `dp_pk`, `pool_v4_pk`, `pool_v6_px_pk`, `pool_v6_pd_pk` e `attributes_pk` o valor `0` desfaz o vínculo.
+    Enviar `cpe_v4_ip_status`, `cpe_v6_px_status`, `cpe_v6_pd_status` ou `cpe_mac_status` apaga o endereço fixo correspondente, mesmo com `1` (fixo): aqui não há como informar o endereço.
+    A troca de plano, a desativação e a reativação têm os mesmos efeitos de `Alterar CPE`, e um erro em qualquer CPE recusa a alteração de todas.
+    Devolve as CPEs alteradas em `results`, com todos os campos do cadastro.
+    As alterações passam a valer para a autenticação logo após a resposta.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/cpe/set_multiple`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            cpe_pk_arr:
+              type: string
+              minLength: 1
+              description: Identificadores das CPEs, separados por vírgula e sem espaços.
+              example: 812,813,814
+            cpe_status:
+              type: number
+              description: |
+                Situação das CPEs.
+                `1` - ativa (qualquer valor maior que 0).
+                `0` - desativada.
+              example: 1
+            plan_pk:
+              type: number
+              description: Plano de acesso; só muda com valor maior que 0.
+              example: 5
+            nas_pk:
+              type: number
+              description: NAS (concentrador); só muda com valor maior que 0.
+              example: 2
+            dp_pk:
+              type: number
+              description: Ponto de distribuição. `0` desfaz o vínculo.
+              example: 7
+            attributes_pk:
+              type: number
+              description: Conjunto de atributos RADIUS. `0` desfaz o vínculo.
+              example: 3
+            pool_v4_pk:
+              type: number
+              description: Pool de endereços IPv4. `0` desfaz o vínculo.
+              example: 1
+            cpe_v4_ip_status:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Modo do endereço IPv4; apaga o IPv4 fixo.
+                `0` - dinâmico.
+                `1` - fixo.
+                `2` - automático.
+              example: 2
+            pool_v6_px_pk:
+              type: number
+              description: Pool do prefixo IPv6 da conexão. `0` desfaz o vínculo.
+              example: 2
+            cpe_v6_px_status:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Modo do prefixo IPv6 da conexão; apaga o prefixo fixo.
+                `0` - dinâmico.
+                `1` - fixo.
+                `2` - automático.
+              example: 0
+            pool_v6_pd_pk:
+              type: number
+              description: Pool do prefixo IPv6 delegado. `0` desfaz o vínculo.
+              example: 3
+            cpe_v6_pd_status:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Modo do prefixo IPv6 delegado; apaga o prefixo fixo.
+                `0` - dinâmico.
+                `1` - fixo.
+                `2` - automático.
+              example: 0
+            cpe_mac_status:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Modo do endereço MAC; apaga o MAC fixo.
+                `0` - dinâmico.
+                `1` - fixo.
+                `2` - automático.
+              example: 2
+            cpe_free:
+              type: boolean
+              description: Se as CPEs são cortesia (sem cobrança).
+              example: false
+            cpe_discount:
+              type: number
+              description: Valor de desconto de cada CPE, em reais.
+              example: 0
+            cpe_others:
+              type: number
+              description: Valor adicional de cada CPE, em reais.
+              example: 0
+            cpe_client_show:
+              type: boolean
+              description: Se o cliente vê as informações das CPEs na área do cliente.
+              example: true
+            cpe_client_show_usage:
+              type: boolean
+              description: Se o cliente vê o consumo das CPEs na área do cliente.
+              example: true
+            cpe_client_show_contract:
+              type: boolean
+              description: Se o cliente vê o contrato das CPEs na área do cliente.
+              example: true
+            cpe_access_login:
+              type: string
+              maxLength: 128
+              description: Login de acesso ao equipamento do cliente.
+              example: admin
+            cpe_access_password:
+              type: string
+              maxLength: 128
+              description: Senha de acesso ao equipamento do cliente.
+              example: senha-equipamento
+            cpe_access_port:
+              type: string
+              maxLength: 128
+              description: Porta de acesso ao equipamento do cliente.
+              example: '8080'
+            cpe_wifi_encryption_type:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+                - 3
+              description: |
+                Criptografia do Wi-Fi.
+                `0` - nenhuma.
+                `1` - WEP.
+                `2` - WPA.
+                `3` - EAP.
+              example: 2
+            cpe_wifi_encryption_password:
+              type: string
+              maxLength: 128
+              description: Senha do Wi-Fi. Hoje este campo responde com erro do banco para senhas comuns; prefira `Alterar CPE`.
+              example: senha-wifi
+            cpe_service_type:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Área do atendimento, para o relatório DICI da Anatel.
+                `0` - urbana.
+                `1` - rural.
+              example: 0
+            cpe_transmission_type:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+                - 3
+                - 4
+              description: |
+                Meio de transmissão, para o relatório DICI.
+                `0` - cabo coaxial.
+                `1` - cabo metálico.
+                `2` - rádio.
+                `3` - satélite.
+                `4` - fibra.
+              example: 4
+            cpe_product_type:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+                - 3
+              description: |
+                Tipo de produto, para o relatório DICI.
+                `0` - internet.
+                `1` - linha dedicada.
+                `2` - M2M.
+                `3` - outros.
+              example: 0
+            cpe_technology_type:
+              type: number
+              minimum: 0
+              maximum: 33
+              description: Tecnologia de acesso, para o relatório DICI; os mesmos códigos de `Cadastrar CPE` (`12` é FTTH).
+              example: 12
+          required:
+            - cpe_pk_arr
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: As CPEs alteradas, com todos os campos do cadastro.
+                items:
+                  type: object
+                  properties:
+                    cpe_pk:
+                      type: number
+                    cpe_status:
+                      type: number
+                    plan_pk:
+                      type: number
+                    nas_pk:
+                      type: number
+                    cpe_date_edt:
+                      type: string
+                      description: Data da alteração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 2
+            results:
+              - cpe_pk: 812
+                cpe_status: 1
+                plan_pk: 5
+                nas_pk: 2
+                cpe_date_edt: '2026-04-02 09:15:40'
+              - cpe_pk: 813
+                cpe_status: 1
+                plan_pk: 5
+                nas_pk: 2
+                cpe_date_edt: '2026-04-02 09:15:40'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: cpe_pk
+                msg: Invalid ID [abc]
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

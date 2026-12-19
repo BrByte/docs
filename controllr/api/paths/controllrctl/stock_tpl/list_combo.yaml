@@ -1,0 +1,79 @@
+post:
+  tags:
+    - Template de Estoque
+  operationId: controllrctlStockTplListCombo
+  summary: Listar modelos de impressão de estoque para seleção
+  description: |
+    Lista os modelos de impressão de estoque só com o identificador e o nome, para escolher o modelo ao imprimir equipamentos.
+    Modelos inativos também vêm; filtre `tpl_active` com [where](#where) para escondê-los.
+    Pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_tpl/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"tpl_active","oper":5,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 100
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: tpl_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de modelos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tpl_pk:
+                      type: number
+                      description: Identificador do modelo.
+                    tpl_name:
+                      type: string
+          example:
+            success: true
+            total: 2
+            results:
+              - tpl_pk: 3
+                tpl_name: Etiqueta 50x30
+              - tpl_pk: 4
+                tpl_name: Etiqueta ONU
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

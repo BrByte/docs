@@ -1,0 +1,168 @@
+post:
+  tags:
+    - Fornecedor
+  summary: Listar fornecedores
+  description: |
+    Lista os fornecedores que não foram excluídos, com o cadastro completo.
+    Filtre com [where](#where) sobre qualquer campo da resposta e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/supplier/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"suppliers_name","oper":10,"value":"%Exemplo%"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: suppliers_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de fornecedores que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    suppliers_pk:
+                      type: number
+                      description: Identificador do fornecedor.
+                    suppliers_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome ou razão social.
+                    suppliers_doc:
+                      type:
+                        - string
+                        - 'null'
+                      description: CPF ou CNPJ.
+                    suppliers_address:
+                      type:
+                        - string
+                        - 'null'
+                      description: Logradouro.
+                    suppliers_phone:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefone.
+                    suppliers_mail:
+                      type:
+                        - string
+                        - 'null'
+                      description: E-mail.
+                    suppliers_deleted:
+                      type: boolean
+                      description: Sempre falso.
+                    suppliers_doc2:
+                      type:
+                        - string
+                        - 'null'
+                      description: RG ou inscrição estadual.
+                    suppliers_cep:
+                      type:
+                        - string
+                        - 'null'
+                      description: CEP.
+                    suppliers_number:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número.
+                    suppliers_completion:
+                      type:
+                        - string
+                        - 'null'
+                      description: Complemento.
+                    suppliers_neighborhood:
+                      type:
+                        - string
+                        - 'null'
+                      description: Bairro.
+                    suppliers_province:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cidade.
+                    suppliers_siafi:
+                      type:
+                        - number
+                        - 'null'
+                      description: Código SIAFI da cidade; -1 quando não foi informado.
+                    suppliers_state:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sigla do estado (UF).
+                    suppliers_observations:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observações.
+                    suppliers_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    suppliers_date_last:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - suppliers_pk: 7
+                suppliers_name: Fornecedor Exemplo Ltda
+                suppliers_doc: '00000000000191'
+                suppliers_address: Rua Exemplo
+                suppliers_phone: '1100000000'
+                suppliers_mail: fornecedor@example.com
+                suppliers_deleted: false
+                suppliers_doc2: ISENTO
+                suppliers_cep: '01001000'
+                suppliers_number: '200'
+                suppliers_completion: Galpão 3
+                suppliers_neighborhood: Centro
+                suppliers_province: São Paulo
+                suppliers_siafi: 7107
+                suppliers_state: SP
+                suppliers_observations: Fornecedor de cabos
+                suppliers_date_cad: '2026-03-01 09:00:00'
+                suppliers_date_last: '2026-03-02 10:15:00'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

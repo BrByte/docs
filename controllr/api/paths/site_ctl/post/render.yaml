@@ -1,0 +1,69 @@
+post:
+  tags:
+    - Site - Público
+  operationId: siteCtlPostRender
+  summary: Gerar a pré-visualização de compartilhamento de um conteúdo
+  description: |
+    Devolve uma página HTML mínima, não um JSON, com as metatags Open Graph de um conteúdo publicado do site.
+    É a página entregue aos robôs de redes sociais quando um link do site é compartilhado, para que apareça com título, descrição e imagem.
+    O conteúdo é procurado pelo caminho exato em `post_url`, entre páginas, notícias e slides publicados.
+    O título da página é o título do site seguido do título do conteúdo, e o nome do site e o identificador do aplicativo do Facebook vêm da configuração do site.
+    O endereço (`og:url`) e a imagem (`og:image`) usam o cabeçalho `Origin` da requisição; sem ele, `http://` seguido do cabeçalho `Host`.
+    Uma imagem com caminho absoluto (`/...`) ou relativo é prefixada com esse endereço, e uma imagem `http://` ou `https://` é usada como está.
+    Um conteúdo sem imagem recebe como `og:image` o endereço do próprio site terminado em `/`.
+    O título, a descrição e a imagem entram nas metatags sem escape de HTML: aspas no título quebram a tag.
+    Sem `post_url`, ou quando nenhum conteúdo publicado tem esse caminho, responde 404 com o corpo vazio.
+
+    **Acesso:** pública, sem login.
+  security: []
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            post_url:
+              type: string
+              description: Caminho do conteúdo no site, comparado exatamente.
+              example: /cobertura-de-fibra-no-centro
+          required:
+            - post_url
+  responses:
+    '200':
+      description: Página HTML com as metatags do conteúdo.
+      content:
+        text/html:
+          schema:
+            type: string
+          example: |
+            <!DOCTYPE html>
+            <html>
+            <head>
+            <meta name="pinterest-rich-pin" content="false" />
+            <meta property="fb:app_id" content="1234567890" />
+            <meta property="og:locale" content="pt_BR" />
+            <meta property="og:site_name" content="Provedor Exemplo" />
+            <meta property="og:title" content="Cobertura de fibra chega ao centro" />
+            <meta property="og:url" content="https://www.example.com/cobertura-de-fibra-no-centro" />
+            <meta property="og:description" content="Nova área atendida pela rede de fibra" />
+            <meta property="og:image" content="https://www.example.com/public/assets/uploaddir/images/fibra-centro.png" />
+            <meta property="og:type" content="website" />
+            <title>Provedor Exemplo - Cobertura de fibra chega ao centro</title>
+            </head>
+            <body>
+            </body>
+            </html>
+    '404':
+      description: Sem `post_url`, ou nenhum conteúdo publicado com esse caminho. O corpo vem vazio.
+      content:
+        text/html:
+          schema:
+            type: string
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

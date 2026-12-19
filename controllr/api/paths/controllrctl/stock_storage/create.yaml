@@ -1,0 +1,133 @@
+post:
+  tags:
+    - Depósito
+  summary: Cadastrar depósito
+  description: |
+    Cadastra um depósito de estoque, o local onde os produtos entram e de onde saem.
+    As opções que não forem enviadas ficam com o padrão: depósito ativo, aceitando entrada, retirada e venda, com a cor `#000000`.
+    As regras de entrada e retirada valem para as movimentações de operadores restritos aos seus depósitos; um operador sem essa restrição lança em qualquer depósito.
+    A regra de venda vale ao incluir um item de venda, para todo operador fora do grupo de acesso Root.
+    Para um operador restrito usar o depósito, ou um operador fora do grupo Root vender a partir dele, vincule-o com `/controllrctl/stock_storage_user/create`.
+    Devolve o depósito cadastrado em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_storage/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            storage_name:
+              type: string
+              minLength: 3
+              maxLength: 150
+              description: Nome do depósito.
+              example: Depósito Centro
+            storage_desc:
+              type: string
+              minLength: 3
+              maxLength: 250
+              description: Descrição.
+              example: Almoxarifado da sede
+            storage_color:
+              type: string
+              minLength: 1
+              maxLength: 32
+              description: Cor de destaque no painel, como `#0A689F`.
+              example: '#0A689F'
+            storage_active:
+              type: boolean
+              description: Se o depósito está ativo; só os ativos aparecem em `/controllrctl/stock_storage/list_combo`. Ausente, fica ativo.
+              example: true
+            storage_allow_in:
+              type: boolean
+              description: Se o depósito aceita entradas de produtos. Ausente, aceita.
+              example: true
+            storage_allow_withdraw:
+              type: boolean
+              description: Se o depósito aceita retiradas de produtos. Ausente, aceita.
+              example: true
+            storage_allow_sale:
+              type: boolean
+              description: Se o depósito aceita itens de venda de operadores fora do grupo de acesso Root. Ausente, aceita.
+              example: true
+          required:
+            - storage_name
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    storage_pk:
+                      type: number
+                      description: Identificador do depósito.
+                    storage_name:
+                      type: string
+                    storage_desc:
+                      type:
+                        - string
+                        - 'null'
+                    storage_color:
+                      type: string
+                      description: Cor de destaque, como `#0A689F`.
+                    storage_active:
+                      type: boolean
+                    storage_allow_in:
+                      type: boolean
+                      description: Se aceita entradas.
+                    storage_allow_withdraw:
+                      type: boolean
+                      description: Se aceita retiradas.
+                    storage_allow_sale:
+                      type: boolean
+                      description: Se aceita vendas.
+                    storage_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    storage_date_edt:
+                      type: string
+                      description: Igual ao cadastro; não muda quando o depósito é alterado.
+          example:
+            success: true
+            total: 1
+            results:
+              - storage_pk: 4
+                storage_name: Depósito Centro
+                storage_desc: Almoxarifado da sede
+                storage_color: '#0A689F'
+                storage_active: true
+                storage_allow_in: true
+                storage_allow_withdraw: true
+                storage_allow_sale: true
+                storage_date_add: '2026-03-10 09:15:00'
+                storage_date_edt: '2026-03-10 09:15:00'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: storage_name
+                msg: Invalid Value Size|2|Min:3
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

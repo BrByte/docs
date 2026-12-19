@@ -1,0 +1,159 @@
+post:
+  tags:
+    - Pool
+  operationId: aaaCtlPoolDelete
+  summary: Excluir pool de IPs
+  description: |
+    Apaga um pool de endereços IP de forma definitiva.
+    Um pool ainda usado por conexões, ou indicado como pool de aviso, pendência, bloqueio, cancelamento ou esgotamento de outro pool, não é apagado: a chamada responde com o erro do banco.
+    Devolve o pool apagado em `results[0]`; quando `pool_pk` não existe, `results` vem vazio e `total` é 0.
+    O pool deixa de valer para as conexões em seguida.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/pool/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            pool_pk:
+              type: number
+              description: Pool a apagar.
+              example: 4
+          required:
+            - pool_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    pool_pk:
+                      type: number
+                      description: Identificador do pool.
+                    pool_type:
+                      type: number
+                      description: '`0` RADIUS (o sistema atribui os endereços) ou `1` NAS (o equipamento atribui).'
+                    pool_family:
+                      type: number
+                      description: '`0` IPv4 ou `1` IPv6.'
+                    pool_network:
+                      type: string
+                      description: Rede do pool em notação CIDR.
+                    pool_start:
+                      type:
+                        - string
+                        - 'null'
+                      description: Primeiro endereço do pool.
+                    pool_end:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último endereço do pool.
+                    pool_length:
+                      type:
+                        - number
+                        - 'null'
+                      description: Em pools IPv6, tamanho do prefixo entregue a cada conexão; 0 em pools IPv4.
+                    pool_deleted:
+                      type: boolean
+                    pool_name:
+                      type: string
+                      description: Nome do pool no sistema.
+                    pool_pool:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do pool no concentrador.
+                    pool_alert_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool usado pelas conexões com contrato em aviso.
+                    pool_pending_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool usado pelas conexões com contrato pendente.
+                    pool_canceled_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool usado pelas conexões com contrato cancelado.
+                    pool_block_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool usado pelas conexões com contrato bloqueado.
+                    pool_next_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool usado quando este se esgota.
+                    nas_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Concentrador do pool.
+                    pool_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    pool_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    pool_date_del:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - pool_pk: 4
+                pool_type: 0
+                pool_family: 0
+                pool_network: 100.64.0.0/22
+                pool_start: 100.64.0.1
+                pool_end: 100.64.3.254
+                pool_length: 0
+                pool_deleted: false
+                pool_name: CGNAT Centro
+                pool_pool: cgnat-centro
+                pool_alert_pk: null
+                pool_pending_pk: 7
+                pool_canceled_pk: null
+                pool_block_pk: 7
+                pool_next_pk: null
+                nas_pk: 2
+                pool_date_add: '2026-02-10 09:30:00'
+                pool_date_edt: '2026-02-10 09:30:00'
+                pool_date_del: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+                - id: pool_pk
+                  msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

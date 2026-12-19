@@ -1,0 +1,120 @@
+post:
+  tags:
+    - Site do Provedor
+  operationId: siteCtlPostUpdate
+  summary: Alterar notícia do site
+  description: |
+    Altera uma notícia do site do provedor.
+    Só os campos enviados mudam.
+    `post_url` não pode começar com `/post`, `/public` ou `/news`, caminhos reservados pelo site.
+    `post_tags` vai no formato `{etiqueta1,etiqueta2}`; um texto sem as chaves é recusado com `success: false`.
+    O endpoint altera qualquer conteúdo do site pelo identificador, inclusive uma página ou um slide; confira que `post_pk` é de uma notícia.
+    Devolve o identificador e o título em `results[0]`; quando `post_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `site_ctl/post/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            post_pk:
+              type: number
+              description: Notícia a alterar.
+              example: 31
+            post_url:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Caminho da notícia no site; não pode começar com `/post`, `/public` ou `/news`.
+              example: /cobertura-de-fibra-no-centro
+            post_title:
+              type: string
+              minLength: 4
+              maxLength: 256
+              description: Título da notícia.
+              example: Cobertura de fibra chega ao centro
+            post_content:
+              type: string
+              description: Corpo da notícia em HTML, sem limite de tamanho.
+              example: <p>A partir desta semana a rede de fibra atende o centro.</p>
+            post_desc:
+              type: string
+              description: Resumo da notícia, usado na pré-visualização ao compartilhar o link; sem limite de tamanho.
+              example: Nova área atendida pela rede de fibra
+            post_img:
+              type: string
+              maxLength: 1024
+              description: Endereço ou caminho da imagem de capa.
+              example: /public/assets/uploaddir/images/fibra-centro.png
+            post_tags:
+              type: string
+              maxLength: 256
+              description: Etiquetas no formato `{etiqueta1,etiqueta2}`; `{}` remove todas.
+              example: '{noticias,fibra}'
+            post_template:
+              type: string
+              maxLength: 128
+              description: Modelo de página usado para exibir a notícia, como `tpl-page-post.html`; pode ser vazio.
+              example: tpl-page-post.html
+            post_active:
+              type: boolean
+              description: Se a notícia está publicada no site.
+              example: true
+            post_feature:
+              type: boolean
+              description: Se a notícia é destaque.
+              example: false
+            post_lang:
+              type: number
+              minimum: 0
+              maximum: 2
+              description: Código de idioma do conteúdo, de 0 a 2; só pode ser definido na alteração.
+              example: 0
+          required:
+            - post_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    post_pk:
+                      type: number
+                    post_title:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - post_pk: 31
+                post_title: Cobertura de fibra chega ao centro
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: post_title
+                msg: Invalid Value Size|2|Min:4
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

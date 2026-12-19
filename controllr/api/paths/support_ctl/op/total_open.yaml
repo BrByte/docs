@@ -1,0 +1,48 @@
+post:
+  tags:
+    - Op
+  operationId: supportCtlOpTotalOpen
+  summary: Contar operações em aberto
+  description: |
+    Conta as operações não excluídas que ainda não foram concluídas, com o total em `results[0].total_inactives` e `total_deleted` sempre 0.
+    Não recebe parâmetros.
+    Nas instalações atuais o endpoint responde com erro, porque a marcação de operação concluída em que a contagem se baseia não existe no banco de dados.
+    Para contar tickets em aberto use `/support_ctl/ticket/total_open`; para os contadores de ordens de serviço use `/support_ctl/info/dashboard`.
+
+    **Acesso:** área administrativa; permissão `support_ctl/op/total_open`.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    total_deleted:
+                      type: number
+                      description: Sempre 0.
+                    total_inactives:
+                      type: number
+                      description: Quantidade de operações em aberto.
+          example:
+            success: true
+            total: 1
+            results:
+              - total_deleted: 0
+                total_inactives: 42
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

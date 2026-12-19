@@ -1,0 +1,135 @@
+post:
+  tags:
+    - Grupos da Forma de Pagamento
+  operationId: invoiceCtlBankGroupUpdate
+  summary: Alterar a liberação de forma de pagamento para um perfil
+  description: |
+    Altera uma ligação entre forma de pagamento e perfil de acesso da área do cliente.
+    Envie `bank_group_pk` e só os campos que quer mudar; os demais ficam como estão.
+    Para suspender a ligação sem excluí-la, envie `bank_group_status` igual a `0`.
+    Trocar a forma de pagamento ou o perfil para um par que já tem ligação é recusado.
+    Devolve a ligação alterada em `results[0]`; quando `bank_group_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bank_group/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bank_group_pk:
+              type: number
+              description: Ligação a alterar.
+              example: 4
+            bank_group_status:
+              type: number
+              minimum: 0
+              maximum: 1
+              description: '`1` ativa, `0` inativa; uma ligação inativa não libera nada para o perfil.'
+              example: 0
+            bank_group_billet:
+              type: boolean
+              description: Libera o boleto para o perfil, se a forma de pagamento emitir boleto.
+              example: true
+            bank_group_card:
+              type: boolean
+              description: Libera o cartão para o perfil, se a forma de pagamento aceitar cartão.
+              example: false
+            bank_group_pix:
+              type: boolean
+              description: Libera o Pix para o perfil, se a forma de pagamento emitir Pix.
+              example: true
+            bank_group_checkout:
+              type: boolean
+              description: Libera a página de pagamento (checkout) para o perfil, se a forma de pagamento oferecer.
+              example: false
+            bank_account_pk:
+              type: number
+              minimum: 0
+              description: Forma de pagamento; veja `/invoice_ctl/bank/list`.
+              example: 35
+            group_pk:
+              type: number
+              minimum: 0
+              description: Perfil de acesso da área do cliente; veja `/web_client/acl_role/list`.
+              example: 2
+          required:
+            - bank_group_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: A ligação alterada, com os campos próprios de `/invoice_ctl/bank_group/list` (sem os dados da forma de pagamento e do perfil).
+                items:
+                  type: object
+                  properties:
+                    bank_group_pk:
+                      type: number
+                    bank_group_status:
+                      type: number
+                    bank_group_date_cad:
+                      type: string
+                      description: Data e hora do cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    bank_group_date_edt:
+                      type: string
+                      description: Data e hora do cadastro; não muda quando a ligação é alterada.
+                    bank_group_billet:
+                      type: boolean
+                      description: Libera o boleto para o perfil.
+                    bank_group_card:
+                      type: boolean
+                      description: Libera o cartão para o perfil.
+                    bank_group_pix:
+                      type: boolean
+                      description: Libera o Pix para o perfil.
+                    bank_group_checkout:
+                      type: boolean
+                      description: Libera a página de pagamento (checkout) para o perfil.
+                    bank_account_pk:
+                      type: number
+                      description: Forma de pagamento.
+                    group_pk:
+                      type: number
+                      description: Perfil de acesso da área do cliente.
+          example:
+            success: true
+            total: 1
+            results:
+              - bank_group_pk: 4
+                bank_group_date_cad: '2026-03-10 14:22:05'
+                bank_group_date_edt: '2026-03-10 14:22:05'
+                bank_group_status: 0
+                bank_group_billet: true
+                bank_group_card: false
+                bank_group_pix: true
+                bank_group_checkout: false
+                bank_account_pk: 35
+                group_pk: 2
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: bank_group_status
+                msg: Value must be less than or equal to|1
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

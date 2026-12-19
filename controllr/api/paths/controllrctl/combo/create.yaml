@@ -1,0 +1,132 @@
+post:
+  tags:
+    - Combos de Serviço
+  summary: Cadastrar combo
+  description: |
+    Cadastra um combo de serviço, um pacote de itens que se aplica de uma vez a contratos com `/controllrctl/contract/apply_combo`.
+    O combo nasce vazio; os itens entram com `/controllrctl/combo_item/create`.
+    `combo_contract_check` diz o que acontece quando o contrato já tem itens; ausente vale `1`, só contratos vazios.
+    `combo_status` ausente vale `1`, ativo; a situação é informativa e não impede aplicar o combo.
+    Devolve o combo criado em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/combo/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            combo_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome do combo.
+              example: Combo Residencial 300 Mega
+            combo_desc:
+              type: string
+              minLength: 3
+              maxLength: 256
+              description: Descrição do combo.
+              example: Internet com roteador em comodato
+            combo_color:
+              type: string
+              minLength: 1
+              maxLength: 32
+              description: Cor de exibição no painel, como `#0078FF`.
+              example: '#0078FF'
+            combo_status:
+              type: number
+              minimum: 0
+              description: |
+                Situação do combo. Ausente vale `1`.
+                `1` - ativo.
+                `0` - inativo.
+              example: 1
+            combo_contract_check:
+              type: number
+              enum: [0, 1, 2, 3, 4, 5]
+              description: |
+                O que fazer, ao aplicar o combo, com o que o contrato já tem. Ausente vale `1`.
+                `0` - Importar todos: cria todos os itens do combo.
+                `1` - Somente vazio: só aplica a contratos sem itens.
+                `2` - Evitar duplicados (tipo): não cria itens de um tipo que o contrato já tem.
+                `3` - Evitar duplicados (serviço): não cria itens de um serviço que o contrato já tem.
+                `4` - Atualizar (serviço): só atualiza os itens do contrato com o mesmo serviço, sem criar novos.
+                `5` - Criar faltantes e atualizar (serviço): atualiza os itens com o mesmo serviço e cria os que faltam.
+              example: 1
+          required:
+            - combo_name
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    combo_pk:
+                      type: number
+                      description: Identificador do combo criado.
+                    combo_name:
+                      type: string
+                    combo_desc:
+                      type:
+                        - string
+                        - 'null'
+                    combo_color:
+                      type: string
+                    combo_status:
+                      type: number
+                    combo_invoice:
+                      type: number
+                      description: Sem uso; sempre `0`.
+                    combo_contract_check:
+                      type: number
+                    combo_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    combo_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última alteração; nula no cadastro.
+          example:
+            success: true
+            total: 1
+            results:
+              - combo_pk: 3
+                combo_name: Combo Residencial 300 Mega
+                combo_desc: Internet com roteador em comodato
+                combo_color: '#0078FF'
+                combo_status: 1
+                combo_invoice: 0
+                combo_contract_check: 1
+                combo_date_cad: '2026-01-15 10:20:00'
+                combo_date_edt: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: combo_contract_check
+                msg: Value must be less than or equal to|5
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

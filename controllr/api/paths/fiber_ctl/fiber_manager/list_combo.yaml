@@ -1,0 +1,75 @@
+post:
+  tags:
+    - Gerenciador de Fibra
+  operationId: fiberCtlFiberManagerListCombo
+  summary: Listar gerenciadores de fibra para seleção
+  description: |
+    Lista só o identificador e o nome dos gerenciadores de fibra, para preencher caixas de seleção.
+    Traz ativos e inativos; filtre com [where](#where) e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/fiber_manager/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"fiber_manager_active","oper":5,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: fiber_manager_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de gerenciadores que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    fiber_manager_pk:
+                      type: number
+                    fiber_manager_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - fiber_manager_pk: 1
+                fiber_manager_name: SmartOLT Provedor
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

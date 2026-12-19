@@ -1,0 +1,75 @@
+post:
+  tags:
+    - Item de Cobrança
+  operationId: invoiceCtlInvoiceDetailDelete
+  summary: Excluir item da fatura
+  description: |
+    Exclui definitivamente um item de fatura, de qualquer tipo, e recalcula o valor da fatura.
+    Quando o item veio de um custo de ticket ou de ordem de serviço, esse custo volta a ficar pendente de cobrança.
+    Ao contrário da inclusão e da alteração, a exclusão não confere se a fatura está paga nem se o item já entrou numa nota fiscal: o valor de uma fatura paga também é recalculado.
+    Devolve a fatura, o identificador e a descrição do item excluído em `results[0]`; quando `invoice_details_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice_detail/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_details_pk:
+              type: number
+              description: Item a excluir.
+              example: 51240
+          required:
+            - invoice_details_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    invoice_pk:
+                      type: number
+                      description: Fatura de que o item fazia parte.
+                    invoice_details_pk:
+                      type: number
+                      description: Identificador do item excluído.
+                    invoice_details_name:
+                      type: string
+                      description: Descrição do item excluído.
+          example:
+            success: true
+            total: 1
+            results:
+              - invoice_pk: 20871
+                invoice_details_pk: 51240
+                invoice_details_name: Taxa de visita técnica
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: invoice_details_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

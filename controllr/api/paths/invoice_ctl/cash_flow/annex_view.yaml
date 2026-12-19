@@ -1,0 +1,51 @@
+get:
+  tags:
+    - Fluxo de Caixa
+  operationId: invoiceCtlCashFlowAnnexView
+  summary: Baixar anexo do lançamento do caixa
+  description: |
+    Devolve o conteúdo de um arquivo anexado a um lançamento do fluxo de caixa, não um JSON.
+    O lançamento e o arquivo vão no caminho: `GET /invoice_ctl/cash_flow/annex_view/<financial_cashflow_pk>/<file_name>`, por exemplo `/invoice_ctl/cash_flow/annex_view/9312/comprovante-deposito.pdf`.
+    `file_name` é o nome como vem em `/invoice_ctl/cash_flow/annex_list`.
+    O arquivo vem sempre como download, com o nome no cabeçalho `Content-disposition`.
+    Um lançamento menor ou igual a zero, um nome ausente ou um nome que começa com ponto ou contém `/`, `\`, `"`, `%`, `?`, `#` ou caracteres de controle respondem 404 sem corpo.
+    Um arquivo que não existe também responde 404, com a página de erro do servidor web.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/cash_flow/annex_view`.
+  parameters:
+    - name: financial_cashflow_pk
+      in: path
+      required: true
+      description: Lançamento dono do anexo.
+      schema:
+        type: number
+        minimum: 1
+      example: 9312
+    - name: file_name
+      in: path
+      required: true
+      description: Nome do arquivo.
+      schema:
+        type: string
+      example: comprovante-deposito.pdf
+  responses:
+    '200':
+      description: O conteúdo do arquivo.
+      headers:
+        Content-disposition:
+          description: Nome do arquivo para download.
+          schema:
+            type: string
+      content:
+        application/force-download:
+          schema:
+            type: string
+            format: binary
+    '404':
+      description: Lançamento ou nome inválido, ou arquivo inexistente.
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

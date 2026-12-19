@@ -1,0 +1,83 @@
+post:
+  tags:
+    - Formas de Pagamento
+  operationId: invoiceCtlBankWebhook
+  summary: Gerenciar o webhook da forma de pagamento
+  description: |
+    Pede ao sistema que consulte, cadastre ou remova um webhook na instituição ligada à forma de pagamento.
+    Envie a forma de pagamento, qual dos webhooks dela será tratado (`webhook_code`) e a operação (`webhook_action`).
+    A forma de pagamento precisa existir, não estar excluída e ter a integração em execução (`bank_account_run`); senão a chamada é recusada com erro em `bank_account_pk`.
+    A resposta só confirma que a operação foi agendada: a comunicação com a instituição acontece logo depois, em segundo plano.
+    Para acompanhar o resultado, consulte o item `webhooks` da forma de pagamento em `/invoice_ctl/bank/list_mem`.
+    Nem toda instituição oferece todos os tipos de webhook; um tipo que a instituição não oferece não é executado.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bank/webhook`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bank_account_pk:
+              type: number
+              description: Forma de pagamento cujo webhook será tratado.
+              example: 46
+            webhook_code:
+              type: number
+              description: |
+                Qual webhook da forma de pagamento será tratado.
+                `0` - webhook padrão da instituição.
+                `1` - webhook Pix padrão.
+                `2` - webhook Pix de cobrança.
+                `3` - webhook Pix de recorrência.
+              enum: [0, 1, 2, 3]
+              example: 2
+            webhook_action:
+              type: number
+              description: |
+                Operação a executar na instituição.
+                `1` - consultar o webhook cadastrado.
+                `2` - cadastrar ou alterar o webhook, apontando para o endereço de notificação do sistema.
+                `3` - remover o webhook.
+              enum: [1, 2, 3]
+              example: 2
+            webhook_id:
+              type: number
+              minimum: 0
+              description: Identificador do webhook na instituição, quando a operação precisa dele; envie `0` quando não houver.
+              example: 0
+          required:
+            - bank_account_pk
+            - webhook_code
+            - webhook_action
+            - webhook_id
+  responses:
+    '200':
+      description: Operação agendada
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Parâmetros inválidos ou forma de pagamento fora de execução
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: bank_account_pk
+                msg: Bank PK [46] not found
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

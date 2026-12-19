@@ -1,0 +1,123 @@
+post:
+  tags:
+    - Área do Cliente
+  operationId: aaaCtlNotificationList
+  summary: Listar os avisos de cobrança do cliente
+  description: |
+    Lista os avisos de cobrança dos contratos do cliente da sessão: os avisos que o sistema gera quando um contrato muda de situação por atraso de pagamento (alertado, pendente, bloqueado, cancelado).
+    Só vêm os avisos ativos; um aviso é desativado quando o contrato muda de novo de situação e um aviso novo o substitui.
+    Cada aviso traz a fatura que o originou e se o cliente já o leu (`notice_read_date`); marque como lido com `/aaa_ctl/notification/update`.
+    Filtre com [where](#where) sobre `notice_pk`, `notice_type`, `notice_date_cad` ou `notice_read_date`, e pagine com `start` e `limit`.
+    Um aviso sem fatura associada não aparece na lista.
+
+    **Acesso:** área do cliente; permissão `aaa_ctl/notification/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"notice_read_date","oper":7,"value":"NULL"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 15
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: notice_date_cad
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de avisos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    notice_pk:
+                      type: number
+                      description: Identificador do aviso.
+                    notice_date_cad:
+                      type: string
+                      description: Data em que o aviso foi gerado, `AAAA-MM-DD HH:MM:SS`.
+                    notice_type:
+                      type: number
+                      enum: [1, 2, 3, 4, 5]
+                      description: |
+                        Situação do contrato que gerou o aviso.
+                        `1` - Ativado.
+                        `2` - Alertado.
+                        `3` - Pendente, com a velocidade reduzida.
+                        `4` - Bloqueado.
+                        `5` - Cancelado.
+                    notice_read_date:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quando o cliente leu o aviso, `AAAA-MM-DD HH:MM:SS`; nulo enquanto não leu.
+                    contract_pk:
+                      type: number
+                      description: Contrato da fatura do aviso.
+                    contract_number:
+                      type: number
+                      description: Número do contrato.
+                    invoice_pk:
+                      type: number
+                      description: Fatura que originou o aviso.
+                    invoice_nosso_num:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nosso número da fatura no banco.
+          example:
+            success: true
+            total: 1
+            results:
+              - notice_pk: 5521
+                notice_date_cad: '2026-03-15 08:00:00'
+                notice_type: 2
+                notice_read_date: null
+                contract_pk: 980
+                contract_number: 1024
+                invoice_nosso_num: '000000771201'
+                invoice_pk: 77120
+    '400':
+      description: Sem sessão do cliente
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 'FAILURE: No Session'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,94 @@
+post:
+  tags:
+    - Contas
+  operationId: invoiceCtlBillUnpay
+  summary: Estornar pagamento de conta a pagar
+  description: |
+    Estorna pagamentos de uma conta a pagar, excluindo as saídas correspondentes do fluxo de caixa.
+    Com `financial_cashflow_pk`, estorna só aquele pagamento; sem ele, estorna todos os pagamentos da conta.
+    Depois do estorno, o valor pago é recalculado com as saídas que restaram, e a situação também: Pago quando o restante cobre o valor da conta, Pago parcialmente quando cobre só uma parte, Em aberto quando não sobra nenhum pagamento.
+    Quando a conta volta a Em aberto, a data do pagamento é apagada e o valor pago fica nulo.
+    Um `financial_cashflow_pk` que não é pagamento desta conta não estorna nada, mas a situação é recalculada mesmo assim.
+    Devolve a conta atualizada em `results[0]`, com os campos de `/invoice_ctl/bill/create`.
+    Uma conta inexistente responde HTTP 200 com `success` falso, `code` 3 e a mensagem `Pay not found|Null`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bill/unpay`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            financial_payables_pk:
+              type: number
+              description: Conta a pagar cujos pagamentos estornar.
+              example: 812
+            financial_cashflow_pk:
+              type: number
+              description: Pagamento a estornar, como devolvido por `/invoice_ctl/bill/pay`. Ausente, estorna todos os pagamentos da conta.
+              example: 9214
+          required:
+            - financial_payables_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                description: A conta atualizada, com os campos de `/invoice_ctl/bill/create`.
+                items:
+                  type: object
+          example:
+            success: true
+            total: 1
+            results:
+              - financial_payables_pk: 812
+                financial_payables_desc: Energia elétrica da sede
+                financial_payables_link: null
+                financial_payables_info: null
+                financial_payables_obs: null
+                financial_payables_date_cad: '2026-08-01 09:12:44'
+                financial_payables_date_del: null
+                financial_payables_date_edt: null
+                financial_payables_date_due: '2026-08-10 00:00:00'
+                financial_payables_date_paid: null
+                financial_payables_status: 0
+                financial_payables_amount: '350.75'
+                financial_payables_amount_paid: null
+                financial_payables_annex: null
+                financial_payables_parcel: 1
+                financial_payables_total_parcel: 1
+                financial_payables_ref_pk: null
+                financial_payables_drop_bank: false
+                financial_payables_type_due: null
+                financial_payables_user_paid: operador
+                category_pk: 3
+                offices_pk: 1
+                suppliers_pk: 12
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: financial_payables_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

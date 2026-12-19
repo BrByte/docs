@@ -1,0 +1,179 @@
+post:
+  tags:
+    - Log AAA
+  operationId: aaaCtlLogList
+  summary: Listar o log do AAA
+  description: |
+    Lista o log de eventos do serviço AAA: pedidos de autenticação e de contabilização, falhas de senha, de MAC, de circuito e de IP, CPEs não encontradas, trocas de pool e desconexões.
+    O log fica só em memória e guarda as 2048 entradas mais recentes; as mais antigas são descartadas, e tudo se perde quando o serviço reinicia.
+    Só entram no log os eventos dos concentradores (NAS) com nível de log configurado, e só os do nível configurado para cima.
+    Sem `sort`, as entradas vêm da mais antiga para a mais recente.
+    Para acompanhar o log, guarde o maior `log_id` recebido e envie-o em `min_id` na próxima chamada: só as entradas novas voltam.
+    Os filtros `min_id`, `filter_type` e `filter_code` se somam; `search_term` e `search_value` juntos fazem uma busca por trecho na data ou na mensagem.
+    Hoje a ordenação por `log_msg` ou `log_date` não segue a mensagem nem a data e devolve uma ordem sem sentido.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/log/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            min_id:
+              type: number
+              description: Só as entradas com `log_id` maior que este valor; ausente ou `0` não filtra.
+              example: 12000
+            filter_type:
+              type: number
+              enum: [1, 2, 3, 4]
+              description: |
+                Só as entradas com `log_type` maior que este valor; ausente ou `0` não filtra.
+                Por exemplo, `3` deixa só avisos e erros críticos.
+              example: 3
+            filter_code:
+              type: number
+              description: Só as entradas com `log_code` maior que este valor; ausente ou `0` não filtra.
+              example: 15
+            search_term:
+              type: string
+              enum:
+                - log_date
+                - log_msg
+              description: Campo da busca; usado junto com `search_value`. A busca procura o trecho sem diferenciar maiúsculas.
+              example: log_msg
+            search_value:
+              type: string
+              description: Trecho procurado no campo de `search_term`.
+              example: MAC Failed
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 200
+            sort:
+              type: string
+              enum:
+                - log_id
+                - log_type
+                - log_code
+                - log_msg
+                - log_date
+                - log_time_ts
+                - log_time_sec
+              description: Campo da resposta pelo qual ordenar.
+              example: log_id
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de entradas que atendem aos filtros, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    log_id:
+                      type: number
+                      description: Número sequencial da entrada; volta a 1 depois que o log é limpo.
+                    log_type:
+                      type: number
+                      enum: [1, 2, 3, 4, 5]
+                      description: |
+                        Gravidade do evento.
+                        `1` - detalhado.
+                        `2` - depuração.
+                        `3` - informação.
+                        `4` - aviso.
+                        `5` - crítico.
+                    log_code:
+                      type: number
+                      description: |
+                        Tipo do evento.
+                        `0` - pacote inválido.
+                        `1` - concentrador filtrado.
+                        `2` - pedido de autenticação.
+                        `3` - autenticação aceita.
+                        `4` - pedido de contabilização.
+                        `5` - contabilização aceita.
+                        `6` - contabilização sem sessão.
+                        `7` - contabilização de sessão já encerrada.
+                        `8` - início de sessão.
+                        `9` - fim de sessão.
+                        `10` - atualização de sessão.
+                        `11` - concentrador ligado.
+                        `12` - concentrador desligado.
+                        `13` - concentrador sem equipamento pai.
+                        `14` - concentrador da conta alterado.
+                        `15` - operador não encontrado.
+                        `16` - CPE não encontrada.
+                        `17` - CPE desativada.
+                        `18` - senha incorreta.
+                        `19` - circuito divergente.
+                        `20` - IP divergente.
+                        `21` - MAC divergente.
+                        `22` - problema de pool.
+                        `23` - problema de IP.
+                        `24` - desconexão automática.
+                        `25` - desconexão a pedido.
+                        `26` - desconexão por script.
+                    log_msg:
+                      type: string
+                      description: Texto do evento, em inglês, como gerado pelo serviço; até 511 caracteres.
+                    log_date:
+                      type: string
+                      description: Data e hora do evento no fuso do servidor, como `2026-03-12 09:14:03`.
+                    log_time_ts:
+                      type: number
+                      description: Data e hora do evento em segundos desde 1970 (Unix).
+                    log_time_sec:
+                      type: number
+                      description: Segundos decorridos desde o evento.
+                    nas_pk:
+                      type: number
+                      description: Concentrador (NAS) que gerou o evento.
+                    nas_name:
+                      type: string
+                      description: Nome do concentrador.
+                    nas_addr:
+                      type: string
+                      description: Endereço IP do concentrador.
+          example:
+            success: true
+            total: 1
+            results:
+              - log_id: 12043
+                log_type: 4
+                log_code: 21
+                log_msg: 'MAC Failed - User [cliente.exemplo] - MAC [00:11:22:33:44:55]/[00:11:22:33:44:66]'
+                log_date: '2026-03-12 09:14:03'
+                log_time_ts: 1773317643
+                log_time_sec: 62
+                nas_pk: 3
+                nas_name: BRAS-01
+                nas_addr: 10.0.0.1
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

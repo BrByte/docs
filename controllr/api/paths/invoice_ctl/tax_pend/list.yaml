@@ -1,0 +1,353 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxPendList
+  summary: Listar faturas pendentes de nota fiscal
+  description: |
+    Lista as faturas que ainda não têm nota fiscal e podem ser emitidas por `/invoice_ctl/tax_pend/process`.
+    Entram as faturas não excluídas já registradas no banco ou já pagas, com itens de valor diferente de zero cujo plano gera nota.
+    Cada linha é um grupo de itens de uma fatura que vira uma nota: a mesma fatura aparece uma vez por modelo de nota e por tributação dos planos dos itens.
+    Cada linha traz o modelo, as alíquotas e códigos de tributação, os itens, o valor total, os dados da fatura e o cadastro do cliente e do endereço que irão para a nota.
+    `tax_complete` diz se o cadastro está completo para emitir: é falso quando falta o CPF ou CNPJ, ou alguma parte do endereço (logradouro, número, bairro, CEP, cidade ou UF).
+    Lista as faturas de todos os escritórios, sem filtrar pelos escritórios do operador.
+
+    Há dois filtros: `where_invoice` filtra os grupos de itens antes de juntar o cadastro, e é por ele que se filtram os dados da fatura, como vencimento e pagamento; `where` filtra o resultado final, inclusive pelos campos do cliente, do contrato e do endereço e por `tax_complete`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax_pend/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where_invoice:
+              type: string
+              description: 'Filtro dos grupos de itens, pelos campos da fatura e da tributação: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"invoice_date_due","oper":4,"value":"2026-03-01"},{"field":"AND"},{"field":"invoice_date_due","oper":3,"value":"2026-03-31"},{"field":"AND"},{"field":"tax_model","oper":5,"value":62}]'
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"tax_complete","oper":5,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: client_complete_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de linhas que atendem aos filtros, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    invoice_pk:
+                      type: number
+                      description: Fatura; é este PK que vai em `invoice_arr` de `/invoice_ctl/tax_pend/process`.
+                    tax_model:
+                      type: number
+                      description: |
+                        Modelo da nota que o grupo gera.
+                        `21` - NF de serviço de comunicação (NFSC).
+                        `22` - NF de serviço de telecomunicação (NFST).
+                        `51` - NFS-e.
+                        `55` - NF-e.
+                        `62` - NFCom.
+                        `99` - fatura de débito.
+                    tax_complete:
+                      type: boolean
+                      description: '`true` quando o cadastro do cliente e do endereço está completo para emitir.'
+                    tax_item_count:
+                      type: number
+                      description: Quantidade de itens do grupo.
+                    tax_amount_total:
+                      type: string
+                      description: Soma dos valores dos itens.
+                    tax_item_names:
+                      type: string
+                      description: Nomes dos itens, separados por `;`.
+                    tax_item_info:
+                      type: string
+                      description: Um item por linha, com plano, item da fatura, valor, desconto, acréscimos e nome separados por tabulação.
+                    plan_arr:
+                      type: string
+                      description: Planos dos itens.
+                    tax_aliq_icms:
+                      type:
+                        - string
+                        - 'null'
+                    tax_aliq_reduction:
+                      type:
+                        - string
+                        - 'null'
+                    tax_aliq_pis_pasep:
+                      type:
+                        - string
+                        - 'null'
+                    tax_aliq_cofins:
+                      type:
+                        - string
+                        - 'null'
+                    tax_aliq_iss:
+                      type:
+                        - string
+                        - 'null'
+                    tax_item_code:
+                      type: string
+                      description: Item da lista de serviços (só NFS-e; `0` nos demais modelos).
+                    tax_trib_code_mun:
+                      type: string
+                    tax_cnae:
+                      type: string
+                    tax_trib_code_nat:
+                      type: string
+                    tax_trib_code_nbs:
+                      type: string
+                    tax_trib_code_contrib:
+                      type: string
+                    tax_trib_code_op_ind:
+                      type: string
+                    tax_trib_inf_ad_fisco:
+                      type: string
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório do plano dos itens; só o emissor desse escritório emite a nota.
+                    invoice_type:
+                      type: number
+                    invoice_date_due:
+                      type: string
+                    invoice_date_credit:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data de pagamento; vazio quando a fatura está em aberto.
+                    invoice_nosso_num:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_amount_document:
+                      type: string
+                    invoice_amount_paid:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_amount_nf:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_nf_date_emitted:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_barcode:
+                      type:
+                        - string
+                        - 'null'
+                    contract_pk:
+                      type: number
+                    contract_number:
+                      type:
+                        - string
+                        - 'null'
+                    contract_tax_cfop:
+                      type:
+                        - number
+                        - 'null'
+                      description: CFOP do contrato; obrigatório para emitir modelos diferentes de NFS-e e NF-e.
+                    contract_nf55_cfop:
+                      type:
+                        - number
+                        - 'null'
+                      description: CFOP do contrato para NF-e.
+                    profile_pk:
+                      type:
+                        - number
+                        - 'null'
+                    client_pk:
+                      type: number
+                    client_type:
+                      type: number
+                    client_status:
+                      type: number
+                    client_complete_name:
+                      type: string
+                    client_doc1:
+                      type:
+                        - string
+                        - 'null'
+                      description: CPF ou CNPJ.
+                    client_doc2:
+                      type:
+                        - string
+                        - 'null'
+                    client_doc3:
+                      type:
+                        - string
+                        - 'null'
+                    client_username:
+                      type:
+                        - string
+                        - 'null'
+                    client_date_cad:
+                      type:
+                        - string
+                        - 'null'
+                    client_date_birth:
+                      type:
+                        - string
+                        - 'null'
+                    phone_number:
+                      type:
+                        - string
+                        - 'null'
+                    client_email_address:
+                      type:
+                        - string
+                        - 'null'
+                    address_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Endereço do contrato ou, sem ele, o endereço padrão do cliente.
+                    addr_address:
+                      type:
+                        - string
+                        - 'null'
+                    addr_number:
+                      type:
+                        - string
+                        - 'null'
+                    addr_neighborhood:
+                      type:
+                        - string
+                        - 'null'
+                    addr_completation:
+                      type:
+                        - string
+                        - 'null'
+                    addr_zipcode:
+                      type:
+                        - string
+                        - 'null'
+                    addr_province:
+                      type:
+                        - string
+                        - 'null'
+                    addr_state:
+                      type:
+                        - string
+                        - 'null'
+                    addr_siafi:
+                      type:
+                        - number
+                        - 'null'
+                    addr_ibge:
+                      type:
+                        - number
+                        - 'null'
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                    category_name:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - invoice_pk: 1201
+                tax_model: 62
+                tax_complete: true
+                tax_item_count: 1
+                tax_amount_total: '99.90'
+                tax_item_names: Plano Fibra 500M
+                tax_item_info: "12\t3301\t99.90\t0.00\t0.00\tPlano Fibra 500M"
+                plan_arr: '{12}'
+                tax_aliq_icms: '0'
+                tax_aliq_reduction: '0'
+                tax_aliq_pis_pasep: '0.65'
+                tax_aliq_cofins: '3'
+                tax_aliq_iss: '0'
+                tax_item_code: '0'
+                tax_trib_code_mun: '0'
+                tax_cnae: '0'
+                tax_trib_code_nat: '0'
+                tax_trib_code_nbs: '0'
+                tax_trib_code_contrib: '0'
+                tax_trib_code_op_ind: '0'
+                tax_trib_inf_ad_fisco: ''
+                offices_pk: 1
+                invoice_type: 1
+                invoice_date_due: '2026-03-10'
+                invoice_date_credit: null
+                invoice_nosso_num: '00000001201'
+                invoice_amount_document: '99.90'
+                invoice_amount_paid: null
+                invoice_amount_nf: '0'
+                invoice_nf_date_emitted: null
+                invoice_barcode: null
+                contract_pk: 77
+                contract_number: '77'
+                contract_tax_cfop: 5307
+                contract_nf55_cfop: 0
+                profile_pk: 2
+                client_pk: 74
+                client_type: 1
+                client_status: 1
+                client_complete_name: Cliente Exemplo
+                client_doc1: '00000000000'
+                client_doc2: ''
+                client_doc3: ''
+                client_username: cliente.exemplo
+                client_date_cad: '2026-01-05 10:00:00'
+                client_date_birth: null
+                phone_number: '11900000000'
+                client_email_address: cliente@example.com
+                address_pk: 90
+                addr_address: Rua Exemplo
+                addr_number: '100'
+                addr_neighborhood: Centro
+                addr_completation: ''
+                addr_zipcode: '01000-000'
+                addr_province: São Paulo
+                addr_state: SP
+                addr_siafi: 7107
+                addr_ibge: 3550308
+                category_pk: null
+                category_name: null
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

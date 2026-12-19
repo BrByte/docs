@@ -1,0 +1,116 @@
+post:
+  tags:
+    - Webhooks de Pagamento
+  operationId: invoiceCtlMercadopagoNotification
+  summary: Receber notificação de pagamento do Mercado Pago
+  description: |
+    Recebe as notificações (webhooks e IPN) que o Mercado Pago envia sobre pagamentos e pedidos.
+    É o endereço que o sistema informa ao Mercado Pago ao emitir cada cobrança, `/service/mercadopago/notification?bank_pk=<conta>&invoice_pk=<fatura>`: não é feito para ser chamado por integradores.
+
+    Tudo é lido da URL, como o Mercado Pago a monta: o tópico em `topic` ou `type` e o identificador do recurso em `id` ou `data.id`; o corpo é guardado e não é lido.
+    O sistema não verifica a assinatura do Mercado Pago nem a origem da chamada: toda chamada é registrada.
+
+    Nada é baixado com base na notificação: em alguns segundos o sistema consulta o recurso no Mercado Pago, com as credenciais da conta, e age conforme a resposta.
+    A fatura é a indicada pelo Mercado Pago na referência externa do recurso.
+    Tópico `payment`: com o pagamento `approved`, a fatura é baixada com o total pago e a data de aprovação; `expired` passa o registro da cobrança no gateway a cancelado.
+    Tópico `merchant_order`: com o pedido `closed`, a fatura é baixada com o valor pago e a data de aprovação do primeiro pagamento; `expired` passa o registro a cancelado.
+    A baixa só vale para uma fatura emitida pela mesma conta e ainda sem pagamento; se o valor pago for menor que o da fatura, a diferença é lançada como desconto.
+    Uma notificação de outro tópico, ou sem tópico, não é processada e fica pendente; enquanto ela estiver pendente, as notificações recebidas depois dela, de qualquer gateway, também não são processadas.
+    Uma notificação assim precisa ser marcada como ignorada em `/invoice_ctl/invoice_notice/ignore`.
+    Sem `bank_pk`, a notificação é atribuída à conta da fatura `invoice_pk` e, sem fatura, à primeira conta Mercado Pago carregada.
+    Cada notificação e o resultado da consulta aparecem em `/invoice_ctl/invoice_notice/list`.
+
+    Responde 200 com `{"success": true, "total": 0, "results": []}` depois de gravar a notificação.
+    Uma notificação com o mesmo `id` de outra ainda não processada não é gravada e recebe 200 com `success: false`.
+
+    **Acesso:** pública, sem login.
+  security: []
+  parameters:
+    - name: topic
+      in: query
+      required: false
+      description: |
+        Tópico da notificação (formato IPN); só estes são processados:
+        `payment` pagamento
+        `merchant_order` pedido
+      schema:
+        type: string
+      example: payment
+    - name: type
+      in: query
+      required: false
+      description: Tópico no formato de webhook, usado quando não há `topic`; mesmos valores.
+      schema:
+        type: string
+      example: payment
+    - name: id
+      in: query
+      required: false
+      description: Identificador do pagamento ou do pedido no Mercado Pago (formato IPN).
+      schema:
+        type: string
+      example: '1234567890'
+    - name: data.id
+      in: query
+      required: false
+      description: Identificador no formato de webhook, usado quando não há `id`.
+      schema:
+        type: string
+      example: '1234567890'
+    - name: invoice_pk
+      in: query
+      required: false
+      description: Fatura a que a notificação se refere; o sistema a inclui no endereço que informa por cobrança.
+      schema:
+        type: number
+      example: 224
+    - name: bank_pk
+      in: query
+      required: false
+      description: Conta bancária (Mercado Pago) a que a notificação pertence.
+      schema:
+        type: number
+      example: 42
+  requestBody:
+    required: false
+    content:
+      application/json:
+        schema:
+          type: object
+          description: O corpo enviado pelo Mercado Pago é guardado com a notificação e não é lido.
+  responses:
+    '200':
+      description: Notificação gravada; a consulta ao Mercado Pago acontece depois.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+          example:
+            success: true
+            total: 0
+            results: []
+    '400':
+      description: '`bank_pk` de conta inexistente.'
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '23503'
+    default:
+      description: Falha de banco de dados.
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 'FAILURE: DataBase Connection'

@@ -1,0 +1,117 @@
+post:
+  tags:
+    - Loteria Cupom
+  operationId: controllrctlLotteryCupomUpdate
+  summary: Alterar cupom de promoção
+  description: |
+    Altera um cupom de sorteio.
+    Só os campos enviados mudam, mas `cupom_active` é obrigatório em toda chamada; a data da última alteração é sempre atualizada.
+    `contract_pk` ou `invoice_pk` com 0 desvinculam o contrato ou a fatura do cupom.
+    `cupom_number` com 0 dá ao cupom o próximo número livre da promoção.
+    Depois da alteração, se o cupom tem fatura, o cliente e o contrato passam a ser os da fatura; se tem só contrato, o cliente passa a ser o do contrato; nesses casos o `client_pk` enviado não prevalece.
+    Devolve o cupom alterado em `results[0]`; quando `cupom_pk` não existe, `results` vem vazio e `total` é 0.
+    Uma fatura ou um contrato que não existe é recusado com `success` falso, `code` 3 e a mensagem `Invalid Invoice` ou `Invalid Contract`; um número que já existe na promoção é recusado com `state` 23505 e `info` `Can't create duplicated entry`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/lottery_cupom/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            cupom_pk:
+              type: number
+              description: Cupom a alterar.
+              example: 87
+            cupom_active:
+              type: boolean
+              description: Se o cupom está ativo. Obrigatório mesmo quando não muda.
+              example: true
+            cupom_number:
+              type: number
+              minimum: 0
+              description: Número do cupom na promoção; 0 usa o próximo número livre.
+              example: 13
+            cupom_status:
+              type: number
+              enum: [0, 1, 2, 3]
+              description: |
+                Situação do cupom.
+                `0` - Inválido.
+                `1` - Válido.
+                `2` - Sorteado.
+                `3` - Premiado.
+              example: 0
+            promotion_pk:
+              type: number
+              description: Promoção do cupom.
+              example: 4
+            client_pk:
+              type: number
+              description: Cliente dono do cupom; prevalece só quando o cupom não tem fatura nem contrato.
+              example: 65
+            contract_pk:
+              type: number
+              description: Contrato do cupom; 0 desvincula.
+              example: 120
+            invoice_pk:
+              type: number
+              description: Fatura do cupom; 0 desvincula.
+              example: 0
+          required:
+            - cupom_pk
+            - cupom_active
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando o cupom foi alterado, 0 quando `cupom_pk` não existe.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: O cupom alterado, com os mesmos campos da resposta de `/controllrctl/lottery_cupom/create`.
+          example:
+            success: true
+            total: 1
+            results:
+              - cupom_pk: 87
+                cupom_number: 13
+                cupom_active: true
+                cupom_status: 0
+                cupom_date_cad: '2026-03-10 14:22:05'
+                cupom_date_edt: '2026-03-12 09:05:41'
+                client_pk: 65
+                contract_pk: 120
+                invoice_pk: null
+                promotion_pk: 4
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: cupom_active
+                msg: Required Field
+            code: 4
+    default:
+      description: Alteração recusada
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '23505'
+            message: duplicate key value violates unique constraint "cupom_number_unique"
+            info: Can't create duplicated entry

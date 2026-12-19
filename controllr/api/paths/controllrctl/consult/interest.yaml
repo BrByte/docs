@@ -1,0 +1,122 @@
+post:
+  tags:
+    - Interessados
+  operationId: controllrctlConsultInterest
+  summary: Consultar documento peruano para cadastro de interessado
+  description: |
+    Consulta um documento do Peru em um serviço externo e devolve os dados já com os nomes dos campos do cadastro de interessado, para preencher o formulário.
+    Com `interest_type` diferente de 0 consulta um RUC (pessoa jurídica) na SUNAT; com 0 consulta um DNI (pessoa física) no RENIEC.
+    Nada é gravado.
+    Responde sem login.
+
+    Na consulta de RUC vêm a razão social e o endereço: `interest_addr_zipcode` é o código de localidade (ubigeo), `interest_addr_state` a sigla do departamento, `interest_addr_province` o distrito e `interest_addr_neighborhood` o tipo de zona.
+    Na consulta de DNI vêm só `interest_name` com o primeiro nome e `interest_lastname` com o segundo sobrenome; o primeiro sobrenome não vem.
+    Um campo que o serviço externo não informa vem vazio.
+
+    Quando o serviço externo recusa o documento, responde `success: false` com a mensagem `Invalid Api Request - <motivo>`; na consulta de DNI o motivo vem sempre como `no message`.
+    Quando o serviço externo não pode ser contatado, responde 400 com `Api Failure` em `interest_doc1`.
+
+    **Acesso:** área administrativa.
+  security: []
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            interest_doc1:
+              type: string
+              maxLength: 128
+              description: Número do documento, só dígitos.
+              example: '20000000001'
+            interest_type:
+              type: number
+              description: |
+                Tipo do documento.
+                `0` - DNI, pessoa física.
+                `1` - RUC, pessoa jurídica; qualquer valor diferente de 0 vale como RUC.
+              example: 1
+            consult_service:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: Serviço de consulta; obrigatório, mas hoje não muda o resultado. Envie `0`.
+              example: 0
+          required:
+            - interest_doc1
+            - interest_type
+            - consult_service
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    interest_name:
+                      type: string
+                      description: Razão social no RUC; primeiro nome no DNI.
+                    interest_lastname:
+                      type: string
+                      description: Segundo sobrenome. Só no DNI.
+                    interest_addr_zipcode:
+                      type: string
+                      description: Código de localidade (ubigeo). Só no RUC.
+                    interest_addr_address:
+                      type: string
+                      description: Endereço. Só no RUC.
+                    interest_addr_number:
+                      type: string
+                      description: Número. Só no RUC.
+                    interest_addr_state:
+                      type: string
+                      description: Sigla do departamento; vazio quando o departamento não é reconhecido. Só no RUC.
+                    interest_addr_province:
+                      type: string
+                      description: Distrito. Só no RUC.
+                    interest_addr_neighborhood:
+                      type: string
+                      description: Tipo de zona. Só no RUC.
+          example:
+            success: true
+            total: 1
+            results:
+              - interest_name: EMPRESA EXEMPLO S.A.C.
+                interest_addr_zipcode: '150101'
+                interest_addr_address: AV. EXEMPLO NRO 100
+                interest_addr_number: '100'
+                interest_addr_state: LI
+                interest_addr_province: LIMA
+                interest_addr_neighborhood: URB.
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: interest_doc1
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: Invalid Api Request - ruc no valido

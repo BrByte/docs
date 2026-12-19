@@ -1,0 +1,243 @@
+post:
+  tags:
+    - Modelos
+  summary: Listar modelos de equipamento
+  description: |
+    Lista os modelos de equipamento do estoque com o nome da categoria, do fabricante e do fornecedor e, para cada modelo, a contagem e os valores somados dos seus equipamentos por situação.
+    As contagens e somas consideram só os equipamentos não excluídos; `*_total` inclui todas as situações, também Em recuperação e Outro, que não têm campo próprio.
+    As somas vêm nulas quando o modelo não tem equipamentos naquela situação.
+    Filtre com [where](#where) sobre os campos do modelo e pagine com `start` e `limit`.
+    `category_pk` e `suppliers_pk` existem também nos equipamentos: no filtro, escreva-os como no exemplo, ou a chamada responde com erro.
+    Os campos de contagem e soma não podem ser usados no filtro.
+    Um `where` inválido é ignorado e a lista vem sem esse filtro.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_model/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"stock_model.category_pk","oper":5,"value":3},{"field":"AND"},{"field":"model_name","oper":10,"value":"%Roteador%"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: model_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de modelos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    model_pk:
+                      type: number
+                      description: Identificador do modelo.
+                    model_name:
+                      type:
+                        - string
+                        - 'null'
+                    model_description:
+                      type:
+                        - string
+                        - 'null'
+                    model_amount:
+                      type: string
+                      description: Valor de referência, número decimal em texto.
+                    model_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    model_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    model_cean:
+                      type: number
+                      description: Código de barras (GTIN/EAN); 0 quando não informado.
+                    model_ncm:
+                      type: number
+                      description: Código NCM; 0 quando não informado.
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Categoria de estoque.
+                    suppliers_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fornecedor.
+                    vendor_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fabricante.
+                    tax_trib_install_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tributação da nota fiscal de remessa.
+                    tax_trib_return_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tributação da nota fiscal de retorno.
+                    category_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome da categoria de estoque.
+                    vendor_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do fabricante.
+                    suppliers_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do fornecedor.
+                    count_total:
+                      type: number
+                      description: Equipamentos do modelo, em qualquer situação.
+                    count_stock:
+                      type: number
+                      description: Equipamentos em estoque.
+                    count_installed:
+                      type: number
+                      description: Equipamentos instalados.
+                    count_stolen:
+                      type: number
+                      description: Equipamentos roubados.
+                    count_damaged:
+                      type: number
+                      description: Equipamentos danificados.
+                    sum_rent_total:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores de locação dos equipamentos, número decimal em texto.
+                    sum_rent_stock:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores de locação dos equipamentos em estoque.
+                    sum_rent_installed:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores de locação dos equipamentos instalados.
+                    sum_rent_stolen:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores de locação dos equipamentos roubados.
+                    sum_rent_damaged:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores de locação dos equipamentos danificados.
+                    sum_buy_total:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores de compra dos equipamentos, número decimal em texto.
+                    sum_buy_stock:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores de compra dos equipamentos em estoque.
+                    sum_buy_installed:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores de compra dos equipamentos instalados.
+                    sum_buy_stolen:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores de compra dos equipamentos roubados.
+                    sum_buy_damaged:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores de compra dos equipamentos danificados.
+          example:
+            success: true
+            total: 1
+            results:
+              - model_pk: 14
+                model_name: Roteador Wi-Fi AC1200
+                model_description: Roteador dual band para planos residenciais
+                model_amount: '180.00'
+                model_date_add: '2026-05-04 09:12:30'
+                model_date_edt: '2026-05-04 09:12:30'
+                model_cean: 7891234567895
+                model_ncm: 85176277
+                category_pk: 3
+                suppliers_pk: 7
+                vendor_pk: 2
+                tax_trib_install_pk: 3
+                tax_trib_return_pk: 4
+                category_name: Roteadores
+                vendor_name: Fabricante Exemplo
+                suppliers_name: Fornecedor Exemplo
+                count_total: 12
+                count_stock: 4
+                count_installed: 7
+                count_stolen: 0
+                count_damaged: 1
+                sum_rent_total: '120.00'
+                sum_rent_stock: '40.00'
+                sum_rent_installed: '70.00'
+                sum_rent_stolen: null
+                sum_rent_damaged: '10.00'
+                sum_buy_total: '2160.00'
+                sum_buy_stock: '720.00'
+                sum_buy_installed: '1260.00'
+                sum_buy_stolen: null
+                sum_buy_damaged: '180.00'
+    '400':
+      description: Filtro com campo ambíguo
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

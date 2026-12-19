@@ -1,0 +1,331 @@
+post:
+  tags:
+    - Comodato
+  operationId: controllrctlStockLendList
+  summary: Listar equipamentos em comodato
+  description: |
+    Lista os itens de equipamento dos contratos, isto é, os equipamentos cedidos ao cliente em comodato ou locação, com o serviço do item e o equipamento do estoque vinculado.
+    Filtre com [where](#where) sobre os campos da resposta e pagine com `start` e `limit`.
+    `contract_pk`, `plan_pk`, `equipment_pk` e `cpe_pk` existem também no equipamento: no filtro, escreva-os como no exemplo, ou a chamada responde com erro.
+    Com `filter_complete` verdadeiro, cada item vem também com o número do contrato e o cliente; nesse caso `client_pk` também precisa vir escrito como no exemplo.
+    Atenção: só `filter_complete=0` deixa de fora os itens excluídos; sem o campo, ou com ele verdadeiro, a lista traz também os excluídos, que podem ser separados por `contract_item_deleted`.
+    `tax_install_pk` e `tax_return_pk` dizem se o item já tem nota fiscal de remessa e de retorno; para emiti-las use Emitir nota fiscal de remessa ou retorno de comodato.
+    Um `where` inválido é ignorado e a lista vem sem esse filtro.
+    Não há restrição por escritório: o operador vê os itens de todos os contratos.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_lend/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            filter_complete:
+              type: boolean
+              description: Verdadeiro (`true` ou `1`) acrescenta o número do contrato e o cliente a cada item. Falso (`false` ou `0`) exclui os itens excluídos; ausente ou verdadeiro, eles também vêm.
+              example: true
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"contract_item.contract_pk","oper":5,"value":45},{"field":"AND"},{"field":"contract_item_deleted","oper":5,"value":false}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: contract_item_pk
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de itens que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contract_item_pk:
+                      type: number
+                      description: Identificador do item de comodato; é o valor de `lend_pk` na emissão de nota fiscal.
+                    contract_pk:
+                      type: number
+                      description: Contrato do item.
+                    contract_item_type:
+                      type: number
+                      description: Sempre `5`, equipamento.
+                    contract_item_status:
+                      type: number
+                      description: '`1` ativo, `0` desativado.'
+                    contract_item_state:
+                      type: number
+                      description: Situação de sincronização do item; nos equipamentos vale normalmente `2` (criado) ou `5` (alterado).
+                    contract_item_process:
+                      type: number
+                      description: Marca de processamento, `0` ou `1`.
+                    contract_item_client_show:
+                      type: boolean
+                      description: Se o item aparece para o cliente na área do cliente.
+                    contract_item_deleted:
+                      type: boolean
+                      description: Se o item foi excluído.
+                    contract_item_free:
+                      type: boolean
+                      description: Se o item é cortesia, sem cobrança.
+                    contract_item_rent:
+                      type: boolean
+                      description: Se o equipamento é cobrado como locação; falso é comodato.
+                    contract_item_gen_nf:
+                      type: number
+                      description: Modelo de nota fiscal do item; `0` nenhum.
+                    contract_item_amount:
+                      type: string
+                      description: Valor cobrado pelo item, número decimal em texto.
+                    contract_item_discount:
+                      type: string
+                      description: Desconto sobre o valor, número decimal em texto.
+                    contract_item_others:
+                      type: string
+                      description: Acréscimos ao valor, número decimal em texto.
+                    contract_item_description:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_tag:
+                      type:
+                        - string
+                        - 'null'
+                      description: Etiqueta livre.
+                    contract_item_aux:
+                      type:
+                        - string
+                        - 'null'
+                      description: Campo auxiliar livre.
+                    contract_item_ref_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Item relacionado, quando houver.
+                    contract_item_user:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_pass:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_cid:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_did:
+                      type:
+                        - string
+                        - 'null'
+                    item_key_1:
+                      type:
+                        - string
+                        - 'null'
+                    item_key_2:
+                      type:
+                        - string
+                        - 'null'
+                    item_key_3:
+                      type:
+                        - string
+                        - 'null'
+                    item_key_4:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_err:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_msg:
+                      type:
+                        - string
+                        - 'null'
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Serviço do item.
+                    cpe_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Login de internet (CPE) vinculado ao item.
+                    equipment_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Equipamento do estoque vinculado ao item.
+                    tax_install_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Nota fiscal de remessa do equipamento; nula enquanto não emitida.
+                    tax_return_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Nota fiscal de retorno do equipamento; nula enquanto não emitida.
+                    contract_item_date_cad:
+                      type: string
+                      description: Criação, `AAAA-MM-DD HH:MM:SS`.
+                    contract_item_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    contract_item_date_up:
+                      type:
+                        - string
+                        - 'null'
+                      description: Instalação do equipamento, `AAAA-MM-DD HH:MM:SS`, quando registrada.
+                    contract_item_date_down:
+                      type:
+                        - string
+                        - 'null'
+                      description: Retirada do equipamento, `AAAA-MM-DD HH:MM:SS`, quando registrada.
+                    plan_hs_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do serviço exibido ao cliente.
+                    plan_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do serviço.
+                    plan_color:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cor do serviço no painel, como `#0078FF`.
+                    equipment_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do equipamento no estoque.
+                    equipment_number:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número de patrimônio do equipamento.
+                    equipment_mac:
+                      type:
+                        - string
+                        - 'null'
+                      description: Endereço MAC do equipamento.
+                    equipment_state:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Situação do equipamento no estoque.
+                        `0` - Em estoque.
+                        `1` - Instalado.
+                        `2` - Roubado.
+                        `3` - Danificado.
+                        `4` - Em recuperação.
+                        `5` - Outro.
+                    contract_number:
+                      type: number
+                      description: Número do contrato. Só com `filter_complete` verdadeiro.
+                    client_pk:
+                      type: number
+                      description: Cliente do contrato. Só com `filter_complete` verdadeiro.
+                    client_type:
+                      type: number
+                      description: '`0` pessoa física, `1` pessoa jurídica. Só com `filter_complete` verdadeiro.'
+                    client_complete_name:
+                      type: string
+                      description: Nome do cliente. Só com `filter_complete` verdadeiro.
+          example:
+            success: true
+            total: 1
+            results:
+              - contract_item_pk: 2044
+                contract_pk: 45
+                contract_item_type: 5
+                contract_item_status: 1
+                contract_item_state: 2
+                contract_item_process: 0
+                contract_item_client_show: true
+                contract_item_deleted: false
+                contract_item_free: false
+                contract_item_rent: false
+                contract_item_gen_nf: 0
+                contract_item_amount: '0'
+                contract_item_discount: '0'
+                contract_item_others: '0'
+                contract_item_description: Roteador Wi-Fi em comodato
+                contract_item_tag: null
+                contract_item_aux: null
+                contract_item_ref_pk: null
+                contract_item_user: null
+                contract_item_pass: null
+                contract_item_cid: null
+                contract_item_did: null
+                item_key_1: null
+                item_key_2: null
+                item_key_3: null
+                item_key_4: null
+                contract_item_err: null
+                contract_item_msg: null
+                plan_pk: 12
+                cpe_pk: null
+                equipment_pk: 331
+                tax_install_pk: 5120
+                tax_return_pk: null
+                contract_item_date_cad: '2026-05-20 10:15:00'
+                contract_item_date_edt: '2026-05-20 10:15:00'
+                contract_item_date_up: '2026-05-20 10:15:00'
+                contract_item_date_down: null
+                plan_hs_name: Comodato de roteador
+                plan_name: Comodato de roteador
+                plan_color: '#0078FF'
+                equipment_name: Roteador Wi-Fi
+                equipment_number: PAT-00123
+                equipment_mac: 'AC:84:C6:11:22:33'
+                equipment_state: 1
+                contract_number: 45
+                client_pk: 5
+                client_type: 0
+                client_complete_name: Cliente Exemplo
+    '400':
+      description: Filtro com campo ambíguo
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

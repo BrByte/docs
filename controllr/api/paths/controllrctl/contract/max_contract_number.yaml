@@ -1,0 +1,57 @@
+post:
+  tags:
+    - Contrato
+  operationId: controllrctlContractMaxContractNumber
+  summary: Sugerir o próximo número de contrato
+  description: |
+    Devolve o maior número de contrato já usado somado de 1, para sugerir a numeração antes de `/controllrctl/contract/create`.
+    A conta inclui os contratos excluídos, então o número sugerido nunca repete um número antigo.
+    O número não é reservado: duas chamadas seguidas devolvem o mesmo valor enquanto nenhum contrato for gravado.
+    O valor vem em `results[0].max_contract_number`; numa base sem contratos ele é nulo.
+    A chamada não tem parâmetros.
+
+    **Acesso:** área administrativa; permissão `controllrctl/contract/max_contract_number`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties: {}
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    max_contract_number:
+                      type:
+                        - number
+                        - 'null'
+                      description: Próximo número livre; nulo quando ainda não há contratos.
+          example:
+            success: true
+            total: 1
+            results:
+              - max_contract_number: 1043
+    default:
+      description: Erro
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: Internal Failure

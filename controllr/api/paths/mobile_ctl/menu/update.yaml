@@ -1,0 +1,124 @@
+post:
+  tags:
+    - Aplicativo Mobile
+  operationId: mobileCtlMenuUpdate
+  summary: Alterar item de menu do aplicativo
+  description: |
+    Altera um item dos menus do aplicativo.
+    Os campos enviados mudam, com uma exceção: envie sempre `menu_active`, porque sem ele o item é desativado.
+    `menu_father_pk` com 0 move o item para a raiz; ausente, o pai não muda.
+    Um item não pode ser pai de si mesmo, e o pai precisa existir.
+    Não crie ciclos maiores, como A dentro de B e B dentro de A: o endpoint aceita, e a montagem da árvore desses itens deixa de responder.
+    Devolve o identificador e o nome do item em `results[0]`; quando `menu_pk` não existe, `results` vem vazio e `total` é 0.
+    A árvore do aplicativo reflete a alteração em seguida.
+
+    **Acesso:** área administrativa; permissão `mobile_ctl/menu/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            menu_pk:
+              type: number
+              description: Item a alterar.
+              example: 610
+            menu_active:
+              type: boolean
+              description: Se o item aparece no aplicativo. Ausente, o item é desativado.
+              example: true
+            menu_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome exibido no aplicativo.
+              example: Segunda via da fatura
+            menu_type:
+              type: number
+              enum: [0, 1, 2, 3, 4, 5, 6, 7]
+              description: |
+                Tipo do item.
+                `0` - Menu: agrupa outros itens.
+                `1` - Link interno: abre `menu_value` dentro do aplicativo.
+                `2` - Link externo: abre `menu_value` no navegador.
+                `3` - Deeplink: abre `menu_value` no aplicativo que o atende, como `https://wa.me/...` ou `tel:...`.
+                `4` - Ação: executa a tela do aplicativo nomeada em `menu_value`, como `invoice/invoice_list` ou `logout`.
+                `5` - Texto: exibe o texto de `menu_value`, em Markdown.
+                `6` - Slide: exibe o carrossel dos slides que têm alguma das etiquetas de `menu_value`, separadas por vírgula.
+                `7` - Painel: exibe o quadro nomeado em `menu_value`, como `invoice_open` ou `support_open`.
+              example: 4
+            menu_value:
+              type: string
+              maxLength: 512
+              description: Destino ou conteúdo do item, conforme `menu_type`.
+              example: invoice/invoice_list
+            menu_father_pk:
+              type: number
+              description: Item do tipo Menu sob o qual este fica; 0 move o item para a raiz. Não pode ser o próprio `menu_pk`.
+              example: 1
+            menu_order:
+              type: number
+              description: Posição entre os itens do mesmo pai, em ordem crescente; empates vão pelo nome.
+              example: 2
+            menu_color:
+              type: string
+              maxLength: 32
+              description: Cor do item, como `#5f5f5f`.
+              example: '#5f5f5f'
+            menu_icon_name:
+              type: string
+              maxLength: 32
+              description: Nome do ícone do conjunto Feather, como `help-circle`.
+              example: file-text
+            menu_icon_color:
+              type: string
+              maxLength: 32
+              description: Cor do ícone, como `#5f5f5f`.
+              example: '#5f5f5f'
+          required:
+            - menu_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    menu_pk:
+                      type: number
+                    menu_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - menu_pk: 610
+                menu_name: Segunda via da fatura
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: menu_father_pk
+                msg: Invalid Value
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

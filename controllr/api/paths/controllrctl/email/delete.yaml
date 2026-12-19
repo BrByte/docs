@@ -1,0 +1,123 @@
+post:
+  tags:
+    - Email
+  operationId: controllrctlEmailDelete
+  summary: Excluir e-mail de cliente
+  description: |
+    Exclui um e-mail de cliente definitivamente.
+    Para só parar de enviar mensagens a ele, desative-o com `/controllrctl/email/update`.
+    Devolve o e-mail excluído em `results[0]`; quando `client_email_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/email/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            client_email_pk:
+              type: number
+              description: E-mail a excluir.
+              example: 52
+          required:
+            - client_email_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O e-mail excluído, com os mesmos campos de `/controllrctl/email/create`.
+                items:
+                  type: object
+                  properties:
+                    client_email_pk:
+                      type: number
+                    client_email_identification:
+                      type: string
+                    client_email_address:
+                      type: string
+                    client_pk:
+                      type: number
+                    client_email_date_cad:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    client_email_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                    client_email_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Usos do e-mail, somados.
+                        `1` - marketing.
+                        `2` - faturas e cobranças.
+                        `3` - os dois.
+                    client_email_sva:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`1` quando o e-mail é enviado às integrações de serviços adicionais (SVA).'
+                    client_email_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        `0` - desativado.
+                        `1` - ativado; só e-mails ativados recebem mensagens.
+                        `2` - removido pelo cliente.
+                    client_email_valid:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`1` quando o e-mail foi validado.'
+                    client_email_code:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código de validação.
+          example:
+            success: true
+            total: 1
+            results:
+              - client_email_pk: 52
+                client_email_date_cad: '2026-02-01 10:00:00'
+                client_email_date_edt: null
+                client_email_identification: Financeiro
+                client_email_address: cliente@example.com
+                client_email_type: 2
+                client_email_sva: 1
+                client_email_status: 1
+                client_email_valid: 1
+                client_email_code: ''
+                client_pk: 1042
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: client_email_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

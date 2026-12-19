@@ -1,0 +1,88 @@
+post:
+  tags:
+    - Formas de Pagamento
+  operationId: invoiceCtlBankListCombo
+  summary: Listar formas de pagamento ativas para seleção
+  description: |
+    Lista as formas de pagamento ativas com apenas a chave, o código da instituição e a identificação, para preencher campos de seleção.
+    Formas de pagamento inativas ou excluídas não aparecem.
+    O operador só vê as formas de pagamento das filiais a que tem acesso e as que não pertencem a nenhuma filial.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bank/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"bank_account_code","oper":5,"value":"756"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: bank_account_identification
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de formas de pagamento que atendem ao filtro, sem considerar `start` e `limit`.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    bank_account_pk:
+                      type: number
+                      description: Chave da forma de pagamento.
+                    bank_account_code:
+                      type: string
+                      description: Código da instituição, como `756` ou `asaas`; `0` para a forma de pagamento do próprio provedor (sem instituição).
+                    bank_account_identification:
+                      type: string
+                      description: Nome dado à forma de pagamento.
+          example:
+            success: true
+            total: 3
+            results:
+              - bank_account_pk: 31
+                bank_account_code: '237'
+                bank_account_identification: Bradesco - Cobrança
+              - bank_account_pk: 35
+                bank_account_code: safe2pay
+                bank_account_identification: Safe2Pay - Cartão
+              - bank_account_pk: 36
+                bank_account_code: '0'
+                bank_account_identification: Caixa da loja
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

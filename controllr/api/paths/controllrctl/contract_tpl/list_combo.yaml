@@ -1,0 +1,78 @@
+post:
+  tags:
+    - Modelos de Contrato
+  operationId: controllrctlContractTplListCombo
+  summary: Listar modelos de contrato para seleção
+  description: |
+    Lista os modelos de contrato só com o identificador e o título, para preencher uma lista de escolha.
+    Filtre com [where](#where) sobre `contract_layouts_pk` ou `contract_layouts_title` e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/contract_tpl/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"contract_layouts_title","oper":10,"value":"Padrão"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: contract_layouts_title
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de modelos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contract_layouts_pk:
+                      type: number
+                      description: Identificador do modelo.
+                    contract_layouts_title:
+                      type: string
+          example:
+            success: true
+            total: 2
+            results:
+              - contract_layouts_pk: 1
+                contract_layouts_title: Contrato Padrão
+              - contract_layouts_pk: 3
+                contract_layouts_title: Contrato de Internet Residencial
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

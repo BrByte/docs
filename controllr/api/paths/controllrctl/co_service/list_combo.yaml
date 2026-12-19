@@ -1,0 +1,127 @@
+post:
+  tags:
+    - Serviços
+  operationId: controllrctlCoServiceListCombo
+  summary: Listar serviços para seleção
+  description: |
+    Lista os serviços com os campos usados numa caixa de seleção, como ao escolher o serviço de um item de contrato ou de combo.
+    Diferente de `/controllrctl/co_service/list`, inclui os planos de Internet (`plan_item_type` 1) e não restringe pelos escritórios do operador.
+    Filtre com [where](#where), por exemplo por `plan_item_type`, e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/co_service/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"plan_item_type","oper":5,"value":2}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 100
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: plan_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de serviços que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    plan_pk:
+                      type: number
+                      description: Identificador do serviço.
+                    plan_name:
+                      type: string
+                    plan_desc:
+                      type:
+                        - string
+                        - 'null'
+                    plan_tag:
+                      type: string
+                    plan_color:
+                      type: string
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório dono do serviço.
+                    plan_amount:
+                      type: string
+                      description: Valor, como texto decimal.
+                    plan_sub_type:
+                      type: number
+                      description: Parceiro da integração; veja `plan_sub_type` em `/controllrctl/co_service/create`.
+                    plan_tax_model:
+                      type: number
+                      description: Modelo fiscal sugerido; veja `plan_tax_model` em `/controllrctl/co_service/create`.
+                    plan_item_type:
+                      type: number
+                      description: Tipo do serviço; `1` é plano de Internet, os demais como em `/controllrctl/co_service/create`.
+                    tax_trib_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tributação aplicada ao serviço.
+          example:
+            success: true
+            total: 2
+            results:
+              - plan_pk: 1
+                plan_name: Internet 300 Mega
+                plan_desc: Plano residencial
+                plan_tag: internet_300
+                plan_color: '#000000'
+                offices_pk: 1
+                plan_amount: '99.90'
+                plan_sub_type: 0
+                plan_tax_model: 62
+                plan_item_type: 1
+                tax_trib_pk: 3
+              - plan_pk: 12
+                plan_name: Aluguel de roteador
+                plan_desc: Comodato de roteador wireless
+                plan_tag: aluguel_roteador
+                plan_color: '#0030FF'
+                offices_pk: 1
+                plan_amount: '15.00'
+                plan_sub_type: 0
+                plan_tax_model: 21
+                plan_item_type: 5
+                tax_trib_pk: null
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

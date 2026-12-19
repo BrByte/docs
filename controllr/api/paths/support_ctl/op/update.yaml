@@ -1,0 +1,89 @@
+post:
+  tags:
+    - Op
+  operationId: supportCtlOpUpdate
+  summary: Alterar uma operação do ticket
+  description: |
+    Altera o texto, a observação interna ou a visibilidade para o cliente de uma operação já registrada.
+    Só os campos enviados são alterados; envie ao menos um além de `op_pk`, senão a resposta é um erro.
+    Devolve em `results[0]` o `op_pk`, o `ticket_pk` e a data de registro da operação alterada.
+    Uma operação inexistente ou de um ticket fora do alcance do operador, por escritório ou por ser um operador restrito, não é alterada e a resposta vem com `total` 0.
+    Tornar uma mensagem visível com `op_client_show` não a envia ao cliente pelo canal de mensagens; só `/support_ctl/op/create` envia.
+
+    **Acesso:** área administrativa; permissão `support_ctl/op/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            op_pk:
+              type: number
+              description: Operação a alterar.
+              example: 412
+            op_desc:
+              type: string
+              maxLength: 8192
+              description: Novo texto da operação. Vazio apaga o texto.
+              example: Equipe a caminho, previsão de 30 minutos.
+            op_obs:
+              type: string
+              maxLength: 2048
+              description: Nova observação interna, que o cliente não vê. Vazio apaga a observação.
+              example: Cliente pediu para ligar antes.
+            op_client_show:
+              type: boolean
+              description: Verdadeiro torna a operação visível para o cliente na área do cliente; falso a esconde.
+              example: true
+          required:
+            - op_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando a operação foi alterada, 0 quando não foi encontrada ou está fora do alcance.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    ticket_pk:
+                      type: number
+                    op_pk:
+                      type: number
+                    op_date_create:
+                      type: string
+                      description: Registro da operação, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - ticket_pk: 62
+                op_pk: 412
+                op_date_create: '2026-03-16 11:55:19'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: op_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

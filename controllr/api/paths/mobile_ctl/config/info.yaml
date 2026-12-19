@@ -1,0 +1,63 @@
+post:
+  tags:
+    - Aplicativo Mobile
+  operationId: mobileCtlConfigInfo
+  summary: Consultar os menus fixos do aplicativo
+  description: |
+    Devolve quais itens de menu abrem cada área fixa do aplicativo, como identificadores de item de menu.
+    Com o identificador, o aplicativo carrega os itens daquela área em `/mobile_ctl/menu/list`.
+    Não recebe parâmetros.
+    Um espaço que nunca foi definido vem com 0.
+
+    Na área administrativa vêm os cinco espaços: início, menu lateral e suporte do aplicativo do cliente, e menu lateral e início do aplicativo do técnico.
+
+    Na área do cliente vêm só os três do aplicativo do cliente: `menu_home`, `menu_config` e `menu_support`.
+
+    **Acesso:** área administrativa e área do cliente; permissão `mobile_ctl/config/info`.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              data:
+                type: object
+                properties:
+                  menu:
+                    type: object
+                    properties:
+                      menu_home:
+                        type: number
+                        description: Item de menu da tela inicial do aplicativo do cliente.
+                      menu_config:
+                        type: number
+                        description: Item de menu do menu lateral do aplicativo do cliente.
+                      menu_support:
+                        type: number
+                        description: Item de menu da área de suporte do aplicativo do cliente.
+                      menu_agent:
+                        type: number
+                        description: Item de menu do menu lateral do aplicativo do técnico. Só na área administrativa.
+                      menu_dash:
+                        type: number
+                        description: Item de menu da tela inicial do aplicativo do técnico. Só na área administrativa.
+          example:
+            success: true
+            data:
+              menu:
+                menu_home: 1
+                menu_config: 200
+                menu_support: 300
+                menu_agent: 500
+                menu_dash: 0
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

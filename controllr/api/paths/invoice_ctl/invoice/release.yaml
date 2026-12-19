@@ -1,0 +1,113 @@
+post:
+  tags:
+    - Cobranças
+  operationId: invoiceCtlInvoiceRelease
+  summary: Liberar faturas para registro
+  description: |
+    Libera uma ou mais faturas para cobrança, gerando o nosso número e colocando a fatura na fila de registro da forma de pagamento.
+    O que acontece depende da forma de pagamento da fatura:
+    numa forma de pagamento sem banco (código 0), a fatura recebe o nosso número e já fica como registrada;
+    numa conta sem integração por API, e nas de código 001, 341 e 422, a fatura recebe o próximo nosso número da conta e a linha digitável e entra na fila de registro;
+    nas demais formas de pagamento com integração por API (gateways), a fatura entra na fila de criação e a instituição devolve depois o código de barras, o link e o PIX.
+    O registro na instituição acontece depois, em segundo plano; acompanhe pelo `invoice_schedule_status` em `/invoice_ctl/invoice/list_info`.
+    Quando o nosso número é gerado na hora, a liberação também envia ao cliente o e-mail e a mensagem de fatura criada configurados no perfil do contrato, quando houver.
+    Uma fatura que já tem nosso número volta para a fila de registro, o que serve para reenviar uma fatura com erro de registro; se ela já está registrada a resposta é o erro `Invoice|Released|<número>`.
+    A operação é tudo ou nada: uma fatura inexistente (`Invoice|Not Found`), excluída (`Invoice|Deleted`), paga (`Invoice|Paid`), com valor zero ou sem forma de pagamento (`Invoice|Bank Account|Invalid`) faz a chamada inteira falhar.
+    Devolve uma linha por fatura, com `return_value` igual ao número da fatura.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice/release`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_pk:
+              type: string
+              minLength: 1
+              description: Faturas a liberar, números separados por vírgula, sem espaços.
+              example: 1201,1202,1203
+          required:
+            - invoice_pk
+  responses:
+    '200':
+      description: Faturas liberadas, ou recusa de uma das faturas com `success` falso
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de faturas processadas.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    return_value:
+                      type: string
+                      description: Número da fatura liberada.
+                    invoice_pk:
+                      type: string
+                      description: Número da fatura.
+              code:
+                type: number
+                description: Só na recusa; sempre 3.
+              state:
+                type: string
+                description: Só na recusa.
+              message:
+                type: string
+                description: Só na recusa; o motivo, como `Invoice|Paid`.
+              info:
+                type: string
+                description: Só na recusa.
+          examples:
+            liberada:
+              summary: Faturas liberadas
+              value:
+                success: true
+                total: 2
+                results:
+                  - return_value: '1201'
+                    invoice_pk: '1201'
+                  - return_value: '1202'
+                    invoice_pk: '1202'
+            recusada:
+              summary: Uma das faturas está paga
+              value:
+                success: false
+                code: 3
+                state: '20000'
+                message: Invoice|Paid
+                info: Internal Failure
+    '400':
+      description: Parâmetros inválidos, ou fatura já registrada
+      content:
+        application/json:
+          examples:
+            parametro:
+              summary: Lista inválida
+              value:
+                success: false
+                errors:
+                  - id: invoice_pk
+                    msg: Invalid|4
+                code: 4
+            registrada:
+              summary: Fatura já registrada
+              value:
+                success: false
+                code: 3
+                message: Invoice|Released|1201
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

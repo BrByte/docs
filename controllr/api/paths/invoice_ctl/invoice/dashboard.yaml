@@ -1,0 +1,130 @@
+post:
+  tags:
+    - Área do Cliente
+  operationId: invoiceCtlInvoiceDashboard
+  summary: Resumir as faturas do cliente
+  description: |
+    Devolve numa única linha o resumo financeiro do cliente logado: quantidade e soma das faturas, das vencidas, das a vencer, das em aberto e das pagas, e as datas de vencimento e de pagamento mais antigas e mais recentes.
+    Entram as faturas não excluídas, visíveis na área do cliente e já liberadas ou pagas.
+    Uma fatura é vencida quando está em aberto e o vencimento é anterior a hoje; no dia do vencimento ela conta como a vencer.
+    As somas usam o valor da fatura, menos a soma das pagas, que usa o valor pago.
+    `where` restringe as faturas antes do resumo, por exemplo a um contrato ou a um período de vencimento.
+    Um cliente sem faturas recebe `results` vazio e `total` 0.
+
+    **Acesso:** área do cliente; permissão `invoice_ctl/invoice/dashboard`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"contract_pk","oper":5,"value":10}]'
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: '`1` com o resumo, `0` quando o cliente não tem faturas que entram no resumo.'
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    client_pk:
+                      type: number
+                      description: O cliente logado.
+                    invoice_count_total:
+                      type: number
+                      description: Quantidade de faturas.
+                    invoice_sum_total:
+                      type: string
+                      description: Soma do valor das faturas.
+                    invoice_count_late:
+                      type: number
+                      description: Faturas em aberto com vencimento anterior a hoje.
+                    invoice_sum_late:
+                      type: string
+                      description: Soma do valor das faturas vencidas.
+                    invoice_count_future:
+                      type: number
+                      description: Faturas em aberto que vencem hoje ou depois.
+                    invoice_sum_future:
+                      type: string
+                      description: Soma do valor das faturas a vencer.
+                    invoice_count_open:
+                      type: number
+                      description: Faturas em aberto, vencidas ou não.
+                    invoice_sum_open:
+                      type: string
+                      description: Soma do valor das faturas em aberto.
+                    invoice_count_paid:
+                      type: number
+                      description: Faturas pagas.
+                    invoice_sum_paid:
+                      type: string
+                      description: Soma do valor pago.
+                    invoice_date_due_open:
+                      type:
+                        - string
+                        - 'null'
+                      description: Vencimento mais antigo entre as faturas em aberto, `AAAA-MM-DD`.
+                    invoice_date_due_late:
+                      type:
+                        - string
+                        - 'null'
+                      description: Vencimento mais antigo entre as faturas vencidas.
+                    invoice_date_due_first:
+                      type: string
+                      description: Primeiro vencimento.
+                    invoice_date_due_last:
+                      type: string
+                      description: Último vencimento.
+                    invoice_date_credit_first:
+                      type:
+                        - string
+                        - 'null'
+                      description: Primeiro pagamento, `AAAA-MM-DD HH:MM:SS`.
+                    invoice_date_credit_last:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último pagamento, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - client_pk: 5
+                invoice_count_total: 12
+                invoice_sum_total: '1198.80'
+                invoice_count_late: 1
+                invoice_sum_late: '99.90'
+                invoice_count_future: 1
+                invoice_sum_future: '99.90'
+                invoice_count_open: 2
+                invoice_sum_open: '199.80'
+                invoice_count_paid: 10
+                invoice_sum_paid: '999.00'
+                invoice_date_due_open: '2026-06-10'
+                invoice_date_due_late: '2026-06-10'
+                invoice_date_due_first: '2025-09-10'
+                invoice_date_due_last: '2026-07-10'
+                invoice_date_credit_first: '2025-09-08 10:12:00'
+                invoice_date_credit_last: '2026-05-09 14:30:00'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,158 @@
+post:
+  tags:
+    - Email
+  operationId: controllrctlEmailCreate
+  summary: Cadastrar e-mail de cliente
+  description: |
+    Cadastra um e-mail num cliente.
+    `client_email_type` diz para que o e-mail é usado: os envios de marketing vão só para e-mails com o uso marketing, e os de faturas e cobranças só para os com esse uso; nos dois casos, só para e-mails ativados.
+    Sem `client_email_sva`, `client_email_status` e `client_email_valid`, o e-mail nasce enviado às integrações, ativado e validado.
+    O mesmo endereço não pode ser cadastrado duas vezes no mesmo cliente: a repetição responde `success: false` com `code` 3.
+    Devolve o e-mail cadastrado em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/email/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            client_pk:
+              type: number
+              description: Cliente dono do e-mail.
+              example: 1042
+            client_email_identification:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Identificação do e-mail, como "Principal" ou "Financeiro".
+              example: Principal
+            client_email_address:
+              type: string
+              maxLength: 128
+              description: Endereço de e-mail válido.
+              example: cliente@example.com
+            client_email_type:
+              type: number
+              enum:
+                - 1
+                - 2
+                - 3
+              description: |
+                Usos do e-mail, somados.
+                `1` - marketing.
+                `2` - faturas e cobranças.
+                `3` - os dois.
+              example: 3
+            client_email_sva:
+              type: number
+              minimum: 0
+              maximum: 2
+              description: '`1` envia o e-mail às integrações de serviços adicionais (SVA), `0` não. Sem o campo, `1`.'
+              example: 1
+            client_email_status:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Sem o campo, `1`.
+                `0` - desativado.
+                `1` - ativado.
+                `2` - removido pelo cliente.
+              example: 1
+            client_email_valid:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: '`1` validado, `0` não validado. Sem o campo, `1`.'
+              example: 1
+            client_email_code:
+              type: string
+              maxLength: 16
+              description: Código de validação do e-mail.
+              example: ''
+          required:
+            - client_pk
+            - client_email_identification
+            - client_email_address
+            - client_email_type
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    client_email_pk:
+                      type: number
+                      description: Identificador do e-mail criado.
+                    client_email_date_cad:
+                      type: string
+                    client_email_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                    client_email_identification:
+                      type: string
+                    client_email_address:
+                      type: string
+                    client_email_type:
+                      type: number
+                    client_email_sva:
+                      type: number
+                    client_email_status:
+                      type: number
+                    client_email_valid:
+                      type: number
+                    client_email_code:
+                      type:
+                        - string
+                        - 'null'
+                    client_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - client_email_pk: 52
+                client_email_date_cad: '2026-02-01 10:00:00'
+                client_email_date_edt: null
+                client_email_identification: Principal
+                client_email_address: cliente@example.com
+                client_email_type: 3
+                client_email_sva: 1
+                client_email_status: 1
+                client_email_valid: 1
+                client_email_code: ''
+                client_pk: 1042
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: client_email_address
+                msg: Invalid E-mail
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

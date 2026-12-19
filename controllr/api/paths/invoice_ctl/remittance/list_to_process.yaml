@@ -1,0 +1,214 @@
+post:
+  tags:
+    - Remessa Bancária
+  operationId: invoiceCtlRemittanceListToProcess
+  summary: Listar faturas para remessa
+  description: |
+    Lista as faturas não excluídas de formas de pagamento por boleto com remessa CNAB (não gateway), para escolher as que entram num arquivo de `/invoice_ctl/remittance/export`.
+    Faturas sem forma de pagamento não aparecem.
+    Filtre com [where](#where), por exemplo pela forma de pagamento e por `invoice_remittance_status` 0 para ver só as que ainda não foram enviadas, e pagine com `start` e `limit`.
+    No filtro, o cliente, o contrato, o endereço e a forma de pagamento precisam ser escritos como no exemplo; sem o prefixo a consulta falha por ambiguidade.
+
+    Cada fatura vem com o cliente, o contrato, o endereço do contrato e a forma de pagamento.
+    Não aplica restrição por escritório nem por forma de pagamento.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/remittance/list_to_process`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"invoice.bank_account_pk","oper":5,"value":4},{"field":"AND"},{"field":"invoice_remittance_status","oper":5,"value":0},{"field":"AND"},{"field":"invoice_date_credit","oper":7,"value":null}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: invoice_date_due
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de faturas que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    invoice_pk:
+                      type: number
+                    invoice_document_number:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_nosso_num:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nosso número; só faturas com ele entram na remessa.
+                    invoice_amount_document:
+                      type: string
+                    invoice_amount_paid:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_date_due:
+                      type: string
+                      description: Vencimento, `AAAA-MM-DD`.
+                    invoice_date_credit:
+                      type:
+                        - string
+                        - 'null'
+                      description: Pagamento, `AAAA-MM-DD`; nulo enquanto em aberto.
+                    invoice_remittance_status:
+                      type: number
+                      description: |
+                        Situação de remessa.
+                        `0` - remessa não gerada.
+                        `1` - remessa gerada.
+                        `2` - remessa aceita pelo banco.
+                        `3` - remessa recusada pelo banco.
+                    invoice_remittance_date_emission:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quando a fatura entrou na última remessa.
+                    invoice_nf_date_emitted:
+                      type:
+                        - string
+                        - 'null'
+                    client_pk:
+                      type: number
+                    client_status:
+                      type: number
+                    client_type:
+                      type: number
+                    client_doc1:
+                      type: string
+                      description: CPF ou CNPJ.
+                    client_doc2:
+                      type: string
+                    client_name:
+                      type: string
+                    client_complete_name:
+                      type: string
+                    client_username:
+                      type: string
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                    contract_number:
+                      type:
+                        - number
+                        - 'null'
+                    address_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Endereço do contrato.
+                    address:
+                      type:
+                        - string
+                        - 'null'
+                    address_number:
+                      type:
+                        - string
+                        - 'null'
+                    address_neighborhood:
+                      type:
+                        - string
+                        - 'null'
+                    address_completation:
+                      type:
+                        - string
+                        - 'null'
+                    address_province:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cidade.
+                    address_state:
+                      type:
+                        - string
+                        - 'null'
+                    address_zipcode:
+                      type:
+                        - string
+                        - 'null'
+                    bank_account_pk:
+                      type: number
+                      description: Forma de pagamento da fatura.
+                    bank_account_code:
+                      type: string
+                      description: Código do banco.
+                    bank_account_identification:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - invoice_pk: 1201
+                invoice_document_number: '00001010'
+                invoice_nosso_num: '000000000001201'
+                invoice_amount_document: '99.90'
+                invoice_amount_paid: null
+                invoice_date_due: '2026-07-10'
+                invoice_date_credit: null
+                invoice_remittance_status: 0
+                invoice_remittance_date_emission: null
+                invoice_nf_date_emitted: null
+                client_pk: 5
+                client_status: 1
+                client_type: 0
+                client_doc1: '00000000000'
+                client_doc2: ''
+                client_name: Cliente
+                client_complete_name: Cliente Exemplo
+                client_username: cliente.exemplo
+                contract_pk: 10
+                contract_number: 10
+                address_pk: 5
+                address: Rua Exemplo
+                address_number: '100'
+                address_neighborhood: Centro
+                address_completation: ''
+                address_province: São Paulo
+                address_state: SP
+                address_zipcode: '01000000'
+                bank_account_pk: 4
+                bank_account_code: '237'
+                bank_account_identification: Boleto Bradesco
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

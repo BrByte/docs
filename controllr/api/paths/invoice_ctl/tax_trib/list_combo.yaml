@@ -1,0 +1,84 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxTribListCombo
+  summary: Listar regras de tributação para seleção
+  description: |
+    Lista as regras de tributação só com o identificador, o nome e a cor, para preencher seletores.
+    Traz ativas e inativas; o filtro pode usar `tax_trib_active` mesmo sem o campo na resposta.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax_trib/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"tax_trib_active","oper":5,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: tax_trib_name
+            dir:
+              type: string
+              enum: [ASC, DESC]
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de regras que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tax_trib_pk:
+                      type: number
+                      description: Identificador da regra.
+                    tax_trib_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome.
+                    tax_trib_color:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cor.
+          example:
+            success: true
+            total: 1
+            results:
+              - tax_trib_pk: 12
+                tax_trib_name: Internet - SCM
+                tax_trib_color: '#26935D'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

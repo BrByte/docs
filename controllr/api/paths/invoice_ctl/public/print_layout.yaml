@@ -1,0 +1,79 @@
+post:
+  tags:
+    - Área do Cliente
+  operationId: invoiceCtlPublicPrintLayout
+  summary: Imprimir a fatura por link assinado
+  description: |
+    Devolve a página HTML pronta para impressão de uma fatura, ou de todas as faturas de um carnê, sem login.
+    É a página que abre nos links curtos que o sistema envia ao cliente: `/p/inv` (fatura), `/p/cob` (boleto), `/p/rec` (recibo), `/p/crt` (carnê) e `/p/cns` (consulta), todos com `?sd=<código>`.
+
+    A fatura é identificada só pelo código assinado do link, em `sign_data` ou `sd`: é o valor `sd` dos links `invoice_cript_link` e `invoice_print_link` de `/invoice_ctl/invoice/list_info`, ou do link de `/invoice_ctl/public/print_consult`.
+    O código leva o cliente e a fatura ou o carnê; com carnê, vêm todas as faturas do carnê, e o documento só é encontrado se for daquele cliente.
+    O link não expira e serve para quem o tiver: trate-o como a própria fatura.
+
+    O modelo da página vem do cabeçalho `X-Request-URI`, que os links curtos já definem: 0 fatura, 1 boleto, 2 recibo, 3 carnê, 4 capa, 5 consulta.
+    O conteúdo é o do modelo de impressão da fatura, cadastrado em `/invoice_ctl/invoice_layout/list`, com o código de barras desenhado na página; cada fatura sai em página própria nos modelos fatura e boleto.
+
+    Responde HTML, não JSON.
+    Quando o código não é de nenhuma fatura do cliente, redireciona (302) para a lista de faturas da área do cliente, `/client/invoice`.
+    Sem `sign_data` nem `sd` a resposta é o JSON `FAILURE: Need SignedData`; um código que não pode ser lido responde `FAILURE: Decode SignedData`.
+
+    **Acesso:** área do cliente.
+  security: []
+  parameters:
+    - name: X-Request-URI
+      in: header
+      required: false
+      description: |
+        Modelo da página; os links curtos já o enviam.
+        0 ou ausente: fatura.
+        1: boleto.
+        2: recibo.
+        3: carnê.
+        4: capa.
+        5: consulta (código gerado por `/invoice_ctl/public/print_consult`).
+      schema:
+        type: number
+        minimum: 0
+        maximum: 5
+      example: 1
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            sign_data:
+              type: string
+              description: Código assinado do link, que identifica o cliente e a fatura ou o carnê; obrigatório, ou envie `sd`.
+              example: xV4tldhY425+dUwbO+IKIp6uXxtIa8XpuMhA/DKNcGpueNOzkeJ12p/ZEUpKzd2jzVHetLPVnvHCj6JANg==
+            sd:
+              type: string
+              description: Nome curto de `sign_data`, como aparece nos links; usado quando `sign_data` não vem.
+              example: xV4tldhY425+dUwbO+IKIp6uXxtIa8XpuMhA/DKNcGpueNOzkeJ12p/ZEUpKzd2jzVHetLPVnvHCj6JANg==
+            sort:
+              type: string
+              description: Campo da fatura pelo qual ordenar as páginas de um carnê, como `invoice_date_due`.
+              example: invoice_date_due
+            dir:
+              type: string
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: Página HTML pronta para impressão.
+      content:
+        text/html:
+          schema:
+            type: string
+    '302':
+      description: Nenhuma fatura do cliente com esse código; redireciona para `/client/invoice`.
+    default:
+      description: Código ausente ou ilegível, ou falha de banco de dados.
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 'FAILURE: Decode SignedData'

@@ -1,0 +1,2835 @@
+openapi: 3.1.0
+info:
+  version: "2.0"
+  title: API ISP Controllr
+  license:
+    name: Termos de Uso
+    url: "https://controllr.brbyte.com/about/eula"
+  contact:
+    name: Suporte
+    url: "https://controllr.brbyte.com/"
+    email: "software@brbyte.com"
+  description: |
+    # Introdução
+
+    Bem vindo a documentação API do Controllr, aqui você irá encontrar informações sobre funcionalidade e parâmetros
+    dos endpoints de nossa API.
+
+    Em seguida temos algumas informações gerais para estar compreendendo melhor nossa documentação.
+
+    # Teste das requisições
+
+    Por aqui é possível realizar teste das requisições, verificando assim se os parâmetros enviados estão corretos.
+    Por padrão está configurado para as requisições serem feitas no servidor de Demonstração do Controllr, onde pode estar utilizando para usuário e senha: demo. Caso queira pode ser
+    alterado para outro servidor na parte de [``API Servers``](#servers) e inserir os dados de autenticação em [``Authentication``](#auth).
+
+    Caso esteja utilizando está página em ``HTTPS`` os testes das requisições devem ser feitos à um outro servidor via ``HTTPS também``,
+    por padrão a porta da área administrativa do ISP Controllr em HTTPS é a ``8443`` e ``443`` para acesso do cliente. O mesmo ocorre
+    para requisições em ``HTTP``, onde a porta padrão do Controllr é ``8080`` e ``80``, para a área administrativa
+    e do cliente respectivamente, onde deve-se utilizar está página em HTTP.
+
+    <br>
+    <div style="background-color: #515151;padding: 12px 0px 12px 12px;border-left: 5px solid #F90258;">
+      Caso não seja feito desse modo, irá gerar um erro na requisição e no console do seu navegador, Failed to fetch (CORS or Network Issue),
+      e a requisição não será realizada.
+    </div>
+    <br>
+
+    ## Paramêtro where
+    Com o where podemos fazer filtro dos dados que queremos, por exemplo fazer uma busca por cliente onde o CPF é 123.456.789-09, ou pelo código da cobrança.
+
+    Nem todos os endpoints suportam o paramêtro where, os que que suportam estarão descritos como paramêtro.
+
+    ### Exemplo
+    >  [{/"field/":/"coluna_da_tabela/",/"oper/":10,/"value/":/"valor_que_deseja_buscar/"},{/"field/":/"AND/"},{/"field/":/"coluna_da_tabela/",/"oper/":5,/"value/":0}]
+
+    A seguir temos uma tabela com os códigos da operação que devem ser utilizados no paramêtro "oper"
+
+    | Código| Operação                       | Exemplo
+    | ------| ------------------------------ |-----------------------------------------------------------------------------
+    | 0     | OPER_NONE                      | [ ] NONE
+    | 1     | OPER_LESS_THAN                 | < LESS THAN
+    | 2     | OPER_GREATER_THAN              | > GREATER THAN
+    | 3     | OPER_LESS_THAN_OR_EQUAL_TO     | <= LESS THAN OR EQUAL TO
+    | 4     | OPER_GREATER_THAN_OR_EQUAL_TO  | >= GREATER THAN OR EQUAL TO
+    | 5     | OPER_EQUAL                     | = EQUAL
+    | 6     | OPER_NOT_EQUAL                 | != NOT EQUAL
+    | 7     | OPER_IS                        | IS (NULL, TRUE)
+    | 8     | OPER_IS_NOT                    | IS NOT (NULL, TRUE)
+    | 9     | OPER_LIKE                      | LIKE (value%)
+    | 10    | OPER_ILIKE                     | ILIKE (%value%)
+    | 11    | OPER_INET_IS_LESS_THAN         | IS LESS THAN inet '192.168.1.5' < inet '192.168.1.6'
+    | 12    | OPER_INET_IS_LESS_THAN_OR_EQUAL| IS LESS THAN OR EQUAL inet '192.168.1.5' <= inet '192.168.1.5'
+    | 13    | OPER_INET_EQUALS               | EQUALS inet '192.168.1.5' = inet '192.168.1.5'
+    | 14    | OPER_INET_IS_GREATER_OR_EQUAL  | IS GREATER OR EQUAL inet '192.168.1.5' >= inet '192.168.1.5'
+    | 15    | OPER_INET_IS_GREATER_THAN      | IS GREATER THAN inet '192.168.1.5' > inet '192.168.1.4'
+    | 16    | OPER_INET_IS_NOT_EQUAL         | IS NOT EQUAL inet '192.168.1.5' <> inet '192.168.1.4'
+    | 17    | OPER_INET_IS_CONT_W            | IS CONTAINED WITHIN inet '192.168.1.5' << inet '192.168.1/24'
+    | 18    | OPER_INET_IS_CONT_W_OR_EQUALS  | IS CONTAINED WITHIN OR EQUALS inet '192.168.1/24' <<= inet '192.168.1/24'
+    | 19    | OPER_INET_CONT                 | CONTAINS inet '192.168.1/24' >> inet '192.168.1.5'
+    | 20    | OPER_INET_CONT_OR_EQUALS       | CONTAINS OR EQUALS inet '192.168.1/24' >>= inet '192.168.1/24'
+    | 21    | OPER_IN                        | IN (0,1,2,3,4,...)
+    | 22    | OPER_CONTAINS                  | CONTAINS ARRAY[1,4,3] @> ARRAY[3,1]
+    | 23    | OPER_CONTAINED                 | IS CONTAINED ARRAY[2,7] <@ ARRAY[1,7,4,2,6]
+    | 24    | OPER_OVERLAP                   | OVERLAP ARRAY[1,4,3] && ARRAY[2,1]
+    | 25    | OPER_BIT_AND                   | bitwise AND B'10001' & B'01101' 00001
+    | 26    | OPER_BIT_OR                    | bitwise OR B'10001' | B'01101' 11101
+    | 27    | OPER_BIT_XOR                   | bitwise XOR B'10001' # B'01101' 11100
+    | 28    | OPER_BIT_NOT                   | bitwise NOT ~ B'10001'  01110
+    | 29    | OPER_BIT_CONCAT                | concatenation B'10001' || B'011'  10001011
+
+    ## Paginação
+
+    Caso queira pode estar limitando a quantidade de resultados, iniciando ou páginando a lista de resposatas caso seja uma lista muito grande.
+
+    | Parametro | Tipo      | Descrição
+    | ----------| --------- |-----------------------------------------------------------------------------
+    | page      | number    | Número da páginas a ser retornada.
+    | start     | number    | Inicio da listagem dos itens, com inicio em  zero, de acordo com a ordenação.
+    | limit     | number    | Limite de itens a serem listados. 
+
+    <br>
+    <div style="background-color: #515151;padding: 12px 0px 12px 12px;">
+      Caso a requisição retorne menos itens que o limite, não há itens á mais a serem retornados.
+    </div>
+    <br>
+
+    ## Ordenação
+
+    É possivel estar ordenando os itens da requisição de acordo com os parâmetros de resposta
+
+    | Parametro | Tipo      | Descrição
+    | ----------| --------- |-----------------------------------------------------------------------------
+    | sort      | string    | Direção da ordenação.
+    | dir       | string    | Inicio da listagem dos itens baseado na ordenação. ASC - Ascendente, DESC - Descendente
+
+servers:
+  - url: "{scheme}://{dominio}:{porta}"
+    variables:
+      scheme:
+        enum:
+          - https
+          - http
+        default: http
+      dominio:
+        default: "demo.controllr.com.br"
+      porta:
+        default: "8080"
+tags:
+  - name: Login
+    description: Descrição do processo de login no sistema
+
+  - name: Cliente
+    description: |
+      Acesso as informações relacionadas ao cadastro do cliente.
+      Aqui você pode obter informações sobre como listar, criar, deletar, ver total de clientes, entre outras informações relacionadas.
+
+  - name: Endereço
+    description: |
+      Acesso as informações relacionadas aos endereços de clientes cadastrados.
+      Aqui você pode obter informações sobre como listar, criar e deletar os endereços.
+
+  - name: Telefone
+    description: |
+      Acesso as informações relacionadas aos telefones de clientes cadastrados.
+      Aqui você pode obter informações sobre como listar, criar e deletar os telefones.
+
+  - name: Email
+    description: |
+      Acesso as informações relacionadas aos email de clientes cadastrados.
+      Aqui você pode obter informações sobre como listar, criar e deletar os emails.
+
+  - name: Contrato
+    description: |
+      No contrato é realizado o cadastro dos serviços prestados, cada cliente pode ter mais de um contrato,
+      assim como mais de um serviço por contrato. 
+
+      Para listar as informações como do Cliente, endereço, perfil, entre outras informações especificas do contrato, 
+      pode estar utilizando o [listar](#post-/controllrctl/contract/list).
+      Caso queira criar um novo contrato veja o endpoint [criar](#post-/controllrctl/contract/create) ou o 
+      [atualizar](#post-/controllrctl/contract/update), para atulizar algum dado do contrato, como data de vencimento.  
+
+      No endpoint [detalhes do contrato](#post-/controllrctl/contract_details/list) é possível estar vendo todos os 
+      serviços adicionados ao contrato, como cobranças, descontos, integrações e as autenticações.
+
+      Pode estar [criando](#post-/controllrctl/contract_details/create) e [removendo](#post-/controllrctl/contract_details/delete),
+      nos respectivos endpoints.
+
+  - name: Itens do Contrato
+    description: |
+      Acesso as informações relacionadas ao cadastro dos itens do contrato.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Perfil do Contrato
+    description: |
+      Acesso as informações relacionadas ao cadastro do perfil.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Anotações do Cliente
+    description: |
+      Acesso as informações relacionadas ao cadastro das anotações dos clientes.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Categorias de Cliente
+    description: |
+      Acesso as informações relacionadas ao cadastro das categorias dos clientes.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Interessados
+    description: |
+      Acesso as informações relacionadas ao cadastro dos clientes interessados.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Feriados
+    description: |
+      Acesso as informações relacionadas ao cadastro dos feriados, utilizado em outras partes do sistema, como em perfil do contrato.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Loteria Promoção
+    description: |
+      Acesso as informações relacionadas ao cadastro das Promoções.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Cobranças
+    description: |
+      Acesso as informações relacionadas as cobranças.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Item de Cobrança
+    description: |
+      Acesso as informações relacionadas aos itens (cobranças, descontos, etc) que compõe as cobranças.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Cobranças Observação
+    description: |
+      Acesso as informações relacionadas as cobranças em observações.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Formas de Pagamento
+    description: |
+      Acesso as informações das formas de pagamento.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Contas
+    description: |
+      Acesso as informações das contas do provedor, como pagamento de funcionários, ou despesas do escritório, como água, luz e máteriais do dia a dia.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Fluxo de Caixa
+    description: |
+      Acesso as informações dos fluxo de caixa.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Carnês
+    description: |
+      Acesso as informações dos carnês.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Cheques
+    description: |
+      Acesso as informações dos cheques.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Nota Fiscal
+    description: |
+      Acesso as informações das notas fiscais.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Campanha de Cobrança
+    description: |
+      Acesso as informações da Campanha de Cobrança.
+      Aqui você pode obter informações sobre como listar, entre outras informações relacionadas.
+
+  - name: Suporte Técnico
+    description: |
+      Acesso as informações relacionadas ao suporte técnico.
+      Aqui você pode obter informações sobre como listar, cadastrar, deletar, entre outras informações relacionadas.
+
+  - name: Ordem de Serviço
+    description: |
+      Acesso as informações relacionadas a ordem de serviço.
+      Aqui você pode obter informações sobre como listar, criar, cancelar, fechar, reabrir, entre outras informações relacionadas.
+
+  - name: Tarefas do Suporte
+    description: |
+      Acesso as informações relacionadas as tarefas do suporte.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Templates de Suporte
+    description: |
+      Acesso as informações relacionadas aos templates do suporte.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Categorias de Suporte
+    description: |
+      Acesso as informações relacionadas as categorias do suporte.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: CPE
+    description: |
+      Acesso as informações da CPE.
+      Aqui você pode obter informações sobre como listar, cadastrar, deletar, histórico de acesso, entre outras informações relacionadas.
+
+  - name: NAS
+    description: |
+      Acesso as informações dos dispositos NAS.
+      Aqui você pode obter informaçõeos sobre como listar, cadastrar, deletar, entre outras informações relacionadas.
+
+  - name: Fibra Registrada
+    description: |
+      ONUs nas OLTs: listar as autorizadas e as que aguardam autorização, autorizar e remover.
+      Também aplica na ONU a configuração da WAN, do acesso web e do Wi-Fi, renomeia e reinicia, importa cadastros por CSV e copia ONUs de uma OLT para outra.
+
+  - name: Plano
+    description: |
+      Acesso as informações relacionadas ao plano.
+      Aqui você pode obter informações sobre como listar, deletar, entre outras informações relacionadas.
+
+  - name: Pool
+    description: |
+      Acesso as informações relacionadas ao pool.
+      Aqui você pode obter informações sobre como listar, deletar, entre outras informações relacionadas.
+
+  - name: Ponto de Distribuição
+    description: |
+      Acesso as informações relacionadas ao ponto de distribuição.
+      Aqui você pode obter informações sobre como listar, deletar, entre outras informações relacionadas.
+
+  - name: Setor de Distribuição
+    description: |
+      Acesso as informações relacionadas ao setor de distribuição.
+      Aqui você pode obter informações sobre como listar, deletar, entre outras informações relacionadas.
+
+  - name: Escritório
+    description: |
+      Acesso as informações do escritório.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Funcionário
+    description: |
+      Acesso as informações do funcionário.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Depósito
+    description: |
+      Acesso as informações dos depósitos.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Usuário do Depósito
+    description: |
+      Acesso as informações dos usuário do depósitos.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Fabricante
+    description: |
+      Acesso as informações dos fabricantes relacionados ao estoque.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Fornecedor
+    description: |
+      Acesso as informações do fornecedor.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Equipamentos
+    description: |
+      Acesso as informações dos equipamentos.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Produtos
+    description: |
+      Acesso as informações dos produtos destinados a venda.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Item da Venda
+    description: |
+      Acesso as informações dos itens da venda.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Venda
+    description: |
+      Acesso as informações de venda.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Modelos
+    description: |
+      Acesso as informações dos modelos de produtos e equipamentos.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Categoria do Estoque
+    description: |
+      Acesso as informações das categorias do estoque
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Controle de Estoque
+    description: |
+      Acesso as informações do controle
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Template de Estoque
+    description: |
+      Modelos de impressão usados pelos equipamentos do estoque, como etiquetas e termos de comodato.
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Área do Cliente
+    description: |
+      Acesso os endpoints do cliente.
+      Aqui você pode obter informações destinada aos clientes, como lista com menos informações e ações que podem ser realizadas, definidas através das configurações, pelos clientes.
+  
+  - name: Anexo do Suporte
+    description: |
+      Acesso as informações do Anexo
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+    
+  - name: Reserva
+    description: |
+      Acesso as informações do reserva
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Tópico
+    description: |
+      Acesso as informações do tópico
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Op
+    description: |
+      Acesso as informações do Op
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Clientes Ordem de Serviço
+    description: |
+      Acesso as informações dos Clientes Ordem de Serviço
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+  
+  - name: Configuração do Suporte
+    description: |
+      Acesso as informações da configuração do suporte.
+  
+  - name: Cidades
+    description: |
+      Acesso as informações das Cidades dos Clientes
+      Aqui você pode obter informações sobre como listar, criar entre outras informações relacionadas.
+
+  - name: Cliente Lead
+    description: |
+      Acesso as informações dos Clientes Lead
+      Aqui você pode obter informações sobre como listar, criar entre outras informações relacionadas.
+
+  - name: Combos de Serviço
+    description: |
+      Acesso as informações dos Combos de Serviço
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: DICI
+    description: |
+      Acesso as informações dos DICI
+      Aqui você pode obter informações sobre como listar, criar, deletar, entre outras informações relacionadas.
+
+  - name: Informações do Sistema
+    description: |
+      Dados gerais da instalação e números do dashboard administrativo.
+
+  - name: Configuração do Sistema
+    description: |
+      Parâmetros gerais do Controllr, endereços do provedor e agendamentos do cron.
+
+  - name: Estados
+    description: |
+      Unidades federativas usadas nos cadastros de endereço.
+
+  - name: Serviços
+    description: |
+      Serviços e produtos que compõem os combos vendidos ao cliente.
+
+  - name: Itens do Combo
+    description: |
+      Itens que formam cada combo de serviço.
+
+  - name: Modelos de Contrato
+    description: |
+      Modelos usados para gerar o texto dos contratos.
+
+  - name: Detalhes do Contrato
+    description: |
+      Itens e valores que compõem cada contrato.
+
+  - name: Avisos de Contrato
+    description: |
+      Avisos e notificações vinculados a um contrato.
+
+  - name: Assinatura de Contrato
+    description: |
+      Coleta e conferência da assinatura digital dos contratos.
+
+  - name: Dia de Pagamento
+    description: |
+      Dias de vencimento disponíveis para os contratos.
+
+  - name: Loteria Cupom
+    description: |
+      Cupons emitidos pelas promoções de loteria.
+
+  - name: Comodato
+    description: |
+      Equipamentos cedidos ao cliente em regime de comodato.
+
+  - name: Relatório de Bloqueio
+    description: |
+      Relatórios de bloqueio e desbloqueio de clientes.
+
+  - name: Contatos do Site
+    description: |
+      Mensagens recebidas pelo formulário de contato do site.
+
+  - name: Integrações Externas
+    description: |
+      Integrações com sistemas de terceiros.
+
+  - name: Informações de Cobranças
+    description: |
+      Números gerais e dashboard do módulo financeiro.
+
+  - name: Configuração de Cobranças
+    description: |
+      Parâmetros gerais da emissão e da cobrança.
+
+  - name: Layout de Cobrança
+    description: |
+      Layouts de impressão do boleto e do carnê.
+
+  - name: Grupos da Forma de Pagamento
+    description: |
+      Agrupamento das formas de pagamento por finalidade.
+
+  - name: Usuários da Forma de Pagamento
+    description: |
+      Credenciais e contas usadas por cada forma de pagamento.
+
+  - name: Operações de Pagamento
+    description: |
+      Operações registradas sobre uma cobrança, como baixa e estorno.
+
+  - name: Carteira de Pagamento
+    description: |
+      Carteiras de cobrança cadastradas nos bancos.
+
+  - name: Remessa de Pagamento
+    description: |
+      Lotes de pagamento enviados às formas de pagamento.
+
+  - name: Remessa Bancária
+    description: |
+      Arquivos de remessa gerados para o banco.
+
+  - name: Retorno Bancário
+    description: |
+      Processamento dos arquivos de retorno enviados pelo banco.
+
+  - name: Notificações de Gateway
+    description: |
+      Avisos de mudança de estado emitidos pelos gateways.
+
+  - name: Webhooks de Pagamento
+    description: |
+      Endpoints públicos que recebem as confirmações dos gateways de pagamento.
+
+  - name: Categorias de Contas
+    description: |
+      Categorias usadas para classificar contas a pagar e a receber.
+
+  - name: Relatórios Financeiros
+    description: |
+      Relatórios consolidados do módulo financeiro.
+
+  - name: Impressão em Lote
+    description: |
+      Geração em lote de boletos e carnês.
+
+  - name: Requisições em Andamento
+    description: |
+      Acompanhamento das requisições longas ainda em processamento.
+
+  - name: Dashboard do Suporte
+    description: |
+      Números gerais dos atendimentos abertos no suporte.
+
+  - name: Dashboard AAA
+    description: |
+      Números gerais do módulo AAA (autenticação RADIUS).
+
+  - name: Configuração AAA
+    description: |
+      Parâmetros gerais de configuração do AAA.
+
+  - name: Sessões Online
+    description: |
+      Sessões de clientes conectadas no momento, com opção de desconectar.
+
+  - name: Histórico de Sessões
+    description: |
+      Histórico das sessões encerradas dos clientes.
+
+  - name: Consumo
+    description: |
+      Consumo de tráfego dos clientes e sua configuração de coleta.
+
+  - name: Pool de IPs
+    description: |
+      Pools de endereços IP entregues aos clientes.
+
+  - name: Prefixo IP
+    description: |
+      Prefixos IP do provedor.
+
+  - name: ASN do CPE
+    description: |
+      Associação de ASN aos equipamentos (CPE) dos clientes.
+
+  - name: Alertas DDoS
+    description: |
+      Regras de alerta de ataques DDoS.
+
+  - name: Atributos RADIUS
+    description: |
+      Atributos RADIUS enviados aos concentradores.
+
+  - name: Fabricantes RADIUS
+    description: |
+      Fabricantes (vendors) de atributos RADIUS.
+
+  - name: Pacotes RADIUS
+    description: |
+      Pacotes RADIUS registrados para diagnóstico.
+
+  - name: Log AAA
+    description: |
+      Log de eventos do módulo AAA.
+
+  - name: Templates de NAS
+    description: |
+      Modelos de comandos executados nos concentradores (NAS).
+
+  - name: Perfis de Provisionamento
+    description: |
+      Perfis de provisionamento aplicados aos concentradores (NAS).
+
+  - name: Monitoramento do NAS
+    description: |
+      Informações coletadas dos concentradores (BGP, DHCP, PPP, hotspot, interfaces, logs).
+
+  - name: Integração MikroTik
+    description: |
+      Geração de configuração e backup para equipamentos MikroTik.
+
+  - name: Páginas de Mensagem
+    description: |
+      Páginas de aviso exibidas aos clientes (ex. bloqueio por inadimplência).
+
+  - name: Dashboard de Fibra
+    description: |
+      Números gerais do módulo de fibra óptica.
+
+  - name: OLT
+    description: |
+      Cadastro e controle das OLTs.
+
+  - name: Templates de ONU
+    description: |
+      Roteiros de comandos que o Controllr envia à OLT para configurar a WAN, o acesso web, o Wi-Fi, o nome ou a reinicialização das ONUs.
+
+  - name: Gerenciador de Fibra
+    description: |
+      Gerenciadores de OLT na nuvem, como o SmartOLT: cadastro, sincronização, zonas e tipos de ONU.
+
+  - name: Frota
+    description: |
+      Números gerais do módulo de frota.
+
+  - name: Rastreador
+    description: |
+      Rastreadores veiculares e seus comandos (alarme, bloqueio).
+
+  - name: Conexão GPRS
+    description: |
+      Conexões GPRS ativas dos rastreadores.
+
+  - name: Localização
+    description: |
+      Envio e consulta de localização.
+
+  - name: Manutenção de Frota
+    description: |
+      Manutenções dos veículos da frota.
+
+  - name: Categoria de Manutenção de Frota
+    description: |
+      Categorias usadas para classificar as manutenções da frota.
+
+  - name: Veículo
+    description: |
+      Cadastro dos veículos da frota, com retirada e devolução pelo operador.
+
+  - name: Modelo de Veículo
+    description: |
+      Modelos de veículos usados no cadastro da frota.
+
+  - name: Fabricante de Veículo
+    description: |
+      Fabricantes de veículos usados no cadastro dos modelos.
+
+  - name: Usuário de Veículo
+    description: |
+      Quais operadores podem usar cada veículo.
+
+  - name: Odômetro
+    description: |
+      Leituras de odômetro dos veículos, com anexos como a foto do painel.
+
+  - name: Rota
+    description: |
+      Rotas percorridas pelos veículos, montadas a partir das posições dos rastreadores.
+
+  - name: Ponto de Rota
+    description: |
+      Posições registradas ao longo de cada rota.
+
+  - name: Mensageria - Serviço
+    description: |
+      Estado do serviço de mensageria.
+
+  - name: Mensageria - Modelos
+    description: |
+      Modelos de mensagens do mensageiro.
+
+  - name: E-mail Marketing - Modelos
+    description: |
+      Modelos de e-mail marketing.
+
+  - name: E-mail Marketing - Contas
+    description: |
+      Contas SMTP que enviam os e-mails das campanhas e dos avisos automáticos, e o estado de cada uma.
+
+  - name: E-mail Marketing - Campanhas
+    description: |
+      Campanhas de envio de e-mail em massa.
+
+  - name: E-mail Marketing - Mensagens
+    description: |
+      Mensagens de e-mail enviadas ou na fila de envio, com a situação de cada uma.
+
+  - name: Mensageria - Canais
+    description: |
+      Canais de mensagens (provedores de SMS e de WhatsApp e o chat do site) por onde as mensagens saem e chegam, e o estado de cada um.
+
+  - name: Mensageria - Campanhas
+    description: |
+      Campanhas de envio de mensagens em massa pelos canais.
+
+  - name: Mensageria - Mensagens
+    description: |
+      Mensagens enviadas ou na fila de envio dos canais, com a situação de cada uma.
+
+  - name: Mensageria - Conversas
+    description: |
+      Atendimento das conversas: contatos, histórico de mensagens, envio, arquivos, transferência entre operadores e variáveis da conversa.
+
+  - name: Mensageria - Fluxos
+    description: |
+      Fluxos de atendimento automático: o roteiro que o robô segue nas conversas, com perguntas, opções, ações e a passagem para um atendente.
+
+  - name: Mensageria - Telefones de contato
+    description: |
+      Telefones de contato, cada um ligado a um operador.
+
+  - name: Contatos - E-mails
+    description: |
+      E-mails de contato, cada um ligado a um operador.
+
+  - name: Contatos - Grupos
+    description: |
+      Grupos de contatos.
+
+  - name: Mensageria - Notificações
+    description: |
+      Registro dos aparelhos do cliente que recebem notificações push no aplicativo.
+
+  - name: Mensageria - Público
+    description: |
+      Endpoints sem login: o chat do site, o verificador de e-mail e o webhook do WhatsApp Business.
+
+  - name: Aplicativo Mobile
+    description: |
+      Configuração do aplicativo mobile do provedor (menus, slides, imagens).
+
+  - name: Site do Provedor
+    description: |
+      Configuração do site do provedor (páginas, menus, posts, slides, planos).
+
+  - name: Site - Público
+    description: |
+      Endpoints públicos usados pelo site do provedor (cadastro de contato e interesse, manifest).
+          
+components:
+  $ref: components/securitySchemes/Authentication.yaml
+
+security:
+  - AutenticacaoBasica: []
+  - AutenticacaoCookie: []
+
+paths:
+  /login:
+    $ref: paths/login.yaml
+  /controllrctl/client/create:
+    $ref: paths/controllrctl/client/create.yaml
+  /controllrctl/client/update:
+    $ref: paths/controllrctl/client/update.yaml
+  /controllrctl/client/list:
+    $ref: paths/controllrctl/client/list.yaml
+  /controllrctl/client/delete:
+    $ref: paths/controllrctl/client/delete.yaml
+  /controllrctl/client/total:
+    $ref: paths/controllrctl/client/total.yaml
+  /controllrctl/client/import_csv:
+    $ref: paths/controllrctl/client/import_csv.yaml
+  /controllrctl/client/list_combo:
+    $ref: paths/controllrctl/client/list_combo.yaml
+  /controllrctl/client/enabled:
+    $ref: paths/controllrctl/client/enabled.yaml
+  /controllrctl/client/invoice_report:
+    $ref: paths/controllrctl/client/invoice_report.yaml
+  /controllrctl/client/lookup:
+    $ref: paths/controllrctl/client/lookup.yaml
+  /controllrctl/client/report:
+    $ref: paths/controllrctl/client/report.yaml
+  /controllrctl/client/send_mail:
+    $ref: paths/controllrctl/client/send_mail.yaml
+  /controllrctl/client/send_msg:
+    $ref: paths/controllrctl/client/send_msg.yaml
+  /controllrctl/client/set_multiple:
+    $ref: paths/controllrctl/client/set_multiple.yaml
+
+  /controllrctl/addresses/create:
+    $ref: paths/controllrctl/addresses/create.yaml
+  /controllrctl/addresses/update:
+    $ref: paths/controllrctl/addresses/update.yaml
+  /controllrctl/addresses/list:
+    $ref: paths/controllrctl/addresses/list.yaml
+  /controllrctl/addresses/list_combo:
+    $ref: paths/controllrctl/addresses/list_combo.yaml
+  /controllrctl/addresses/delete:
+    $ref: paths/controllrctl/addresses/delete.yaml
+  /controllrctl/addresses/report:
+    $ref: paths/controllrctl/addresses/report.yaml
+  /controllrctl/addresses/toggle_default:
+    $ref: paths/controllrctl/addresses/toggle_default.yaml
+
+  /controllrctl/phone/create:
+    $ref: paths/controllrctl/phone/create.yaml
+  /controllrctl/phone/update:
+    $ref: paths/controllrctl/phone/update.yaml
+  /controllrctl/phone/list:
+    $ref: paths/controllrctl/phone/list.yaml
+  /controllrctl/phone/list_combo:
+    $ref: paths/controllrctl/phone/list_combo.yaml
+  /controllrctl/phone/delete:
+    $ref: paths/controllrctl/phone/delete.yaml
+
+  /controllrctl/email/create:
+    $ref: paths/controllrctl/email/create.yaml
+  /controllrctl/email/update:
+    $ref: paths/controllrctl/email/update.yaml
+  /controllrctl/email/list:
+    $ref: paths/controllrctl/email/list.yaml
+  /controllrctl/email/list_combo:
+    $ref: paths/controllrctl/email/list_combo.yaml
+  /controllrctl/email/delete:
+    $ref: paths/controllrctl/email/delete.yaml
+
+  /controllrctl/contract/create:
+    $ref: paths/controllrctl/contract/create.yaml
+  /controllrctl/contract/update:
+    $ref: paths/controllrctl/contract/update.yaml
+  /controllrctl/contract/list:
+    $ref: paths/controllrctl/contract/list.yaml
+  /controllrctl/contract/delete:
+    $ref: paths/controllrctl/contract/delete.yaml
+  /controllrctl/contract/total:
+    $ref: paths/controllrctl/contract/total.yaml
+  /controllrctl/contract/max_contract_number:
+    $ref: paths/controllrctl/contract/max_contract_number.yaml
+  /controllrctl/contract_details/list:
+    $ref: paths/controllrctl/contract_details/list.yaml
+  /controllrctl/contract_details/list_combo:
+    $ref: paths/controllrctl/contract_details/list_combo.yaml
+  /controllrctl/contract_details/multiple_change:
+    $ref: paths/controllrctl/contract_details/multiple_change.yaml
+  /controllrctl/contract_details/report_status:
+    $ref: paths/controllrctl/contract_details/report_status.yaml
+  /controllrctl/contract_details/report_type:
+    $ref: paths/controllrctl/contract_details/report_type.yaml
+  /controllrctl/contract/list_combo:
+    $ref: paths/controllrctl/contract/list_combo.yaml
+  /controllrctl/contract/apply_combo:
+    $ref: paths/controllrctl/contract/combo_apply.yaml
+  /controllrctl/contract/send_mail:
+    $ref: paths/controllrctl/contract/send_mail.yaml
+  /controllrctl/contract/send_msg:
+    $ref: paths/controllrctl/contract/send_msg.yaml
+  /controllrctl/contract/print/contract/{contract_pk}/client/{client_pk}/layout/{layout_pk}/value/{value}/pdf/{pdf}:
+    $ref: paths/controllrctl/contract/print.yaml
+
+  /controllrctl/contract/svclist:
+    $ref: paths/controllrctl/contract/svclist.yaml
+  /controllrctl/contract/cdrlist:
+    $ref: paths/controllrctl/contract/cdrlist.yaml
+  /controllrctl/contract/clear_sign:
+    $ref: paths/controllrctl/contract/clear_sign.yaml
+  /controllrctl/contract/import_csv:
+    $ref: paths/controllrctl/contract/import_csv.yaml
+  /controllrctl/contract/invoice_report:
+    $ref: paths/controllrctl/contract/invoice_report.yaml
+  /controllrctl/contract/report:
+    $ref: paths/controllrctl/contract/report.yaml
+  /controllrctl/contract/report_list:
+    $ref: paths/controllrctl/contract/report_list.yaml
+  /controllrctl/contract/report_total:
+    $ref: paths/controllrctl/contract/report_total.yaml
+  /controllrctl/contract/set_multiple:
+    $ref: paths/controllrctl/contract/set_multiple.yaml
+  /controllrctl/contract/toggle_status:
+    $ref: paths/controllrctl/contract/toggle_status.yaml
+
+  /controllrctl/contract_item/charge_add:
+    $ref: paths/controllrctl/contract_item/charge_add.yaml
+  /controllrctl/contract_item/discount_add:
+    $ref: paths/controllrctl/contract_item/discount_add.yaml
+  /controllrctl/contract_item/equipment_add:
+    $ref: paths/controllrctl/contract_item/equipment_add.yaml
+  /controllrctl/contract_item/state_update:
+    $ref: paths/controllrctl/contract_item/state_update.yaml
+  /controllrctl/contract_item/charge_update:
+    $ref: paths/controllrctl/contract_item/charge_update.yaml
+  /controllrctl/contract_item/discount_update:
+    $ref: paths/controllrctl/contract_item/discount_update.yaml
+  /controllrctl/contract_item/equipment_update:
+    $ref: paths/controllrctl/contract_item/equipment_update.yaml
+  /controllrctl/contract_item/charge_delete:
+    $ref: paths/controllrctl/contract_item/charge_delete.yaml
+  /controllrctl/contract_item/discount_delete:
+    $ref: paths/controllrctl/contract_item/discount_delete.yaml
+  /controllrctl/contract_item/equipment_delete:
+    $ref: paths/controllrctl/contract_item/equipment_delete.yaml
+  /controllrctl/contract_item/list:
+    $ref: paths/controllrctl/contract_item/list.yaml
+  /controllrctl/contract_item/list_combo:
+    $ref: paths/controllrctl/contract_item/list_combo.yaml
+  /controllrctl/contract_item/integration_add:
+    $ref: paths/controllrctl/contract_item/integration_add.yaml
+  /controllrctl/contract_item/integration_delete:
+    $ref: paths/controllrctl/contract_item/integration_delete.yaml
+  /controllrctl/contract_item/integration_update:
+    $ref: paths/controllrctl/contract_item/integration_update.yaml
+  /controllrctl/contract_item/send_mail:
+    $ref: paths/controllrctl/contract_item/send_mail.yaml
+  /controllrctl/contract_item/send_msg:
+    $ref: paths/controllrctl/contract_item/send_msg.yaml
+
+  /controllrctl/profile/create:
+    $ref: paths/controllrctl/profile/create.yaml
+  /controllrctl/profile/update:
+    $ref: paths/controllrctl/profile/update.yaml
+  /controllrctl/profile/list:
+    $ref: paths/controllrctl/profile/list.yaml
+  /controllrctl/profile/list_combo:
+    $ref: paths/controllrctl/profile/list_combo.yaml
+  /controllrctl/profile/delete:
+    $ref: paths/controllrctl/profile/delete.yaml
+  /controllrctl/profile/import_csv:
+    $ref: paths/controllrctl/profile/import_csv.yaml
+
+  /controllrctl/client_annotations/create:
+    $ref: paths/controllrctl/client_annotations/create.yaml
+  /controllrctl/client_annotations/delete:
+    $ref: paths/controllrctl/client_annotations/delete.yaml
+  /controllrctl/client_annotations/list:
+    $ref: paths/controllrctl/client_annotations/list.yaml
+  /controllrctl/client_annotations/annex_delete:
+    $ref: paths/controllrctl/client_annotations/annex_delete.yaml
+  /controllrctl/client_annotations/annex_upload:
+    $ref: paths/controllrctl/client_annotations/annex_upload.yaml
+  /controllrctl/client_annotations/annex_view/{client_pk}/{annotation_subject}/{file_name}:
+    $ref: paths/controllrctl/client_annotations/annex_view.yaml
+
+  /controllrctl/client_category/create:
+    $ref: paths/controllrctl/client_category/create.yaml
+  /controllrctl/client_category/update:
+    $ref: paths/controllrctl/client_category/update.yaml
+  /controllrctl/client_category/list:
+    $ref: paths/controllrctl/client_category/list.yaml
+  /controllrctl/client_category/list_combo:
+    $ref: paths/controllrctl/client_category/list_combo.yaml
+  /controllrctl/client_category/delete:
+    $ref: paths/controllrctl/client_category/delete.yaml
+
+  /controllrctl/client_lead/create:
+    $ref: paths/controllrctl/client_lead/create.yaml
+  /controllrctl/client_lead/delete:
+    $ref: paths/controllrctl/client_lead/delete.yaml
+  /controllrctl/client_lead/list:
+    $ref: paths/controllrctl/client_lead/list.yaml
+  /controllrctl/client_lead/update:
+    $ref: paths/controllrctl/client_lead/update.yaml
+  /controllrctl/client_lead/list_combo:
+    $ref: paths/controllrctl/client_lead/list_combo.yaml
+
+  /controllrctl/combo/create:
+    $ref: paths/controllrctl/combo/create.yaml
+  /controllrctl/combo/delete:
+    $ref: paths/controllrctl/combo/delete.yaml
+  /controllrctl/combo/list:
+    $ref: paths/controllrctl/combo/list.yaml
+  /controllrctl/combo/update:
+    $ref: paths/controllrctl/combo/update.yaml
+  /controllrctl/combo/list_combo:
+    $ref: paths/controllrctl/combo/list_combo.yaml
+  
+  /controllrctl/contract_tpl/create:
+    $ref: paths/controllrctl/contract_tpl/create.yaml
+  /controllrctl/contract_tpl/delete:
+    $ref: paths/controllrctl/contract_tpl/delete.yaml
+  /controllrctl/contract_tpl/list:
+    $ref: paths/controllrctl/contract_tpl/list.yaml
+  /controllrctl/contract_tpl/update:
+    $ref: paths/controllrctl/contract_tpl/update.yaml
+  /controllrctl/contract_tpl/list_combo:
+    $ref: paths/controllrctl/contract_tpl/list_combo.yaml
+
+  /controllrctl/dici/create:
+    $ref: paths/controllrctl/dici/create.yaml
+  /controllrctl/dici/delete:
+    $ref: paths/controllrctl/dici/delete.yaml
+  /controllrctl/dici/list:
+    $ref: paths/controllrctl/dici/list.yaml
+  /controllrctl/dici/update:
+    $ref: paths/controllrctl/dici/update.yaml
+  /controllrctl/dici/export:
+    $ref: paths/controllrctl/dici/export.yaml
+  /controllrctl/dici/list_item:
+    $ref: paths/controllrctl/dici/list_item.yaml
+
+  /controllrctl/client_interest/create:
+    $ref: paths/controllrctl/client_interest/create.yaml
+  /controllrctl/client_interest/update:
+    $ref: paths/controllrctl/client_interest/update.yaml
+  /controllrctl/client_interest/list:
+    $ref: paths/controllrctl/client_interest/list.yaml
+  /controllrctl/client_interest/delete:
+    $ref: paths/controllrctl/client_interest/delete.yaml
+  /controllrctl/client_interest/add:
+    $ref: paths/controllrctl/client_interest/add.yaml
+  /controllrctl/client_interest/convert:
+    $ref: paths/controllrctl/client_interest/convert.yaml
+
+  /controllrctl/holidays/create:
+    $ref: paths/controllrctl/holidays/create.yaml
+  /controllrctl/holidays/update:
+    $ref: paths/controllrctl/holidays/update.yaml
+  /controllrctl/holidays/list:
+    $ref: paths/controllrctl/holidays/list.yaml
+  /controllrctl/holidays/delete:
+    $ref: paths/controllrctl/holidays/delete.yaml
+
+  /controllrctl/lottery_promotion/create:
+    $ref: paths/controllrctl/lottery_promotion/create.yaml
+  /controllrctl/lottery_promotion/update:
+    $ref: paths/controllrctl/lottery_promotion/update.yaml
+  /controllrctl/lottery_promotion/list:
+    $ref: paths/controllrctl/lottery_promotion/list.yaml
+  /controllrctl/lottery_promotion/delete:
+    $ref: paths/controllrctl/lottery_promotion/delete.yaml
+  /controllrctl/lottery_promotion/list_combo:
+    $ref: paths/controllrctl/lottery_promotion/list_combo.yaml
+
+  /controllrctl/office/create:
+    $ref: paths/controllrctl/office/create.yaml
+  /controllrctl/office/update:
+    $ref: paths/controllrctl/office/update.yaml
+  /controllrctl/office/list:
+    $ref: paths/controllrctl/office/list.yaml
+  /controllrctl/office/list_combo:
+    $ref: paths/controllrctl/office/list_combo.yaml
+  /controllrctl/office/delete:
+    $ref: paths/controllrctl/office/delete.yaml
+  /controllrctl/office/deleteuser:
+    $ref: paths/controllrctl/office/deleteuser.yaml
+  /controllrctl/office/listuser:
+    $ref: paths/controllrctl/office/listuser.yaml
+  /controllrctl/office/logo_upload:
+    $ref: paths/controllrctl/office/logo_upload.yaml
+  /controllrctl/office/saveuser:
+    $ref: paths/controllrctl/office/saveuser.yaml
+  /controllrctl/office/setmultipleclients:
+    $ref: paths/controllrctl/office/setmultipleclients.yaml
+
+  /controllrctl/staff/create:
+    $ref: paths/controllrctl/staff/create.yaml
+  /controllrctl/staff/update:
+    $ref: paths/controllrctl/staff/update.yaml
+  /controllrctl/staff/list:
+    $ref: paths/controllrctl/staff/list.yaml
+  /controllrctl/staff/list_combo:
+    $ref: paths/controllrctl/staff/list_combo.yaml
+  /controllrctl/staff/delete:
+    $ref: paths/controllrctl/staff/delete.yaml
+  /controllrctl/staff/toggle_status:
+    $ref: paths/controllrctl/staff/toggle_status.yaml
+
+  /controllrctl/stock_storage_user/create:
+    $ref: paths/controllrctl/stock_storage_user/create.yaml
+  /controllrctl/stock_storage_user/delete:
+    $ref: paths/controllrctl/stock_storage_user/delete.yaml
+  /controllrctl/stock_storage_user/list:
+    $ref: paths/controllrctl/stock_storage_user/list.yaml
+  /controllrctl/stock_storage_user/list_combo:
+    $ref: paths/controllrctl/stock_storage_user/list_combo.yaml
+  /controllrctl/stock_storage_user/update:
+    $ref: paths/controllrctl/stock_storage_user/update.yaml
+
+  /controllrctl/stock_storage/create:
+    $ref: paths/controllrctl/stock_storage/create.yaml
+  /controllrctl/stock_storage/delete:
+    $ref: paths/controllrctl/stock_storage/delete.yaml
+  /controllrctl/stock_storage/list:
+    $ref: paths/controllrctl/stock_storage/list.yaml
+  /controllrctl/stock_storage/list_combo:
+    $ref: paths/controllrctl/stock_storage/list_combo.yaml
+  /controllrctl/stock_storage/update:
+    $ref: paths/controllrctl/stock_storage/update.yaml
+
+  /controllrctl/stock_vendor/create:
+    $ref: paths/controllrctl/stock_vendor/create.yaml
+  /controllrctl/stock_vendor/delete:
+    $ref: paths/controllrctl/stock_vendor/delete.yaml
+  /controllrctl/stock_vendor/list:
+    $ref: paths/controllrctl/stock_vendor/list.yaml
+  /controllrctl/stock_vendor/list_combo:
+    $ref: paths/controllrctl/stock_vendor/list_combo.yaml
+  /controllrctl/stock_vendor/update:
+    $ref: paths/controllrctl/stock_vendor/update.yaml
+
+  /controllrctl/supplier/create:
+    $ref: paths/controllrctl/supplier/create.yaml
+  /controllrctl/supplier/delete:
+    $ref: paths/controllrctl/supplier/delete.yaml
+  /controllrctl/supplier/list:
+    $ref: paths/controllrctl/supplier/list.yaml
+  /controllrctl/supplier/list_combo:
+    $ref: paths/controllrctl/supplier/list_combo.yaml
+  /controllrctl/supplier/update:
+    $ref: paths/controllrctl/supplier/update.yaml
+
+  /controllrctl/stock_equipment/create:
+    $ref: paths/controllrctl/stock_equipment/create.yaml
+  /controllrctl/stock_equipment/update:
+    $ref: paths/controllrctl/stock_equipment/update.yaml
+  /controllrctl/stock_equipment/list:
+    $ref: paths/controllrctl/stock_equipment/list.yaml
+  /controllrctl/stock_equipment/list_combo:
+    $ref: paths/controllrctl/stock_equipment/list_combo.yaml
+  /controllrctl/stock_equipment/delete:
+    $ref: paths/controllrctl/stock_equipment/delete.yaml
+  /controllrctl/stock_equipment/discovery:
+    $ref: paths/controllrctl/stock_equipment/discovery.yaml
+  /controllrctl/stock_equipment/discovery_create:
+    $ref: paths/controllrctl/stock_equipment/discovery_create.yaml
+  /controllrctl/stock_equipment/import_csv:
+    $ref: paths/controllrctl/stock_equipment/import_csv.yaml
+  /controllrctl/stock_equipment/multiple_change:
+    $ref: paths/controllrctl/stock_equipment/multiple_change.yaml
+  /controllrctl/stock_equipment/print:
+    $ref: paths/controllrctl/stock_equipment/print.yaml
+  /controllrctl/stock_equipment/unlink:
+    $ref: paths/controllrctl/stock_equipment/unlink.yaml
+
+  /controllrctl/stock_product/create:
+    $ref: paths/controllrctl/stock_product/create.yaml
+  /controllrctl/stock_product/update:
+    $ref: paths/controllrctl/stock_product/update.yaml
+  /controllrctl/stock_product/list:
+    $ref: paths/controllrctl/stock_product/list.yaml
+  /controllrctl/stock_product/list_combo:
+    $ref: paths/controllrctl/stock_product/list_combo.yaml
+  /controllrctl/stock_product/delete:
+    $ref: paths/controllrctl/stock_product/delete.yaml
+
+  /controllrctl/stock_sale_item/cancel:
+    $ref: paths/controllrctl/stock_sale_item/cancel.yaml
+  /controllrctl/stock_sale_item/create:
+    $ref: paths/controllrctl/stock_sale_item/create.yaml
+  /controllrctl/stock_sale_item/delete:
+    $ref: paths/controllrctl/stock_sale_item/delete.yaml
+  /controllrctl/stock_sale_item/list:
+    $ref: paths/controllrctl/stock_sale_item/list.yaml
+  /controllrctl/stock_sale_item/update:
+    $ref: paths/controllrctl/stock_sale_item/update.yaml
+
+  /controllrctl/stock_sale/create:
+    $ref: paths/controllrctl/stock_sale/create.yaml
+  /controllrctl/stock_sale/update:
+    $ref: paths/controllrctl/stock_sale/update.yaml
+  /controllrctl/stock_sale/list:
+    $ref: paths/controllrctl/stock_sale/list.yaml
+  /controllrctl/stock_sale/delete:
+    $ref: paths/controllrctl/stock_sale/delete.yaml
+  /controllrctl/stock_sale/create_invoice:
+    $ref: paths/controllrctl/stock_sale/create_invoice.yaml
+
+  /controllrctl/stock_model/create:
+    $ref: paths/controllrctl/stock_model/create.yaml
+  /controllrctl/stock_model/update:
+    $ref: paths/controllrctl/stock_model/update.yaml
+  /controllrctl/stock_model/list:
+    $ref: paths/controllrctl/stock_model/list.yaml
+  /controllrctl/stock_model/list_combo:
+    $ref: paths/controllrctl/stock_model/list_combo.yaml
+  /controllrctl/stock_model/delete:
+    $ref: paths/controllrctl/stock_model/delete.yaml
+
+  /controllrctl/stock_category/create:
+    $ref: paths/controllrctl/stock_category/create.yaml
+  /controllrctl/stock_category/delete:
+    $ref: paths/controllrctl/stock_category/delete.yaml
+  /controllrctl/stock_category/list:
+    $ref: paths/controllrctl/stock_category/list.yaml
+  /controllrctl/stock_category/list_combo:
+    $ref: paths/controllrctl/stock_category/list_combo.yaml
+  /controllrctl/stock_category/update:
+    $ref: paths/controllrctl/stock_category/update.yaml
+
+  /controllrctl/stock_control/create:
+    $ref: paths/controllrctl/stock_control/create.yaml
+  /controllrctl/stock_control/update:
+    $ref: paths/controllrctl/stock_control/update.yaml
+  /controllrctl/stock_control/transfer:
+    $ref: paths/controllrctl/stock_control/transfer.yaml
+  /controllrctl/stock_control/list:
+    $ref: paths/controllrctl/stock_control/list.yaml
+  /controllrctl/stock_control/list_combo:
+    $ref: paths/controllrctl/stock_control/list_combo.yaml
+  /controllrctl/stock_control/delete:
+    $ref: paths/controllrctl/stock_control/delete.yaml
+  /controllrctl/stock_control/annex_delete:
+    $ref: paths/controllrctl/stock_control/annex_delete.yaml
+  /controllrctl/stock_control/annex_list:
+    $ref: paths/controllrctl/stock_control/annex_list.yaml
+  /controllrctl/stock_control/annex_upload:
+    $ref: paths/controllrctl/stock_control/annex_upload.yaml
+  /controllrctl/stock_control/report:
+    $ref: paths/controllrctl/stock_control/report.yaml
+  /controllrctl/stock_control/annex_view/{control_pk}/{file_name}:
+    $ref: paths/controllrctl/stock_control/annex_view.yaml
+
+  /controllrctl/stock_tpl/create:
+    $ref: paths/controllrctl/stock_tpl/create.yaml
+  /controllrctl/stock_tpl/update:
+    $ref: paths/controllrctl/stock_tpl/update.yaml
+  /controllrctl/stock_tpl/list:
+    $ref: paths/controllrctl/stock_tpl/list.yaml
+  /controllrctl/stock_tpl/list_combo:
+    $ref: paths/controllrctl/stock_tpl/list_combo.yaml
+  /controllrctl/stock_tpl/delete:
+    $ref: paths/controllrctl/stock_tpl/delete.yaml
+
+  /support_ctl/ticket/create:
+    $ref: paths/support_ctl/ticket/create.yaml
+  /support_ctl/ticket/update:
+    $ref: paths/support_ctl/ticket/update.yaml
+  /support_ctl/ticket/list:
+    $ref: paths/support_ctl/ticket/list.yaml
+  /support_ctl/ticket/delete:
+    $ref: paths/support_ctl/ticket/delete.yaml
+  /support_ctl/ticket/change_desc:
+    $ref: paths/support_ctl/ticket/change_desc.yaml
+  /support_ctl/ticket/change_visibility:
+    $ref: paths/support_ctl/ticket/change_visibility.yaml
+  /support_ctl/ticket/create_invoice:
+    $ref: paths/support_ctl/ticket/create_invoice.yaml
+  /support_ctl/ticket/change_category:
+    $ref: paths/support_ctl/ticket/change_category.yaml
+  /support_ctl/ticket/change_contract:
+    $ref: paths/support_ctl/ticket/change_contract.yaml
+  /support_ctl/ticket/change_priority:
+    $ref: paths/support_ctl/ticket/change_priority.yaml
+  /support_ctl/ticket/change_status:
+    $ref: paths/support_ctl/ticket/change_status.yaml
+  /support_ctl/ticket/change_topic:
+    $ref: paths/support_ctl/ticket/change_topic.yaml
+  /support_ctl/ticket/change_user:
+    $ref: paths/support_ctl/ticket/change_user.yaml
+  /support_ctl/ticket/total_open:
+    $ref: paths/support_ctl/ticket/total_open.yaml
+
+  /support_ctl/annex/delete:
+    $ref: paths/support_ctl/annex/delete.yaml
+  /support_ctl/annex/list:
+    $ref: paths/support_ctl/annex/list.yaml
+  /support_ctl/annex/upload:
+    $ref: paths/support_ctl/annex/upload.yaml
+  /support_ctl/annex/view:
+    $ref: paths/support_ctl/annex/view.yaml
+
+  /support_ctl/info/dashboard:
+    $ref: paths/support_ctl/info/dashboard.yaml
+
+  /support_ctl/book/create:
+    $ref: paths/support_ctl/book/create.yaml
+  /support_ctl/book/delete:
+    $ref: paths/support_ctl/book/delete.yaml
+  /support_ctl/book/list:
+    $ref: paths/support_ctl/book/list.yaml
+  /support_ctl/book/update:
+    $ref: paths/support_ctl/book/update.yaml
+  /support_ctl/book/list_combo:
+    $ref: paths/support_ctl/book/list_combo.yaml
+  /support_ctl/book/item_cancel:
+    $ref: paths/support_ctl/book/item_cancel.yaml
+  /support_ctl/book/item_list:
+    $ref: paths/support_ctl/book/item_list.yaml
+  /support_ctl/book/item_submit:
+    $ref: paths/support_ctl/book/item_submit.yaml
+
+  /support_ctl/topic/create:
+    $ref: paths/support_ctl/topic/create.yaml
+  /support_ctl/topic/list:
+    $ref: paths/support_ctl/topic/list.yaml
+  /support_ctl/topic/delete:
+    $ref: paths/support_ctl/topic/delete.yaml
+  /support_ctl/topic/list_combo:
+    $ref: paths/support_ctl/topic/list_combo.yaml
+  /support_ctl/topic/update:
+    $ref: paths/support_ctl/topic/update.yaml
+    
+  /support_ctl/op/create:
+    $ref: paths/support_ctl/op/create.yaml
+  /support_ctl/op/delete:
+    $ref: paths/support_ctl/op/delete.yaml
+  /support_ctl/op/update:
+    $ref: paths/support_ctl/op/update.yaml
+  /support_ctl/op/list:
+    $ref: paths/support_ctl/op/list.yaml
+  /support_ctl/op/create_cost:
+    $ref: paths/support_ctl/op/create_cost.yaml
+  /support_ctl/op/total_open:
+    $ref: paths/support_ctl/op/total_open.yaml
+
+  /support_ctl/report/client_os:
+    $ref: paths/support_ctl/relatorios/list_client_os.yaml
+  /support_ctl/report/client_ticket:
+    $ref: paths/support_ctl/relatorios/list_client_ticket.yaml
+  /support_ctl/report/os:
+    $ref: paths/support_ctl/relatorios/list_os.yaml
+  /support_ctl/report/ticket:
+    $ref: paths/support_ctl/relatorios/list_ticket.yaml
+
+  /support_ctl/config/get_data:
+    $ref: paths/support_ctl/config/list_get.yaml
+  /support_ctl/config/set_data:
+    $ref: paths/support_ctl/config/create_set.yaml
+  
+  /support_ctl/os/cancel:
+    $ref: paths/support_ctl/os/cancel.yaml
+  /support_ctl/os/close:
+    $ref: paths/support_ctl/os/close.yaml
+  /support_ctl/os/create:
+    $ref: paths/support_ctl/os/create.yaml
+  /support_ctl/os/list:
+    $ref: paths/support_ctl/os/list.yaml
+  /support_ctl/os/reopen:
+    $ref: paths/support_ctl/os/reopen.yaml
+  /support_ctl/os/update:
+    $ref: paths/support_ctl/os/update.yaml
+  /support_ctl/os/multiple_changes:
+    $ref: paths/support_ctl/os/multiple_changes.yaml
+  /support_ctl/os/print:
+    $ref: paths/support_ctl/os/print.yaml
+  /support_ctl/os/set_answer:
+    $ref: paths/support_ctl/os/set_answer.yaml
+  /support_ctl/os/set_finish:
+    $ref: paths/support_ctl/os/set_finish.yaml
+  /support_ctl/os/set_location:
+    $ref: paths/support_ctl/os/set_location.yaml
+  /support_ctl/os/set_sched:
+    $ref: paths/support_ctl/os/set_sched.yaml
+  /support_ctl/os/set_start:
+    $ref: paths/support_ctl/os/set_start.yaml
+  /support_ctl/os/sign:
+    $ref: paths/support_ctl/os/sign.yaml
+  /support_ctl/os/undo_answer:
+    $ref: paths/support_ctl/os/undo_answer.yaml
+  /support_ctl/os/undo_finish:
+    $ref: paths/support_ctl/os/undo_finish.yaml
+  /support_ctl/os/undo_start:
+    $ref: paths/support_ctl/os/undo_start.yaml
+
+  /support_ctl/task/create:
+    $ref: paths/support_ctl/task/create.yaml
+  /support_ctl/task/update:
+    $ref: paths/support_ctl/task/update.yaml
+  /support_ctl/task/list:
+    $ref: paths/support_ctl/task/list.yaml
+  /support_ctl/task/list_combo:
+    $ref: paths/support_ctl/task/list_combo.yaml
+  /support_ctl/task/delete:
+    $ref: paths/support_ctl/task/delete.yaml
+
+  /support_ctl/tpl/create:
+    $ref: paths/support_ctl/tpl/create.yaml
+  /support_ctl/tpl/update:
+    $ref: paths/support_ctl/tpl/update.yaml
+  /support_ctl/tpl/list:
+    $ref: paths/support_ctl/tpl/list.yaml
+  /support_ctl/tpl/list_combo:
+    $ref: paths/support_ctl/tpl/list_combo.yaml
+  /support_ctl/tpl/delete:
+    $ref: paths/support_ctl/tpl/delete.yaml
+
+  /support_ctl/category/create:
+    $ref: paths/support_ctl/category/create.yaml
+  /support_ctl/category/update:
+    $ref: paths/support_ctl/category/update.yaml
+  /support_ctl/category/list:
+    $ref: paths/support_ctl/category/list.yaml
+  /support_ctl/category/list_combo:
+    $ref: paths/support_ctl/category/list_combo.yaml
+  /support_ctl/category/delete:
+    $ref: paths/support_ctl/category/delete.yaml
+
+  /aaa_ctl/cpe/create:
+    $ref: paths/aaa_ctl/cpe/create.yaml
+  /aaa_ctl/cpe/update:
+    $ref: paths/aaa_ctl/cpe/update.yaml
+  /aaa_ctl/cpe/list:
+    $ref: paths/aaa_ctl/cpe/list.yaml
+  /aaa_ctl/cpe/list_mem:
+    $ref: paths/aaa_ctl/cpe/list_mem.yaml
+  /aaa_ctl/cpe/list_combo:
+    $ref: paths/aaa_ctl/cpe/list_combo.yaml
+  /aaa_ctl/cpe/list_location:
+    $ref: paths/aaa_ctl/cpe/list_location.yaml
+  /aaa_ctl/cpe/delete:
+    $ref: paths/aaa_ctl/cpe/delete.yaml
+  /aaa_ctl/cpe/total:
+    $ref: paths/aaa_ctl/cpe/total.yaml
+  /aaa_ctl/cpe/import_csv:
+    $ref: paths/aaa_ctl/cpe/import_csv.yaml
+  /aaa_ctl/cpe/send_mail:
+    $ref: paths/aaa_ctl/cpe/send_mail.yaml
+  /aaa_ctl/cpe/send_msg:
+    $ref: paths/aaa_ctl/cpe/send_msg.yaml
+  /aaa_ctl/cpe/set_multiple:
+    $ref: paths/aaa_ctl/cpe/set_multiple.yaml
+
+  /aaa_ctl/nas/create:
+    $ref: paths/aaa_ctl/nas/create.yaml
+  /aaa_ctl/nas/update:
+    $ref: paths/aaa_ctl/nas/update.yaml
+  /aaa_ctl/nas/list:
+    $ref: paths/aaa_ctl/nas/list.yaml
+  /aaa_ctl/nas/list_mem:
+    $ref: paths/aaa_ctl/nas/list_mem.yaml
+  /aaa_ctl/nas/delete:
+    $ref: paths/aaa_ctl/nas/delete.yaml
+  /aaa_ctl/nas/list_combo:
+    $ref: paths/aaa_ctl/nas/list_combo.yaml
+  /aaa_ctl/nas/flush:
+    $ref: paths/aaa_ctl/nas/flush.yaml
+
+  /fiber_ctl/onu/list:
+    $ref: paths/fiber_ctl/onu/list.yaml
+  /fiber_ctl/onu/delete:
+    $ref: paths/fiber_ctl/onu/delete.yaml
+  /fiber_ctl/onu/add:
+    $ref: paths/fiber_ctl/onu/add.yaml
+  /fiber_ctl/onu/add_wan:
+    $ref: paths/fiber_ctl/onu/add_wan.yaml
+  /fiber_ctl/onu/apply_reboot:
+    $ref: paths/fiber_ctl/onu/apply_reboot.yaml
+  /fiber_ctl/onu/apply_rename:
+    $ref: paths/fiber_ctl/onu/apply_rename.yaml
+  /fiber_ctl/onu/apply_wan:
+    $ref: paths/fiber_ctl/onu/apply_wan.yaml
+  /fiber_ctl/onu/apply_web:
+    $ref: paths/fiber_ctl/onu/apply_web.yaml
+  /fiber_ctl/onu/apply_wifi:
+    $ref: paths/fiber_ctl/onu/apply_wifi.yaml
+  /fiber_ctl/onu/import_csv:
+    $ref: paths/fiber_ctl/onu/import_csv.yaml
+  /fiber_ctl/onu/import_from_olt:
+    $ref: paths/fiber_ctl/onu/import_from_olt.yaml
+  /fiber_ctl/onu/list_info:
+    $ref: paths/fiber_ctl/onu/list_info.yaml
+  /fiber_ctl/onu/list_unreg:
+    $ref: paths/fiber_ctl/onu/list_unreg.yaml
+
+  /aaa_ctl/plan/create:
+    $ref: paths/aaa_ctl/plan/create.yaml
+  /aaa_ctl/plan/update:
+    $ref: paths/aaa_ctl/plan/update.yaml
+  /aaa_ctl/plan/list:
+    $ref: paths/aaa_ctl/plan/list.yaml
+  /aaa_ctl/plan/list_combo:
+    $ref: paths/aaa_ctl/plan/list_combo.yaml
+  /aaa_ctl/plan/delete:
+    $ref: paths/aaa_ctl/plan/delete.yaml
+  /aaa_ctl/plan/list_mem:
+    $ref: paths/aaa_ctl/plan/list_mem.yaml
+  /aaa_ctl/plan/import_csv:
+    $ref: paths/aaa_ctl/plan/import_csv.yaml
+
+  /aaa_ctl/pool/create:
+    $ref: paths/aaa_ctl/pool/create.yaml
+  /aaa_ctl/pool/delete:
+    $ref: paths/aaa_ctl/pool/delete.yaml
+  /aaa_ctl/pool/list_mem:
+    $ref: paths/aaa_ctl/pool/list_mem.yaml
+  /aaa_ctl/pool/list:
+    $ref: paths/aaa_ctl/pool/list.yaml
+  /aaa_ctl/pool/update:
+    $ref: paths/aaa_ctl/pool/update.yaml
+  /aaa_ctl/pool/list_combo:
+    $ref: paths/aaa_ctl/pool/list_combo.yaml
+  /aaa_ctl/pool/import_csv:
+    $ref: paths/aaa_ctl/pool/import_csv.yaml
+
+  /controllrctl/dp/create:
+    $ref: paths/controllrctl/dp/create.yaml
+  /controllrctl/dp/delete:
+    $ref: paths/controllrctl/dp/delete.yaml
+  /controllrctl/dp/list:
+    $ref: paths/controllrctl/dp/list.yaml
+  /controllrctl/dp/list_combo:
+    $ref: paths/controllrctl/dp/list_combo.yaml
+  /controllrctl/dp/update:
+    $ref: paths/controllrctl/dp/update.yaml
+  /controllrctl/dp/import_csv:
+    $ref: paths/controllrctl/dp/import_csv.yaml
+  /controllrctl/dp/report:
+    $ref: paths/controllrctl/dp/report.yaml
+
+  /controllrctl/ds/create:
+    $ref: paths/controllrctl/ds/create.yaml
+  /controllrctl/ds/delete:
+    $ref: paths/controllrctl/ds/delete.yaml
+  /controllrctl/ds/list:
+    $ref: paths/controllrctl/ds/list.yaml
+  /controllrctl/ds/list_combo:
+    $ref: paths/controllrctl/ds/list_combo.yaml
+  /controllrctl/ds/update:
+    $ref: paths/controllrctl/ds/update.yaml
+  /controllrctl/ds/import_csv:
+    $ref: paths/controllrctl/ds/import_csv.yaml
+
+  /invoice_ctl/invoice/create:
+    $ref: paths/invoice_ctl/invoice/create.yaml
+  /invoice_ctl/invoice/createmultiple:
+    $ref: paths/invoice_ctl/invoice/createmultiple.yaml
+  /invoice_ctl/invoice/list:
+    $ref: paths/invoice_ctl/invoice/list.yaml
+  /invoice_ctl/invoice/list_combo:
+    $ref: paths/invoice_ctl/invoice/list_combo.yaml
+  /invoice_ctl/invoice/list_info:
+    $ref: paths/invoice_ctl/invoice/list_info.yaml
+  /invoice_ctl/invoice/remove:
+    $ref: paths/invoice_ctl/invoice/remove.yaml
+  /invoice_ctl/invoice/total:
+    $ref: paths/invoice_ctl/invoice/total.yaml
+  /invoice_ctl/invoice/send_mail:
+    $ref: paths/invoice_ctl/invoice/send_mail.yaml
+  /invoice_ctl/invoice/send_msg:
+    $ref: paths/invoice_ctl/invoice/send_msg.yaml
+  /invoice_ctl/invoice/send_receipt_mail:
+    $ref: paths/invoice_ctl/invoice/send_receipt_mail.yaml
+  /invoice_ctl/invoice/send_receipt_msg:
+    $ref: paths/invoice_ctl/invoice/send_receipt_msg.yaml
+  
+  /invoice_ctl/invoice_detail/create_charge:
+    $ref: paths/invoice_ctl/invoice_detail/create_charge.yaml
+  /invoice_ctl/invoice_detail/create_discount:
+    $ref: paths/invoice_ctl/invoice_detail/create_discount.yaml
+  /invoice_ctl/invoice_detail/list:
+    $ref: paths/invoice_ctl/invoice_detail/list.yaml
+  /invoice_ctl/invoice_detail/update_charge:
+    $ref: paths/invoice_ctl/invoice_detail/update_charge.yaml
+  /invoice_ctl/invoice_detail/update_discount:
+    $ref: paths/invoice_ctl/invoice_detail/update_discount.yaml
+  /invoice_ctl/invoice_detail/delete:
+    $ref: paths/invoice_ctl/invoice_detail/delete.yaml
+  /invoice_ctl/invoice_detail/set_multiple:
+    $ref: paths/invoice_ctl/invoice_detail/set_multiple.yaml
+
+  /invoice_ctl/observation/create:
+    $ref: paths/invoice_ctl/observation/create.yaml
+  /invoice_ctl/observation/list:
+    $ref: paths/invoice_ctl/observation/list.yaml
+  /invoice_ctl/observation/update:
+    $ref: paths/invoice_ctl/observation/update.yaml
+  /invoice_ctl/observation/delete:
+    $ref: paths/invoice_ctl/observation/delete.yaml
+  /invoice_ctl/observation/change_status:
+    $ref: paths/invoice_ctl/observation/change_status.yaml
+
+  /invoice_ctl/bank/create:
+    $ref: paths/invoice_ctl/bank/create.yaml
+  /invoice_ctl/bank/delete:
+    $ref: paths/invoice_ctl/bank/delete.yaml
+  /invoice_ctl/bank/list:
+    $ref: paths/invoice_ctl/bank/list.yaml
+  /invoice_ctl/bank/list_combo:
+    $ref: paths/invoice_ctl/bank/list_combo.yaml
+  /invoice_ctl/bank/update:
+    $ref: paths/invoice_ctl/bank/update.yaml
+  /invoice_ctl/bank/list_mem:
+    $ref: paths/invoice_ctl/bank/list_mem.yaml
+  /invoice_ctl/bank/consult_payments:
+    $ref: paths/invoice_ctl/bank/consult_payments.yaml
+  /invoice_ctl/bank/set_multiple_contracts:
+    $ref: paths/invoice_ctl/bank/set_multiple_contracts.yaml
+  /invoice_ctl/bank/toggle_default:
+    $ref: paths/invoice_ctl/bank/toggle_default.yaml
+  /invoice_ctl/bank/webhook:
+    $ref: paths/invoice_ctl/bank/webhook.yaml
+
+  /invoice_ctl/bill/create:
+    $ref: paths/invoice_ctl/bill/create.yaml
+  /invoice_ctl/bill/delete:
+    $ref: paths/invoice_ctl/bill/delete.yaml
+  /invoice_ctl/bill/list:
+    $ref: paths/invoice_ctl/bill/list.yaml
+  /invoice_ctl/bill/total:
+    $ref: paths/invoice_ctl/bill/total.yaml
+  /invoice_ctl/bill/set_multiple:
+    $ref: paths/invoice_ctl/bill/set_multiple.yaml
+  /invoice_ctl/bill/update:
+    $ref: paths/invoice_ctl/bill/update.yaml
+  /invoice_ctl/bill/annex_delete:
+    $ref: paths/invoice_ctl/bill/annex_delete.yaml
+  /invoice_ctl/bill/annex_list:
+    $ref: paths/invoice_ctl/bill/annex_list.yaml
+  /invoice_ctl/bill/annex_upload:
+    $ref: paths/invoice_ctl/bill/annex_upload.yaml
+  /invoice_ctl/bill/info:
+    $ref: paths/invoice_ctl/bill/info.yaml
+  /invoice_ctl/bill/pay:
+    $ref: paths/invoice_ctl/bill/pay.yaml
+  /invoice_ctl/bill/report:
+    $ref: paths/invoice_ctl/bill/report.yaml
+  /invoice_ctl/bill/report_total:
+    $ref: paths/invoice_ctl/bill/report_total.yaml
+  /invoice_ctl/bill/unpay:
+    $ref: paths/invoice_ctl/bill/unpay.yaml
+  /invoice_ctl/bill/annex_view/{financial_payables_pk}/{file_name}:
+    $ref: paths/invoice_ctl/bill/annex_view.yaml
+
+  /invoice_ctl/cash_flow/create:
+    $ref: paths/invoice_ctl/cash_flow/create.yaml
+  /invoice_ctl/cash_flow/delete:
+    $ref: paths/invoice_ctl/cash_flow/delete.yaml
+  /invoice_ctl/cash_flow/list_all:
+    $ref: paths/invoice_ctl/cash_flow/list_all.yaml
+  /invoice_ctl/cash_flow/total_all:
+    $ref: paths/invoice_ctl/cash_flow/total_all.yaml
+  /invoice_ctl/cash_flow/update:
+    $ref: paths/invoice_ctl/cash_flow/update.yaml
+  /invoice_ctl/cash_flow/list:
+    $ref: paths/invoice_ctl/cash_flow/list.yaml
+  /invoice_ctl/cash_flow/total:
+    $ref: paths/invoice_ctl/cash_flow/total.yaml
+  /invoice_ctl/cash_flow/annex_delete:
+    $ref: paths/invoice_ctl/cash_flow/annex_delete.yaml
+  /invoice_ctl/cash_flow/annex_list:
+    $ref: paths/invoice_ctl/cash_flow/annex_list.yaml
+  /invoice_ctl/cash_flow/annex_upload:
+    $ref: paths/invoice_ctl/cash_flow/annex_upload.yaml
+  /invoice_ctl/cash_flow/close:
+    $ref: paths/invoice_ctl/cash_flow/close.yaml
+  /invoice_ctl/cash_flow/create_control:
+    $ref: paths/invoice_ctl/cash_flow/create_control.yaml
+  /invoice_ctl/cash_flow/report:
+    $ref: paths/invoice_ctl/cash_flow/report.yaml
+  /invoice_ctl/cash_flow/transfer:
+    $ref: paths/invoice_ctl/cash_flow/transfer.yaml
+  /invoice_ctl/cash_flow/transfer_control:
+    $ref: paths/invoice_ctl/cash_flow/transfer_control.yaml
+  /invoice_ctl/cash_flow/annex_view/{financial_cashflow_pk}/{file_name}:
+    $ref: paths/invoice_ctl/cash_flow/annex_view.yaml
+
+  /invoice_ctl/carnet/create:
+    $ref: paths/invoice_ctl/carnet/create.yaml
+  /invoice_ctl/carnet/delete:
+    $ref: paths/invoice_ctl/carnet/delete.yaml
+  /invoice_ctl/carnet/list:
+    $ref: paths/invoice_ctl/carnet/list.yaml
+  /invoice_ctl/carnet/total:
+    $ref: paths/invoice_ctl/carnet/total.yaml
+  /invoice_ctl/carnet/print_cover:
+    $ref: paths/invoice_ctl/carnet/print_cover.yaml
+  /invoice_ctl/carnet/send_mail:
+    $ref: paths/invoice_ctl/carnet/send_mail.yaml
+  /invoice_ctl/carnet/send_msg:
+    $ref: paths/invoice_ctl/carnet/send_msg.yaml
+
+  /invoice_ctl/invoice_checks/create:
+    $ref: paths/invoice_ctl/invoice_checks/create.yaml
+  /invoice_ctl/invoice_checks/delete:
+    $ref: paths/invoice_ctl/invoice_checks/delete.yaml
+  /invoice_ctl/invoice_checks/list:
+    $ref: paths/invoice_ctl/invoice_checks/list.yaml
+  /invoice_ctl/invoice_checks/update:
+    $ref: paths/invoice_ctl/invoice_checks/update.yaml
+
+  /invoice_ctl/invoice_campaign/list:
+    $ref: paths/invoice_ctl/invoice_campaign/list.yaml
+
+  /invoice_ctl/invoice/inform:
+    $ref: paths/client/invoice/inform.yaml
+  /invoice_ctl/invoice/list_mem:
+    $ref: paths/invoice_ctl/invoice/list_mem.yaml
+  /invoice_ctl/invoice/change_bank:
+    $ref: paths/invoice_ctl/invoice/change_bank.yaml
+  /invoice_ctl/invoice/change_discount:
+    $ref: paths/invoice_ctl/invoice/change_discount.yaml
+  /invoice_ctl/invoice/change_due:
+    $ref: paths/invoice_ctl/invoice/change_due.yaml
+  /invoice_ctl/invoice/change_interest:
+    $ref: paths/invoice_ctl/invoice/change_interest.yaml
+  /invoice_ctl/invoice/change_permission:
+    $ref: paths/invoice_ctl/invoice/change_permission.yaml
+  /invoice_ctl/invoice/consult_info:
+    $ref: paths/invoice_ctl/invoice/consult_info.yaml
+  /invoice_ctl/invoice/dashboard:
+    $ref: paths/invoice_ctl/invoice/dashboard.yaml
+  /invoice_ctl/invoice/drop:
+    $ref: paths/invoice_ctl/invoice/drop.yaml
+  /invoice_ctl/invoice/import_csv:
+    $ref: paths/invoice_ctl/invoice/import_csv.yaml
+  /invoice_ctl/invoice/launch:
+    $ref: paths/invoice_ctl/invoice/launch.yaml
+  /invoice_ctl/invoice/launch_ctl:
+    $ref: paths/invoice_ctl/invoice/launch_ctl.yaml
+  /invoice_ctl/invoice/list_bank:
+    $ref: paths/invoice_ctl/invoice/list_bank.yaml
+  /invoice_ctl/invoice/list_details:
+    $ref: paths/invoice_ctl/invoice/list_details.yaml
+  /invoice_ctl/invoice/print_billet:
+    $ref: paths/invoice_ctl/invoice/print_billet.yaml
+  /invoice_ctl/invoice/print_cover:
+    $ref: paths/invoice_ctl/invoice/print_cover.yaml
+  /invoice_ctl/invoice/print_layout:
+    $ref: paths/invoice_ctl/invoice/print_layout.yaml
+  /invoice_ctl/invoice/recover:
+    $ref: paths/invoice_ctl/invoice/recover.yaml
+  /invoice_ctl/invoice/release:
+    $ref: paths/invoice_ctl/invoice/release.yaml
+  /invoice_ctl/invoice/renew:
+    $ref: paths/invoice_ctl/invoice/renew.yaml
+  /invoice_ctl/invoice/set_view:
+    $ref: paths/invoice_ctl/invoice/set_view.yaml
+  /invoice_ctl/invoice/update_metadata:
+    $ref: paths/invoice_ctl/invoice/update_metadata.yaml
+
+  /controllrctl/cadastre/address:
+    $ref: paths/controllrctl/cadastre/address.yaml
+  /controllrctl/cadastre/info:
+    $ref: paths/controllrctl/cadastre/info.yaml
+
+  /controllrctl/cities/list:
+    $ref: paths/controllrctl/cities/list.yaml
+  /controllrctl/cities/import_csv:
+    $ref: paths/controllrctl/cities/import_csv.yaml
+
+  /controllrctl/co_service/create:
+    $ref: paths/controllrctl/co_service/create.yaml
+  /controllrctl/co_service/update:
+    $ref: paths/controllrctl/co_service/update.yaml
+  /controllrctl/co_service/list:
+    $ref: paths/controllrctl/co_service/list.yaml
+  /controllrctl/co_service/list_mem:
+    $ref: paths/controllrctl/co_service/list_mem.yaml
+  /controllrctl/co_service/list_combo:
+    $ref: paths/controllrctl/co_service/list_combo.yaml
+  /controllrctl/co_service/delete:
+    $ref: paths/controllrctl/co_service/delete.yaml
+  /controllrctl/co_service/set_multiple:
+    $ref: paths/controllrctl/co_service/set_multiple.yaml
+
+  /controllrctl/co_service_prod/list_combo:
+    $ref: paths/controllrctl/co_service_prod/list_combo.yaml
+
+  /controllrctl/co_states/list:
+    $ref: paths/controllrctl/co_states/list.yaml
+  /controllrctl/co_states/import_csv:
+    $ref: paths/controllrctl/co_states/import_csv.yaml
+
+  /controllrctl/combo_item/create:
+    $ref: paths/controllrctl/combo_item/create.yaml
+  /controllrctl/combo_item/update:
+    $ref: paths/controllrctl/combo_item/update.yaml
+  /controllrctl/combo_item/list:
+    $ref: paths/controllrctl/combo_item/list.yaml
+  /controllrctl/combo_item/delete:
+    $ref: paths/controllrctl/combo_item/delete.yaml
+
+  /controllrctl/config/addresses_list:
+    $ref: paths/controllrctl/config/addresses_list.yaml
+  /controllrctl/config/addresses_update:
+    $ref: paths/controllrctl/config/addresses_update.yaml
+  /controllrctl/config/cron_get:
+    $ref: paths/controllrctl/config/cron_get.yaml
+  /controllrctl/config/cron_update:
+    $ref: paths/controllrctl/config/cron_update.yaml
+  /controllrctl/config/logo_upload:
+    $ref: paths/controllrctl/config/logo_upload.yaml
+  /controllrctl/config/script_get:
+    $ref: paths/controllrctl/config/script_get.yaml
+  /controllrctl/config/script_update:
+    $ref: paths/controllrctl/config/script_update.yaml
+
+  /controllrctl/consult/interest:
+    $ref: paths/controllrctl/consult/interest.yaml
+
+  /controllrctl/contract_notice/list:
+    $ref: paths/controllrctl/contract_notice/list.yaml
+  /controllrctl/contract_notice/total:
+    $ref: paths/controllrctl/contract_notice/total.yaml
+  /controllrctl/contract_notice/flush:
+    $ref: paths/controllrctl/contract_notice/flush.yaml
+
+  /controllrctl/external/cdntv:
+    $ref: paths/controllrctl/external/cdntv.yaml
+  /controllrctl/external/watchtv:
+    $ref: paths/controllrctl/external/watchtv.yaml
+
+  /controllrctl/info/list:
+    $ref: paths/controllrctl/info/list.yaml
+  /controllrctl/info/dashboard:
+    $ref: paths/controllrctl/info/dashboard.yaml
+
+  /controllrctl/lottery/list:
+    $ref: paths/controllrctl/lottery/list.yaml
+  /controllrctl/lottery/info:
+    $ref: paths/controllrctl/lottery/info.yaml
+
+  /controllrctl/lottery_cupom/create:
+    $ref: paths/controllrctl/lottery_cupom/create.yaml
+  /controllrctl/lottery_cupom/update:
+    $ref: paths/controllrctl/lottery_cupom/update.yaml
+  /controllrctl/lottery_cupom/list:
+    $ref: paths/controllrctl/lottery_cupom/list.yaml
+  /controllrctl/lottery_cupom/list_combo:
+    $ref: paths/controllrctl/lottery_cupom/list_combo.yaml
+  /controllrctl/lottery_cupom/delete:
+    $ref: paths/controllrctl/lottery_cupom/delete.yaml
+  /controllrctl/lottery_cupom/create_multiple:
+    $ref: paths/controllrctl/lottery_cupom/create_multiple.yaml
+
+  /controllrctl/message_contact/total_open:
+    $ref: paths/controllrctl/message_contact/total_open.yaml
+
+  /controllrctl/pay_day/create:
+    $ref: paths/controllrctl/pay_day/create.yaml
+  /controllrctl/pay_day/list:
+    $ref: paths/controllrctl/pay_day/list.yaml
+  /controllrctl/pay_day/delete:
+    $ref: paths/controllrctl/pay_day/delete.yaml
+
+  /controllrctl/report_block/list:
+    $ref: paths/controllrctl/report_block/list.yaml
+  /controllrctl/report_block/flush:
+    $ref: paths/controllrctl/report_block/flush.yaml
+
+  /controllrctl/sign/contract_check:
+    $ref: paths/controllrctl/sign/contract_check.yaml
+  /controllrctl/sign/contract_submit:
+    $ref: paths/controllrctl/sign/contract_submit.yaml
+  /controllrctl/sign/upload_doc:
+    $ref: paths/controllrctl/sign/upload_doc.yaml
+
+  /controllrctl/stock_lend/list:
+    $ref: paths/controllrctl/stock_lend/list.yaml
+  /controllrctl/stock_lend/list_combo:
+    $ref: paths/controllrctl/stock_lend/list_combo.yaml
+  /controllrctl/stock_lend/emit_nf:
+    $ref: paths/controllrctl/stock_lend/emit_nf.yaml
+
+  /invoice_ctl/asaas/notification:
+    $ref: paths/invoice_ctl/asaas/notification.yaml
+
+  /invoice_ctl/bank_group/create:
+    $ref: paths/invoice_ctl/bank_group/create.yaml
+  /invoice_ctl/bank_group/update:
+    $ref: paths/invoice_ctl/bank_group/update.yaml
+  /invoice_ctl/bank_group/list:
+    $ref: paths/invoice_ctl/bank_group/list.yaml
+  /invoice_ctl/bank_group/delete:
+    $ref: paths/invoice_ctl/bank_group/delete.yaml
+
+  /invoice_ctl/bank_user/create:
+    $ref: paths/invoice_ctl/bank_user/create.yaml
+  /invoice_ctl/bank_user/update:
+    $ref: paths/invoice_ctl/bank_user/update.yaml
+  /invoice_ctl/bank_user/list:
+    $ref: paths/invoice_ctl/bank_user/list.yaml
+  /invoice_ctl/bank_user/list_combo:
+    $ref: paths/invoice_ctl/bank_user/list_combo.yaml
+  /invoice_ctl/bank_user/delete:
+    $ref: paths/invoice_ctl/bank_user/delete.yaml
+
+  /invoice_ctl/batch_prints/list:
+    $ref: paths/invoice_ctl/batch_prints/list.yaml
+
+  /invoice_ctl/bb/notification:
+    $ref: paths/invoice_ctl/bb/notification.yaml
+
+  /invoice_ctl/bill_category/create:
+    $ref: paths/invoice_ctl/bill_category/create.yaml
+  /invoice_ctl/bill_category/update:
+    $ref: paths/invoice_ctl/bill_category/update.yaml
+  /invoice_ctl/bill_category/list:
+    $ref: paths/invoice_ctl/bill_category/list.yaml
+  /invoice_ctl/bill_category/delete:
+    $ref: paths/invoice_ctl/bill_category/delete.yaml
+
+  /invoice_ctl/cielo/callback:
+    $ref: paths/invoice_ctl/cielo/callback.yaml
+
+  /invoice_ctl/conekta/notification:
+    $ref: paths/invoice_ctl/conekta/notification.yaml
+
+  /invoice_ctl/config/list:
+    $ref: paths/invoice_ctl/config/list.yaml
+  /invoice_ctl/config/change_url:
+    $ref: paths/invoice_ctl/config/change_url.yaml
+  /invoice_ctl/config/list_url:
+    $ref: paths/invoice_ctl/config/list_url.yaml
+
+  /invoice_ctl/efi/notification:
+    $ref: paths/invoice_ctl/efi/notification.yaml
+
+  /invoice_ctl/femsa/notification:
+    $ref: paths/invoice_ctl/femsa/notification.yaml
+
+  /invoice_ctl/galaxpay/notification:
+    $ref: paths/invoice_ctl/galaxpay/notification.yaml
+
+  /invoice_ctl/gerencianet/notification:
+    $ref: paths/invoice_ctl/gerencianet/notification.yaml
+
+  /invoice_ctl/info/graph:
+    $ref: paths/invoice_ctl/info/graph.yaml
+  /invoice_ctl/info/health:
+    $ref: paths/invoice_ctl/info/health.yaml
+  /invoice_ctl/info/health_ack:
+    $ref: paths/invoice_ctl/info/health_ack.yaml
+
+  /invoice_ctl/invoice_layout/create:
+    $ref: paths/invoice_ctl/invoice_layout/create.yaml
+  /invoice_ctl/invoice_layout/update:
+    $ref: paths/invoice_ctl/invoice_layout/update.yaml
+  /invoice_ctl/invoice_layout/list:
+    $ref: paths/invoice_ctl/invoice_layout/list.yaml
+  /invoice_ctl/invoice_layout/list_combo:
+    $ref: paths/invoice_ctl/invoice_layout/list_combo.yaml
+  /invoice_ctl/invoice_layout/delete:
+    $ref: paths/invoice_ctl/invoice_layout/delete.yaml
+
+  /invoice_ctl/invoice_notice/list:
+    $ref: paths/invoice_ctl/invoice_notice/list.yaml
+  /invoice_ctl/invoice_notice/flush:
+    $ref: paths/invoice_ctl/invoice_notice/flush.yaml
+  /invoice_ctl/invoice_notice/ignore:
+    $ref: paths/invoice_ctl/invoice_notice/ignore.yaml
+  /invoice_ctl/invoice_notice/reset:
+    $ref: paths/invoice_ctl/invoice_notice/reset.yaml
+
+  /invoice_ctl/invoice_report/list:
+    $ref: paths/invoice_ctl/invoice_report/list.yaml
+  /invoice_ctl/invoice_report/dashboard:
+    $ref: paths/invoice_ctl/invoice_report/dashboard.yaml
+
+  /invoice_ctl/invoice_return/list:
+    $ref: paths/invoice_ctl/invoice_return/list.yaml
+  /invoice_ctl/invoice_return/delete:
+    $ref: paths/invoice_ctl/invoice_return/delete.yaml
+  /invoice_ctl/invoice_return/download:
+    $ref: paths/invoice_ctl/invoice_return/download.yaml
+  /invoice_ctl/invoice_return/listprocesseds:
+    $ref: paths/invoice_ctl/invoice_return/listprocesseds.yaml
+  /invoice_ctl/invoice_return/paymentprocess:
+    $ref: paths/invoice_ctl/invoice_return/paymentprocess.yaml
+  /invoice_ctl/invoice_return/process:
+    $ref: paths/invoice_ctl/invoice_return/process.yaml
+  /invoice_ctl/invoice_return/updateBankAccount:
+    $ref: paths/invoice_ctl/invoice_return/updateBankAccount.yaml
+  /invoice_ctl/invoice_return/upload:
+    $ref: paths/invoice_ctl/invoice_return/upload.yaml
+
+  /invoice_ctl/iugu/notification:
+    $ref: paths/invoice_ctl/iugu/notification.yaml
+
+  /invoice_ctl/juno/notification:
+    $ref: paths/invoice_ctl/juno/notification.yaml
+
+  /invoice_ctl/mercadopago/notification:
+    $ref: paths/invoice_ctl/mercadopago/notification.yaml
+
+  /invoice_ctl/openpay/notification:
+    $ref: paths/invoice_ctl/openpay/notification.yaml
+
+  /invoice_ctl/pagoralia/notification:
+    $ref: paths/invoice_ctl/pagoralia/notification.yaml
+
+  /invoice_ctl/payment_oper/create:
+    $ref: paths/invoice_ctl/payment_oper/create.yaml
+  /invoice_ctl/payment_oper/list:
+    $ref: paths/invoice_ctl/payment_oper/list.yaml
+  /invoice_ctl/payment_oper/delete:
+    $ref: paths/invoice_ctl/payment_oper/delete.yaml
+  /invoice_ctl/payment_oper/consult_info:
+    $ref: paths/invoice_ctl/payment_oper/consult_info.yaml
+  /invoice_ctl/payment_oper/pay:
+    $ref: paths/invoice_ctl/payment_oper/pay.yaml
+  /invoice_ctl/payment_oper/release:
+    $ref: paths/invoice_ctl/payment_oper/release.yaml
+
+  /invoice_ctl/payment_paypal/get_token:
+    $ref: paths/invoice_ctl/payment_paypal/get_token.yaml
+
+  /invoice_ctl/payment_rem/list:
+    $ref: paths/invoice_ctl/payment_rem/list.yaml
+  /invoice_ctl/payment_rem/delete:
+    $ref: paths/invoice_ctl/payment_rem/delete.yaml
+  /invoice_ctl/payment_rem/download:
+    $ref: paths/invoice_ctl/payment_rem/download.yaml
+
+  /invoice_ctl/payment_wallet/create:
+    $ref: paths/invoice_ctl/payment_wallet/create.yaml
+  /invoice_ctl/payment_wallet/update:
+    $ref: paths/invoice_ctl/payment_wallet/update.yaml
+  /invoice_ctl/payment_wallet/list:
+    $ref: paths/invoice_ctl/payment_wallet/list.yaml
+  /invoice_ctl/payment_wallet/delete:
+    $ref: paths/invoice_ctl/payment_wallet/delete.yaml
+  /invoice_ctl/payment_wallet/consult:
+    $ref: paths/invoice_ctl/payment_wallet/consult.yaml
+  /invoice_ctl/payment_wallet/pay:
+    $ref: paths/invoice_ctl/payment_wallet/pay.yaml
+
+  /invoice_ctl/paypal/notification:
+    $ref: paths/invoice_ctl/paypal/notification.yaml
+
+  /invoice_ctl/public/print_billet:
+    $ref: paths/invoice_ctl/public/print_billet.yaml
+  /invoice_ctl/public/print_consult:
+    $ref: paths/invoice_ctl/public/print_consult.yaml
+  /invoice_ctl/public/print_layout:
+    $ref: paths/invoice_ctl/public/print_layout.yaml
+  /invoice_ctl/public/print_nf:
+    $ref: paths/invoice_ctl/public/print_nf.yaml
+
+  /invoice_ctl/remittance/list:
+    $ref: paths/invoice_ctl/remittance/list.yaml
+  /invoice_ctl/remittance/list_to_process:
+    $ref: paths/invoice_ctl/remittance/list_to_process.yaml
+  /invoice_ctl/remittance/export/bank/{bank_pk}/type/{occurrence_type}/{especs_type}/{especs_pks}:
+    $ref: paths/invoice_ctl/remittance/export.yaml
+
+  /invoice_ctl/req_watchlist/list:
+    $ref: paths/invoice_ctl/req_watchlist/list.yaml
+
+  /invoice_ctl/safe2pay/notification:
+    $ref: paths/invoice_ctl/safe2pay/notification.yaml
+
+  /invoice_ctl/sicoob/notification:
+    $ref: paths/invoice_ctl/sicoob/notification.yaml
+
+  /invoice_ctl/tax/update:
+    $ref: paths/invoice_ctl/tax/update.yaml
+  /invoice_ctl/tax/list:
+    $ref: paths/invoice_ctl/tax/list.yaml
+  /invoice_ctl/tax/list_mem:
+    $ref: paths/invoice_ctl/tax/list_mem.yaml
+  /invoice_ctl/tax/delete:
+    $ref: paths/invoice_ctl/tax/delete.yaml
+  /invoice_ctl/tax/total:
+    $ref: paths/invoice_ctl/tax/total.yaml
+  /invoice_ctl/tax/generate:
+    $ref: paths/invoice_ctl/tax/generate.yaml
+  /invoice_ctl/tax/generate_xml:
+    $ref: paths/invoice_ctl/tax/generate_xml.yaml
+  /invoice_ctl/tax/invalidate:
+    $ref: paths/invoice_ctl/tax/invalidate.yaml
+  /invoice_ctl/tax/send_mail:
+    $ref: paths/invoice_ctl/tax/send_mail.yaml
+  /invoice_ctl/tax/send_msg:
+    $ref: paths/invoice_ctl/tax/send_msg.yaml
+  /invoice_ctl/tax/print/items/{tax_pk}:
+    $ref: paths/invoice_ctl/tax/print.yaml
+  /invoice_ctl/tax/print_full/items/{tax_pk}:
+    $ref: paths/invoice_ctl/tax/print_full.yaml
+
+  /invoice_ctl/tax_detail/create:
+    $ref: paths/invoice_ctl/tax_detail/create.yaml
+  /invoice_ctl/tax_detail/update:
+    $ref: paths/invoice_ctl/tax_detail/update.yaml
+  /invoice_ctl/tax_detail/list:
+    $ref: paths/invoice_ctl/tax_detail/list.yaml
+  /invoice_ctl/tax_detail/delete:
+    $ref: paths/invoice_ctl/tax_detail/delete.yaml
+
+  /invoice_ctl/tax_issuer/create:
+    $ref: paths/invoice_ctl/tax_issuer/create.yaml
+  /invoice_ctl/tax_issuer/update:
+    $ref: paths/invoice_ctl/tax_issuer/update.yaml
+  /invoice_ctl/tax_issuer/list:
+    $ref: paths/invoice_ctl/tax_issuer/list.yaml
+  /invoice_ctl/tax_issuer/list_mem:
+    $ref: paths/invoice_ctl/tax_issuer/list_mem.yaml
+  /invoice_ctl/tax_issuer/list_combo:
+    $ref: paths/invoice_ctl/tax_issuer/list_combo.yaml
+  /invoice_ctl/tax_issuer/delete:
+    $ref: paths/invoice_ctl/tax_issuer/delete.yaml
+
+  /invoice_ctl/tax_pend/list:
+    $ref: paths/invoice_ctl/tax_pend/list.yaml
+  /invoice_ctl/tax_pend/total:
+    $ref: paths/invoice_ctl/tax_pend/total.yaml
+  /invoice_ctl/tax_pend/process:
+    $ref: paths/invoice_ctl/tax_pend/process.yaml
+  /invoice_ctl/tax_pend/process_replace:
+    $ref: paths/invoice_ctl/tax_pend/process_replace.yaml
+
+  /invoice_ctl/tax_process/list:
+    $ref: paths/invoice_ctl/tax_process/list.yaml
+
+  /invoice_ctl/tax_rem/create:
+    $ref: paths/invoice_ctl/tax_rem/create.yaml
+  /invoice_ctl/tax_rem/update:
+    $ref: paths/invoice_ctl/tax_rem/update.yaml
+  /invoice_ctl/tax_rem/list:
+    $ref: paths/invoice_ctl/tax_rem/list.yaml
+  /invoice_ctl/tax_rem/list_combo:
+    $ref: paths/invoice_ctl/tax_rem/list_combo.yaml
+  /invoice_ctl/tax_rem/delete:
+    $ref: paths/invoice_ctl/tax_rem/delete.yaml
+  /invoice_ctl/tax_rem/export:
+    $ref: paths/invoice_ctl/tax_rem/export.yaml
+  /invoice_ctl/tax_rem/generate:
+    $ref: paths/invoice_ctl/tax_rem/generate.yaml
+  /invoice_ctl/tax_rem/sped:
+    $ref: paths/invoice_ctl/tax_rem/sped.yaml
+
+  /invoice_ctl/tax_tpl/create:
+    $ref: paths/invoice_ctl/tax_tpl/create.yaml
+  /invoice_ctl/tax_tpl/update:
+    $ref: paths/invoice_ctl/tax_tpl/update.yaml
+  /invoice_ctl/tax_tpl/list:
+    $ref: paths/invoice_ctl/tax_tpl/list.yaml
+  /invoice_ctl/tax_tpl/list_combo:
+    $ref: paths/invoice_ctl/tax_tpl/list_combo.yaml
+  /invoice_ctl/tax_tpl/delete:
+    $ref: paths/invoice_ctl/tax_tpl/delete.yaml
+
+  /invoice_ctl/tax_trib/create:
+    $ref: paths/invoice_ctl/tax_trib/create.yaml
+  /invoice_ctl/tax_trib/update:
+    $ref: paths/invoice_ctl/tax_trib/update.yaml
+  /invoice_ctl/tax_trib/list:
+    $ref: paths/invoice_ctl/tax_trib/list.yaml
+  /invoice_ctl/tax_trib/list_combo:
+    $ref: paths/invoice_ctl/tax_trib/list_combo.yaml
+  /invoice_ctl/tax_trib/delete:
+    $ref: paths/invoice_ctl/tax_trib/delete.yaml
+  /invoice_ctl/tax_trib/set_multiple:
+    $ref: paths/invoice_ctl/tax_trib/set_multiple.yaml
+
+  /aaa_ctl/alert/create:
+    $ref: paths/aaa_ctl/alert/create.yaml
+  /aaa_ctl/alert/update:
+    $ref: paths/aaa_ctl/alert/update.yaml
+  /aaa_ctl/alert/list:
+    $ref: paths/aaa_ctl/alert/list.yaml
+  /aaa_ctl/alert/delete:
+    $ref: paths/aaa_ctl/alert/delete.yaml
+  /aaa_ctl/alert/total:
+    $ref: paths/aaa_ctl/alert/total.yaml
+  /aaa_ctl/alert/notify:
+    $ref: paths/aaa_ctl/alert/notify.yaml
+  /aaa_ctl/alert/report:
+    $ref: paths/aaa_ctl/alert/report.yaml
+
+  /aaa_ctl/asnup/create:
+    $ref: paths/aaa_ctl/asnup/create.yaml
+  /aaa_ctl/asnup/update:
+    $ref: paths/aaa_ctl/asnup/update.yaml
+  /aaa_ctl/asnup/list:
+    $ref: paths/aaa_ctl/asnup/list.yaml
+  /aaa_ctl/asnup/delete:
+    $ref: paths/aaa_ctl/asnup/delete.yaml
+
+  /aaa_ctl/attributes/create:
+    $ref: paths/aaa_ctl/attributes/create.yaml
+  /aaa_ctl/attributes/update:
+    $ref: paths/aaa_ctl/attributes/update.yaml
+  /aaa_ctl/attributes/list:
+    $ref: paths/aaa_ctl/attributes/list.yaml
+  /aaa_ctl/attributes/list_mem:
+    $ref: paths/aaa_ctl/attributes/list_mem.yaml
+  /aaa_ctl/attributes/delete:
+    $ref: paths/aaa_ctl/attributes/delete.yaml
+
+  /aaa_ctl/config/list:
+    $ref: paths/aaa_ctl/config/list.yaml
+  /aaa_ctl/config/set_data:
+    $ref: paths/aaa_ctl/config/set_data.yaml
+
+  /aaa_ctl/connection/list:
+    $ref: paths/aaa_ctl/connection/list.yaml
+  /aaa_ctl/connection/history:
+    $ref: paths/aaa_ctl/connection/history.yaml
+  /aaa_ctl/connection/session:
+    $ref: paths/aaa_ctl/connection/session.yaml
+
+  /aaa_ctl/info/dashboard:
+    $ref: paths/aaa_ctl/info/dashboard.yaml
+
+  /aaa_ctl/ippool/list_mem:
+    $ref: paths/aaa_ctl/ippool/list_mem.yaml
+
+  /aaa_ctl/log/list:
+    $ref: paths/aaa_ctl/log/list.yaml
+  /aaa_ctl/log/flush:
+    $ref: paths/aaa_ctl/log/flush.yaml
+
+  /aaa_ctl/mk_integration/gen_backup:
+    $ref: paths/aaa_ctl/mk_integration/gen_backup.yaml
+  /aaa_ctl/mk_integration/gen_config:
+    $ref: paths/aaa_ctl/mk_integration/gen_config.yaml
+
+  /aaa_ctl/msg_pages/list:
+    $ref: paths/aaa_ctl/msg_pages/list.yaml
+  /aaa_ctl/msg_pages/save:
+    $ref: paths/aaa_ctl/msg_pages/save.yaml
+
+  /aaa_ctl/nas_bgp/list:
+    $ref: paths/aaa_ctl/nas_bgp/list.yaml
+  /aaa_ctl/nas_bgp/traffic:
+    $ref: paths/aaa_ctl/nas_bgp/traffic.yaml
+
+  /aaa_ctl/nas_dhcp/list:
+    $ref: paths/aaa_ctl/nas_dhcp/list.yaml
+
+  /aaa_ctl/nas_hotspot/list:
+    $ref: paths/aaa_ctl/nas_hotspot/list.yaml
+  /aaa_ctl/nas_hotspot/traffic:
+    $ref: paths/aaa_ctl/nas_hotspot/traffic.yaml
+
+  /aaa_ctl/nas_iface/list:
+    $ref: paths/aaa_ctl/nas_iface/list.yaml
+  /aaa_ctl/nas_iface/toggle:
+    $ref: paths/aaa_ctl/nas_iface/toggle.yaml
+  /aaa_ctl/nas_iface/traffic:
+    $ref: paths/aaa_ctl/nas_iface/traffic.yaml
+
+  /aaa_ctl/nas_log/list:
+    $ref: paths/aaa_ctl/nas_log/list.yaml
+  /aaa_ctl/nas_log/flush:
+    $ref: paths/aaa_ctl/nas_log/flush.yaml
+
+  /aaa_ctl/nas_ppp/list:
+    $ref: paths/aaa_ctl/nas_ppp/list.yaml
+  /aaa_ctl/nas_ppp/traffic:
+    $ref: paths/aaa_ctl/nas_ppp/traffic.yaml
+
+  /aaa_ctl/nas_prov/create:
+    $ref: paths/aaa_ctl/nas_prov/create.yaml
+  /aaa_ctl/nas_prov/update:
+    $ref: paths/aaa_ctl/nas_prov/update.yaml
+  /aaa_ctl/nas_prov/list:
+    $ref: paths/aaa_ctl/nas_prov/list.yaml
+  /aaa_ctl/nas_prov/list_combo:
+    $ref: paths/aaa_ctl/nas_prov/list_combo.yaml
+  /aaa_ctl/nas_prov/delete:
+    $ref: paths/aaa_ctl/nas_prov/delete.yaml
+
+  /aaa_ctl/nas_reg/list:
+    $ref: paths/aaa_ctl/nas_reg/list.yaml
+  /aaa_ctl/nas_reg/traffic:
+    $ref: paths/aaa_ctl/nas_reg/traffic.yaml
+
+  /aaa_ctl/nas_tpl/create:
+    $ref: paths/aaa_ctl/nas_tpl/create.yaml
+  /aaa_ctl/nas_tpl/update:
+    $ref: paths/aaa_ctl/nas_tpl/update.yaml
+  /aaa_ctl/nas_tpl/list:
+    $ref: paths/aaa_ctl/nas_tpl/list.yaml
+  /aaa_ctl/nas_tpl/list_combo:
+    $ref: paths/aaa_ctl/nas_tpl/list_combo.yaml
+  /aaa_ctl/nas_tpl/delete:
+    $ref: paths/aaa_ctl/nas_tpl/delete.yaml
+  /aaa_ctl/nas_tpl/execute:
+    $ref: paths/aaa_ctl/nas_tpl/execute.yaml
+
+  /aaa_ctl/notification/update:
+    $ref: paths/aaa_ctl/notification/update.yaml
+  /aaa_ctl/notification/list:
+    $ref: paths/aaa_ctl/notification/list.yaml
+  /aaa_ctl/notification/list_page:
+    $ref: paths/aaa_ctl/notification/list_page.yaml
+
+  /aaa_ctl/packet/list:
+    $ref: paths/aaa_ctl/packet/list.yaml
+  /aaa_ctl/packet/flush:
+    $ref: paths/aaa_ctl/packet/flush.yaml
+
+  /aaa_ctl/prefix/create:
+    $ref: paths/aaa_ctl/prefix/create.yaml
+  /aaa_ctl/prefix/update:
+    $ref: paths/aaa_ctl/prefix/update.yaml
+  /aaa_ctl/prefix/list:
+    $ref: paths/aaa_ctl/prefix/list.yaml
+  /aaa_ctl/prefix/delete:
+    $ref: paths/aaa_ctl/prefix/delete.yaml
+
+  /aaa_ctl/session_history/list:
+    $ref: paths/aaa_ctl/session_history/list.yaml
+  /aaa_ctl/session_history/total:
+    $ref: paths/aaa_ctl/session_history/total.yaml
+  /aaa_ctl/session_history/list_old:
+    $ref: paths/aaa_ctl/session_history/list_old.yaml
+
+  /aaa_ctl/session_online/list:
+    $ref: paths/aaa_ctl/session_online/list.yaml
+  /aaa_ctl/session_online/disconnect:
+    $ref: paths/aaa_ctl/session_online/disconnect.yaml
+  /aaa_ctl/session_online/disconnect_filter:
+    $ref: paths/aaa_ctl/session_online/disconnect_filter.yaml
+  /aaa_ctl/session_online/flush:
+    $ref: paths/aaa_ctl/session_online/flush.yaml
+
+  /aaa_ctl/staff/list_mem:
+    $ref: paths/aaa_ctl/staff/list_mem.yaml
+
+  /aaa_ctl/usage/list:
+    $ref: paths/aaa_ctl/usage/list.yaml
+  /aaa_ctl/usage/config:
+    $ref: paths/aaa_ctl/usage/config.yaml
+  /aaa_ctl/usage/list_config:
+    $ref: paths/aaa_ctl/usage/list_config.yaml
+  /aaa_ctl/usage/list_cpe:
+    $ref: paths/aaa_ctl/usage/list_cpe.yaml
+  /aaa_ctl/usage/list_day:
+    $ref: paths/aaa_ctl/usage/list_day.yaml
+  /aaa_ctl/usage/list_month:
+    $ref: paths/aaa_ctl/usage/list_month.yaml
+  /aaa_ctl/usage/total_day:
+    $ref: paths/aaa_ctl/usage/total_day.yaml
+  /aaa_ctl/usage/total_month:
+    $ref: paths/aaa_ctl/usage/total_month.yaml
+
+  /aaa_ctl/vendor/list_mem:
+    $ref: paths/aaa_ctl/vendor/list_mem.yaml
+
+  /fiber_ctl/info/dashboard:
+    $ref: paths/fiber_ctl/info/dashboard.yaml
+
+  /fiber_ctl/olt/create:
+    $ref: paths/fiber_ctl/olt/create.yaml
+  /fiber_ctl/olt/update:
+    $ref: paths/fiber_ctl/olt/update.yaml
+  /fiber_ctl/olt/list:
+    $ref: paths/fiber_ctl/olt/list.yaml
+  /fiber_ctl/olt/list_combo:
+    $ref: paths/fiber_ctl/olt/list_combo.yaml
+  /fiber_ctl/olt/delete:
+    $ref: paths/fiber_ctl/olt/delete.yaml
+  /fiber_ctl/olt/clear_commands:
+    $ref: paths/fiber_ctl/olt/clear_commands.yaml
+  /fiber_ctl/olt/failcount:
+    $ref: paths/fiber_ctl/olt/failcount.yaml
+  /fiber_ctl/olt/import_csv:
+    $ref: paths/fiber_ctl/olt/import_csv.yaml
+  /fiber_ctl/olt/list_commands:
+    $ref: paths/fiber_ctl/olt/list_commands.yaml
+  /fiber_ctl/olt/reconnect:
+    $ref: paths/fiber_ctl/olt/reconnect.yaml
+
+  /fiber_ctl/olt_vlan/list:
+    $ref: paths/fiber_ctl/olt_vlan/list.yaml
+
+  /fleet_ctl/gprs/list_mem:
+    $ref: paths/fleet_ctl/gprs/list_mem.yaml
+
+  /fleet_ctl/info/dashboard:
+    $ref: paths/fleet_ctl/info/dashboard.yaml
+
+  /fleet_ctl/location/send_location:
+    $ref: paths/fleet_ctl/location/send_location.yaml
+
+  /fleet_ctl/maintenance/list:
+    $ref: paths/fleet_ctl/maintenance/list.yaml
+  /fleet_ctl/maintenance/create:
+    $ref: paths/fleet_ctl/maintenance/create.yaml
+  /fleet_ctl/maintenance/update:
+    $ref: paths/fleet_ctl/maintenance/update.yaml
+  /fleet_ctl/maintenance/list_combo:
+    $ref: paths/fleet_ctl/maintenance/list_combo.yaml
+  /fleet_ctl/maintenance/delete:
+    $ref: paths/fleet_ctl/maintenance/delete.yaml
+  /fleet_ctl/maintenance/info:
+    $ref: paths/fleet_ctl/maintenance/info.yaml
+
+  /fleet_ctl/maintenance_category/create:
+    $ref: paths/fleet_ctl/maintenance_category/create.yaml
+  /fleet_ctl/maintenance_category/update:
+    $ref: paths/fleet_ctl/maintenance_category/update.yaml
+  /fleet_ctl/maintenance_category/list:
+    $ref: paths/fleet_ctl/maintenance_category/list.yaml
+  /fleet_ctl/maintenance_category/list_combo:
+    $ref: paths/fleet_ctl/maintenance_category/list_combo.yaml
+  /fleet_ctl/maintenance_category/delete:
+    $ref: paths/fleet_ctl/maintenance_category/delete.yaml
+
+  /fleet_ctl/tracker/create:
+    $ref: paths/fleet_ctl/tracker/create.yaml
+  /fleet_ctl/tracker/update:
+    $ref: paths/fleet_ctl/tracker/update.yaml
+  /fleet_ctl/tracker/list:
+    $ref: paths/fleet_ctl/tracker/list.yaml
+  /fleet_ctl/tracker/list_mem:
+    $ref: paths/fleet_ctl/tracker/list_mem.yaml
+  /fleet_ctl/tracker/list_combo:
+    $ref: paths/fleet_ctl/tracker/list_combo.yaml
+  /fleet_ctl/tracker/delete:
+    $ref: paths/fleet_ctl/tracker/delete.yaml
+  /fleet_ctl/tracker/alarm_arm:
+    $ref: paths/fleet_ctl/tracker/alarm_arm.yaml
+  /fleet_ctl/tracker/alarm_cancel:
+    $ref: paths/fleet_ctl/tracker/alarm_cancel.yaml
+  /fleet_ctl/tracker/alarm_disarm:
+    $ref: paths/fleet_ctl/tracker/alarm_disarm.yaml
+  /fleet_ctl/tracker/engine_lock:
+    $ref: paths/fleet_ctl/tracker/engine_lock.yaml
+  /fleet_ctl/tracker/engine_unlock:
+    $ref: paths/fleet_ctl/tracker/engine_unlock.yaml
+  /fleet_ctl/tracker/send_location:
+    $ref: paths/fleet_ctl/tracker/send_location.yaml
+
+  /mobile_ctl/config/info:
+    $ref: paths/mobile_ctl/config/info.yaml
+  /mobile_ctl/config/set_menu:
+    $ref: paths/mobile_ctl/config/set_menu.yaml
+
+  /mobile_ctl/images/delete:
+    $ref: paths/mobile_ctl/images/delete.yaml
+  /mobile_ctl/images/upload:
+    $ref: paths/mobile_ctl/images/upload.yaml
+
+  /mobile_ctl/menu/create:
+    $ref: paths/mobile_ctl/menu/create.yaml
+  /mobile_ctl/menu/update:
+    $ref: paths/mobile_ctl/menu/update.yaml
+  /mobile_ctl/menu/list:
+    $ref: paths/mobile_ctl/menu/list.yaml
+  /mobile_ctl/menu/list_combo:
+    $ref: paths/mobile_ctl/menu/list_combo.yaml
+  /mobile_ctl/menu/delete:
+    $ref: paths/mobile_ctl/menu/delete.yaml
+  /mobile_ctl/menu/list_tree:
+    $ref: paths/mobile_ctl/menu/list_tree.yaml
+
+  /mobile_ctl/slide/create:
+    $ref: paths/mobile_ctl/slide/create.yaml
+  /mobile_ctl/slide/update:
+    $ref: paths/mobile_ctl/slide/update.yaml
+  /mobile_ctl/slide/list:
+    $ref: paths/mobile_ctl/slide/list.yaml
+  /mobile_ctl/slide/delete:
+    $ref: paths/mobile_ctl/slide/delete.yaml
+  /mobile_ctl/slide/view:
+    $ref: paths/mobile_ctl/slide/view.yaml
+
+  /msg_ctl/info/health:
+    $ref: paths/msg_ctl/info/health.yaml
+
+  /msg_ctl/mailing_tpl/list:
+    $ref: paths/msg_ctl/mailing_tpl/list.yaml
+  /msg_ctl/mailing_tpl/create:
+    $ref: paths/msg_ctl/mailing_tpl/create.yaml
+  /msg_ctl/mailing_tpl/update:
+    $ref: paths/msg_ctl/mailing_tpl/update.yaml
+  /msg_ctl/mailing_tpl/list_combo:
+    $ref: paths/msg_ctl/mailing_tpl/list_combo.yaml
+  /msg_ctl/mailing_tpl/delete:
+    $ref: paths/msg_ctl/mailing_tpl/delete.yaml
+
+  /msg_ctl/messenger_tpl/create:
+    $ref: paths/msg_ctl/messenger_tpl/create.yaml
+  /msg_ctl/messenger_tpl/update:
+    $ref: paths/msg_ctl/messenger_tpl/update.yaml
+  /msg_ctl/messenger_tpl/list:
+    $ref: paths/msg_ctl/messenger_tpl/list.yaml
+  /msg_ctl/messenger_tpl/list_combo:
+    $ref: paths/msg_ctl/messenger_tpl/list_combo.yaml
+  /msg_ctl/messenger_tpl/delete:
+    $ref: paths/msg_ctl/messenger_tpl/delete.yaml
+
+  /site_ctl/config/info:
+    $ref: paths/site_ctl/config/info.yaml
+  /site_ctl/config/manifest:
+    $ref: paths/site_ctl/config/manifest.yaml
+  /site_ctl/config/setanatel:
+    $ref: paths/site_ctl/config/setanatel.yaml
+  /site_ctl/config/setfacebook:
+    $ref: paths/site_ctl/config/setfacebook.yaml
+  /site_ctl/config/setphones:
+    $ref: paths/site_ctl/config/setphones.yaml
+  /site_ctl/config/setsocialmedia:
+    $ref: paths/site_ctl/config/setsocialmedia.yaml
+  /site_ctl/config/setwebsitetheme:
+    $ref: paths/site_ctl/config/setwebsitetheme.yaml
+  /site_ctl/config/setwebsitetitle:
+    $ref: paths/site_ctl/config/setwebsitetitle.yaml
+
+  /site_ctl/contact/update:
+    $ref: paths/site_ctl/contact/update.yaml
+  /site_ctl/contact/list:
+    $ref: paths/site_ctl/contact/list.yaml
+  /site_ctl/contact/delete:
+    $ref: paths/site_ctl/contact/delete.yaml
+  /site_ctl/contact/cadastre:
+    $ref: paths/site_ctl/contact/cadastre.yaml
+  /site_ctl/contact/get:
+    $ref: paths/site_ctl/contact/get.yaml
+
+  /site_ctl/interest/cadastre:
+    $ref: paths/site_ctl/interest/cadastre.yaml
+
+  /site_ctl/menu/create:
+    $ref: paths/site_ctl/menu/create.yaml
+  /site_ctl/menu/update:
+    $ref: paths/site_ctl/menu/update.yaml
+  /site_ctl/menu/list:
+    $ref: paths/site_ctl/menu/list.yaml
+  /site_ctl/menu/delete:
+    $ref: paths/site_ctl/menu/delete.yaml
+  /site_ctl/menu/list_tree:
+    $ref: paths/site_ctl/menu/list_tree.yaml
+
+  /site_ctl/office/list:
+    $ref: paths/site_ctl/office/list.yaml
+
+  /site_ctl/page/create:
+    $ref: paths/site_ctl/page/create.yaml
+  /site_ctl/page/update:
+    $ref: paths/site_ctl/page/update.yaml
+  /site_ctl/page/list:
+    $ref: paths/site_ctl/page/list.yaml
+  /site_ctl/page/delete:
+    $ref: paths/site_ctl/page/delete.yaml
+
+  /site_ctl/plan/list:
+    $ref: paths/site_ctl/plan/list.yaml
+
+  /site_ctl/post/create:
+    $ref: paths/site_ctl/post/create.yaml
+  /site_ctl/post/update:
+    $ref: paths/site_ctl/post/update.yaml
+  /site_ctl/post/list:
+    $ref: paths/site_ctl/post/list.yaml
+  /site_ctl/post/delete:
+    $ref: paths/site_ctl/post/delete.yaml
+  /site_ctl/post/info:
+    $ref: paths/site_ctl/post/info.yaml
+  /site_ctl/post/render:
+    $ref: paths/site_ctl/post/render.yaml
+
+  /site_ctl/slide/create:
+    $ref: paths/site_ctl/slide/create.yaml
+  /site_ctl/slide/update:
+    $ref: paths/site_ctl/slide/update.yaml
+  /site_ctl/slide/list:
+    $ref: paths/site_ctl/slide/list.yaml
+  /site_ctl/slide/delete:
+    $ref: paths/site_ctl/slide/delete.yaml
+
+  /site_ctl/utils/getcities:
+    $ref: paths/site_ctl/utils/getcities.yaml
+
+  /fiber_ctl/fiber_manager/create:
+    $ref: paths/fiber_ctl/fiber_manager/create.yaml
+  /fiber_ctl/fiber_manager/update:
+    $ref: paths/fiber_ctl/fiber_manager/update.yaml
+  /fiber_ctl/fiber_manager/list:
+    $ref: paths/fiber_ctl/fiber_manager/list.yaml
+  /fiber_ctl/fiber_manager/list_mem:
+    $ref: paths/fiber_ctl/fiber_manager/list_mem.yaml
+  /fiber_ctl/fiber_manager/list_combo:
+    $ref: paths/fiber_ctl/fiber_manager/list_combo.yaml
+  /fiber_ctl/fiber_manager/delete:
+    $ref: paths/fiber_ctl/fiber_manager/delete.yaml
+  /fiber_ctl/fiber_manager/list_olt:
+    $ref: paths/fiber_ctl/fiber_manager/list_olt.yaml
+
+  /fiber_ctl/fiber_manager_onu_type/list:
+    $ref: paths/fiber_ctl/fiber_manager_onu_type/list.yaml
+
+  /fiber_ctl/fiber_manager_zone/list:
+    $ref: paths/fiber_ctl/fiber_manager_zone/list.yaml
+
+  /fiber_ctl/olt_profile/list:
+    $ref: paths/fiber_ctl/olt_profile/list.yaml
+
+  /fiber_ctl/tpl/create:
+    $ref: paths/fiber_ctl/tpl/create.yaml
+  /fiber_ctl/tpl/update:
+    $ref: paths/fiber_ctl/tpl/update.yaml
+  /fiber_ctl/tpl/list:
+    $ref: paths/fiber_ctl/tpl/list.yaml
+  /fiber_ctl/tpl/delete:
+    $ref: paths/fiber_ctl/tpl/delete.yaml
+
+  /fleet_ctl/manufacturer/create:
+    $ref: paths/fleet_ctl/manufacturer/create.yaml
+  /fleet_ctl/manufacturer/update:
+    $ref: paths/fleet_ctl/manufacturer/update.yaml
+  /fleet_ctl/manufacturer/list:
+    $ref: paths/fleet_ctl/manufacturer/list.yaml
+  /fleet_ctl/manufacturer/list_combo:
+    $ref: paths/fleet_ctl/manufacturer/list_combo.yaml
+  /fleet_ctl/manufacturer/delete:
+    $ref: paths/fleet_ctl/manufacturer/delete.yaml
+
+  /fleet_ctl/odometer/create:
+    $ref: paths/fleet_ctl/odometer/create.yaml
+  /fleet_ctl/odometer/update:
+    $ref: paths/fleet_ctl/odometer/update.yaml
+  /fleet_ctl/odometer/list:
+    $ref: paths/fleet_ctl/odometer/list.yaml
+  /fleet_ctl/odometer/list_combo:
+    $ref: paths/fleet_ctl/odometer/list_combo.yaml
+  /fleet_ctl/odometer/delete:
+    $ref: paths/fleet_ctl/odometer/delete.yaml
+  /fleet_ctl/odometer/add:
+    $ref: paths/fleet_ctl/odometer/add.yaml
+  /fleet_ctl/odometer/annex_upload:
+    $ref: paths/fleet_ctl/odometer/annex_upload.yaml
+  /fleet_ctl/odometer/annex_view:
+    $ref: paths/fleet_ctl/odometer/annex_view.yaml
+
+  /fleet_ctl/route/list:
+    $ref: paths/fleet_ctl/route/list.yaml
+  /fleet_ctl/route/delete:
+    $ref: paths/fleet_ctl/route/delete.yaml
+
+  /fleet_ctl/vehicle/create:
+    $ref: paths/fleet_ctl/vehicle/create.yaml
+  /fleet_ctl/vehicle/update:
+    $ref: paths/fleet_ctl/vehicle/update.yaml
+  /fleet_ctl/vehicle/list:
+    $ref: paths/fleet_ctl/vehicle/list.yaml
+  /fleet_ctl/vehicle/list_combo:
+    $ref: paths/fleet_ctl/vehicle/list_combo.yaml
+  /fleet_ctl/vehicle/delete:
+    $ref: paths/fleet_ctl/vehicle/delete.yaml
+  /fleet_ctl/vehicle/set_user:
+    $ref: paths/fleet_ctl/vehicle/set_user.yaml
+
+  /fleet_ctl/vehicle_model/create:
+    $ref: paths/fleet_ctl/vehicle_model/create.yaml
+  /fleet_ctl/vehicle_model/update:
+    $ref: paths/fleet_ctl/vehicle_model/update.yaml
+  /fleet_ctl/vehicle_model/list:
+    $ref: paths/fleet_ctl/vehicle_model/list.yaml
+  /fleet_ctl/vehicle_model/list_combo:
+    $ref: paths/fleet_ctl/vehicle_model/list_combo.yaml
+  /fleet_ctl/vehicle_model/delete:
+    $ref: paths/fleet_ctl/vehicle_model/delete.yaml
+
+  /fleet_ctl/vehicle_user/create:
+    $ref: paths/fleet_ctl/vehicle_user/create.yaml
+  /fleet_ctl/vehicle_user/update:
+    $ref: paths/fleet_ctl/vehicle_user/update.yaml
+  /fleet_ctl/vehicle_user/list:
+    $ref: paths/fleet_ctl/vehicle_user/list.yaml
+  /fleet_ctl/vehicle_user/delete:
+    $ref: paths/fleet_ctl/vehicle_user/delete.yaml
+
+  /fleet_ctl/waypoint/list:
+    $ref: paths/fleet_ctl/waypoint/list.yaml
+  /fleet_ctl/waypoint/delete:
+    $ref: paths/fleet_ctl/waypoint/delete.yaml
+
+  /msg_ctl/chatter/open:
+    $ref: paths/msg_ctl/chatter/open.yaml
+
+  /msg_ctl/config:
+    $ref: paths/msg_ctl/config.yaml
+
+  /msg_ctl/contact_email/create:
+    $ref: paths/msg_ctl/contact_email/create.yaml
+  /msg_ctl/contact_email/update:
+    $ref: paths/msg_ctl/contact_email/update.yaml
+  /msg_ctl/contact_email/list:
+    $ref: paths/msg_ctl/contact_email/list.yaml
+  /msg_ctl/contact_email/list_combo:
+    $ref: paths/msg_ctl/contact_email/list_combo.yaml
+  /msg_ctl/contact_email/delete:
+    $ref: paths/msg_ctl/contact_email/delete.yaml
+
+  /msg_ctl/contact_group/create:
+    $ref: paths/msg_ctl/contact_group/create.yaml
+  /msg_ctl/contact_group/update:
+    $ref: paths/msg_ctl/contact_group/update.yaml
+  /msg_ctl/contact_group/list:
+    $ref: paths/msg_ctl/contact_group/list.yaml
+  /msg_ctl/contact_group/list_combo:
+    $ref: paths/msg_ctl/contact_group/list_combo.yaml
+  /msg_ctl/contact_group/delete:
+    $ref: paths/msg_ctl/contact_group/delete.yaml
+
+  /msg_ctl/contact_phone/create:
+    $ref: paths/msg_ctl/contact_phone/create.yaml
+  /msg_ctl/contact_phone/update:
+    $ref: paths/msg_ctl/contact_phone/update.yaml
+  /msg_ctl/contact_phone/list:
+    $ref: paths/msg_ctl/contact_phone/list.yaml
+  /msg_ctl/contact_phone/list_combo:
+    $ref: paths/msg_ctl/contact_phone/list_combo.yaml
+  /msg_ctl/contact_phone/delete:
+    $ref: paths/msg_ctl/contact_phone/delete.yaml
+
+  /msg_ctl/mailing/checker:
+    $ref: paths/msg_ctl/mailing/checker.yaml
+
+  /msg_ctl/mailing_api/create:
+    $ref: paths/msg_ctl/mailing_api/create.yaml
+  /msg_ctl/mailing_api/update:
+    $ref: paths/msg_ctl/mailing_api/update.yaml
+  /msg_ctl/mailing_api/list:
+    $ref: paths/msg_ctl/mailing_api/list.yaml
+  /msg_ctl/mailing_api/list_mem:
+    $ref: paths/msg_ctl/mailing_api/list_mem.yaml
+  /msg_ctl/mailing_api/list_combo:
+    $ref: paths/msg_ctl/mailing_api/list_combo.yaml
+  /msg_ctl/mailing_api/delete:
+    $ref: paths/msg_ctl/mailing_api/delete.yaml
+
+  /msg_ctl/mailing_bulk/create:
+    $ref: paths/msg_ctl/mailing_bulk/create.yaml
+  /msg_ctl/mailing_bulk/update:
+    $ref: paths/msg_ctl/mailing_bulk/update.yaml
+  /msg_ctl/mailing_bulk/list:
+    $ref: paths/msg_ctl/mailing_bulk/list.yaml
+  /msg_ctl/mailing_bulk/list_combo:
+    $ref: paths/msg_ctl/mailing_bulk/list_combo.yaml
+  /msg_ctl/mailing_bulk/delete:
+    $ref: paths/msg_ctl/mailing_bulk/delete.yaml
+
+  /msg_ctl/mailing_msg/create:
+    $ref: paths/msg_ctl/mailing_msg/create.yaml
+  /msg_ctl/mailing_msg/update:
+    $ref: paths/msg_ctl/mailing_msg/update.yaml
+  /msg_ctl/mailing_msg/list:
+    $ref: paths/msg_ctl/mailing_msg/list.yaml
+  /msg_ctl/mailing_msg/list_mem:
+    $ref: paths/msg_ctl/mailing_msg/list_mem.yaml
+  /msg_ctl/mailing_msg/delete:
+    $ref: paths/msg_ctl/mailing_msg/delete.yaml
+  /msg_ctl/mailing_msg/flush:
+    $ref: paths/msg_ctl/mailing_msg/flush.yaml
+
+  /msg_ctl/messenger_api/create:
+    $ref: paths/msg_ctl/messenger_api/create.yaml
+  /msg_ctl/messenger_api/update:
+    $ref: paths/msg_ctl/messenger_api/update.yaml
+  /msg_ctl/messenger_api/list:
+    $ref: paths/msg_ctl/messenger_api/list.yaml
+  /msg_ctl/messenger_api/list_mem:
+    $ref: paths/msg_ctl/messenger_api/list_mem.yaml
+  /msg_ctl/messenger_api/list_combo:
+    $ref: paths/msg_ctl/messenger_api/list_combo.yaml
+  /msg_ctl/messenger_api/delete:
+    $ref: paths/msg_ctl/messenger_api/delete.yaml
+
+  /msg_ctl/messenger_bulk/create:
+    $ref: paths/msg_ctl/messenger_bulk/create.yaml
+  /msg_ctl/messenger_bulk/update:
+    $ref: paths/msg_ctl/messenger_bulk/update.yaml
+  /msg_ctl/messenger_bulk/list:
+    $ref: paths/msg_ctl/messenger_bulk/list.yaml
+  /msg_ctl/messenger_bulk/list_combo:
+    $ref: paths/msg_ctl/messenger_bulk/list_combo.yaml
+  /msg_ctl/messenger_bulk/delete:
+    $ref: paths/msg_ctl/messenger_bulk/delete.yaml
+
+  /msg_ctl/messenger_contact/list:
+    $ref: paths/msg_ctl/messenger_contact/list.yaml
+  /msg_ctl/messenger_contact/delete:
+    $ref: paths/msg_ctl/messenger_contact/delete.yaml
+  /msg_ctl/messenger_contact/annex_list:
+    $ref: paths/msg_ctl/messenger_contact/annex_list.yaml
+  /msg_ctl/messenger_contact/annex_view:
+    $ref: paths/msg_ctl/messenger_contact/annex_view.yaml
+  /msg_ctl/messenger_contact/grab:
+    $ref: paths/msg_ctl/messenger_contact/grab.yaml
+  /msg_ctl/messenger_contact/msg_delete:
+    $ref: paths/msg_ctl/messenger_contact/msg_delete.yaml
+  /msg_ctl/messenger_contact/msg_list:
+    $ref: paths/msg_ctl/messenger_contact/msg_list.yaml
+  /msg_ctl/messenger_contact/msg_react:
+    $ref: paths/msg_ctl/messenger_contact/msg_react.yaml
+  /msg_ctl/messenger_contact/msg_send:
+    $ref: paths/msg_ctl/messenger_contact/msg_send.yaml
+  /msg_ctl/messenger_contact/release:
+    $ref: paths/msg_ctl/messenger_contact/release.yaml
+  /msg_ctl/messenger_contact/report:
+    $ref: paths/msg_ctl/messenger_contact/report.yaml
+  /msg_ctl/messenger_contact/ticket_list:
+    $ref: paths/msg_ctl/messenger_contact/ticket_list.yaml
+  /msg_ctl/messenger_contact/transfer:
+    $ref: paths/msg_ctl/messenger_contact/transfer.yaml
+  /msg_ctl/messenger_contact/var_clear:
+    $ref: paths/msg_ctl/messenger_contact/var_clear.yaml
+  /msg_ctl/messenger_contact/var_set:
+    $ref: paths/msg_ctl/messenger_contact/var_set.yaml
+  /msg_ctl/messenger_contact/verify:
+    $ref: paths/msg_ctl/messenger_contact/verify.yaml
+
+  /msg_ctl/messenger_flow/create:
+    $ref: paths/msg_ctl/messenger_flow/create.yaml
+  /msg_ctl/messenger_flow/update:
+    $ref: paths/msg_ctl/messenger_flow/update.yaml
+  /msg_ctl/messenger_flow/list:
+    $ref: paths/msg_ctl/messenger_flow/list.yaml
+  /msg_ctl/messenger_flow/list_combo:
+    $ref: paths/msg_ctl/messenger_flow/list_combo.yaml
+  /msg_ctl/messenger_flow/delete:
+    $ref: paths/msg_ctl/messenger_flow/delete.yaml
+
+  /msg_ctl/messenger_msg/create:
+    $ref: paths/msg_ctl/messenger_msg/create.yaml
+  /msg_ctl/messenger_msg/update:
+    $ref: paths/msg_ctl/messenger_msg/update.yaml
+  /msg_ctl/messenger_msg/list:
+    $ref: paths/msg_ctl/messenger_msg/list.yaml
+  /msg_ctl/messenger_msg/list_mem:
+    $ref: paths/msg_ctl/messenger_msg/list_mem.yaml
+  /msg_ctl/messenger_msg/delete:
+    $ref: paths/msg_ctl/messenger_msg/delete.yaml
+  /msg_ctl/messenger_msg/flush:
+    $ref: paths/msg_ctl/messenger_msg/flush.yaml
+
+  /msg_ctl/notification/push-token:
+    $ref: paths/msg_ctl/notification/push-token.yaml
+
+  /msg_ctl/waba/webhook:
+    $ref: paths/msg_ctl/waba/webhook.yaml

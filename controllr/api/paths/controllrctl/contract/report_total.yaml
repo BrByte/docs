@@ -1,0 +1,94 @@
+post:
+  tags:
+    - Contrato
+  operationId: controllrctlContractReportTotal
+  summary: Totalizar o relatório de contratos
+  description: |
+    Devolve, em `results[0]`, o total de contratos não excluídos, a soma e a média dos valores mensais cobráveis e a contagem em cada situação.
+    É a linha de totais do relatório de `/controllrctl/contract/report`: envie o mesmo `where` para que os números batam.
+    O filtro aceita só os campos do próprio contrato.
+    Os totais incluem todos os escritórios, mesmo para um operador vinculado a escritórios.
+
+    **Acesso:** área administrativa; permissão `controllrctl/contract/report_total`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"contract_date_activation","oper":4,"value":"2026-01-01"},{"field":"AND"},{"field":"contract_date_activation","oper":1,"value":"2027-01-01"}]'
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contract_total:
+                      type: number
+                      description: Contratos não excluídos que atendem ao filtro.
+                    contract_total_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores mensais dos contratos não cortesia com valor maior que 0.
+                    contract_total_avg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Média desses valores.
+                    total_disabled:
+                      type: number
+                      description: Na situação Desativado.
+                    total_enabled:
+                      type: number
+                      description: Na situação Ativado.
+                    total_alerted:
+                      type: number
+                      description: Na situação Alertado.
+                    total_pending:
+                      type: number
+                      description: Na situação Pendente.
+                    total_blocked:
+                      type: number
+                      description: Na situação Bloqueado.
+                    total_canceled:
+                      type: number
+                      description: Na situação Cancelado.
+          example:
+            success: true
+            total: 1
+            results:
+              - contract_total: 20
+                contract_total_amount: '1618.30'
+                contract_total_avg: '95.1941176470588235'
+                total_disabled: 1
+                total_enabled: 18
+                total_alerted: 1
+                total_pending: 0
+                total_blocked: 0
+                total_canceled: 0
+    default:
+      description: Erro
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: Internal Failure

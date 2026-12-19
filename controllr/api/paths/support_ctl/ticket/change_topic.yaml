@@ -1,0 +1,90 @@
+post:
+  tags:
+    - Suporte Técnico
+  operationId: supportCtlTicketChangeTopic
+  summary: Trocar o assunto do ticket
+  description: |
+    Troca o assunto do ticket e registra a troca como uma operação na linha do tempo, com o operador logado como autor.
+    Envie em `op_code` o identificador do novo assunto e, opcionalmente, a justificativa em `op_desc`.
+    Devolve em `results[0]` o `ticket_pk` e o `op_pk` da operação criada.
+    A operação fica visível só para os operadores; o cliente não a vê, mas o ticket passa a constar como não lido para ele e a data da última movimentação é atualizada.
+    Um assunto inexistente responde com falha (`success` falso) e a mensagem `P0001`.
+    Um ticket inexistente, ou fora do alcance de um operador restrito, responde com falha e a mensagem `SUPPORT ... - Not Found`.
+    Um operador restrito só altera tickets que abriu ou nos quais tem alguma operação; a restrição por escritório não se aplica a esta ação.
+
+    **Acesso:** área administrativa; permissão `support_ctl/ticket/change_topic`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            ticket_pk:
+              type: number
+              description: Identificador do ticket.
+              example: 62
+            op_code:
+              type: number
+              minimum: 0
+              description: Identificador do novo assunto, de `/support_ctl/topic/list`.
+              example: 12
+            op_desc:
+              type: string
+              minLength: 5
+              maxLength: 1024
+              description: Justificativa da troca, exibida na linha do tempo do ticket.
+              example: Assunto ajustado após a triagem.
+            op_sla:
+              type: number
+              minimum: 0
+              description: Prazo em minutos gravado na operação; não altera o prazo do ticket.
+              example: 120
+          required:
+            - ticket_pk
+            - op_code
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    ticket_pk:
+                      type: number
+                    op_pk:
+                      type: number
+                      description: Identificador da operação que registrou a troca.
+          example:
+            success: true
+            total: 1
+            results:
+              - ticket_pk: 62
+                op_pk: 290
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: op_code
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

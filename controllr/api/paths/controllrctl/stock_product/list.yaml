@@ -1,0 +1,172 @@
+post:
+  tags:
+    - Produtos
+  summary: Listar produtos
+  description: |
+    Lista os produtos do estoque, ativos e inativos, com o nome do fornecedor.
+    `product_qnt` é a quantidade total em estoque, somando todos os almoxarifados; para o saldo de um almoxarifado use Listar produtos para seleção com `storage_pk`.
+    Filtre com [where](#where) sobre os campos da resposta, como `product_active`, `category_pk` ou `product_unit`, e pagine com `start` e `limit`.
+    Um `where` inválido é ignorado e a lista vem sem esse filtro.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_product/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"product_active","oper":5,"value":true},{"field":"AND"},{"field":"product_name","oper":10,"value":"%RJ45%"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: product_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de produtos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    product_pk:
+                      type: number
+                      description: Identificador do produto.
+                    product_name:
+                      type:
+                        - string
+                        - 'null'
+                    product_description:
+                      type:
+                        - string
+                        - 'null'
+                    product_color:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cor de destaque no painel, como `#000000`.
+                    product_amount_sale:
+                      type: string
+                      description: Preço de venda, número decimal em texto.
+                    product_amount_paid:
+                      type: string
+                      description: Custo de compra, número decimal em texto.
+                    product_qnt:
+                      type: string
+                      description: Quantidade em estoque somando todos os almoxarifados, número decimal em texto; pode ser negativa.
+                    product_unit:
+                      type: number
+                      description: Unidade de medida, de 0 a 60; veja `product_unit` em Cadastrar produto.
+                    product_condition:
+                      type: number
+                      description: |
+                        Condição.
+                        `0` - Novo.
+                        `1` - Usado.
+                        `2` - Recondicionado.
+                    product_min_alert:
+                      type: string
+                      description: Quantidade mínima desejada em estoque, número decimal em texto.
+                    product_active:
+                      type: boolean
+                      description: Se o produto está ativo; só os ativos aparecem na lista para seleção.
+                    product_barcode:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código de barras.
+                    product_batch:
+                      type:
+                        - string
+                        - 'null'
+                      description: Lote.
+                    product_nf:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número da nota fiscal de compra.
+                    product_nf_serie:
+                      type:
+                        - string
+                        - 'null'
+                      description: Série da nota fiscal de compra.
+                    product_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    product_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    suppliers_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fornecedor.
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Categoria de estoque.
+                    suppliers_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do fornecedor.
+          example:
+            success: true
+            total: 1
+            results:
+              - product_pk: 31
+                product_name: Conector RJ45
+                product_description: Conector RJ45 categoria 6
+                product_color: '#000000'
+                product_amount_sale: '1.50'
+                product_amount_paid: '0.60'
+                product_qnt: '480'
+                product_unit: 58
+                product_condition: 0
+                product_min_alert: '100'
+                product_active: true
+                product_barcode: '7890000000017'
+                product_batch: L2026-04
+                product_nf: '12345'
+                product_nf_serie: '1'
+                product_date_add: '2026-05-04 09:12:30'
+                product_date_edt: '2026-05-04 09:12:30'
+                suppliers_pk: 7
+                category_pk: 5
+                suppliers_name: Fornecedor Exemplo
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,58 @@
+get:
+  tags:
+    - Mensageria - Público
+  operationId: msgCtlChatterOpen
+  summary: Abrir conversa do chat do site
+  description: |
+    Abre a conversa do chat do site, sem login: o widget instalado na página chama este endereço e a conexão é convertida em WebSocket.
+    É o widget do chat que usa este endpoint; um integrador só o chama para construir um widget próprio.
+    `key` é a chave de incorporação do canal de chat do site, a mesma do cadastro do canal; o canal precisa estar habilitado ou em teste.
+    `token` identifica o visitante e retoma a conversa dele: o widget o cria na primeira visita e o guarda no navegador.
+    Quem tem o token retoma a conversa e vê o histórico, por isso ele deve ser guardado só no navegador do visitante.
+    Sem `token`, ou com um token que não tem só dígitos hexadecimais ou passa de 64 caracteres, o servidor cria um novo e a conversa começa do zero.
+    Com a conexão aberta, o servidor manda primeiro `{"kind":"session","session_id":"..."}`.
+    O widget responde com `{"kind":"identity","name":"...","phone":"..."}`; `phone` é obrigatório e `name` ausente vira `Visitante`.
+    Quando a conversa está pronta o servidor manda `{"kind":"ready"}` e logo depois `{"kind":"history","items":[...]}`, com as últimas 30 mensagens da conversa em ordem cronológica.
+    Em `items`, `dir` é `out` para o que o visitante escreveu e `in` para o resto; cada item traz `text`, ou `kind` `order_details` e `payload` quando é um cartão de cobrança.
+    Cada mensagem do visitante vai como `{"kind":"message","text":"..."}`, e só é aceita depois da identificação.
+    As respostas do atendente e do atendimento automático chegam como texto puro, fora de JSON; um cartão de cobrança chega como `{"kind":"order_details","payload":{...}}`.
+    O chat do site nunca liga o visitante a um cliente cadastrado, nem pelo telefone informado.
+
+    **Acesso:** área do cliente e pública, sem login.
+  security: []
+  parameters:
+    - name: key
+      in: query
+      required: true
+      description: Chave de incorporação do canal de chat do site.
+      schema:
+        type: string
+      example: 7f3a9c2e51b84d06
+    - name: token
+      in: query
+      required: false
+      description: Token do visitante, até 64 dígitos hexadecimais, para retomar a conversa dele.
+      schema:
+        type: string
+        maxLength: 64
+      example: 9C41E07A5B2D3F18
+    - name: Upgrade
+      in: header
+      required: true
+      description: Pedido de conversão para WebSocket, sempre `websocket`.
+      schema:
+        type: string
+      example: websocket
+  responses:
+    '101':
+      description: Conexão convertida em WebSocket; a conversa segue pelas mensagens descritas acima.
+    '400':
+      description: Não foi possível abrir a sessão ou converter a conexão em WebSocket; o corpo vem vazio.
+    '403':
+      description: A chave não corresponde a um canal de chat do site habilitado; o corpo vem vazio.
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

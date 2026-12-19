@@ -1,0 +1,87 @@
+post:
+  tags:
+    - Área do Cliente
+  operationId: invoiceCtlInvoiceInform
+  summary: Informar pagamento de fatura
+  description: |
+    Registra que o cliente da sessão diz ter pago uma fatura em aberto, o informe de pagamento.
+    O informe libera o contrato da fatura pelo número de dias definido no perfil do contrato: um contrato bloqueado por falta de pagamento volta a funcionar até o fim desse prazo, enquanto o pagamento não é confirmado.
+    O informe aparece para os operadores no painel no mesmo instante.
+    `contract_pk` é obrigatório, mas não é usado: vale o contrato da própria fatura.
+
+    A resposta tem sempre `success` verdadeiro; o resultado está no número em `results[0].svc_client_invoice_setobs`.
+    `0` - informe registrado.
+    `1` - fatura não encontrada, de outro cliente, excluída ou sem contrato.
+    `2` - fatura já paga, ou o perfil do contrato não libera por informe de pagamento.
+    `3` - contrato sem perfil.
+    `4` - a fatura já tem um informe de pagamento.
+    `5` - limite de informes do contrato no período do perfil atingido; também responde 5 sempre que o perfil não define esse limite.
+
+    **Acesso:** área do cliente; permissão `invoice_ctl/invoice/inform`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_pk:
+              type: number
+              description: Fatura em aberto do cliente da sessão.
+              example: 20871
+            contract_pk:
+              type: number
+              description: Contrato da fatura; obrigatório, mas o valor não é usado.
+              example: 1042
+            obs_text:
+              type: string
+              maxLength: 200
+              description: Observação do cliente sobre o pagamento.
+              example: Pago por Pix em 10/12/2026
+          required:
+            - invoice_pk
+            - contract_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    svc_client_invoice_setobs:
+                      type: number
+                      enum: [0, 1, 2, 3, 4, 5]
+                      description: Resultado do informe; veja os códigos na descrição.
+          example:
+            success: true
+            total: 1
+            results:
+              - svc_client_invoice_setobs: 0
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: contract_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

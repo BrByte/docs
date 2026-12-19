@@ -1,0 +1,13 @@
+type: number
+enum:
+  - 0
+  - 1
+  - 2
+  - 3
+description: >
+  Significado:
+  `0` - Ativo
+  `1` - Desabilitado
+  `2` - Cancelado
+  `3` - Finalizado
+example: "0"

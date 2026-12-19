@@ -1,0 +1,182 @@
+post:
+  tags:
+    - DNS Hub
+  summary: Criar
+  description: |
+    Cadastra um novo HUB e inicia a conexão com ele.
+    Não é permitido cadastrar dois HUBs com o mesmo `hub_host`, mesmo com portas diferentes.
+    O endereço não é validado como IP; qualquer texto de 1 a 64 caracteres é aceito.
+    Responde com o HUB criado e salva a configuração.
+
+    Modos aceitos em `hub_acl_copy`, `hub_fwd_copy` e `hub_zone_copy`:
+
+    | Código | Modo | Comportamento |
+    | ------ | ---- | ------------- |
+    | 0 | none | Não copia |
+    | 1 | simple | Copia apenas itens que ainda não existem |
+    | 2 | merge | Copia e sobrescreve itens existentes |
+    | 3 | override | Apaga os itens existentes e copia todos |
+
+    **Acesso:** área administrativa; permissão `dns_ctl/hub/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - hub_host
+            - hub_port
+            - hub_user
+            - hub_pass
+            - hub_acl_copy
+            - hub_fwd_copy
+            - hub_zone_copy
+          properties:
+            hub_host:
+              type: string
+              minLength: 1
+              maxLength: 64
+              description: Endereço (IP ou nome) do HUB.
+              example: hub.example.com
+            hub_port:
+              type: integer
+              minimum: 1024
+              maximum: 65535
+              description: Porta do HUB.
+              example: 9053
+            hub_user:
+              type: string
+              minLength: 3
+              maxLength: 64
+              description: Usuário de autenticação no HUB.
+              example: dnsadmin
+            hub_pass:
+              type: string
+              minLength: 3
+              maxLength: 64
+              description: Senha de autenticação no HUB.
+              example: s3cret
+            hub_acl_copy:
+              type: integer
+              minimum: 0
+              maximum: 3
+              description: Modo de cópia das ACLs, conforme a tabela acima.
+              example: 2
+            hub_fwd_copy:
+              type: integer
+              minimum: 0
+              maximum: 3
+              description: Modo de cópia dos encaminhamentos, conforme a tabela acima.
+              example: 1
+            hub_zone_copy:
+              type: integer
+              minimum: 0
+              maximum: 3
+              description: Modo de cópia das zonas, conforme a tabela acima.
+              example: 0
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  description: Mesmo formato dos itens de `hub/list`.
+                  properties:
+                    hub_index:
+                      type: integer
+                    hub_host:
+                      type: string
+                    hub_port:
+                      type: integer
+                    hub_user:
+                      type: string
+                    hub_pass:
+                      type: string
+                    hub_acl_copy:
+                      type: integer
+                    hub_fwd_copy:
+                      type: integer
+                    hub_zone_copy:
+                      type: integer
+                    hub_acl_last:
+                      type: integer
+                    hub_fwd_last:
+                      type: integer
+                    hub_zone_last:
+                      type: integer
+                    cli_socket_fd:
+                      type: integer
+                    cli_socket_state:
+                      type: integer
+                    stats:
+                      type: array
+                      items:
+                        type: object
+          example:
+            success: true
+            total: 1
+            results:
+              - hub_index: 1
+                hub_host: hub.example.com
+                hub_port: 9053
+                hub_user: dnsadmin
+                hub_pass: s3cret
+                hub_acl_copy: 2
+                hub_fwd_copy: 1
+                hub_zone_copy: 0
+                hub_acl_last: -1
+                hub_fwd_last: -1
+                hub_zone_last: -1
+                cli_socket_fd: 0
+                cli_socket_state: 0
+                stats:
+                  - index: 0
+                    req_ok: 0
+                    req_fail: 0
+                    res_ok: 0
+                    res_fail: 0
+                    req_ok_sec: -1
+                    req_fail_sec: -1
+                    res_ok_sec: -1
+                    res_fail_sec: -1
+                    tm_ok_delta: 0
+                    tm_ok_min: 0
+                    tm_ok_max: 0
+                    tm_fail_delta: 0
+                    tm_fail_min: 0
+                    tm_fail_max: 0
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            validacao:
+              summary: Erro de validação
+              value:
+                success: false
+                errors:
+                  - id: hub_port
+                    msg: Value must be greater than|1024
+                  - id: hub_pass
+                    msg: Invalid Value Size|2|Min:3
+                code: 3
+            duplicado:
+              summary: HUB já cadastrado
+              value:
+                success: false
+                errors:
+                  - id: hub_host
+                    msg: Duplicated
+                code: 3

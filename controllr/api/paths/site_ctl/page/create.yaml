@@ -1,0 +1,116 @@
+post:
+  tags:
+    - Site do Provedor
+  operationId: siteCtlPageCreate
+  summary: Cadastrar página do site
+  description: |
+    Cadastra uma página do site, com endereço, título, conteúdo e modelo de exibição.
+    A página só aparece no site quando `post_active` é verdadeiro.
+    Omitir `post_feature` cadastra a página como destaque; envie `0` para não destacar.
+    O endereço não é conferido nem precisa ser único.
+    Evite endereços que começam com `/post`, `/public` ou `/news`: são usados pelo próprio site, e `/site_ctl/page/update` recusa um `post_url` assim, embora o cadastro o aceite.
+    `post_tags` vai no formato de lista do banco, entre chaves e separado por vírgulas, como `{internet,fibra}`; outro formato faz o cadastro falhar.
+    Devolve em `results[0]` o identificador e o título da página criada.
+
+    **Acesso:** área administrativa; permissão `site_ctl/page/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            post_url:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Endereço da página no site.
+              example: /quem-somos
+            post_title:
+              type: string
+              minLength: 4
+              maxLength: 256
+              description: Título da página.
+              example: Quem somos
+            post_content:
+              type: string
+              description: Conteúdo da página em HTML, sem limite de tamanho; pode ser vazio.
+              example: <p>Somos um provedor de internet da sua cidade.</p>
+            post_active:
+              type: boolean
+              description: Se a página aparece no site. Aceita `1`/`0`, `true`/`false` ou `on`/`off`.
+              example: true
+            post_feature:
+              type: boolean
+              description: Se a página é destaque; ausente vale sim.
+              example: false
+            post_template:
+              type: string
+              maxLength: 128
+              description: Modelo do tema usado para exibir a página, como `tpl-page-full.html`, `tpl-page-sidebar.html` ou `tpl-page-simple.html`; pode ser vazio.
+              example: tpl-page-full.html
+            post_desc:
+              type: string
+              description: Resumo da página, usado na pré-visualização ao compartilhar o link; sem limite de tamanho.
+              example: Conheça a história do provedor.
+            post_img:
+              type: string
+              maxLength: 1024
+              description: Endereço da imagem da página, como uma imagem enviada para `/public/assets/uploaddir/images`.
+              example: /public/assets/uploaddir/images/fachada.jpg
+            post_tags:
+              type: string
+              maxLength: 256
+              description: Etiquetas no formato `{etiqueta1,etiqueta2}`; ausente deixa sem etiquetas.
+              example: '{institucional}'
+          required:
+            - post_url
+            - post_title
+            - post_content
+            - post_active
+            - post_template
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    post_pk:
+                      type: number
+                      description: Identificador da página criada.
+                    post_title:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - post_pk: 27
+                post_title: Quem somos
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: post_title
+                msg: Invalid Value Size|3|Min:4
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

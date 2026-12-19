@@ -1,0 +1,175 @@
+post:
+  tags:
+    - Serviços
+  operationId: controllrctlCoServiceSetMultiple
+  summary: Alterar serviços em lote
+  description: |
+    Aplica os mesmos valores a vários serviços de uma vez.
+    Só os campos enviados mudam; a data da última alteração é sempre atualizada.
+    Nome, descrição, identificador, chaves de acesso e configuração de depuração e testes não mudam por aqui; use `/controllrctl/co_service/update`.
+    `plan_color` vazio é ignorado; `offices_pk` e `tax_trib_pk` só mudam com um valor maior que 0.
+    Diferente de `/controllrctl/co_service/update`, aceita também planos de Internet; quando o valor de um plano de Internet muda, os contratos com conexões ativas nesse plano são marcados para recálculo.
+    Um `plan_amount_min` maior que o valor, ou um `plan_amount_max` menor que o valor, é recusado com HTTP 200, `success` falso e `info` igual a `Violates Check Constraint`.
+    Devolve em `results` os serviços alterados, com todos os campos do cadastro, inclusive as chaves de acesso; os identificadores que não existem são ignorados.
+
+    **Acesso:** área administrativa; permissão `controllrctl/co_service/set_multiple`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            plan_pk_arr:
+              type: string
+              description: Serviços a alterar, separados por vírgula.
+              example: '12,13,18'
+            offices_pk:
+              type: number
+              description: Escritório dono dos serviços; só muda com um valor maior que 0.
+              example: 1
+            tax_trib_pk:
+              type: number
+              description: Tributação aplicada aos serviços; só muda com um valor maior que 0.
+              example: 3
+            plan_color:
+              type: string
+              maxLength: 16
+              description: Cor de exibição no painel, como `#0030FF`.
+              example: '#0030FF'
+            plan_active:
+              type: boolean
+              description: Se os serviços estão ativos.
+              example: true
+            plan_run:
+              type: boolean
+              description: Se as integrações executam os comandos no parceiro.
+              example: true
+            plan_tax_model:
+              type: number
+              enum: [0, 21, 22, 51, 55, 62, 99]
+              description: |
+                Modelo fiscal sugerido para os itens dos serviços.
+                `0` - nenhum.
+                `21` - NFSC (Internet).
+                `22` - NFST (telefonia).
+                `51` - NFSe (ISS).
+                `55` - NFe (produto).
+                `62` - NFCom (Internet).
+                `99` - Fatura (débito).
+              example: 21
+            plan_amount:
+              type: number
+              description: Valor dos serviços, com até duas casas decimais.
+              example: 15
+            plan_amount_min:
+              type: number
+              description: Valor mínimo aceito num item de contrato; 0 é sem mínimo.
+              example: 0
+            plan_amount_max:
+              type: number
+              description: Valor máximo aceito num item de contrato; 0 é sem máximo.
+              example: 0
+            plan_client_type:
+              type: number
+              minimum: 0
+              maximum: 255
+              description: |
+                Quem pode receber os serviços, como soma de valores; 0 é sem restrição.
+                `1` - pessoa física.
+                `2` - pessoa jurídica.
+                `128` - só contratos do mesmo escritório do serviço; com este valor o tipo de pessoa não é verificado.
+              example: 3
+            plan_client_max:
+              type: number
+              minimum: 0
+              description: Quantas vezes cada serviço pode estar nos contratos de um mesmo cliente; 0 é sem limite.
+              example: 0
+            plan_contract_max:
+              type: number
+              minimum: 0
+              description: Quantas vezes cada serviço pode estar num mesmo contrato ou combo; 0 é sem limite.
+              example: 0
+            plan_invoice_max:
+              type: number
+              minimum: 0
+              description: Limite de faturas; 0 é sem limite.
+              example: 0
+            plan_prod_ncm:
+              type: number
+              minimum: 0
+              description: NCM do produto, para a nota fiscal.
+              example: 85176294
+            plan_prod_cean:
+              type: number
+              minimum: 0
+              description: Código EAN do produto, para a nota fiscal.
+              example: 7891234567890
+            plan_kv:
+              type: string
+              description: Parâmetros extras da integração, uma linha por parâmetro no formato `chave;valor`; vazio apaga todos.
+              example: "canal;10"
+          required:
+            - plan_pk_arr
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de serviços alterados.
+              results:
+                type: array
+                description: Os serviços alterados, com os mesmos campos devolvidos por `/controllrctl/co_service/create`; abaixo os principais.
+                items:
+                  type: object
+                  properties:
+                    plan_pk:
+                      type: number
+                    plan_name:
+                      type: string
+                    plan_active:
+                      type: boolean
+                    plan_amount:
+                      type: string
+                      description: Valor, como texto decimal.
+                    plan_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 2
+            results:
+              - plan_pk: 12
+                plan_name: Aluguel de roteador
+                plan_active: true
+                plan_amount: '15.00'
+                plan_date_edt: '2026-03-11 09:03:41'
+              - plan_pk: 13
+                plan_name: Aluguel de ONU
+                plan_active: true
+                plan_amount: '15.00'
+                plan_date_edt: '2026-03-11 09:03:41'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: plan_pk_arr
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

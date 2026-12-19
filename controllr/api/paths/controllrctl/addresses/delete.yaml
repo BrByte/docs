@@ -1,0 +1,82 @@
+post:
+  tags:
+    - Endereço
+  operationId: controllrctlAddressesDelete
+  summary: Excluir endereço do cliente
+  description: |
+    Exclui definitivamente um endereço de cliente.
+    O endereço padrão do cliente não pode ser excluído: torne outro endereço o padrão antes; a tentativa responde `success: false` com a mensagem `Address CANT BE Default`.
+    Um endereço usado por um contrato ou por um login (CPE) também é recusado, com `success: false` e a mensagem `23503`.
+    Ordens de serviço, notas fiscais e interessados que apontam para o endereço ficam sem endereço.
+    Devolve o endereço excluído em `results[0]`; um `address_pk` inexistente devolve `results` vazio e `total` 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/addresses/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            address_pk:
+              type: number
+              description: Endereço a excluir.
+              example: 1288
+          required:
+            - address_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O endereço excluído, com os mesmos campos de `/controllrctl/addresses/list` menos `total_contracts`.
+                items:
+                  type: object
+          example:
+            success: true
+            total: 1
+            results:
+              - address_pk: 1288
+                address_identification: Trabalho
+                address: Avenida Afonso Pena
+                address_number: '1500'
+                address_neighborhood: Centro
+                address_siafi: 9051
+                address_province: Campo Grande
+                address_state: MS
+                address_zipcode: '79002070'
+                address_completation: null
+                address_default: 0
+                address_latitude: '0'
+                address_longitude: '0'
+                client_pk: 35
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: address_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Address CANT BE Default
+            info: Internal Failure

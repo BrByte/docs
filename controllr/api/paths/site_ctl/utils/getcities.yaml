@@ -1,0 +1,86 @@
+post:
+  tags:
+    - Site - Público
+  operationId: siteCtlUtilsGetcities
+  summary: Listar cidades de um estado
+  description: |
+    Lista todas as cidades de um estado, em ordem alfabética, para o campo de cidade dos formulários do site.
+    Envie a sigla do estado em `cities_state`, como `SP`; a comparação é exata, então use letras maiúsculas.
+    Não é paginada e não aceita filtro: devolve o estado inteiro numa chamada.
+    `cities_cod_siafi` é o código que o formulário de interesse espera em `client_addr_siafi`.
+
+    **Acesso:** pública, sem login.
+  security: []
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            cities_state:
+              type: string
+              minLength: 2
+              maxLength: 250
+              description: Sigla do estado, como `SP`.
+              example: SP
+          required:
+            - cities_state
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de cidades do estado.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    cities_pk:
+                      type: number
+                      description: Identificador da cidade.
+                    cities_name:
+                      type: string
+                    cities_cod_siafi:
+                      type: string
+                      description: Código SIAFI da cidade.
+                    cities_state:
+                      type: string
+                      description: Sigla do estado.
+          example:
+            success: true
+            total: 2
+            results:
+              - cities_pk: 5270
+                cities_name: São Bernardo do Campo
+                cities_cod_siafi: '7075'
+                cities_state: SP
+              - cities_pk: 5292
+                cities_name: São Paulo
+                cities_cod_siafi: '7107'
+                cities_state: SP
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: cities_state
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

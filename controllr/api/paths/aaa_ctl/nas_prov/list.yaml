@@ -1,0 +1,243 @@
+post:
+  tags:
+    - Perfis de Provisionamento
+  operationId: aaaCtlNasProvList
+  summary: Listar perfis de provisionamento
+  description: |
+    Lista os perfis de provisionamento cadastrados.
+    Um perfil de provisionamento agrupa valores sugeridos para o cadastro de uma CPE: tipo de autenticação, tipos de endereço, pools e conjunto de atributos RADIUS.
+    A tela da CPE copia esses valores ao escolher o perfil; o servidor não os aplica sozinho.
+    O servidor usa do perfil as expressões regulares `prov_username`, `prov_password`, `prov_circuit_id` e `prov_interface`, que validam a CPE ao cadastrar ou alterar.
+    Filtre com [where](#where) sobre os campos do perfil e pagine com `start` e `limit`.
+    A resposta repete a chave `tpl_name`, uma vez para cada template ligado; veja a descrição do campo.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/nas_prov/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"prov_enabled","oper":7,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: prov_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - success
+              - total
+              - results
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de perfis que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                description: Perfis encontrados.
+                items:
+                  type: object
+                  properties:
+                    prov_pk:
+                      type: number
+                      description: Identificador do perfil.
+                    prov_name:
+                      type: string
+                      description: Nome do perfil.
+                    prov_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição do perfil.
+                    prov_iframe_url:
+                      type:
+                        - string
+                        - 'null'
+                      description: Endereço da página exibida na tela da CPE que usa o perfil; `{{cpe_pk}}` é trocado pelo identificador da CPE.
+                    prov_date_add:
+                      type: string
+                      description: Data do cadastro.
+                    prov_date_edt:
+                      type: string
+                      description: Data da última alteração.
+                    prov_vendor:
+                      type: number
+                      minimum: 0
+                      maximum: 11
+                      description: Fabricante a que o perfil se destina, com os códigos de `prov_vendor` do cadastro.
+                    prov_type:
+                      type: number
+                      enum: [0, 1]
+                      description: 'Tipo do perfil: `0` manual, `1` automático. Só informativo.'
+                    prov_enabled:
+                      type: boolean
+                      description: 'Se o perfil está habilitado. Só informativo: a validação da CPE não confere este campo.'
+                    prov_auth_type:
+                      type: number
+                      enum: [0, 1, 2, 3, 4, 5]
+                      description: |
+                        Tipo de autenticação sugerido para a CPE.
+                        `0` - DHCP.
+                        `1` - IP x MAC.
+                        `2` - Hotspot.
+                        `3` - PPPoE.
+                        `4` - IPoE (Circuit ID).
+                        `5` - BGP.
+                    prov_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Expressão regular que o usuário da CPE deve atender; vazia não valida.
+                    prov_password:
+                      type:
+                        - string
+                        - 'null'
+                      description: Expressão regular que a senha da CPE deve atender; vazia não valida.
+                    prov_circuit_id:
+                      type:
+                        - string
+                        - 'null'
+                      description: Expressão regular que o Circuit ID da CPE deve atender; vazia não valida.
+                    prov_interface:
+                      type:
+                        - string
+                        - 'null'
+                      description: Expressão regular que a interface do NAS da CPE deve atender; vazia não valida.
+                    prov_mac_status:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: |
+                        Tipo de MAC sugerido para a CPE.
+                        `0` - dinâmico.
+                        `1` - fixo.
+                        `2` - automático.
+                    prov_v4_ip_status:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: Tipo de endereço IPv4 sugerido para a CPE, com os códigos de `prov_mac_status`.
+                    prov_v6_px_status:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: Tipo de prefixo IPv6 sugerido para a CPE, com os códigos de `prov_mac_status`.
+                    prov_v6_pd_status:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: Tipo de prefixo IPv6 delegado (PD) sugerido para a CPE, com os códigos de `prov_mac_status`.
+                    attributes_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Conjunto de atributos RADIUS sugerido para a CPE.
+                    pool_v4_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool IPv4 sugerido para a CPE.
+                    pool_v6_px_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool de prefixos IPv6 sugerido para a CPE.
+                    pool_v6_pd_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool de prefixos IPv6 delegados (PD) sugerido para a CPE.
+                    tpl_up_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Template de comandos de subida. Gravado, mas não executado pelo sistema.
+                    tpl_down_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Template de comandos de descida. Gravado, mas não executado pelo sistema.
+                    tpl_dr_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Template de comandos de desconexão. Gravado, mas não executado pelo sistema.
+                    tpl_status_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Template de comandos de mudança de situação. Gravado, mas não executado pelo sistema.
+                    tpl_speed_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Template de comandos de mudança de velocidade. Gravado, mas não executado pelo sistema.
+                    tpl_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: |
+                        Nome do template de `tpl_speed_pk`.
+                        A resposta traz a chave `tpl_name` quatro vezes, com os nomes dos templates de subida, descida, situação e velocidade, nesta ordem; a maioria dos leitores JSON fica só com a última.
+          example:
+            success: true
+            total: 1
+            results:
+              - prov_pk: 3
+                prov_name: Fibra PPPoE
+                prov_desc: Assinantes de fibra com PPPoE
+                prov_iframe_url: null
+                prov_date_add: '2026-02-04 10:20:00'
+                prov_date_edt: '2026-02-09 16:41:12'
+                prov_vendor: 2
+                prov_type: 0
+                prov_enabled: true
+                prov_auth_type: 3
+                prov_username: '^[a-z0-9.]+$'
+                prov_password: ''
+                prov_circuit_id: ''
+                prov_interface: ''
+                prov_mac_status: 0
+                prov_v4_ip_status: 0
+                prov_v6_px_status: 2
+                prov_v6_pd_status: 2
+                attributes_pk: null
+                pool_v4_pk: 2
+                pool_v6_px_pk: 5
+                pool_v6_pd_pk: 6
+                tpl_up_pk: null
+                tpl_down_pk: null
+                tpl_dr_pk: null
+                tpl_status_pk: null
+                tpl_speed_pk: null
+                tpl_name: null
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

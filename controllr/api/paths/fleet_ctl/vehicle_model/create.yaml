@@ -1,0 +1,145 @@
+post:
+  tags:
+    - Modelo de Veículo
+  operationId: fleetCtlVehicleModelCreate
+  summary: Cadastrar modelo de veículo
+  description: |
+    Cadastra um modelo de veículo, como "Strada" de um fabricante, para ser escolhido no cadastro de veículos.
+    `model_name` e `manufacturer_pk` são obrigatórios; o fabricante vem de `/fleet_ctl/manufacturer/list_combo`.
+    Sem os campos opcionais o modelo entra ativo, do tipo `0` (Genérico) e com 2 portas.
+    Devolve o identificador e o nome do modelo criado em `results[0]`.
+    Um fabricante que não existe, inclusive `0`, responde `success: false` com a mensagem `23503`.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/vehicle_model/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            model_name:
+              type: string
+              minLength: 3
+              maxLength: 192
+              description: Nome do modelo.
+              example: Strada
+            manufacturer_pk:
+              type: number
+              minimum: 1
+              description: Fabricante do modelo.
+              example: 3
+            model_model:
+              type: string
+              maxLength: 192
+              description: Versão do modelo.
+              example: Freedom 1.3
+            model_obs:
+              type: string
+              maxLength: 256
+              description: Observação.
+              example: Usado pelas equipes de instalação.
+            model_active:
+              type: boolean
+              description: Se o modelo está ativo e aparece para seleção. Ausente vale verdadeiro.
+              example: true
+            model_type:
+              type: number
+              enum: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+              description: |
+                Tipo de veículo. Ausente vale `0`.
+                `0` - Genérico.
+                `1` - Carro.
+                `2` - Bicicleta.
+                `3` - Ciclomotor.
+                `4` - Barco.
+                `5` - Ônibus.
+                `6` - Micro-ônibus.
+                `7` - Motocicleta.
+                `8` - Off-road.
+                `9` - Caminhonete.
+                `10` - Caminhão.
+                `11` - Reboque.
+                `12` - Triciclo.
+                `13` - Trator.
+                `14` - Van.
+                `15` - Outros.
+              example: 9
+            model_doors:
+              type: number
+              minimum: 0
+              description: Quantidade de portas. Ausente vale 2.
+              example: 2
+            model_potency:
+              type: number
+              minimum: 0
+              description: Potência do motor, com uma casa decimal, como `1.3`.
+              example: 1.3
+            model_fuel:
+              type: number
+              enum: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+              description: |
+                Combustível.
+                `0` - Álcool.
+                `1` - Álcool/GNV.
+                `2` - Diesel.
+                `3` - Diesel/GNV.
+                `4` - Elétrico.
+                `5` - Gás metano.
+                `6` - Gasogênio.
+                `7` - Gasolina/GNV.
+                `8` - Gasolina.
+                `9` - Álcool/Gasolina.
+                `10` - Álcool/Gasolina/GNV.
+                `11` - Outros.
+              example: 9
+          required:
+            - model_name
+            - manufacturer_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    model_pk:
+                      type: number
+                      description: Identificador do modelo criado.
+                    model_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - model_pk: 11
+                model_name: Strada
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: manufacturer_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Erro, como fabricante inexistente
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '23503'

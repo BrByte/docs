@@ -1,0 +1,436 @@
+post:
+  tags:
+    - Fibra Registrada
+  operationId: fiberCtlOnuList
+  summary: Listar ONUs autorizadas
+  description: |
+    Lista as ONUs autorizadas (registradas) nas OLTs, com o estado, os sinais ópticos, a configuração WAN, web e Wi-Fi e o cliente vinculado.
+    A lista vem da leitura mais recente de cada OLT, mantida em memória: não consulta o banco e, para uma OLT desconectada, traz o que foi lido por último.
+    Sem `olt_pk`, ou com `olt_pk` 0, traz as ONUs de todas as OLTs, inclusive as sincronizadas de um gerenciador de fibra.
+    Com `olt_pk`, traz só as ONUs daquela OLT; uma OLT inexistente, ou sincronizada de um gerenciador de fibra, responde 400 com a mensagem `FAILURE: Olt PK [N] not found`.
+
+    Os filtros se somam: posição na PON (`frame_id`, `slot_id`, `port_id`, `onu_id`), ponto de distribuição (`dp_pk`), faixa de sinal (`signal_min_limit`, `signal_max_limit`) e seriais duplicados (`duplicate_serial`).
+    Um filtro inválido é ignorado em silêncio, sem erro.
+    A busca textual usa `search_term` com o nome do campo e `search_value` com o valor; o filtro [where](#where) não é aceito aqui.
+    Pagine com `start` e `limit`; `total` é a quantidade depois dos filtros e antes da paginação.
+
+    Os campos `olt_ip`, `onu_signal_alert`, `onu_signal_warning`, `onu_info_timer`, `onu_read_db_ts_sec` e os modelos `*_tpl_pk` só vêm para ONUs de OLTs acessadas diretamente; numa ONU de OLT sincronizada de um gerenciador de fibra, `olt_vendor` é deduzido do modelo da ONU.
+    Quando a OLT informa mais de um serviço WAN, vêm também os campos `onu_wancfg_service_port_0`, `onu_wancfg_service_port_1` e assim por diante, com o número de cada serviço.
+    As senhas PPPoE, web e Wi-Fi vêm em texto puro.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/onu/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            olt_pk:
+              type: number
+              description: OLT cujas ONUs listar; ausente ou 0 lista todas as OLTs.
+              example: 3
+            frame_id:
+              type: number
+              description: Só ONUs neste frame (chassi); `-1` ou ausente não filtra.
+              example: 1
+            slot_id:
+              type: number
+              description: Só ONUs neste slot (placa); `-1` ou ausente não filtra.
+              example: 12
+            port_id:
+              type: number
+              description: Só ONUs nesta porta PON; `-1` ou ausente não filtra.
+              example: 1
+            onu_id:
+              type: number
+              description: Só a ONU com este número na porta PON; `-1` ou ausente não filtra.
+              example: -1
+            dp_pk:
+              type: number
+              description: Só ONUs cujo login (CPE) está neste ponto de distribuição; `-1` ou ausente não filtra.
+              example: -1
+            signal_min_limit:
+              type: string
+              maxLength: 6
+              description: |
+                Sinal mínimo recebido pela ONU, em dBm, como `-27.5`.
+                Traz só ONUs com sinal igual ou acima do valor; ONUs sem leitura de sinal ficam fora.
+              example: '-27'
+            signal_max_limit:
+              type: string
+              maxLength: 6
+              description: |
+                Sinal máximo recebido pela ONU, em dBm, como `-8`.
+                Traz só ONUs com sinal igual ou abaixo do valor; ONUs sem leitura de sinal ficam fora.
+              example: '-8'
+            duplicate_serial:
+              type: number
+              description: '`1` traz só as ONUs cujo serial aparece mais de uma vez, para achar ONUs repetidas entre OLTs ou portas.'
+              example: 1
+            search_term:
+              type: string
+              description: |
+                Campo da busca textual, usado com `search_value`.
+                `onu_name`, `onu_serial`, `onu_mac`, `onu_model`, `onu_vendor` e `onu_wancfg_pppoe_username` buscam por trecho, sem diferenciar maiúsculas.
+                `cpe_pk` e `onu_wancfg_vlanid` exigem o valor exato.
+                Outro campo começado por `onu_` devolve a lista vazia; um campo sem esse prefixo é ignorado.
+              example: onu_serial
+            search_value:
+              type: string
+              description: Valor procurado no campo de `search_term`.
+              example: ZTEG
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: onu_ponid
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de ONUs que atendem aos filtros, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    onu_read_db_ts_sec:
+                      type: number
+                      description: Segundos desde que o cadastro da ONU foi lido do banco; 0 quando nunca foi. Só em OLT acessada diretamente.
+                    wan_tpl_pk:
+                      type: number
+                      description: Modelo de comandos WAN da ONU, ou o padrão da OLT quando a ONU não tem um. Só em OLT acessada diretamente.
+                    web_tpl_pk:
+                      type: number
+                      description: Modelo de comandos de acesso web, com a mesma regra de `wan_tpl_pk`.
+                    wifi_tpl_pk:
+                      type: number
+                      description: Modelo de comandos de Wi-Fi, com a mesma regra de `wan_tpl_pk`.
+                    olt_vendor:
+                      type: number
+                      description: |
+                        Fabricante da OLT.
+                        `0` - TL1.
+                        `1` - Fiberhome.
+                        `2` - Digistar.
+                        `3` - Huawei.
+                        `4` - ZTE.
+                        `5` - Parks.
+                        `6` - V-Solution.
+                        `7` - Furukawa.
+                        `8` - Datacom.
+                        `9` - Raisecom.
+                        `10` - Ubiquiti.
+                        `11` - Intelbras.
+                        `12` - Nokia.
+                        `13` - Cianet.
+                        `14` - Overtek.
+                        `15` - Zyxel.
+                        `16` - C-Data.
+                        `17` - Chima.
+                        `18` - Phyhome.
+                        Numa OLT sincronizada de um gerenciador de fibra vem `4` para modelos ZTE, `3` para modelos Huawei e `0` para os demais.
+                    olt_name:
+                      type: string
+                    olt_ip:
+                      type: string
+                      description: Endereço de gerência da OLT. Só em OLT acessada diretamente.
+                    olt_pk:
+                      type: number
+                    onu_signal_alert:
+                      type: number
+                      description: Limite de alerta de sinal configurado na OLT, em dBm. Só em OLT acessada diretamente.
+                    onu_signal_warning:
+                      type: number
+                      description: Limite de aviso de sinal configurado na OLT, em dBm. Só em OLT acessada diretamente.
+                    onu_info_timer:
+                      type: number
+                      description: Milissegundos desde a última leitura dos sinais ópticos; 0 quando nunca foram lidos. Só em OLT acessada diretamente.
+                    manager_pk:
+                      type: number
+                      description: Gerenciador de fibra de onde a OLT é sincronizada; 0 numa OLT acessada diretamente.
+                    onu_pk:
+                      type: number
+                      description: Identificador do cadastro da ONU; 0 enquanto a ONU não foi configurada pelo Controllr.
+                    frame_id:
+                      type: number
+                    slot_id:
+                      type: number
+                    port_id:
+                      type: number
+                    onu_id:
+                      type: number
+                      description: Número da ONU na porta PON.
+                    onulist_id:
+                      type: number
+                      description: Posição da ONU na lista lida da OLT.
+                    onu_ponid:
+                      type: string
+                      description: Posição na PON no formato `frame/slot/porta/onu`.
+                    onu_name:
+                      type: string
+                    onu_desc:
+                      type: string
+                    onu_vendor:
+                      type: string
+                    onu_model:
+                      type: string
+                    onu_ip:
+                      type: string
+                    onu_state:
+                      type: string
+                      description: Estado informado pela OLT, como `working` ou `offline`; o texto varia com o fabricante.
+                    onu_serial:
+                      type: string
+                    onu_mac:
+                      type: string
+                    onu_cmd_status:
+                      type: number
+                      description: |
+                        Último comando enviado à ONU pelo Controllr.
+                        `0` - nenhum.
+                        `1` e `2` - autorização enviando e enviada.
+                        `3` e `4` - remoção enviando e enviada.
+                        `5` e `6` - limpeza do PPPoE enviando e enviada.
+                        `7` e `8` - configuração WAN enviando e enviada.
+                        `9` e `10` - configuração web enviando e enviada.
+                        `11` e `12` - configuração de Wi-Fi enviando e enviada.
+                        `13` e `14` - consulta de informações enviando e enviada.
+                        `15` e `16` - renomeação enviando e enviada.
+                        `17` e `18` - reinício enviando e enviado.
+                    onu_distance:
+                      type: number
+                      description: Distância até a OLT, em quilômetros.
+                    onu_rtt:
+                      type: number
+                      description: Distância até a OLT, em metros.
+                    onu_line_profile:
+                      type: string
+                      description: Perfil de linha usado na autorização.
+                    client_pk:
+                      type: number
+                      description: Cliente do login (CPE) vinculado; 0 quando não há.
+                    client_name:
+                      type: string
+                    contract_pk:
+                      type: number
+                    contract_number:
+                      type: number
+                    cpe_pk:
+                      type: number
+                      description: Login (CPE) vinculado à ONU; 0 quando não há.
+                    cpe_username:
+                      type: string
+                    cpe_circuit_id:
+                      type: string
+                    cpe_sessions:
+                      type: number
+                      description: Sessões abertas do login.
+                    cpe_v4_ip_last:
+                      type: string
+                    cpe_v6_px_last:
+                      type: string
+                    cpe_v6_pd_last:
+                      type: string
+                    cpe_dp_port:
+                      type: number
+                      description: Porta do ponto de distribuição usada pelo login.
+                    dp_name:
+                      type: string
+                      description: Ponto de distribuição do login.
+                    dp_pk:
+                      type: number
+                    dp_id:
+                      type: number
+                    ds_name:
+                      type: string
+                      description: Setor de distribuição do ponto de distribuição.
+                    ds_pk:
+                      type: number
+                    onu_uptime:
+                      type: string
+                      description: Tempo ligada, no formato informado pela OLT.
+                    onu_last_down_reason:
+                      type: string
+                      description: Motivo da última queda, como informado pela OLT.
+                    onu_last_down_time:
+                      type: string
+                    onu_omddm_rx_power:
+                      type: number
+                      description: Sinal recebido pela ONU, em dBm; 0 sem leitura.
+                    onu_omddm_tx_power:
+                      type: number
+                      description: Sinal transmitido pela ONU, em dBm.
+                    olt_omddm_rx_power:
+                      type: number
+                      description: Sinal da ONU recebido na OLT, em dBm.
+                    olt_omddm_tx_power:
+                      type: number
+                      description: Sinal transmitido pela OLT, em dBm.
+                    onu_omddm_temperature:
+                      type: number
+                      description: Temperatura da ONU, em graus Celsius.
+                    onu_omddm_voltage:
+                      type: number
+                      description: Tensão da ONU, em volts.
+                    onu_omddm_current:
+                      type: number
+                      description: Corrente de polarização do laser, em mA.
+                    onu_wancfg_conntype:
+                      type: number
+                      description: |
+                        Tipo de conexão WAN.
+                        `0` - não definido.
+                        `1` - bridge.
+                        `2` - roteador.
+                    onu_wancfg_vlanid:
+                      type: number
+                    onu_wancfg_cos:
+                      type: number
+                    onu_wancfg_pppoe_username:
+                      type: string
+                    onu_wancfg_pppoe_passwd:
+                      type: string
+                    onu_wancfg_pppoe_svcname:
+                      type: string
+                    onu_wancfg_stpid:
+                      type: number
+                    onu_wancfg_tcont:
+                      type: number
+                    onu_wancfg_gemport:
+                      type: number
+                    onu_wancfg_svlan:
+                      type: number
+                    onu_wancfg_scos:
+                      type: number
+                    onu_wancfg_local_ip:
+                      type: string
+                    onu_wancfg_user_vlanid:
+                      type: number
+                    onu_webcfg_login:
+                      type: string
+                      description: Usuário de acesso à página de gerência da ONU.
+                    onu_webcfg_password:
+                      type: string
+                    onu_wificfg_name:
+                      type: string
+                      description: Nome da rede Wi-Fi (SSID).
+                    onu_wificfg_password:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - onu_read_db_ts_sec: 3540
+                wan_tpl_pk: 1002
+                web_tpl_pk: 0
+                wifi_tpl_pk: 0
+                olt_vendor: 4
+                olt_name: OLT Centro
+                olt_ip: 192.168.251.10
+                olt_pk: 3
+                onu_signal_alert: -26.00
+                onu_signal_warning: -28.00
+                onu_info_timer: 67084000
+                manager_pk: 0
+                onu_pk: 2
+                frame_id: 1
+                slot_id: 12
+                port_id: 1
+                onu_id: 1
+                onulist_id: 0
+                onu_ponid: 1/12/1/1
+                onu_name: cliente.exemplo
+                onu_desc: ''
+                onu_vendor: ZTEG
+                onu_model: ZTE-F601
+                onu_ip: ''
+                onu_state: working
+                onu_serial: ZTEGC0000001
+                onu_mac: ''
+                onu_cmd_status: 8
+                onu_distance: 0.87
+                onu_rtt: 866
+                onu_line_profile: ''
+                client_pk: 5
+                client_name: Cliente Exemplo
+                contract_pk: 10
+                contract_number: 10
+                cpe_pk: 17
+                cpe_username: cliente.exemplo
+                cpe_circuit_id: ''
+                cpe_sessions: 1
+                cpe_v4_ip_last: 100.64.0.10
+                cpe_v6_px_last: ''
+                cpe_v6_pd_last: ''
+                cpe_dp_port: 3
+                dp_name: CTO 01
+                dp_pk: 4
+                dp_id: 1
+                ds_name: Setor Centro
+                ds_pk: 2
+                onu_uptime: 2 days, 03:10:22
+                onu_last_down_reason: dying-gasp
+                onu_last_down_time: '2026-07-02 17:57:53'
+                onu_omddm_rx_power: -23.01
+                onu_omddm_tx_power: 2.96
+                olt_omddm_rx_power: -24.41
+                olt_omddm_tx_power: 5.30
+                onu_omddm_temperature: 41.00
+                onu_omddm_voltage: 3.30
+                onu_omddm_current: 12.50
+                onu_wancfg_conntype: 1
+                onu_wancfg_vlanid: 200
+                onu_wancfg_cos: 0
+                onu_wancfg_pppoe_username: cliente.exemplo
+                onu_wancfg_pppoe_passwd: senha-exemplo
+                onu_wancfg_pppoe_svcname: ''
+                onu_wancfg_stpid: 0
+                onu_wancfg_tcont: 2
+                onu_wancfg_gemport: 1
+                onu_wancfg_svlan: 0
+                onu_wancfg_scos: 0
+                onu_wancfg_local_ip: ''
+                onu_wancfg_user_vlanid: 200
+                onu_webcfg_login: ''
+                onu_webcfg_password: ''
+                onu_wificfg_name: ''
+                onu_wificfg_password: ''
+    '400':
+      description: OLT não encontrada
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 'FAILURE: Olt PK [99] not found'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

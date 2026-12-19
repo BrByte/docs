@@ -1,0 +1,168 @@
+post:
+  tags:
+    - Veículo
+  operationId: fleetCtlVehicleSetUser
+  summary: Retirar ou devolver veículo
+  description: |
+    Registra que o operador logado pegou o veículo ou o devolveu; não há como indicar outro operador.
+    Quando o veículo está com o próprio operador e na situação `0` (Ocupado), a chamada o devolve: fica sem operador e na situação `1` (Disponível).
+    Em qualquer outro caso o veículo passa para o operador logado na situação `0` (Ocupado), mesmo que esteja com outro operador ou em outra situação, como em manutenção.
+    O operador precisa ter uma permissão ativa sobre o veículo, cadastrada em `/fleet_ctl/vehicle_user/create`, com `vehicle_user_allow_use` verdadeiro.
+    Sem permissão ativa a chamada responde `success: false` com a mensagem `Invalid vehicle`; com a permissão mas sem uso liberado, com `Action not allowed|Use`.
+    Devolve o veículo atualizado em `results[0]`, com os campos próprios de `/fleet_ctl/vehicle/list`.
+    O novo operador passa a valer também para os rastreadores ligados ao veículo.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/vehicle/set_user`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            vehicle_pk:
+              type: number
+              description: Veículo a retirar ou devolver.
+              example: 12
+          required:
+            - vehicle_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    vehicle_pk:
+                      type: number
+                    vehicle_status:
+                      type: number
+                      description: '`0` (Ocupado) após a retirada, `1` (Disponível) após a devolução.'
+                    vehicle_name:
+                      type: string
+                    vehicle_desc:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_obs:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_color:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_odometer:
+                      type:
+                        - number
+                        - 'null'
+                    vehicle_value:
+                      type: string
+                      description: Valor do veículo, em texto decimal.
+                    vehicle_year:
+                      type: number
+                    vehicle_model_year:
+                      type: number
+                    vehicle_fuel:
+                      type:
+                        - number
+                        - 'null'
+                    vehicle_license_plate:
+                      type: string
+                    vehicle_frame:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_doc:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_alienated:
+                      type: boolean
+                    vehicle_date_buy:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_date_add:
+                      type: string
+                    vehicle_date_edt:
+                      type: string
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                    model_pk:
+                      type:
+                        - number
+                        - 'null'
+                    suppliers_pk:
+                      type:
+                        - number
+                        - 'null'
+                    alienated_suppliers_pk:
+                      type:
+                        - number
+                        - 'null'
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: O operador logado após a retirada; nulo após a devolução.
+          example:
+            success: true
+            total: 1
+            results:
+              - vehicle_pk: 12
+                vehicle_status: 0
+                vehicle_name: Strada 01
+                vehicle_desc: Veículo da equipe de instalação
+                vehicle_obs: ''
+                vehicle_color: Branco
+                vehicle_odometer: 13200
+                vehicle_value: '98500.50'
+                vehicle_year: 2025
+                vehicle_model_year: 2026
+                vehicle_fuel: 9
+                vehicle_license_plate: ABC1D23
+                vehicle_frame: 9BD000000T0000000
+                vehicle_doc: '00000000000'
+                vehicle_alienated: false
+                vehicle_date_buy: '2026-02-10'
+                vehicle_date_add: '2026-02-10 09:12:44'
+                vehicle_date_edt: '2026-06-03 07:45:10'
+                offices_pk: 1
+                model_pk: 2
+                suppliers_pk: 3
+                alienated_suppliers_pk: null
+                user_pk: 7
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: vehicle_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Erro, como operador sem permissão sobre o veículo
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Invalid vehicle
+            info: Internal Failure

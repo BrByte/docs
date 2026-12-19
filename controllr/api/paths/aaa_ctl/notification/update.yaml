@@ -1,0 +1,82 @@
+post:
+  tags:
+    - Área do Cliente
+  operationId: aaaCtlNotificationUpdate
+  summary: Marcar aviso de cobrança como lido
+  description: |
+    Marca como lido, agora, um aviso de cobrança de um contrato do cliente da sessão.
+    Quando o contrato fica sem avisos por ler, o servidor de autenticação atualiza as conexões do contrato e elas deixam de ser desviadas para a tela de aviso.
+    É o que a área do cliente chama quando o cliente confirma que viu a mensagem.
+    Devolve o aviso alterado em `results[0]`; um `notice_pk` que não existe ou é de outro cliente não altera nada e devolve `results` vazio com `total` 0.
+    Marcar de novo um aviso já lido atualiza a data de leitura.
+
+    **Acesso:** área do cliente; permissão `aaa_ctl/notification/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            notice_pk:
+              type: number
+              description: Aviso a marcar como lido, de `/aaa_ctl/notification/list`.
+              example: 5521
+          required:
+            - notice_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    notice_pk:
+                      type: number
+                    notice_date_cad:
+                      type: string
+                      description: Data em que o aviso foi gerado, `AAAA-MM-DD HH:MM:SS`.
+                    notice_read_date:
+                      type: string
+                      description: Data da leitura gravada agora, `AAAA-MM-DD HH:MM:SS`.
+                    notice_type:
+                      type: number
+                      description: Situação do contrato que gerou o aviso; os códigos estão em `/aaa_ctl/notification/list`.
+                    contract_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - notice_pk: 5521
+                notice_date_cad: '2026-03-15 08:00:00'
+                notice_read_date: '2026-03-17 09:22:40'
+                notice_type: 2
+                contract_pk: 980
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: notice_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

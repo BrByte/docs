@@ -1,0 +1,379 @@
+post:
+  tags:
+    - DNS Configuração
+  summary: Salvar configuração
+  description: |
+    Substitui toda a configuração do servidor DNS (Unbound).
+    Não é uma alteração parcial: todos os campos marcados como obrigatórios devem ser enviados em toda chamada.
+    Responde `{"success":true}`, salva todos os arquivos de configuração, agenda a recarga do Unbound e reaplica o limite de consultas por IP.
+
+    Limites que dependem do servidor:
+
+    - `num_threads` vai de 1 até a quantidade de CPUs do servidor (`hw.ncpu`); fora do BrbOS (outros produtos) o máximo é 1.
+    - `msg_cache_slabs`, `rrset_cache_slabs`, `infra_cache_slabs` e `ip_ratelimit_slabs` têm como máximo 2 elevado a `num_threads` (limitado a 2^30). Se `num_threads` for inválido, o cálculo usa a quantidade de CPUs.
+    - `edns_buffer_sz` tem como máximo o valor enviado em `msg_buffer_sz`.
+    - `cache_min_ttl` tem como máximo o valor enviado em `cache_max_ttl`; com `cache_max_ttl` igual a `0` esse máximo não é aplicado.
+
+    Os campos de tamanho (`msg_cache_sz`, `rrset_cache_sz`, `ip_ratelimit_sz`) são combinados com a unidade do campo `*_sb` correspondente:
+
+    | Código | Unidade | Sufixo no Unbound |
+    | ------ | ------- | ----------------- |
+    | 0 | bytes | (nenhum) |
+    | 1 | KB | k |
+    | 2 | MB | m |
+    | 3 | GB | g |
+
+    Valores em bytes (unidade `0`) são convertidos para KB quando a configuração é relida do arquivo.
+
+    Os slabs não são validados como potência de 2.
+    Apenas `ip_ratelimit_slabs` é ajustado: é gravado o menor bit ligado do valor (ex.: `6` vira `2`, `12` vira `4`).
+
+    Sobre `dns64_prefix`: é obrigatório quando `dns64_module` é verdadeiro e é sempre validado como CIDR quando não vazio.
+    O prefixo é gravado normalizado para o endereço de rede.
+    Envie sempre o campo `dns64_prefix` (vazio quando o DNS64 estiver desligado): o handler acessa o valor sem verificar se ele foi enviado.
+
+    `qname_minimisation` e `qname_minimisation_strict` são opcionais; quando omitidos, são gravados como ligados.
+
+    Campos booleanos aceitam `1`/`0`, `true`/`false` ou `on`/`off`.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/config/set_data`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - num_threads
+            - interfaces
+            - outgoing_interface
+            - outgoing_range
+            - outgoing_port_permit
+            - outgoing_port_avoid
+            - outgoing_num_tcp
+            - incoming_num_tcp
+            - msg_buffer_sz
+            - edns_buffer_sz
+            - max_udp_sz
+            - msg_cache_sz
+            - msg_cache_sb
+            - msg_cache_slabs
+            - num_queries_thrd
+            - jostle_timeout
+            - delay_close
+            - so_rcvbuf
+            - so_sndbuf
+            - so_reuse_port
+            - rrset_cache_sz
+            - rrset_cache_sb
+            - rrset_cache_slabs
+            - cache_max_ttl
+            - cache_min_ttl
+            - infra_host_ttl
+            - infra_cache_slabs
+            - infra_cache_numhosts
+            - infra_cache_min_rtt
+            - ip_ratelimit
+            - ip_ratelimit_sz
+            - ip_ratelimit_sb
+            - ip_ratelimit_slabs
+            - ip_ratelimit_factor
+            - do_ip4
+            - do_ip6
+            - prefer_ip4
+            - prefer_ip6
+            - do_udp
+            - do_tcp
+            - root_hints
+            - prefetch
+            - prefetch_key
+            - auto_trust_anchor_file
+            - dns64_module
+            - dns64_prefix
+          properties:
+            num_threads:
+              type: integer
+              minimum: 1
+              description: Quantidade de threads do Unbound. Máximo igual à quantidade de CPUs do servidor (1 fora do BrbOS).
+              example: 4
+            interfaces:
+              type: string
+              minLength: 7
+              maxLength: 512
+              description: |
+                Endereços onde o Unbound escuta, separados por vírgula.
+                Os itens não são validados como IP.
+              example: "0.0.0.0,::"
+            outgoing_interface:
+              type: string
+              maxLength: 512
+              description: |
+                Endereços IPv4/IPv6 de saída para consultas recursivas, separados por vírgula.
+                Pode ser vazio (o campo deve ser enviado mesmo assim).
+                Um item inválido gera o erro `Invalid IP` com `id` igual a `rec_value`.
+              example: ""
+            outgoing_range:
+              type: integer
+              minimum: 0
+              maximum: 16384
+              description: Quantidade de portas de saída abertas por thread (`outgoing-range`).
+              example: 8192
+            outgoing_port_permit:
+              type: string
+              minLength: 1
+              maxLength: 127
+              description: Faixa de portas de saída permitidas (`outgoing-port-permit`).
+              example: 10000-40000
+            outgoing_port_avoid:
+              type: string
+              minLength: 1
+              maxLength: 127
+              description: Faixa de portas de saída evitadas (`outgoing-port-avoid`).
+              example: 0-10000
+            outgoing_num_tcp:
+              type: integer
+              minimum: 1
+              maximum: 65535
+              description: Buffers TCP de saída por thread (`outgoing-num-tcp`).
+              example: 10
+            incoming_num_tcp:
+              type: integer
+              minimum: 1
+              maximum: 65535
+              description: Buffers TCP de entrada por thread (`incoming-num-tcp`).
+              example: 10
+            msg_buffer_sz:
+              type: integer
+              minimum: 64
+              maximum: 65552
+              description: Tamanho do buffer de mensagens em bytes (`msg-buffer-size`).
+              example: 65552
+            edns_buffer_sz:
+              type: integer
+              minimum: 64
+              description: Tamanho do buffer EDNS em bytes (`edns-buffer-size`). Máximo igual a `msg_buffer_sz`.
+              example: 4096
+            max_udp_sz:
+              type: integer
+              minimum: 1
+              maximum: 65536
+              description: Tamanho máximo de resposta UDP em bytes (`max-udp-size`).
+              example: 4096
+            msg_cache_sz:
+              type: integer
+              minimum: 1
+              maximum: 1099511627776
+              description: Tamanho do cache de mensagens, na unidade de `msg_cache_sb`.
+              example: 409
+            msg_cache_sb:
+              type: integer
+              minimum: 0
+              maximum: 3
+              description: Unidade de `msg_cache_sz`, conforme a tabela acima.
+              example: 2
+            msg_cache_slabs:
+              type: integer
+              minimum: 1
+              description: Slabs do cache de mensagens. Máximo 2^`num_threads`.
+              example: 16
+            num_queries_thrd:
+              type: integer
+              minimum: 0
+              maximum: 10240
+              description: Consultas simultâneas por thread (`num-queries-per-thread`).
+              example: 4096
+            jostle_timeout:
+              type: integer
+              minimum: 1
+              maximum: 5000
+              description: Tempo em milissegundos (`jostle-timeout`).
+              example: 200
+            delay_close:
+              type: integer
+              minimum: 0
+              maximum: 5000
+              description: Tempo em milissegundos para fechar portas UDP após timeout (`delay-close`).
+              example: 0
+            so_rcvbuf:
+              type: integer
+              minimum: 0
+              maximum: 8388608
+              description: Buffer de recepção do socket em bytes (`so-rcvbuf`). `0` usa o padrão do sistema.
+              example: 0
+            so_sndbuf:
+              type: integer
+              minimum: 0
+              maximum: 8388608
+              description: Buffer de envio do socket em bytes (`so-sndbuf`). `0` usa o padrão do sistema.
+              example: 0
+            so_reuse_port:
+              type: boolean
+              description: Ativa `so-reuseport`.
+              example: false
+            rrset_cache_sz:
+              type: integer
+              minimum: 1
+              maximum: 1099511627776
+              description: Tamanho do cache de RRsets, na unidade de `rrset_cache_sb`.
+              example: 819
+            rrset_cache_sb:
+              type: integer
+              minimum: 0
+              maximum: 3
+              description: Unidade de `rrset_cache_sz`, conforme a tabela acima.
+              example: 2
+            rrset_cache_slabs:
+              type: integer
+              minimum: 1
+              description: Slabs do cache de RRsets. Máximo 2^`num_threads`.
+              example: 16
+            cache_max_ttl:
+              type: integer
+              minimum: 0
+              maximum: 172800
+              description: TTL máximo em segundos dos itens em cache (`cache-max-ttl`).
+              example: 21600
+            cache_min_ttl:
+              type: integer
+              minimum: 0
+              description: TTL mínimo em segundos dos itens em cache (`cache-min-ttl`). Máximo igual a `cache_max_ttl`.
+              example: 0
+            infra_host_ttl:
+              type: integer
+              minimum: 1
+              maximum: 5000
+              description: TTL em segundos das informações de infraestrutura (`infra-host-ttl`).
+              example: 900
+            infra_cache_slabs:
+              type: integer
+              minimum: 1
+              description: Slabs do cache de infraestrutura. Máximo 2^`num_threads`.
+              example: 16
+            infra_cache_numhosts:
+              type: integer
+              minimum: 1
+              maximum: 5000000
+              description: Quantidade de hosts no cache de infraestrutura (`infra-cache-numhosts`).
+              example: 1000000
+            infra_cache_min_rtt:
+              type: integer
+              minimum: 1
+              maximum: 5000
+              description: RTT mínimo em milissegundos (`infra-cache-min-rtt`).
+              example: 50
+            ip_ratelimit:
+              type: integer
+              minimum: 0
+              description: Limite de consultas por segundo por IP (`ip-ratelimit`). `0` desliga. Sem limite superior.
+              example: 0
+            ip_ratelimit_sz:
+              type: integer
+              minimum: 1
+              maximum: 1099511627776
+              description: Tamanho da tabela de limite por IP, na unidade de `ip_ratelimit_sb`.
+              example: 4
+            ip_ratelimit_sb:
+              type: integer
+              minimum: 0
+              maximum: 3
+              description: Unidade de `ip_ratelimit_sz`, conforme a tabela acima.
+              example: 2
+            ip_ratelimit_slabs:
+              type: integer
+              minimum: 0
+              description: |
+                Slabs da tabela de limite por IP. Máximo 2^`num_threads`.
+                É gravado o menor bit ligado do valor enviado.
+              example: 16
+            ip_ratelimit_factor:
+              type: integer
+              minimum: 0
+              maximum: 10000
+              description: Fator de passagem quando o limite é atingido (`ip-ratelimit-factor`). `0` bloqueia tudo acima do limite.
+              example: 0
+            do_ip4:
+              type: boolean
+              description: Responde e consulta via IPv4.
+              example: true
+            do_ip6:
+              type: boolean
+              description: Responde e consulta via IPv6.
+              example: true
+            prefer_ip4:
+              type: boolean
+              description: Prefere IPv4 nas consultas de saída.
+              example: false
+            prefer_ip6:
+              type: boolean
+              description: Prefere IPv6 nas consultas de saída.
+              example: false
+            do_udp:
+              type: boolean
+              description: Usa UDP.
+              example: true
+            do_tcp:
+              type: boolean
+              description: Usa TCP.
+              example: true
+            root_hints:
+              type: boolean
+              description: Usa o arquivo de root hints.
+              example: false
+            prefetch:
+              type: boolean
+              description: Renova itens do cache antes de expirarem.
+              example: true
+            prefetch_key:
+              type: boolean
+              description: Busca chaves DNSSEC antecipadamente.
+              example: true
+            auto_trust_anchor_file:
+              type: boolean
+              description: Usa o arquivo de trust anchor automático (DNSSEC).
+              example: false
+            dns64_module:
+              type: boolean
+              description: Ativa o módulo DNS64.
+              example: false
+            dns64_prefix:
+              type: string
+              maxLength: 64
+              description: |
+                Prefixo DNS64 em notação CIDR (ex.: `64:ff9b::/96`).
+                Obrigatório quando `dns64_module` é verdadeiro; envie vazio quando falso.
+              example: ""
+            qname_minimisation:
+              type: boolean
+              description: Ativa a minimização de QNAME. Padrão ligado quando omitido.
+              example: true
+            qname_minimisation_strict:
+              type: boolean
+              description: Ativa o modo estrito da minimização de QNAME. Padrão ligado quando omitido.
+              example: true
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: num_threads
+                msg: Value must be less than or equal to|4
+              - id: dns64_prefix
+                msg: Invalid CIDR
+              - id: rec_value
+                msg: Invalid IP
+            code: 3

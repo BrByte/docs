@@ -1,0 +1,70 @@
+post:
+  tags:
+    - Templates de Suporte
+  operationId: supportCtlTplDelete
+  summary: Excluir modelo de impressão da OS
+  description: |
+    Marca um modelo de impressão da ordem de serviço (OS) como excluído.
+    O registro não é apagado: o modelo deixa de aparecer em `/support_ctl/tpl/list` e `/support_ctl/tpl/list_combo`, mas as tarefas que apontam para ele continuam apontando, e a impressão das OS dessas tarefas continua usando o modelo.
+    Para trocar o modelo de uma tarefa, use `/support_ctl/task/update`.
+    Não há como desfazer a exclusão pela API.
+    Devolve o identificador e o nome do modelo em `results[0]`, também quando ele já estava excluído; quando `tpl_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `support_ctl/tpl/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tpl_pk:
+              type: number
+              description: Modelo a excluir.
+              example: 7
+          required:
+            - tpl_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tpl_pk:
+                      type: number
+                    tpl_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - tpl_pk: 7
+                tpl_name: Instalação
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tpl_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

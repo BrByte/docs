@@ -1,0 +1,189 @@
+post:
+  tags:
+    - Fluxo de Caixa
+  operationId: invoiceCtlCashFlowTransfer
+  summary: Transferir entre caixas
+  description: |
+    Transfere um valor do caixa de uma forma de pagamento para o de outra, como transferência administrativa.
+    Cria dois lançamentos ligados: um débito em `from_account_pk` e um crédito em `to_account_pk`, com o mesmo valor, data e descrição; excluir um deles exclui os dois.
+    Não consulta as permissões do operador nas formas de pagamento; para a transferência que as respeita use `/invoice_ctl/cash_flow/transfer_control`.
+    Um valor negativo é gravado positivo; sem `financial_cashflow_date`, ou com uma data futura, vale a data e hora atuais.
+    Devolve os dois lançamentos em `results`: primeiro o débito na origem, depois o crédito no destino, cujo `twin_pk` aponta para o débito.
+    No débito devolvido `twin_pk` vem nulo, embora fique gravado com o crédito; `/invoice_ctl/cash_flow/list` mostra o valor certo.
+    Um valor zero responde com `success` falso, `code` 3 e `message` `Invalid Amount|Null`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/cash_flow/transfer`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            offices_pk:
+              type: number
+              description: Escritório dos dois lançamentos.
+              example: 1
+            from_account_pk:
+              type: number
+              description: Forma de pagamento de origem, que recebe o débito.
+              example: 36
+            to_account_pk:
+              type: number
+              description: Forma de pagamento de destino, que recebe o crédito.
+              example: 46
+            financial_cashflow_amount:
+              type: number
+              description: Valor transferido; zero é recusado.
+              example: 1240.5
+            financial_cashflow_date:
+              type: string
+              description: Data dos lançamentos, `AAAA-MM-DD HH:MM:SS`; ausente ou futura, a data e hora atuais.
+              example: '2026-08-05 18:00:00'
+            financial_cashflow_desc:
+              type: string
+              minLength: 1
+              maxLength: 255
+              description: Descrição dos dois lançamentos.
+              example: Depósito do caixa da loja no banco
+          required:
+            - offices_pk
+            - from_account_pk
+            - to_account_pk
+            - financial_cashflow_amount
+            - financial_cashflow_desc
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 2.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    financial_cashflow_pk:
+                      type: number
+                    financial_cashflow_desc:
+                      type: string
+                    financial_cashflow_amount:
+                      type: string
+                    financial_cashflow_annex:
+                      type:
+                        - string
+                        - 'null'
+                    financial_cashflow_user:
+                      type: string
+                    financial_cashflow_date:
+                      type: string
+                      description: '`AAAA-MM-DD HH:MM:SS`.'
+                    financial_cashflow_date_cad:
+                      type: string
+                    financial_cashflow_date_del:
+                      type:
+                        - string
+                        - 'null'
+                    financial_cashflow_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                    financial_cashflow_recipe:
+                      type: boolean
+                    financial_cashflow_valid:
+                      type: number
+                    financial_cashflow_type:
+                      type: number
+                      description: '`1` no débito da origem, `0` no crédito do destino.'
+                    financial_cashflow_code:
+                      type: number
+                      description: Sempre `3`, transferência administrativa.
+                    financial_cashflow_deleted:
+                      type: boolean
+                    financial_payables_pk:
+                      type:
+                        - number
+                        - 'null'
+                    twin_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: O outro lançamento da transferência; nulo no débito devolvido.
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                    offices_pk:
+                      type: number
+                    bank_account_pk:
+                      type: number
+          example:
+            success: true
+            total: 2
+            results:
+              - financial_cashflow_pk: 9320
+                financial_cashflow_desc: Depósito do caixa da loja no banco
+                financial_cashflow_amount: '1240.50'
+                financial_cashflow_annex: null
+                financial_cashflow_user: operador
+                financial_cashflow_date: '2026-08-05 18:00:00'
+                financial_cashflow_date_cad: '2026-08-05 18:02:40'
+                financial_cashflow_date_del: null
+                financial_cashflow_date_edt: null
+                financial_cashflow_recipe: false
+                financial_cashflow_valid: 1
+                financial_cashflow_type: 1
+                financial_cashflow_code: 3
+                financial_cashflow_deleted: false
+                financial_payables_pk: null
+                twin_pk: null
+                invoice_pk: null
+                offices_pk: 1
+                bank_account_pk: 36
+              - financial_cashflow_pk: 9321
+                financial_cashflow_desc: Depósito do caixa da loja no banco
+                financial_cashflow_amount: '1240.50'
+                financial_cashflow_annex: null
+                financial_cashflow_user: operador
+                financial_cashflow_date: '2026-08-05 18:00:00'
+                financial_cashflow_date_cad: '2026-08-05 18:02:40'
+                financial_cashflow_date_del: null
+                financial_cashflow_date_edt: null
+                financial_cashflow_recipe: false
+                financial_cashflow_valid: 1
+                financial_cashflow_type: 0
+                financial_cashflow_code: 3
+                financial_cashflow_deleted: false
+                financial_payables_pk: null
+                twin_pk: 9320
+                invoice_pk: null
+                offices_pk: 1
+                bank_account_pk: 46
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: to_account_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Erro, como um valor zero
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Invalid Amount|Null
+            info: null

@@ -1,0 +1,192 @@
+post:
+  tags:
+    - Fibra Registrada
+  operationId: fiberCtlOnuDelete
+  summary: Remover ONU da OLT
+  description: |
+    Remove a autorização de uma ONU na OLT e apaga o cadastro dela no Controllr.
+    O cliente atendido por essa ONU fica sem conexão até que ela seja autorizada de novo.
+    A ONU é identificada pela OLT e pela posição na PON (`frame_id`, `slot_id`, `port_id`, `onu_id`), como aparece em `/fiber_ctl/onu/list`.
+    Só vale para OLTs acessadas diretamente e conectadas; uma OLT desconectada responde 400 com a mensagem `Client not connected`.
+
+    O comando de remoção é enviado à OLT antes de apagar o cadastro, e a resposta não espera a confirmação da OLT.
+    Devolve em `results` os cadastros apagados: o da ONU e qualquer outro da mesma OLT com o mesmo serial.
+    Uma ONU autorizada que nunca foi configurada pelo Controllr não tem cadastro, e a resposta vem com `total` 0 mesmo com a remoção enviada.
+    A ONU sai de `/fiber_ctl/onu/list` e volta a `/fiber_ctl/onu/list_unreg` na leitura seguinte da OLT, alguns segundos depois.
+    Uma segunda chamada para a mesma ONU antes da resposta da OLT responde 400 com `Waiting for the response from the previous one`.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/onu/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            olt_pk:
+              type: number
+              description: OLT da ONU.
+              example: 3
+            frame_id:
+              type: number
+              description: Frame (chassi) da ONU.
+              example: 1
+            slot_id:
+              type: number
+              description: Slot (placa) da ONU.
+              example: 12
+            port_id:
+              type: number
+              description: Porta PON da ONU.
+              example: 1
+            onu_id:
+              type: number
+              description: Número da ONU na porta PON.
+              example: 1
+          required:
+            - olt_pk
+            - frame_id
+            - slot_id
+            - port_id
+            - onu_id
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de cadastros apagados.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    onu_pk:
+                      type: number
+                    olt_pk:
+                      type: number
+                    cpe_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Login (CPE) que estava vinculado.
+                    wan_tpl_pk:
+                      type:
+                        - number
+                        - 'null'
+                    web_tpl_pk:
+                      type:
+                        - number
+                        - 'null'
+                    wifi_tpl_pk:
+                      type:
+                        - number
+                        - 'null'
+                    onu_frame_id:
+                      type: number
+                    onu_slot_id:
+                      type: number
+                    onu_port_id:
+                      type: number
+                    onu_onu_id:
+                      type: number
+                    onu_name:
+                      type: string
+                    onu_serial:
+                      type: string
+                    onu_conntype:
+                      type: number
+                      description: '`0` não definido, `1` bridge, `2` roteador.'
+                    onu_vlan:
+                      type: number
+                    onu_user_vlan:
+                      type: number
+                    onu_cos:
+                      type: number
+                    onu_tcont:
+                      type: number
+                    onu_gemport:
+                      type: number
+                    onu_svlan:
+                      type: number
+                    onu_stpid:
+                      type: number
+                    onu_scos:
+                      type: number
+                    onu_pon_profile:
+                      type: string
+                    onu_username:
+                      type: string
+                    onu_password:
+                      type: string
+                    onu_web_login:
+                      type: string
+                    onu_web_passwd:
+                      type: string
+                    onu_ssid_name:
+                      type: string
+                    onu_ssid_passwd:
+                      type: string
+                    onu_date_add:
+                      type: string
+                      description: '`AAAA-MM-DD HH:MM:SS`.'
+                    onu_date_edt:
+                      type: string
+                      description: '`AAAA-MM-DD HH:MM:SS`.'
+          example:
+            success: true
+            total: 1
+            results:
+              - onu_pk: 2
+                olt_pk: 3
+                cpe_pk: 17
+                wan_tpl_pk: 1002
+                web_tpl_pk: null
+                wifi_tpl_pk: null
+                onu_frame_id: 1
+                onu_slot_id: 12
+                onu_port_id: 1
+                onu_onu_id: 1
+                onu_name: cliente.exemplo
+                onu_serial: ZTEGC0000001
+                onu_conntype: 2
+                onu_vlan: 200
+                onu_user_vlan: 200
+                onu_cos: 0
+                onu_tcont: 2
+                onu_gemport: 1
+                onu_svlan: 0
+                onu_stpid: 0
+                onu_scos: 0
+                onu_pon_profile: ''
+                onu_username: cliente.exemplo
+                onu_password: senha-exemplo
+                onu_web_login: ''
+                onu_web_passwd: ''
+                onu_ssid_name: ''
+                onu_ssid_passwd: ''
+                onu_date_add: '2026-07-02 17:57:53'
+                onu_date_edt: '2026-07-02 18:10:04'
+    '400':
+      description: Parâmetros inválidos, OLT desconectada ou ONU não encontrada
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: onu_id
+                msg: ONU not found [1/12/1/9]
+            code: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

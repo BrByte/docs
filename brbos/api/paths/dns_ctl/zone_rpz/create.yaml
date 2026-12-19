@@ -1,0 +1,287 @@
+post:
+  tags:
+    - RPZ Zone
+  summary: Criar
+  description: |
+    Cria uma zona RPZ (Response Policy Zone) no sistema.
+    O nome da zona deve ser um FQDN terminado em ponto, com apenas letras, dígitos, `.` e `-` e ao menos um ponto.
+    Responde com a zona criada, salva a configuração e recarrega o Unbound.
+
+    **Download automático da lista**
+
+    Quando `fetch_url` e `fetch_time` estão preenchidos, a zona passa a ser baixada da URL.
+    Um download é disparado cerca de 5 segundos após salvar e outro é agendado de forma permanente para o horário `fetch_time` nos dias indicados em `fetch_wday`.
+    Se o download falhar, ele é repetido a cada 5 minutos, até 3 vezes.
+    Cada download bem sucedido substitui todos os registros da zona pelo conteúdo baixado.
+    Enquanto `fetch_url` estiver preenchido a zona fica bloqueada para edição manual de registros (`zone_rpz_rec` responde `Locked`).
+
+    O conteúdo baixado é lido linha a linha nos mesmos formatos aceitos por `zone_rpz_rec/import`.
+    `fetch_type`, `fetch_value` e `fetch_override` definem o tipo e o valor dos registros gerados:
+
+    - com `fetch_override` desligado, linhas sem tipo recebem `fetch_type` (CNAME quando `fetch_type` é 0) e linhas sem valor recebem `fetch_value`;
+    - com `fetch_override` ligado, todas as linhas recebem `fetch_type` e `fetch_value`, ignorando o que a linha informa;
+    - se ainda assim o valor ficar vazio, usa-se `127.0.0.1` para A, `fe80::1` para AAAA e `.` para os demais tipos.
+
+    Valores iniciais de uma zona nova: `fetch_type` = 5 (CNAME) e `fetch_value` = `.` (em RPZ, CNAME para `.` responde NXDOMAIN).
+
+    Dias aceitos em `fetch_wday`:
+
+    | Código | Dia |
+    | ------ | --- |
+    | 0 | Domingo |
+    | 1 | Segunda-feira |
+    | 2 | Terça-feira |
+    | 3 | Quarta-feira |
+    | 4 | Quinta-feira |
+    | 5 | Sexta-feira |
+    | 6 | Sábado |
+    | 7 | Segunda a sexta-feira |
+    | 8 | Todos os dias |
+
+    `fetch_type` é o código numérico IANA do tipo de registro (tabela em `zone_rpz_rec/create`); aqui só o intervalo numérico é conferido.
+
+    **Ação da zona**
+
+    `zone_action_override` é gravado como `rpz-action-override` do Unbound e substitui a ação de todos os registros da zona.
+    O Unbound aceita `nxdomain`, `nodata`, `passthru`, `drop`, `disabled` e `cname`; o daemon só confere que o valor tem apenas letras minúsculas (`a-z`).
+    Com `cname`, o campo `zone_cname_override` passa a ser obrigatório e é gravado como `rpz-cname-override`.
+    Envie `zone_action_override` vazio para não substituir a ação.
+
+    **Campos sem efeito no Unbound**
+
+    `zone_primary`, `zone_allow_notify` e `zone_signal_nxdomain` são validados, guardados e devolvidos na resposta, mas não são escritos na configuração gerada.
+    Por isso não alteram o comportamento do Unbound e se perdem quando o daemon reinicia.
+    `zone_fallback`, `zone_for_downstream` e `zone_for_upstream` são apenas validados como booleanos e depois descartados.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_rpz/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name
+          properties:
+            zone_name:
+              type: string
+              minLength: 1
+              maxLength: 511
+              description: |
+                Nome da zona: FQDN terminado em ponto, com apenas letras, dígitos, `.` e `-`.
+                Não pode repetir o nome de outra zona RPZ.
+              example: rpz.example.
+            zone_ttl:
+              type: integer
+              minimum: 0
+              maximum: 604800
+              description: TTL padrão da zona, gravado como `$TTL` no arquivo da zona. `0` não grava `$TTL`.
+              example: 3600
+            zone_tags:
+              type: string
+              maxLength: 512
+              description: |
+                Até 16 tags separadas por espaço, sem repetição.
+                Cada tag aceita apenas `a-z`, `0-9`, `-` e `_`.
+              example: malware ads
+            zone_primary:
+              type: string
+              maxLength: 256
+              description: |
+                Servidores primários.
+                Aceita apenas `0-9`, `a-z`, `A-Z`, `-`, `.`, `_`, `:`, `/`, `,` e espaço.
+                Sem efeito no Unbound (veja a descrição).
+              example: ""
+            zone_allow_notify:
+              type: string
+              maxLength: 256
+              description: |
+                Servidores autorizados a enviar NOTIFY.
+                Mesmos caracteres de `zone_primary`.
+                Sem efeito no Unbound (veja a descrição).
+              example: ""
+            zone_fallback:
+              type: boolean
+              description: Validado e descartado.
+              example: false
+            zone_for_downstream:
+              type: boolean
+              description: Validado e descartado.
+              example: false
+            zone_for_upstream:
+              type: boolean
+              description: Validado e descartado.
+              example: false
+            zone_action_override:
+              type: string
+              maxLength: 64
+              description: |
+                Ação que substitui a ação dos registros (`rpz-action-override`).
+                Valores do Unbound: `nxdomain`, `nodata`, `passthru`, `drop`, `disabled`, `cname`.
+                Aceita apenas `a-z`.
+              example: nxdomain
+            zone_cname_override:
+              type: string
+              maxLength: 64
+              description: |
+                Destino do CNAME (`rpz-cname-override`).
+                Obrigatório (mínimo 1 caractere) quando `zone_action_override` é `cname`.
+                Aceita apenas `0-9`, `a-z`, `A-Z`, `-`, `.`, `_`, `:` e `/`.
+              example: bloqueio.example.com.
+            zone_signal_nxdomain:
+              type: boolean
+              description: Guardado e devolvido, sem efeito no Unbound (veja a descrição).
+              example: false
+            fetch_url:
+              type: string
+              maxLength: 1024
+              description: |
+                URL (HTTP ou HTTPS) da lista a baixar.
+                Aceita apenas `0-9`, `a-z`, `A-Z` e `!#$%&'()*+,-./:;=?@[]_~`.
+                Envie vazio para desligar o download.
+              example: https://domain.tld/list.txt
+            fetch_wday:
+              type: integer
+              minimum: 0
+              maximum: 8
+              description: Dia(s) da semana do download agendado, conforme a tabela acima.
+              example: 8
+            fetch_time:
+              type: string
+              minLength: 8
+              maxLength: 8
+              description: |
+                Horário do download agendado, exatamente 8 caracteres no formato `HH:MM:SS`.
+                O primeiro dígito da hora deve ser 0 a 2, o primeiro dígito de minutos e segundos 0 a 5.
+              example: "03:00:00"
+            fetch_value:
+              type: string
+              maxLength: 4096
+              description: |
+                Valor padrão dos registros gerados pelo download.
+                Aceita apenas `0-9`, `a-z`, `A-Z`, `-`, `.`, `_`, `:` e `/`.
+              example: .
+            fetch_type:
+              type: integer
+              minimum: 1
+              description: Tipo de registro padrão (código IANA) dos registros gerados pelo download.
+              example: 5
+            fetch_override:
+              type: boolean
+              description: Se `fetch_type` e `fetch_value` substituem o tipo e o valor informados nas linhas baixadas.
+              example: false
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                description: Um item com a zona criada, nos mesmos campos de `zone_rpz/list`.
+                items:
+                  type: object
+                  properties:
+                    zone_name:
+                      type: string
+                    zone_thrd_id:
+                      type: integer
+                    zone_recs:
+                      type: integer
+                    counter_invalid:
+                      type: integer
+                    counter_dup:
+                      type: integer
+                    zone_primary:
+                      type: string
+                    zone_allow_notify:
+                      type: string
+                    zone_action_override:
+                      type: string
+                    zone_cname_override:
+                      type: string
+                    zone_signal_nxdomain:
+                      type: boolean
+                    zone_tags:
+                      type: string
+                    zone_ttl:
+                      type: integer
+                    parse_sec:
+                      type: integer
+                    fetch_url:
+                      type: string
+                    fetch_time:
+                      type: string
+                    fetch_wday:
+                      type: integer
+                    fetch_code:
+                      type: integer
+                    fetch_type:
+                      type: integer
+                    fetch_value:
+                      type: string
+                    fetch_override:
+                      type: boolean
+                    fetch_sec:
+                      type: integer
+          example:
+            success: true
+            total: 1
+            results:
+              - zone_name: rpz.example.
+                zone_thrd_id: -1
+                zone_recs: 0
+                counter_invalid: 0
+                counter_dup: 0
+                zone_primary: ""
+                zone_allow_notify: ""
+                zone_action_override: nxdomain
+                zone_cname_override: ""
+                zone_signal_nxdomain: false
+                zone_tags: malware ads
+                zone_ttl: 3600
+                parse_sec: -1
+                fetch_url: https://domain.tld/list.txt
+                fetch_time: "03:00:00"
+                fetch_wday: 8
+                fetch_code: 0
+                fetch_type: 5
+                fetch_value: .
+                fetch_override: false
+                fetch_sec: -1
+    400:
+      description: Erro de validação ou falha na operação
+      content:
+        application/json:
+          examples:
+            validacao:
+              summary: Erro de validação
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Duplicated
+                  - id: fetch_time
+                    msg: Invalid Time
+                code: 3
+            tags:
+              summary: Tag inválida
+              value:
+                success: false
+                errors:
+                  - id: zone_tags
+                    msg: "Invalid|0-9a-z_-' '"
+                code: 3
+            falha:
+              summary: Falha na operação
+              value:
+                success: false
+                code: 3
+                message: Application Failure

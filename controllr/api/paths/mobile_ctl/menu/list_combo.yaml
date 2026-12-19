@@ -1,0 +1,80 @@
+post:
+  tags:
+    - Aplicativo Mobile
+  operationId: mobileCtlMenuListCombo
+  summary: Listar itens de menu do aplicativo para seleção
+  description: |
+    Lista só o identificador e o nome dos itens dos menus do aplicativo, ativos e inativos, para listas de seleção.
+    É a lista que o painel usa para escolher o pai de um item e as áreas de `/mobile_ctl/config/set_menu`.
+    Filtre com [where](#where) e pagine com `start` e `limit`; sem `limit`, devolve todos.
+
+    **Acesso:** área administrativa; permissão `mobile_ctl/menu/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"menu_type","oper":5,"value":0}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: menu_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de itens que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    menu_pk:
+                      type: number
+                    menu_name:
+                      type: string
+          example:
+            success: true
+            total: 3
+            results:
+              - menu_pk: 200
+                menu_name: Configurações
+              - menu_pk: 1
+                menu_name: Início
+              - menu_pk: 300
+                menu_name: Suporte
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

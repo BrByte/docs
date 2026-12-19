@@ -1,0 +1,138 @@
+post:
+  tags:
+    - Operações de Pagamento
+  operationId: invoiceCtlPaymentOperCreate
+  summary: Cadastrar operação de pagamento
+  description: |
+    Cria uma operação de pagamento: a cobrança de uma fatura numa forma de pagamento (banco ou gateway), como boleto, cartão, link de pagamento ou PIX.
+    A forma de pagamento precisa estar ativa e oferecer o meio pedido em `oper_type`; a fatura precisa existir, não estar excluída nem paga.
+    Quando o contrato tem um débito automático salvo nessa forma de pagamento, a operação já o usa.
+
+    Com `oper_release` maior que zero a operação já entra liberada e o sistema a registra na instituição em seguida; sem ele, fica aguardando `/invoice_ctl/payment_oper/release`.
+    A fatura passa a usar essa forma de pagamento, e a situação dela na instituição acompanha a da operação.
+    Devolve a operação criada em `results[0]`.
+
+    Uma fatura só pode ter uma operação em andamento por forma de pagamento.
+    Uma recusa da regra de negócio, como fatura paga, meio não oferecido ou operação já existente, responde `success: false` com `code` 3 e o motivo em `errors`, como `{"id": "invoice_pk", "msg": "Invoice|Already Paid|1201"}`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/payment_oper/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bank_account_pk:
+              type: number
+              description: Forma de pagamento em que a cobrança é registrada.
+              example: 9
+            invoice_pk:
+              type: number
+              description: Fatura a cobrar.
+              example: 1201
+            oper_type:
+              type: number
+              enum:
+                - 2
+                - 3
+                - 5
+                - 7
+              description: |
+                Meio de pagamento.
+                `2` - boleto.
+                `3` - cartão.
+                `5` - link de pagamento (checkout).
+                `7` - PIX.
+              example: 7
+            oper_release:
+              type: number
+              description: Maior que zero libera a operação para registro na instituição imediatamente; ausente ou 0 a deixa aguardando liberação.
+              example: 1
+          required:
+            - bank_account_pk
+            - invoice_pk
+            - oper_type
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: A operação criada, com os mesmos campos de `/invoice_ctl/payment_oper/list` na área administrativa, sem os dados da forma de pagamento, da carteira, da fatura e do cliente.
+                items:
+                  type: object
+                  properties:
+                    oper_pk:
+                      type: number
+                    oper_type:
+                      type: number
+                    oper_code:
+                      type: number
+                    oper_state_sched:
+                      type: number
+                      description: '`1` quando liberada, `0` aguardando liberação.'
+                    oper_date_cad:
+                      type: string
+                    oper_date_due:
+                      type: string
+                      description: Vencimento da fatura, `AAAA-MM-DD HH:MM:SS`.
+                    oper_amount_doc:
+                      type: string
+                      description: Valor da fatura.
+                    oper_ref_wallet:
+                      type:
+                        - string
+                        - 'null'
+                    oper_deleted:
+                      type: boolean
+                    bank_account_pk:
+                      type: number
+                    wallet_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Débito automático do contrato usado, quando existe.
+                    invoice_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - oper_pk: 501
+                oper_type: 7
+                oper_code: 10
+                oper_state_sched: 1
+                oper_date_cad: '2026-06-25 08:00:00'
+                oper_date_due: '2026-07-10 00:00:00'
+                oper_amount_doc: '99.90'
+                oper_ref_wallet: null
+                oper_deleted: false
+                bank_account_pk: 9
+                wallet_pk: null
+                invoice_pk: 1201
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: oper_type
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

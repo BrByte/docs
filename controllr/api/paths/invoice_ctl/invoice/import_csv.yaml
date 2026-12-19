@@ -1,0 +1,163 @@
+post:
+  tags:
+    - Cobranças
+  operationId: invoiceCtlInvoiceImportCsv
+  summary: Importar faturas de arquivo CSV
+  description: |
+    Cadastra faturas em lote a partir de um arquivo CSV, como as de um sistema anterior.
+    Envie como `multipart/form-data`, com o arquivo no campo `file` e os valores padrão nos demais campos do mesmo formulário.
+    O arquivo pode ter até 10 MB e é apagado do servidor depois do processamento, com sucesso ou não.
+    Cada linha é uma fatura, com 19 colunas separadas por `;`; linhas podem terminar em `\r\n` ou `\n` e linhas vazias são ignoradas.
+    A primeira linha só é pulada quando `header` é verdadeiro; sem `header`, ela é importada como uma fatura.
+
+    Colunas, na ordem:
+    1. Identificador da fatura; vazio usa o próximo disponível, e um identificador que já existe recusa a linha.
+    2. Número do contrato, obrigatório; o contrato precisa existir.
+    3. Nosso número; completado com zeros à esquerda até 17 dígitos.
+    4. Data de emissão, obrigatória.
+    5. Vencimento, obrigatório.
+    6. Data do pagamento; vazia para uma fatura em aberto.
+    7. Valor, obrigatório; aceita `R$` e vírgula decimal, sem separador de milhar.
+    8. Valor pago, obrigatório quando a coluna 6 está preenchida; aceita vírgula decimal, sem `R$`.
+    9. Tipo: `internet` (contratual), `avulso` ou `suporte`.
+    10. Meio de pagamento: `dinheiro`, `banco`, `cartão`, `cheque`, `gateway` ou `depósito`.
+    11. Observação; também compõe o nome do item da fatura, `Internet - ` seguido do texto em maiúsculas.
+    12. Parcela: `sim`, `s` ou `1`; `não`, `n` ou `0`.
+    13. Proporcional, com os mesmos valores da coluna 12.
+    14. Identificador do cliente, obrigatório; o cliente precisa existir.
+    15. Identificador da cobrança no gateway.
+    16. Identificação da forma de pagamento, como cadastrada em `/invoice_ctl/bank/list`, sem diferenciar maiúsculas.
+    17. Linha digitável do boleto; com 47 dígitos ela é formatada, com 44 dígitos (código de barras) é convertida para linha digitável.
+    18. Link da cobrança no gateway.
+    19. Pix copia e cola.
+
+    As datas vão como `DD/MM/AAAA` ou `AAAA-MM-DD`.
+    Nas colunas 9, 10, 12 e 13, uma coluna vazia ou com outro texto usa o valor padrão enviado no formulário.
+    Pix não é reconhecido na coluna 10 e cai no padrão.
+    Uma forma de pagamento vazia ou não encontrada na coluna 16 deixa a fatura sem forma de pagamento.
+    O contrato da coluna 2 não é conferido contra o cliente da coluna 14.
+
+    Cada fatura recebe um único item com o valor da coluna 7, lançado como acréscimo; o valor da fatura é a soma dos itens.
+    As faturas são gravadas como estão no arquivo, e nada é lançado no fluxo de caixa, mesmo para as faturas pagas.
+
+    Devolve uma linha de resultado por linha do arquivo, na ordem, com `status` `1` para as faturas cadastradas e `0` para as linhas recusadas, com o motivo em `observation`.
+    Uma linha recusada não impede as demais.
+    Um valor que não pode ser lido como número ou data, como um identificador com letras ou uma data inválida, interrompe a importação inteira: nenhuma fatura do arquivo é gravada e a resposta é 400 com o código do erro em `message`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice/import_csv`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          properties:
+            file:
+              type: string
+              format: binary
+              description: Arquivo CSV com as faturas, até 10 MB.
+            header:
+              type: boolean
+              description: Verdadeiro pula a primeira linha do arquivo, o cabeçalho. Omitido, a primeira linha é importada.
+              example: true
+            invoice_type:
+              type: number
+              description: |
+                Tipo padrão, para a coluna 9 vazia ou não reconhecida.
+                `0` - Contratual.
+                `1` - Avulsa.
+                `2` - Suporte.
+                `3` - Venda.
+              example: 0
+            payment_method:
+              type: number
+              description: |
+                Meio de pagamento padrão, para a coluna 10 vazia ou não reconhecida.
+                `1` - dinheiro.
+                `2` - banco/boleto.
+                `3` - cartão.
+                `4` - cheque.
+                `5` - gateway (checkout).
+                `6` - depósito/transferência.
+                `7` - Pix.
+              example: 2
+            invoice_parcel:
+              type: boolean
+              description: Padrão da coluna 12. Omitido, as faturas sem a coluna ficam sem essa informação.
+              example: false
+            invoice_prorata_calc:
+              type: boolean
+              description: Padrão da coluna 13. Omitido, as faturas sem a coluna ficam sem essa informação.
+              example: false
+          required:
+            - file
+            - invoice_type
+            - payment_method
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Número de linhas processadas.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    number:
+                      type: number
+                      description: Linha do arquivo, contada a partir de 1 com o cabeçalho; sem `header`, o número é a linha mais um.
+                    status:
+                      type: number
+                      enum:
+                        - 0
+                        - 1
+                      description: '`1` cadastrada, `0` recusada.'
+                    observation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo da recusa, como `Contract not found` ou `Invoice already exists`; nulo quando cadastrada.
+          example:
+            success: true
+            total: 2
+            results:
+              - number: 2
+                status: 1
+                observation: null
+              - number: 3
+                status: 0
+                observation: Contract not found
+    '400':
+      description: Parâmetros inválidos ou valor ilegível no arquivo
+      content:
+        application/json:
+          examples:
+            tamanho:
+              summary: Arquivo vazio ou acima de 10 MB
+              value:
+                success: false
+                errors:
+                  - id: file
+                    msg: Invalid Size ~ 10 MB
+                code: 4
+            valor_ilegivel:
+              summary: Data ou número inválido no arquivo
+              value:
+                success: false
+                code: 3
+                message: '22007'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,149 @@
+post:
+  tags:
+    - DICI
+  summary: Gerar declaração DICI
+  description: |
+    Gera uma declaração DICI, o relatório mensal de acessos de banda larga enviado à Anatel, para o mês e o ano informados.
+    Ao cadastrar, os itens da declaração são calculados na hora a partir das CPEs e ficam fixos: alterar CPEs, contratos ou planos depois não muda a declaração.
+    Para recalcular, exclua a declaração e gere outra.
+
+    Entram as CPEs habilitadas e não excluídas, cujo contrato não foi excluído e não está Desativado nem Cancelado, e cujo plano tem velocidade maior que zero.
+    Cada item conta as CPEs que têm em comum o CNPJ do escritório do contrato, o código IBGE da cidade do endereço da CPE, o tipo de cliente, os tipos de atendimento, meio, produto e tecnologia da CPE e a velocidade do plano.
+    `offices_pk`, `plan_pk`, `dici_client_type` e `tax_status` restringem as CPEs consideradas.
+    Envie sempre `dici_client_type`, com `3` para todos os tipos: sem o campo, nenhum cliente atende ao filtro e a declaração sai sem itens.
+
+    Devolve a declaração criada em `results[0]`; os itens são lidos por `/controllrctl/dici/list_item` e o arquivo para a Anatel por `/controllrctl/dici/export`.
+    O nome não pode se repetir no mesmo mês e ano: a chamada responde com erro de registro duplicado.
+    A geração inteira falha, e nada é gravado, quando alguma CPE considerada não tem cliente, não tem endereço com cidade cadastrada ou pertence a um contrato cujo escritório não tem CNPJ.
+
+    **Acesso:** área administrativa; permissão `controllrctl/dici/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            dici_name:
+              type: string
+              minLength: 1
+              maxLength: 192
+              description: Nome da declaração; também é o nome do arquivo exportado. Único por mês e ano.
+              example: DICI Março 2026
+            dici_month:
+              type: number
+              description: Mês de referência, de 1 a 12. O servidor não valida o intervalo.
+              example: 3
+            dici_year:
+              type: number
+              description: Ano de referência, com quatro dígitos.
+              example: 2026
+            dici_client_type:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+                - 3
+              description: |
+                Tipo de cliente considerado. Envie sempre: sem o campo a declaração sai sem itens.
+                `0` - Pessoa física.
+                `1` - Pessoa jurídica.
+                `2` - Uso próprio.
+                `3` - Todos.
+              example: 3
+            offices_pk:
+              type: number
+              description: Considera só os contratos deste escritório. Ausente ou 0, todos os escritórios.
+              example: 1
+            plan_pk:
+              type: number
+              description: Considera só as CPEs deste plano. Ausente ou 0, todos os planos.
+              example: 12
+            tax_status:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Filtro por nota fiscal. Ausente, não filtra.
+                `0` - Todos os contratos.
+                `1` - Só contratos com nota fiscal de serviço de comunicação (modelo 21 ou NFCom modelo 62) emitida no mês e ano da declaração, sem contar notas excluídas ou substituídas.
+              example: 0
+          required:
+            - dici_name
+            - dici_month
+            - dici_year
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    dici_pk:
+                      type: number
+                      description: Identificador da declaração.
+                    dici_name:
+                      type: string
+                    dici_month:
+                      type: number
+                    dici_year:
+                      type: number
+                    dici_client_type:
+                      type: number
+                      description: Tipo de cliente gravado; `3` todos.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                    tax_status:
+                      type: number
+                      description: Filtro de nota fiscal gravado; `1` só contratos com nota, outro valor todos.
+                    dici_date_add:
+                      type: string
+                      description: Geração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - dici_pk: 4
+                dici_name: DICI Março 2026
+                dici_month: 3
+                dici_year: 2026
+                dici_client_type: 3
+                offices_pk: 1
+                plan_pk: null
+                tax_status: 0
+                dici_date_add: '2026-04-05 10:05:00'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: dici_month
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

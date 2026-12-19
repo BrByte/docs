@@ -1,0 +1,88 @@
+post:
+  tags:
+    - Plano
+  operationId: aaaCtlPlanListCombo
+  summary: Listar planos de acesso para seleção
+  description: |
+    Lista os planos de acesso à internet não excluídos com poucos campos, para preencher campos de seleção.
+    Inclui planos desabilitados; use `plan_active` no [where](#where) para escondê-los.
+    Um operador vinculado a escritórios vê só os planos desses escritórios; planos sem escritório não aparecem para ele.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/plan/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"plan_active","oper":5,"value":"true"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: plan_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de planos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    plan_pk:
+                      type: number
+                      description: Identificador do plano.
+                    plan_name:
+                      type: string
+                    plan_tag:
+                      type: string
+                    plan_color:
+                      type: string
+                      description: Cor do plano no painel.
+                    plan_active:
+                      type: boolean
+                      description: Se o plano está habilitado.
+          example:
+            success: true
+            total: 1
+            results:
+              - plan_pk: 8
+                plan_name: 100MB Fibra
+                plan_tag: 100mb-fibra
+                plan_color: '#0078FF'
+                plan_active: true
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

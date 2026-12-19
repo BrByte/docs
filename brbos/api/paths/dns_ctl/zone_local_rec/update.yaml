@@ -1,0 +1,145 @@
+post:
+  tags:
+    - Zona Local - Registros
+  summary: Atualizar
+  description: |
+    Altera um registro de uma zona local, localizado por `rec_signature` (obtido em `zone_local_rec/list`).
+    Informe `view_name` quando a zona pertencer a uma view.
+    Todos os campos do registro são substituídos pelos valores enviados; a classe é sempre gravada como IN.
+
+    Como a assinatura é calculada a partir do nome, TTL, tipo e valor, ela muda após a alteração: a resposta traz a nova assinatura.
+    O daemon não confere se a alteração deixa o registro igual a outro já existente.
+
+    As regras de `rec_fqdn`, a tabela de `rec_type` e o formato de `rec_value` estão descritos em `zone_local_rec/create`.
+    Responde com o registro alterado, salva a configuração e recarrega o Unbound.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_local_rec/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name
+            - rec_signature
+            - rec_fqdn
+            - rec_ttl
+            - rec_type
+            - rec_value
+          properties:
+            view_name:
+              type: string
+              maxLength: 32
+              description: View da zona. Vazio ou omitido para zona global.
+              example: ""
+            zone_name:
+              type: string
+              minLength: 1
+              maxLength: 511
+              description: Nome da zona local.
+              example: example.com.
+            rec_signature:
+              type: string
+              minLength: 1
+              maxLength: 63
+              description: Assinatura atual do registro (comparação exata).
+              example: 4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f90
+            rec_fqdn:
+              type: string
+              minLength: 1
+              maxLength: 1023
+              description: Nome do registro.
+              example: www.example.com.
+            rec_ttl:
+              type: integer
+              minimum: 1
+              maximum: 604800
+              description: TTL em segundos.
+              example: 600
+            rec_class:
+              type: integer
+              minimum: 1
+              maximum: 1
+              description: Classe do registro. Só aceita `1` (IN).
+              example: 1
+            rec_type:
+              type: integer
+              minimum: 1
+              description: Código do tipo do registro.
+              example: 1
+            rec_value:
+              type: string
+              minLength: 1
+              maxLength: 4095
+              description: Valor do registro.
+              example: 192.168.0.20
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    rec_signature:
+                      type: string
+                    rec_fqdn:
+                      type: string
+                    rec_ttl:
+                      type: integer
+                    rec_type:
+                      type: integer
+                    rec_class:
+                      type: integer
+                    rec_value:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - rec_signature: 7f8e9d0c1b2a3f4e5d6c7b8a9f0e1d2c
+                rec_fqdn: www.example.com.
+                rec_ttl: 600
+                rec_type: 1
+                rec_class: 1
+                rec_value: 192.168.0.20
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            registro:
+              summary: Registro não encontrado
+              value:
+                success: false
+                errors:
+                  - id: rec_signature
+                    msg: Invalid Record
+                code: 3
+            zona:
+              summary: Zona ou view inexistente
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Invalid Zone
+                code: 3
+            valor:
+              summary: Valor inválido
+              value:
+                success: false
+                errors:
+                  - id: rec_value
+                    msg: Invalid IPv4
+                code: 3

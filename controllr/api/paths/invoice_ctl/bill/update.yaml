@@ -1,0 +1,154 @@
+post:
+  tags:
+    - Contas
+  operationId: invoiceCtlBillUpdate
+  summary: Alterar conta a pagar
+  description: |
+    Altera uma conta a pagar; só os campos enviados mudam.
+    Escritório, fornecedor, categoria e tipo de vencimento só mudam com valor maior que 0; o valor da conta, com valor maior ou igual a 0; o valor pago, com valor maior que 0.
+    Toda alteração grava o login do operador em `financial_payables_user_paid`, mesmo quando nenhum pagamento foi registrado.
+    Para registrar um pagamento use `/invoice_ctl/bill/pay`, que também lança a saída no fluxo de caixa; aqui a situação, a data e o valor pago mudam só na conta.
+    Enviar `financial_payables_status` igual a 0 sempre falha com erro do banco (400, `code` 3); para reabrir uma conta, estorne os pagamentos com `/invoice_ctl/bill/unpay`.
+    Alterar uma parcela não altera as outras.
+    Devolve a conta alterada em `results[0]`, com os campos de `/invoice_ctl/bill/create`; quando `financial_payables_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bill/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            financial_payables_pk:
+              type: number
+              description: Conta a alterar.
+              example: 812
+            offices_pk:
+              type: number
+              description: Novo escritório da conta.
+              example: 1
+            suppliers_pk:
+              type: number
+              description: Novo fornecedor da conta.
+              example: 12
+            category_pk:
+              type: number
+              description: Nova categoria da conta.
+              example: 3
+            financial_payables_desc:
+              type: string
+              minLength: 1
+              maxLength: 255
+              description: Descrição da conta.
+              example: Energia elétrica da sede
+            financial_payables_link:
+              type: string
+              maxLength: 2048
+              description: Endereço de referência; vazio apaga o valor.
+              example: https://fornecedor.example.com/fatura/812
+            financial_payables_info:
+              type: string
+              maxLength: 2048
+              description: Informações de pagamento; vazio apaga o valor.
+              example: '00190000090000000000000000000000000000000000000'
+            financial_payables_obs:
+              type: string
+              maxLength: 2048
+              description: Observação; vazio apaga o valor.
+              example: Conferir leitura do medidor.
+            financial_payables_date_due:
+              type: string
+              description: Vencimento, `AAAA-MM-DD HH:MM:SS`.
+              example: '2026-08-15 00:00:00'
+            financial_payables_date_paid:
+              type: string
+              description: Data do pagamento, `AAAA-MM-DD HH:MM:SS`.
+              example: '2026-08-14 10:30:00'
+            financial_payables_status:
+              type: number
+              enum: [0, 1, 2, 3]
+              description: |
+                Situação da conta.
+                `0` - Em aberto: passa na validação, mas a alteração falha com erro do banco.
+                `1` - Pago.
+                `2` - Atrasado.
+                `3` - Pago parcialmente.
+              example: 1
+            financial_payables_type_due:
+              type: number
+              description: Tipo de vencimento; o painel não o usa.
+              example: 1
+            financial_payables_amount:
+              type: number
+              minimum: 0
+              description: Valor da conta, com até duas casas decimais.
+              example: 350.75
+            financial_payables_amount_paid:
+              type: number
+              description: Valor pago, maior que 0.
+              example: 350.75
+          required:
+            - financial_payables_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando a conta foi alterada, 0 quando não existe.
+              results:
+                type: array
+                description: A conta alterada, com os campos de `/invoice_ctl/bill/create`.
+                items:
+                  type: object
+          example:
+            success: true
+            total: 1
+            results:
+              - financial_payables_pk: 812
+                financial_payables_desc: Energia elétrica da sede
+                financial_payables_link: https://fornecedor.example.com/fatura/812
+                financial_payables_info: '00190000090000000000000000000000000000000000000'
+                financial_payables_obs: Conferir leitura do medidor.
+                financial_payables_date_cad: '2026-08-01 09:12:44'
+                financial_payables_date_del: null
+                financial_payables_date_edt: null
+                financial_payables_date_due: '2026-08-15 00:00:00'
+                financial_payables_date_paid: null
+                financial_payables_status: 0
+                financial_payables_amount: '350.75'
+                financial_payables_amount_paid: null
+                financial_payables_annex: null
+                financial_payables_parcel: 1
+                financial_payables_total_parcel: 1
+                financial_payables_ref_pk: null
+                financial_payables_drop_bank: false
+                financial_payables_type_due: null
+                financial_payables_user_paid: operador
+                category_pk: 3
+                offices_pk: 1
+                suppliers_pk: 12
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: financial_payables_date_due
+                msg: Invalid DateTime
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

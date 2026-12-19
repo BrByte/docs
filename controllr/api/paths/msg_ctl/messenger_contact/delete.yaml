@@ -1,0 +1,142 @@
+post:
+  tags:
+    - Mensageria - Conversas
+  operationId: msgCtlMessengerContactDelete
+  summary: Excluir contato da mensageria
+  description: |
+    Exclui definitivamente um contato da mensageria.
+    Os tickets e as mensagens do contato continuam existindo, mas deixam de estar ligados a ele; as variáveis permanentes do contato são perdidas.
+    Se a pessoa voltar a escrever, um contato novo é criado.
+    A resposta devolve o contato excluído em `results[0]` sem o campo `contact_pk`, e o `total` vem com o valor do `contact_pk` excluído, não com a quantidade de linhas.
+    Quando o contato não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_contact/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            contact_pk:
+              type: number
+              minimum: 1
+              description: Contato a excluir.
+              example: 41
+          required:
+            - contact_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: O `contact_pk` do contato excluído, ou 0 quando nada foi excluído.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: Os campos do contato excluído, os mesmos de `/msg_ctl/messenger_contact/list` até `contact_tags`, menos `contact_pk`.
+                  properties:
+                    contact_date_add:
+                      type: string
+                    contact_date_last:
+                      type:
+                        - string
+                        - 'null'
+                    contact_date_spoken:
+                      type:
+                        - string
+                        - 'null'
+                    api_pk:
+                      type: number
+                    contact_key:
+                      type: string
+                    contact_ref:
+                      type:
+                        - string
+                        - 'null'
+                    contact_name:
+                      type:
+                        - string
+                        - 'null'
+                    contact_alias:
+                      type:
+                        - string
+                        - 'null'
+                    contact_user_id:
+                      type:
+                        - string
+                        - 'null'
+                    contact_vars:
+                      type:
+                        - string
+                        - 'null'
+                    contact_flow_pk:
+                      type:
+                        - number
+                        - 'null'
+                    contact_flow_node:
+                      type:
+                        - string
+                        - 'null'
+                    contact_flow_status:
+                      type: number
+                    contact_user_pk:
+                      type:
+                        - number
+                        - 'null'
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                    contact_verified:
+                      type: boolean
+                    contact_tags:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 41
+            results:
+              - contact_date_add: '2026-02-03 10:15:02'
+                contact_date_last: '2026-05-12 14:22:31'
+                contact_date_spoken: '2026-05-12 14:20:05'
+                api_pk: 2
+                contact_key: '5511900000000'
+                contact_ref: '5511900000000'
+                contact_name: Cliente Exemplo
+                contact_alias: Cliente%20Exemplo
+                contact_user_id: null
+                contact_vars: null
+                contact_flow_pk: null
+                contact_flow_node: null
+                contact_flow_status: 0
+                contact_user_pk: null
+                client_pk: 5
+                contact_verified: false
+                contact_tags: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: contact_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

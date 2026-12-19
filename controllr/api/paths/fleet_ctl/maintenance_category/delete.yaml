@@ -1,0 +1,89 @@
+post:
+  tags:
+    - Categoria de Manutenção de Frota
+  operationId: fleetCtlMaintenanceCategoryDelete
+  summary: Excluir categoria de manutenção
+  description: |
+    Exclui definitivamente uma categoria de manutenção de veículos.
+    Uma categoria que tem manutenções não pode ser excluída: a chamada responde `success: false` com a mensagem `23503`; desative-a com `category_active=false` em `/fleet_ctl/maintenance_category/update`.
+    Devolve a categoria excluída em `results[0]`; quando `category_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/maintenance_category/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            category_pk:
+              type: number
+              description: Categoria a excluir.
+              example: 10
+          required:
+            - category_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    category_pk:
+                      type: number
+                    category_name:
+                      type: string
+                    category_desc:
+                      type:
+                        - string
+                        - 'null'
+                    category_color:
+                      type: string
+                    category_active:
+                      type: boolean
+                    category_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    category_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - category_pk: 10
+                category_name: Água e óleo
+                category_desc: Troca de óleo e revisão do nível de água
+                category_color: '#006AA3'
+                category_active: true
+                category_date_add: '2026-01-08 09:12:44'
+                category_date_edt: '2026-05-14 08:31:05'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: category_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Erro, como uma categoria que ainda tem manutenções
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '23503'

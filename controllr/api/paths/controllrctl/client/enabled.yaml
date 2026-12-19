@@ -1,0 +1,73 @@
+post:
+  tags:
+    - Cliente
+  operationId: controllrctlClientEnabled
+  summary: Excluir cliente pela ação enabled
+  description: |
+    Apesar do nome, não ativa nem desativa: exclui o cliente, exatamente como `/controllrctl/client/delete`.
+    Para ativar ou desativar um cliente use `client_status` em `/controllrctl/client/update` ou `/controllrctl/client/set_multiple`.
+    O cliente excluído sai das listas e fica desativado; a exclusão é recusada, com `success` falso e `code` 3, enquanto ele tiver contrato não excluído, CPE não excluída, fatura emitida ainda não paga, ticket que não esteja Fechado ou registro de interessado ligado a ele.
+    Devolve o registro excluído em `results[0]`; quando `client_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client/enabled`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            client_pk:
+              type: number
+              description: Cliente a excluir.
+              example: 65
+          required:
+            - client_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando o cliente foi excluído, 0 quando `client_pk` não existe.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: O cadastro completo do cliente, com os mesmos campos da resposta de `/controllrctl/client/create`.
+          example:
+            success: true
+            total: 1
+            results:
+              - client_pk: 65
+                client_status: 1
+                client_complete_name: Cliente Exemplo
+                client_deleted: true
+                client_date_deleted: '2026-03-15 00:00:00'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: client_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Exclusão recusada
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: It is not possible|remove the Client|CPE|assigned
+            info: Internal Failure

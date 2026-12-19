@@ -1,0 +1,56 @@
+post:
+  tags:
+    - OLT
+  operationId: fiberCtlOltClearCommands
+  summary: Limpar os comandos trocados com a OLT
+  description: |
+    Apaga o histórico de linhas trocadas com a OLT, o que `/fiber_ctl/olt/list_commands` devolve.
+    Não altera a conexão nem o registro de comandos, que continua guardando as próximas linhas.
+    Responde `{"success": true}`.
+    Uma OLT inexistente, ou trazida de um gerenciador de fibra, responde 400 com a mensagem `Olt PK [N] not found` no campo `olt_pk`.
+    Com `olt_pk` 0 ou negativo a chamada interrompe o serviço de fibra e responde `{"success": false, "code": 1, "message": "Detected Packet Loss"}`.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/olt/clear_commands`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            olt_pk:
+              type: number
+              minimum: 1
+              description: OLT cujo histórico apagar.
+              example: 7
+          required:
+            - olt_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Parâmetros inválidos ou OLT não encontrada
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: olt_pk
+                msg: Olt PK [99] not found
+            code: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

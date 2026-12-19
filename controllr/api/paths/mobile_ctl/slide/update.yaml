@@ -1,0 +1,111 @@
+post:
+  tags:
+    - Aplicativo Mobile
+  operationId: mobileCtlSlideUpdate
+  summary: Alterar slide do aplicativo
+  description: |
+    Altera um slide do carrossel do aplicativo do cliente.
+    `slide_status` é obrigatório em toda alteração; os demais campos só mudam quando enviados.
+    `slide_tags` vai no formato `{etiqueta1,etiqueta2}`; um texto sem as chaves é recusado com `success: false`.
+    A data da última alteração é sempre atualizada.
+    Devolve o identificador e o nome do slide em `results[0]`; quando `slide_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `mobile_ctl/slide/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            slide_pk:
+              type: number
+              description: Slide a alterar.
+              example: 4
+            slide_status:
+              type: number
+              enum: [0, 1]
+              description: |
+                Situação.
+                `1` - ativo, aparece no aplicativo.
+                `0` - inativo.
+              example: 1
+            slide_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome do slide.
+              example: Fibra 500 Mega
+            slide_filename:
+              type: string
+              minLength: 1
+              maxLength: 1024
+              description: Caminho da imagem no site do provedor.
+              example: /public/assets/uploaddir/slides/fibra-500.png
+            slide_href:
+              type: string
+              minLength: 1
+              maxLength: 512
+              description: Destino aberto ao tocar no slide, como um endereço `https://`.
+              example: https://www.example.com/planos
+            slide_tags:
+              type: string
+              maxLength: 512
+              description: Etiquetas no formato `{etiqueta1,etiqueta2}`; `{}` remove todas.
+              example: '{home,promo}'
+            slide_desc:
+              type: string
+              maxLength: 512
+              description: Descrição.
+              example: Plano de 500 Mega com desconto
+            offices_pk:
+              type: number
+              description: Escritório do slide; 0 ou ausente mantém o atual.
+              example: 1
+          required:
+            - slide_pk
+            - slide_status
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    slide_pk:
+                      type: number
+                    slide_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - slide_pk: 4
+                slide_name: Fibra 500 Mega
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: slide_status
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,112 @@
+post:
+  tags:
+    - Equipamentos
+  operationId: controllrctlStockEquipmentDiscovery
+  summary: Descobrir equipamentos sem cadastro
+  description: |
+    Lista as CPEs ativas cujo último MAC visto na autenticação não pertence a nenhum equipamento cadastrado, para cadastrá-los com `/controllrctl/stock_equipment/discovery_create`.
+    Entram só CPEs ativas, não excluídas, com MAC conhecido e com contrato não excluído; o MAC é comparado sem diferenciar maiúsculas.
+    Filtre com [where](#where) e pagine com `start` e `limit`; para filtrar por `contract_pk` ou `client_pk`, escreva o campo como no exemplo de `where`.
+    A lista não é restrita aos escritórios do operador.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_equipment/discovery`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"aaa_cpe.contract_pk","oper":5,"value":120}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: client_complete_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de CPEs que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    discovery_mac:
+                      type: string
+                      description: Último MAC visto na autenticação da CPE.
+                    cpe_pk:
+                      type: number
+                      description: CPE (login); é o que se envia em `/controllrctl/stock_equipment/discovery_create`.
+                    cpe_username:
+                      type: string
+                    contract_pk:
+                      type: number
+                    client_pk:
+                      type: number
+                    contract_number:
+                      type: number
+                    contract_status:
+                      type: number
+                      description: |
+                        Situação do contrato.
+                        `0` - Desativado.
+                        `1` - Ativado.
+                        `2` - Alertado.
+                        `3` - Pendente.
+                        `4` - Bloqueado.
+                        `5` - Cancelado.
+                    client_complete_name:
+                      type: string
+                    client_status:
+                      type: number
+                      description: |
+                        Situação do cliente.
+                        `0` - Ativo.
+                        `1` - Desativado.
+          example:
+            success: true
+            total: 1
+            results:
+              - discovery_mac: 'E0:CC:7A:00:00:09'
+                cpe_pk: 88
+                cpe_username: cliente.exemplo
+                contract_pk: 120
+                client_pk: 65
+                contract_number: 120
+                contract_status: 1
+                client_complete_name: Cliente Exemplo
+                client_status: 0
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

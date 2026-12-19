@@ -1,0 +1,101 @@
+post:
+  tags:
+    - Feriados
+  summary: Cadastrar feriado
+  description: |
+    Cadastra um feriado que se repete todo ano no dia e mês informados.
+    O nome aceita até 120 caracteres na validação, mas é gravado com no máximo 50: um nome maior é recusado com `success: false` e a mensagem `22001`.
+    Tipo, dia e mês não são conferidos aqui: envie números válidos, porque um valor que não é número é recusado com a mensagem `22P02` e um dia ou mês fora do calendário é gravado como veio.
+    Campos omitidos ficam vazios, e um feriado sem dia ou mês nunca coincide com uma data.
+    Devolve o feriado criado em `results[0]`, com os campos de `/controllrctl/holidays/list`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/holidays/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            holidays_name:
+              type: string
+              minLength: 2
+              maxLength: 50
+              description: Nome do feriado.
+              example: Aniversário da Cidade
+            holidays_type:
+              type: number
+              enum:
+                - 1
+                - 2
+                - 3
+              description: |
+                Abrangência.
+                `1` - Feriado Nacional.
+                `2` - Feriado Estadual.
+                `3` - Feriado Municipal.
+              example: 3
+            holidays_day:
+              type: number
+              minimum: 1
+              maximum: 31
+              description: Dia do mês.
+              example: 26
+            holidays_month:
+              type: number
+              minimum: 1
+              maximum: 12
+              description: Mês, de 1 (janeiro) a 12 (dezembro).
+              example: 8
+            holidays_mother_name:
+              type: boolean
+              description: Marca de excluído do feriado, com este nome de campo. `true` cria o feriado já marcado como excluído; omitido, o feriado nasce valendo.
+              example: false
+          required:
+            - holidays_name
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O feriado criado, com os campos de `/controllrctl/holidays/list`.
+                items:
+                  type: object
+          example:
+            success: true
+            total: 1
+            results:
+              - holidays_pk: 9
+                holidays_name: Aniversário da Cidade
+                holidays_type: 3
+                holidays_day: 26
+                holidays_month: 8
+                holidays_deleted: false
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: holidays_name
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '22001'

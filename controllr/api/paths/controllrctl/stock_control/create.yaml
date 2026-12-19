@@ -1,0 +1,228 @@
+post:
+  tags:
+    - Controle de Estoque
+  summary: Cadastrar movimentação de estoque
+  description: |
+    Registra uma entrada ou uma retirada de um produto em um depósito e atualiza a quantidade total do produto.
+    `control_type` diz o sentido: `0` entrada, `1` retirada; envie só esses dois valores, porque outro valor é aceito e grava uma quantidade total errada no produto.
+    `storage_pk` precisa ser um depósito existente, embora o schema não o marque como obrigatório: sem ele, ou com um depósito inexistente, a resposta é HTTP 400 com `code` 3.
+    Sem `control_date`, a movimentação fica com a data e hora atuais.
+    `op_pk`, `sale_pk` e `financial_payables_pk` ligam a movimentação a uma ordem de serviço, a uma venda ou a uma conta a pagar; um identificador que não existe é ignorado e o campo fica nulo.
+    A quantidade não pode ser zero; um valor negativo é aceito e inverte o efeito da movimentação.
+
+    Um operador sem restrição lança em qualquer depósito, sem as regras do depósito.
+    Um operador restrito aos seus depósitos só lança em depósitos onde está cadastrado e ativo, e cada lançamento é conferido: o depósito precisa aceitar entradas ou retiradas, o operador precisa da permissão de entrada ou de retirada no depósito, uma data anterior a hoje exige a permissão de lançamento retroativo, e uma retirada que deixa o saldo do depósito negativo exige a permissão de saldo negativo.
+    Uma regra não atendida responde HTTP 200 com `success` falso, `code` 3 e o motivo em `message`, como `Permission Denied|Retroactive`, `Permission Denied|Negative|No Stock`, `Action not allowed|Withdrawal` ou `Storage|Not found`.
+    Um produto inexistente responde `Product|Not found`, e a quantidade zero responde `Invalid Quantity|Null`.
+
+    Devolve a movimentação em `results[0]`, com o nome do operador em `control_user` e a origem do lançamento em `control_code`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_control/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            control_desc:
+              type: string
+              minLength: 3
+              maxLength: 250
+              description: Descrição da movimentação.
+              example: Retirada para instalação
+            control_type:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Sentido da movimentação.
+                `0` - entrada.
+                `1` - retirada.
+              example: 1
+            control_qnt:
+              type: number
+              description: Quantidade, na unidade de medida do produto; não pode ser zero.
+              example: 5
+            product_pk:
+              type: number
+              description: Produto movimentado.
+              example: 12
+            storage_pk:
+              type: number
+              description: Depósito da movimentação; precisa existir.
+              example: 1
+            control_date:
+              type: string
+              description: Data e hora da movimentação, `AAAA-MM-DD HH:MM:SS`; omitida, vale a data e hora atuais.
+              example: '2026-03-10 14:30:00'
+            op_pk:
+              type: number
+              description: Ordem de serviço ligada à movimentação.
+              example: 480
+            sale_pk:
+              type: number
+              description: Venda ligada à movimentação.
+              example: 35
+            financial_payables_pk:
+              type: number
+              description: Conta a pagar ligada à movimentação, como a compra do produto.
+              example: 77
+          required:
+            - control_desc
+            - control_type
+            - control_qnt
+            - product_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    control_pk:
+                      type: number
+                      description: Identificador da movimentação.
+                    control_desc:
+                      type: string
+                    control_annex:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sempre nulo.
+                    control_user:
+                      type: string
+                      description: Nome do operador que lançou.
+                    control_qnt:
+                      type: string
+                      description: Quantidade, como texto decimal.
+                    control_unit:
+                      type: number
+                      description: Código da unidade de medida do produto no momento do lançamento.
+                    control_type:
+                      type: number
+                      description: |
+                        `0` - entrada.
+                        `1` - retirada.
+                    control_code:
+                      type: number
+                      enum: [0, 1, 2, 3, 4, 5, 6, 7]
+                      description: |
+                        Origem do lançamento.
+                        `0` - nenhuma.
+                        `1` - Admin, operador sem restrição.
+                        `2` - Controle, operador restrito aos seus depósitos.
+                        `3` - Transferência Admin.
+                        `4` - Transferência Controle.
+                        `5` - Venda Admin.
+                        `6` - Venda Controle.
+                        `7` - Reserva.
+                    control_date:
+                      type: string
+                      description: Data da movimentação, `AAAA-MM-DD HH:MM:SS`.
+                    control_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    control_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    control_date_del:
+                      type:
+                        - string
+                        - 'null'
+                      description: Exclusão, `AAAA-MM-DD HH:MM:SS`.
+                    control_deleted:
+                      type: boolean
+                    twin_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Movimentação par, numa transferência entre depósitos.
+                    product_pk:
+                      type: number
+                    storage_pk:
+                      type: number
+                    sale_pk:
+                      type:
+                        - number
+                        - 'null'
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que lançou.
+                    op_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Ordem de serviço.
+                    financial_payables_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Conta a pagar.
+          example:
+            success: true
+            total: 1
+            results:
+              - control_pk: 196
+                control_desc: Retirada para instalação
+                control_annex: null
+                control_user: Operador
+                control_qnt: '5'
+                control_unit: 52
+                control_type: 1
+                control_code: 2
+                control_date: '2026-03-10 14:30:00'
+                control_date_cad: '2026-03-10 14:31:12'
+                control_date_edt: '2026-03-10 14:31:12'
+                control_date_del: null
+                control_deleted: false
+                twin_pk: null
+                product_pk: 12
+                storage_pk: 1
+                sale_pk: null
+                user_pk: 2
+                op_pk: 480
+                financial_payables_pk: null
+    '400':
+      description: Parâmetros inválidos, ou depósito ausente ou inexistente
+      content:
+        application/json:
+          examples:
+            parametro:
+              summary: Parâmetro ausente
+              value:
+                success: false
+                errors:
+                  - id: control_qnt
+                    msg: Required Field
+                code: 4
+            deposito:
+              summary: Depósito ausente ou inexistente
+              value:
+                success: false
+                code: 3
+                message: '23503'
+    default:
+      description: Regra do depósito não atendida
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Permission Denied|Negative|No Stock
+            info: Internal Failure

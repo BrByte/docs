@@ -1,0 +1,90 @@
+post:
+  tags:
+    - Contatos - Grupos
+  operationId: msgCtlContactGroupCreate
+  summary: Cadastrar grupo de contatos
+  description: |
+    Cadastra um grupo de contatos com nome e descrição.
+    O nome é aceito na validação com até 256 caracteres, mas acima de 128 o cadastro falha com erro.
+    Devolve o grupo criado em `results[0]`, com os campos de `/msg_ctl/contact_group/list`.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            group_name:
+              type: string
+              minLength: 4
+              maxLength: 128
+              description: Nome do grupo. O servidor aceita até 256 caracteres na validação, mas acima de 128 o cadastro falha.
+              example: Equipe de suporte
+            group_desc:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Descrição do grupo.
+              example: Operadores do plantão de suporte
+          required:
+            - group_name
+            - group_desc
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    group_pk:
+                      type: number
+                      description: Identificador do grupo criado.
+                    group_date_cad:
+                      type: string
+                    group_date_edt:
+                      type: 'null'
+                    group_enabled:
+                      type: 'null'
+                    group_name:
+                      type: string
+                    group_desc:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - group_pk: 1
+                group_date_cad: '2026-02-10 11:25:00'
+                group_date_edt: null
+                group_enabled: null
+                group_name: Equipe de suporte
+                group_desc: Operadores do plantão de suporte
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: group_name
+                msg: Invalid Value Size|3|Min:4
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

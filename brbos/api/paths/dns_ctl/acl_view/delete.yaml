@@ -1,0 +1,52 @@
+post:
+  tags:
+    - DNS ACL View
+  summary: Deletar
+  description: |
+    Remove a associação de uma rede com sua view.
+    A busca compara o texto do `acl_view_cidr` exatamente (diferenciando maiúsculas), sem interpretar o endereço.
+    Informe o CIDR como retornado em `acl_view/list` (ex.: `192.168.1.0/24`).
+    A view em si não é removida.
+    Salva a configuração de views e de ACL e agenda o recarregamento do Unbound.
+
+    Quando a rede não é encontrada, o erro é reportado no campo `acl_view_cidr_old`, embora o parâmetro enviado seja `acl_view_cidr`.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/acl_view/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - acl_view_cidr
+          properties:
+            acl_view_cidr:
+              type: string
+              minLength: 1
+              maxLength: 64
+              description: CIDR da associação a remover, como retornado em `acl_view/list`.
+              example: 192.168.1.0/24
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: acl_view_cidr_old
+                msg: Not Found|192.168.1.0/24
+            code: 3

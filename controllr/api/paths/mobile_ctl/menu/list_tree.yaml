@@ -1,0 +1,130 @@
+post:
+  tags:
+    - Aplicativo Mobile
+  operationId: mobileCtlMenuListTree
+  summary: Montar a árvore de menus do aplicativo
+  description: |
+    Devolve os menus do aplicativo como árvore, cada item com os seus itens internos em `menu_children`.
+    Com `menu_pk`, vem só aquele item e o que está dentro dele, apenas os itens ativos.
+    Um `menu_pk` que não existe responde 400 com `Not found!`, e um item inativo com `Not Active!`.
+    Sem `menu_pk`, vêm todos os itens da raiz com as suas árvores completas, inclusive os inativos.
+    Os itens de cada nível vêm em ordem de `menu_order` e, nos empates, de nome.
+    A resposta não tem `total` nem paginação.
+    Aspas ou barras invertidas no nome, na cor ou no ícone de um item deixam o JSON da resposta inválido; só `menu_value` é tratado.
+
+    **Acesso:** área administrativa; permissão `mobile_ctl/menu/list_tree`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            menu_pk:
+              type: number
+              minimum: 1
+              description: Item a partir do qual montar a árvore. Ausente, vêm todos os itens da raiz.
+              example: 506
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    menu_pk:
+                      type: number
+                    menu_name:
+                      type: string
+                    menu_value:
+                      type: string
+                      description: Destino ou conteúdo do item; vazio quando não há.
+                    menu_color:
+                      type: string
+                    menu_icon_name:
+                      type: string
+                    menu_icon_color:
+                      type: string
+                    menu_type:
+                      type: number
+                      description: |
+                        Tipo do item.
+                        `0` - Menu.
+                        `1` - Link interno.
+                        `2` - Link externo.
+                        `3` - Deeplink.
+                        `4` - Ação.
+                        `5` - Texto.
+                        `6` - Slide.
+                        `7` - Painel.
+                    menu_active:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        Situação do item.
+                        `1` - ativo.
+                        `0` - inativo.
+                    menu_order:
+                      type: number
+                    menu_children:
+                      type: array
+                      description: Itens dentro deste, no mesmo formato.
+                      items:
+                        type: object
+                    menu_total:
+                      type: number
+                      description: Quantidade de itens em `menu_children`.
+                    leaf:
+                      type: boolean
+                      description: Presente, sempre verdadeiro, quando o item não tem itens internos.
+          example:
+            success: true
+            results:
+              - menu_name: Ajuda
+                menu_value: ''
+                menu_color: '#5f5f5f'
+                menu_icon_name: help-circle
+                menu_icon_color: '#5f5f5f'
+                menu_type: 0
+                menu_active: 1
+                menu_order: 6
+                menu_pk: 506
+                menu_children:
+                  - menu_name: Termos de uso
+                    menu_value: https://www.example.com/termos
+                    menu_color: '#5f5f5f'
+                    menu_icon_name: file-text
+                    menu_icon_color: '#5f5f5f'
+                    menu_type: 1
+                    menu_active: 1
+                    menu_order: 0
+                    menu_pk: 507
+                    menu_children: []
+                    menu_total: 0
+                    leaf: true
+                menu_total: 1
+    '400':
+      description: Item não encontrado, inativo ou parâmetro inválido
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: menu_pk
+                msg: Not found!
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

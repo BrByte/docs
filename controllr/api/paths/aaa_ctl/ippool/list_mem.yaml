@@ -1,0 +1,220 @@
+post:
+  tags:
+    - Pool de IPs
+  operationId: aaaCtlIppoolListMem
+  summary: Listar a tabela de endereços IP em uso pelo servidor
+  description: |
+    Lista a tabela de endereços IP que o serviço AAA mantém em memória: os endereços dos pools, os blocos IP dos contratos, os IPs fixos das CPEs e os endereços vistos nas sessões.
+    Cada entrada traz o pool e o bloco IP a que pertence e, quando houver, a CPE dona do endereço e a sessão que o está usando.
+    A tabela não fica no banco: é montada quando o serviço inicia e muda a cada autenticação.
+    Sem `sort`, as entradas consultadas mais recentemente vêm primeiro.
+    `sort` aceita só os campos listados no parâmetro; outro valor deixa a lista na ordem padrão.
+    Os filtros `filter_*` se somam; `search_term` e `search_value` juntos fazem uma busca por trecho num campo.
+    Sem pool, `pool_pk` vem -1; sem bloco IP, `prefix_pk` vem -1; sem CPE, `cpe_pk` vem 0; sem sessão, os campos `session_*` vêm vazios.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/ippool/list_mem`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            filter_ip_status:
+              type: number
+              enum: [0, 1, 2]
+              description: |
+                Só as entradas com esta forma de atribuição; ausente não filtra.
+                `0` - dinâmico.
+                `1` - fixo.
+                `2` - automático.
+              example: 1
+            filter_flag_is_pool:
+              type: number
+              enum: [0, 1]
+              description: '`1` só as entradas que são a rede de um pool, `0` só as demais; ausente não filtra.'
+              example: 1
+            filter_flag_is_prefix:
+              type: number
+              enum: [0, 1]
+              description: '`1` só as entradas ligadas a um bloco IP de contrato, `0` só as que não estão; ausente não filtra.'
+              example: 0
+            filter_pool_pk:
+              type: number
+              description: Só as entradas deste pool.
+              example: 2
+            filter_flag_in_list:
+              type: number
+              description: Aceito, mas não filtra nada.
+              example: 1
+            search_term:
+              type: string
+              enum:
+                - ip_addr
+                - ip_mask
+                - ip_network
+                - cpe_pk
+                - cpe_username
+                - session_id
+                - session_key
+                - session_username
+              description: Campo da busca; usado junto com `search_value`. `cpe_pk` compara o valor exato, os demais procuram o trecho sem diferenciar maiúsculas.
+              example: cpe_username
+            search_value:
+              type: string
+              description: Valor procurado no campo de `search_term`.
+              example: cliente.exemplo
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              enum:
+                - ip_network
+                - ip_addr
+                - ip_mask
+                - flag_in_list
+                - flag_is_pool
+                - tm_first_ts
+                - tm_first_sec
+                - tm_last_ts
+                - tm_last_sec
+                - cpe_pk
+                - cpe_username
+                - session_id
+                - session_username
+                - session_key
+              description: Campo da resposta pelo qual ordenar.
+              example: ip_addr
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de entradas que atendem aos filtros, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    ip_network:
+                      type: string
+                      description: Endereço com a máscara, como `100.64.4.31/32`.
+                    ip_addr:
+                      type: string
+                      description: Endereço ou início do prefixo.
+                    ip_mask:
+                      type: string
+                      description: Máscara em notação de prefixo, como `/32`.
+                    ip_status:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: |
+                        Forma de atribuição.
+                        `0` - dinâmico.
+                        `1` - fixo.
+                        `2` - automático.
+                    flag_in_list:
+                      type: boolean
+                      description: Sempre verdadeiro.
+                    flag_is_pool:
+                      type: boolean
+                      description: Se a entrada é a rede de um pool, e não um endereço dele.
+                    ip_code:
+                      type: number
+                      enum: [1, 2, 3, 4]
+                      description: |
+                        Origem da entrada.
+                        `1` - cadastro: IP fixo de CPE, rede de pool ou bloco IP.
+                        `2` - endereço de pool IPv4.
+                        `3` - prefixo de pool IPv6.
+                        `4` - endereço visto numa sessão.
+                    tm_first_ts:
+                      type: number
+                      description: Primeiro uso, em segundos desde 1970.
+                    tm_first_sec:
+                      type: number
+                      description: Segundos desde o primeiro uso; -1 quando nunca usado.
+                    tm_last_ts:
+                      type: number
+                      description: Último uso, em segundos desde 1970.
+                    tm_last_sec:
+                      type: number
+                      description: Segundos desde o último uso; -1 quando nunca usado.
+                    pool_pk:
+                      type: number
+                      description: Pool da entrada; -1 quando não pertence a um pool.
+                    pool_name:
+                      type: string
+                      description: Nome do pool; vazio quando não há.
+                    prefix_pk:
+                      type: number
+                      description: Bloco IP de contrato a que a entrada pertence; -1 quando não há.
+                    prefix_name:
+                      type: string
+                      description: Nome do bloco IP; vazio quando não há.
+                    cpe_pk:
+                      type: number
+                      description: CPE que detém o endereço; 0 quando nenhuma.
+                    cpe_username:
+                      type: string
+                      description: Login da CPE; vazio quando nenhuma.
+                    session_id:
+                      type: string
+                      description: Acct-Session-Id RADIUS da sessão que usa o endereço; vazio quando nenhuma.
+                    session_username:
+                      type: string
+                      description: Login usado na sessão; vazio quando nenhuma.
+                    session_key:
+                      type: string
+                      description: Identificador da sessão no Controllr; vazio quando nenhuma.
+          example:
+            success: true
+            total: 1
+            results:
+              - ip_network: 100.64.4.31/32
+                ip_addr: 100.64.4.31
+                ip_mask: /32
+                ip_status: 0
+                flag_in_list: true
+                flag_is_pool: false
+                ip_code: 2
+                tm_first_ts: 1767225600
+                tm_first_sec: 1416000
+                tm_last_ts: 1768641600
+                tm_last_sec: 12
+                pool_pk: 2
+                pool_name: POOL-CGNAT
+                prefix_pk: -1
+                prefix_name: ''
+                cpe_pk: 1201
+                cpe_username: cliente.exemplo
+                session_id: 81a0f3c2
+                session_username: cliente.exemplo
+                session_key: 3b5d5c3712955042212316173ccf37be
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

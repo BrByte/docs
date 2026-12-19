@@ -1,0 +1,250 @@
+post:
+  tags:
+    - Monitoramento do NAS
+  operationId: aaaCtlNasBgpList
+  summary: Listar sessões BGP do NAS
+  description: |
+    Lista as sessões BGP coletadas dos equipamentos dos NAS, com o estado do par, os contadores de prefixos e o tráfego.
+    Os dados vêm da coleta periódica de cada NAS (`nas_timer_bgp`); um NAS sem essa coleta não tem sessões.
+    Sem `nas_pk`, a lista junta as sessões de todos os NAS; com `nas_pk`, traz só as daquele NAS.
+    O objeto `info` traz os totais dos NAS percorridos, sem os filtros.
+    Busque com `search_term` e `search_value`; este método não aceita `where`.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/nas_bgp/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            nas_pk:
+              type: number
+              minimum: 0
+              description: Só as sessões deste NAS. Ausente ou `0`, todos os NAS.
+              example: 3
+            filter_bgp_active:
+              type: number
+              enum: [0, 1]
+              description: 'Filtro de sessões ativas. Hoje não funciona: `1` devolve a lista vazia e `0` devolve todas.'
+              example: 0
+            search_term:
+              type: string
+              enum:
+                - bgp_asn
+                - bgp_addr
+                - bgp_device
+              description: |
+                Campo da busca, usado com `search_value`; todos buscam parte do texto, sem diferenciar maiúsculas.
+                `bgp_asn` - número do AS do par.
+                `bgp_addr` - endereço do par.
+                `bgp_device` - nome do NAS.
+                Um campo que não começa com `bgp_` devolve a lista vazia.
+              example: bgp_asn
+            search_value:
+              type: string
+              description: Valor buscado no campo `search_term`.
+              example: '64500'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              enum:
+                - device_ip
+                - device_name
+                - device_pk
+                - bgp_id
+                - bgp_index
+                - bgp_asn
+                - bgp_addr
+                - bgp_rates_byte_rx
+                - bgp_rates_byte_tx
+                - bgp_rates_packet_rx
+                - bgp_rates_packet_tx
+                - bgp_stats_byte_rx
+                - bgp_stats_byte_tx
+                - bgp_stats_packet_rx
+                - bgp_stats_packet_tx
+              description: Campo da resposta pelo qual ordenar; `device_ip` ordena pelo endereço do NAS (`device_host`).
+              example: bgp_asn
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - success
+              - total
+              - info
+              - results
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de sessões que atendem à busca, sem a paginação.
+              info:
+                type: object
+                description: Totais dos NAS percorridos, sem a busca.
+                properties:
+                  nas_name:
+                    type: string
+                    description: Nome do último NAS percorrido; com `nas_pk`, o nome desse NAS.
+                  nas_count:
+                    type: number
+                    description: Quantidade de NAS percorridos.
+                  total:
+                    type: number
+                    description: Soma das sessões BGP dos NAS percorridos.
+                  byte_rx:
+                    type: number
+                    description: Soma das taxas de recepção, em bytes por segundo.
+                  byte_tx:
+                    type: number
+                    description: Soma das taxas de envio, em bytes por segundo.
+                  packet_rx:
+                    type: number
+                    description: Soma das taxas de recepção, em pacotes por segundo.
+                  packet_tx:
+                    type: number
+                    description: Soma das taxas de envio, em pacotes por segundo.
+              results:
+                type: array
+                description: Sessões BGP encontradas.
+                items:
+                  type: object
+                  properties:
+                    device_name:
+                      type: string
+                      description: Nome do NAS.
+                    device_pk:
+                      type: number
+                      description: Identificador do NAS (`nas_pk`).
+                    device_host:
+                      type: string
+                      description: Endereço do NAS.
+                    bgp_index:
+                      type: number
+                      description: Posição da sessão na coleta do equipamento.
+                    bgp_id:
+                      type: string
+                      description: Identificador da sessão no equipamento; é o `info_id` de `/aaa_ctl/nas_bgp/traffic`.
+                    bgp_addr:
+                      type: string
+                      description: Endereço do par BGP.
+                    bgp_asn:
+                      type: string
+                      description: Número do AS do par.
+                    bgp_last:
+                      type: string
+                      description: Tempo no estado atual, como informado pelo equipamento.
+                    bgp_state:
+                      type: string
+                      description: Estado da sessão, como informado pelo equipamento (por exemplo `established`).
+                    bgp_pkt_in:
+                      type: number
+                      description: Mensagens BGP recebidas.
+                    bgp_pkt_out:
+                      type: number
+                      description: Mensagens BGP enviadas.
+                    bgp_pkt_queued:
+                      type: number
+                      description: Mensagens BGP na fila de envio.
+                    bgp_flap_cnt:
+                      type: number
+                      description: Quantas vezes a sessão caiu e voltou.
+                    bgp_cnt_active:
+                      type: number
+                      description: Prefixos ativos.
+                    bgp_cnt_received:
+                      type: number
+                      description: Prefixos recebidos.
+                    bgp_cnt_accepted:
+                      type: number
+                      description: Prefixos aceitos.
+                    bgp_cnt_damped:
+                      type: number
+                      description: Prefixos suprimidos por dampening.
+                    bgp_stats_packet_tx:
+                      type: number
+                      description: Pacotes enviados, acumulado.
+                    bgp_stats_packet_rx:
+                      type: number
+                      description: Pacotes recebidos, acumulado.
+                    bgp_stats_byte_tx:
+                      type: number
+                      description: Bytes enviados, acumulado.
+                    bgp_stats_byte_rx:
+                      type: number
+                      description: Bytes recebidos, acumulado.
+                    bgp_rates_packet_tx:
+                      type: number
+                      description: Pacotes enviados por segundo.
+                    bgp_rates_packet_rx:
+                      type: number
+                      description: Pacotes recebidos por segundo.
+                    bgp_rates_byte_tx:
+                      type: number
+                      description: Bytes enviados por segundo.
+                    bgp_rates_byte_rx:
+                      type: number
+                      description: Bytes recebidos por segundo.
+          example:
+            success: true
+            total: 1
+            info:
+              nas_name: BRAS-01
+              nas_count: 1
+              total: 1
+              byte_rx: 1284.00
+              byte_tx: 942.00
+              packet_rx: 4.00
+              packet_tx: 3.00
+            results:
+              - device_name: BRAS-01
+                device_pk: 3
+                device_host: 10.0.0.1
+                bgp_index: 1
+                bgp_id: '*1'
+                bgp_addr: 192.0.2.1
+                bgp_asn: '64500'
+                bgp_last: 3d04h12m
+                bgp_state: established
+                bgp_pkt_in: 18342
+                bgp_pkt_out: 18101
+                bgp_pkt_queued: 0
+                bgp_flap_cnt: 2
+                bgp_cnt_active: 2
+                bgp_cnt_received: 2
+                bgp_cnt_accepted: 2
+                bgp_cnt_damped: 0
+                bgp_stats_packet_tx: 18101
+                bgp_stats_packet_rx: 18342
+                bgp_stats_byte_tx: 412880
+                bgp_stats_byte_rx: 498212
+                bgp_rates_packet_tx: 3.00
+                bgp_rates_packet_rx: 4.00
+                bgp_rates_byte_tx: 942.00
+                bgp_rates_byte_rx: 1284.00
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

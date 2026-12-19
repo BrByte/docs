@@ -1,0 +1,166 @@
+post:
+  tags:
+    - RPZ Zone
+  summary: Listar
+  description: |
+    Obtem uma lista com as zonas RPZ (Response Policy Zone) do sistema.
+    Sem parâmetros, retorna todas as zonas RPZ.
+
+    Use `zone_name` para buscar uma zona pelo nome exato (sem diferenciar maiúsculas).
+    A comparação é feita com o nome armazenado, que sempre termina em ponto, então informe o nome com o ponto final (ex.: `rpz.example.`).
+    Também é possível filtrar com o par `search_term` / `search_value`.
+
+    Campos aceitos em `sort`: `zone_name`, `zone_tags`, `zone_primary`, `zone_allow_notify`, `zone_recs`, `counter_invalid`, `counter_dup`.
+    Campos aceitos em `search_term`: `zone_name` e `zone_primary` (ambos por parte do texto, sem diferenciar maiúsculas).
+    Qualquer outro valor em `search_term` resulta em uma lista vazia.
+
+    Esta ação não retorna erros de validação: parâmetros inválidos são ignorados.
+
+    Os campos `fetch_wday`, `fetch_type` e `zone_action_override` seguem as tabelas descritas em `zone_rpz/create`.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_rpz/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            zone_name:
+              type: string
+              maxLength: 511
+              description: Nome exato da zona, terminado em ponto.
+              example: rpz.example.
+            search_term:
+              type: string
+              enum: [zone_name, zone_primary]
+              description: Campo para busca.
+              example: zone_name
+            search_value:
+              type: string
+              description: Valor de busca (parte do texto).
+              example: rpz
+            start:
+              type: number
+              example: 0
+            limit:
+              type: number
+              example: 15
+            sort:
+              type: string
+              enum: [zone_name, zone_tags, zone_primary, zone_allow_notify, zone_recs, counter_invalid, counter_dup]
+              example: zone_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              example: ASC
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    zone_name:
+                      type: string
+                      description: Nome da zona, sempre terminado em ponto.
+                    zone_thrd_id:
+                      type: integer
+                      description: |
+                        Identificador da thread que está processando o conteúdo da zona (download ou importação).
+                        `-1` quando não há processamento em andamento.
+                    zone_recs:
+                      type: integer
+                      description: Quantidade de registros da zona.
+                    counter_invalid:
+                      type: integer
+                      description: Linhas descartadas como inválidas no último processamento (download ou importação).
+                    counter_dup:
+                      type: integer
+                      description: Linhas duplicadas encontradas no último processamento.
+                    zone_primary:
+                      type: string
+                      description: Servidores primários informados.
+                    zone_allow_notify:
+                      type: string
+                      description: Servidores autorizados a enviar NOTIFY.
+                    zone_action_override:
+                      type: string
+                      description: Ação que substitui a ação dos registros. Vazio quando não definida.
+                    zone_cname_override:
+                      type: string
+                      description: Destino do CNAME usado quando `zone_action_override` é `cname`.
+                    zone_signal_nxdomain:
+                      type: boolean
+                      description: Valor do campo `zone_signal_nxdomain`.
+                    zone_tags:
+                      type: string
+                      description: Tags da zona separadas por espaço.
+                    zone_ttl:
+                      type: integer
+                      description: TTL padrão da zona (`$TTL`). `0` quando não definido.
+                    parse_sec:
+                      type: integer
+                      description: Segundos desde o último processamento do conteúdo da zona. `-1` se nunca processado.
+                    fetch_url:
+                      type: string
+                      description: URL de download da lista. Vazio quando a zona não é baixada.
+                    fetch_time:
+                      type: string
+                      description: Horário do download agendado (`HH:MM:SS`).
+                    fetch_wday:
+                      type: integer
+                      description: Dia(s) da semana do download agendado.
+                    fetch_code:
+                      type: integer
+                      description: Código HTTP do último download. `0` se nunca baixado.
+                    fetch_type:
+                      type: integer
+                      description: Tipo de registro padrão aplicado às linhas baixadas.
+                    fetch_value:
+                      type: string
+                      description: Valor padrão aplicado às linhas baixadas.
+                    fetch_override:
+                      type: boolean
+                      description: Se o tipo e o valor padrão substituem os informados nas linhas baixadas.
+                    fetch_sec:
+                      type: integer
+                      description: Segundos desde o último download bem sucedido. `-1` se nunca baixado ou se o último falhou.
+          example:
+            success: true
+            total: 1
+            results:
+              - zone_name: rpz.example.
+                zone_thrd_id: -1
+                zone_recs: 20
+                counter_invalid: 0
+                counter_dup: 0
+                zone_primary: ""
+                zone_allow_notify: ""
+                zone_action_override: nxdomain
+                zone_cname_override: ""
+                zone_signal_nxdomain: false
+                zone_tags: malware
+                zone_ttl: 3600
+                parse_sec: 120
+                fetch_url: https://domain.tld/list.txt
+                fetch_time: "03:00:00"
+                fetch_wday: 8
+                fetch_code: 200
+                fetch_type: 5
+                fetch_value: .
+                fetch_override: false
+                fetch_sec: 125

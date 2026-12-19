@@ -1,0 +1,114 @@
+post:
+  tags:
+    - Odômetro
+  operationId: fleetCtlOdometerDelete
+  summary: Excluir leitura de odômetro
+  description: |
+    Exclui definitivamente uma leitura de odômetro.
+    A quilometragem do veículo não volta ao valor anterior: continua a da última leitura registrada, mesmo que seja a excluída.
+    Os arquivos anexados à leitura não são apagados.
+    Devolve a leitura excluída em `results[0]`; quando `odometer_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/odometer/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            odometer_pk:
+              type: number
+              description: Leitura a excluir.
+              example: 31
+          required:
+            - odometer_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    odometer_pk:
+                      type: number
+                    odometer_value:
+                      type:
+                        - number
+                        - 'null'
+                      description: Quilometragem lida, em quilômetros.
+                    odometer_desc:
+                      type:
+                        - string
+                        - 'null'
+                    odometer_annex:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do último arquivo anexado.
+                    odometer_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`0` saída, `1` entrada, `2` outros.'
+                    odometer_date_reg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data e hora da leitura, `AAAA-MM-DD HH:MM:SS`.
+                    odometer_date_add:
+                      type: string
+                      description: Registro no sistema, `AAAA-MM-DD HH:MM:SS`.
+                    odometer_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    vehicle_pk:
+                      type:
+                        - number
+                        - 'null'
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que registrou a leitura.
+          example:
+            success: true
+            total: 1
+            results:
+              - odometer_pk: 31
+                odometer_value: 84250
+                odometer_desc: Saída para instalação no bairro Centro
+                odometer_annex: null
+                odometer_type: 0
+                odometer_date_reg: '2026-05-12 08:05:00'
+                odometer_date_add: '2026-05-12 08:06:41'
+                odometer_date_edt: '2026-05-12 08:06:41'
+                vehicle_pk: 2
+                user_pk: 5
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: odometer_pk
+                msg: Invalid Number
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

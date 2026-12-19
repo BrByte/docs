@@ -1,0 +1,107 @@
+post:
+  tags:
+    - Operações de Pagamento
+  operationId: invoiceCtlPaymentOperPay
+  summary: Pagar fatura pela área do cliente
+  description: |
+    Gera, para uma fatura do cliente logado, a cobrança no meio de pagamento que ele escolheu: boleto, cartão, link de pagamento ou PIX.
+    O sistema registra a cobrança na instituição logo depois da resposta; o código de barras, o PIX copia e cola, o QR Code ou o link aparecem em seguida em `/invoice_ctl/payment_oper/list`.
+
+    Para pagar com um cartão salvo, envie `wallet_pk`: o meio é sempre cartão, na forma de pagamento da carteira, e `bank_account_pk` e `type` são ignorados.
+    Sem carteira, `bank_account_pk` e `type` são obrigatórios, e a forma de pagamento precisa oferecer o meio pedido; caso contrário a chamada responde 400 com `Service|Invalid` em `bank_account_pk`.
+    Uma fatura ou uma carteira que não são do cliente logado não são pagas: a chamada responde com erro.
+
+    A fatura precisa estar em aberto, e só pode haver uma cobrança em andamento por forma de pagamento: pedir de novo na mesma forma de pagamento responde `success: false` com o erro de duplicidade.
+    Antes de chamar, consulte `/invoice_ctl/payment_oper/list` para reaproveitar uma cobrança já gerada.
+    Devolve a operação criada em `results[0]`.
+
+    **Acesso:** área do cliente.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_pk:
+              type: number
+              description: Fatura a pagar; precisa ser do cliente logado.
+              example: 1201
+            wallet_pk:
+              type: number
+              description: Cartão salvo do cliente a usar. Quando enviado, o meio é cartão e `bank_account_pk` e `type` são ignorados.
+              example: 55
+            bank_account_pk:
+              type: number
+              description: Forma de pagamento escolhida. Obrigatória sem `wallet_pk`.
+              example: 9
+            type:
+              type: number
+              enum:
+                - 2
+                - 3
+                - 5
+                - 7
+              description: |
+                Meio de pagamento. Obrigatório sem `wallet_pk`.
+                `2` - boleto.
+                `3` - cartão.
+                `5` - link de pagamento (checkout).
+                `7` - PIX.
+              example: 7
+          required:
+            - invoice_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    oper_pk:
+                      type: number
+                      description: Operação criada; use em `/invoice_ctl/payment_oper/list` para obter o boleto, o PIX ou o link.
+                    invoice_pk:
+                      type: number
+                    bank_account_pk:
+                      type: number
+                      description: Forma de pagamento usada; com carteira, a da carteira.
+                    wallet_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - oper_pk: 501
+                invoice_pk: 1201
+                bank_account_pk: 9
+                wallet_pk: null
+    '400':
+      description: Parâmetros inválidos, forma de pagamento desconhecida ou meio de pagamento não oferecido por ela
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: bank_account_pk
+                msg: Service|Invalid
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

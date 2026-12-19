@@ -1,0 +1,68 @@
+post:
+  tags:
+    - Categorias de Contas
+  operationId: invoiceCtlBillCategoryDelete
+  summary: Excluir categoria de contas a pagar
+  description: |
+    Exclui uma categoria de contas a pagar: ela deixa de aparecer em `/invoice_ctl/bill_category/list`.
+    As contas da categoria não mudam e continuam mostrando o nome dela em `/invoice_ctl/bill/list`.
+    Devolve a categoria em `results[0]`, com `category_deleted` verdadeiro; quando `category_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bill_category/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            category_pk:
+              type: number
+              description: Categoria a excluir.
+              example: 5
+          required:
+            - category_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando a categoria foi excluída, 0 quando não existe.
+              results:
+                type: array
+                description: A categoria excluída, com os campos de `/invoice_ctl/bill_category/list`.
+                items:
+                  type: object
+          example:
+            success: true
+            total: 1
+            results:
+              - category_pk: 5
+                category_name: Aluguel
+                category_color: '#0A689F'
+                category_active: 1
+                category_deleted: true
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: category_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

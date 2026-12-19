@@ -1,0 +1,103 @@
+post:
+  tags:
+    - Cobranças
+  operationId: invoiceCtlInvoicePrintLayout
+  summary: Imprimir faturas
+  description: |
+    Gera, como página HTML pronta para imprimir, o documento de uma ou mais faturas: a fatura, o boleto, o recibo ou a parcela de carnê, conforme `layout_type`.
+    O documento vem do layout de impressão, com os dados da fatura, do cliente, do contrato, do escritório e da forma de pagamento, a linha digitável e o código de barras desenhado.
+    A resposta é `text/html`, não JSON; abra a URL num navegador ou numa aba, como faz o painel: `/invoice_ctl/invoice/print_layout?invoice_pk=1201,1202&layout_type=1`.
+    Quando nenhuma fatura é encontrada a resposta é um redirecionamento `302` para `/client/invoice`.
+    Uma fatura cujo layout não tem a parte pedida sai em branco.
+    Faturas excluídas e pagas também são impressas.
+
+    Na área administrativa, `invoice_pk` aceita uma lista e imprime todas as faturas numa página só.
+    Fatura e boleto (`layout_type` 0 e 1) saem com uma quebra de página por fatura; recibo e carnê saem em sequência, para caber mais de um por folha.
+    O layout é o de `layout_pk`, ou o do perfil do contrato da fatura, ou o layout 1.
+    Não há filtro por escritório do operador.
+    Um parâmetro inválido responde com o erro em JSON.
+
+    Na área do cliente, imprime uma fatura (`invoice_pk`) ou todas as faturas de um carnê (`carnet_pk`), sempre só do cliente logado.
+    Com `carnet_pk` maior que 0, `invoice_pk` é ignorado.
+    `layout_pk` não é aceito: vale o layout do perfil do contrato, ou o layout 1.
+    O tipo pode vir também no cabeçalho `X-Request-URI`, que tem precedência sobre `layout_type`; um tipo acima de 3 é tratado como 0.
+    Cada fatura sai com uma quebra de página.
+    Um parâmetro inválido responde com o mesmo redirecionamento `302`, não com JSON.
+    Faturas que o provedor escondeu do cliente na área do cliente também são impressas.
+
+    **Acesso:** área administrativa e área do cliente; permissão `invoice_ctl/invoice/print_layout`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_pk:
+              type: string
+              description: |
+                Na área administrativa, obrigatório: faturas, números separados por vírgula.
+                Na área do cliente, opcional: uma fatura do cliente logado.
+              example: 1201,1202
+            carnet_pk:
+              type: number
+              minimum: 0
+              description: Só na área do cliente. Carnê do cliente logado; maior que 0 imprime todas as faturas do carnê e ignora `invoice_pk`.
+              example: 31
+            layout_pk:
+              type: number
+              minimum: 0
+              description: Só na área administrativa. Layout de impressão (`/invoice_ctl/invoice_layout/list`); 0 ou ausente usa o layout do perfil do contrato, ou o layout 1.
+              example: 2
+            layout_type:
+              type: number
+              minimum: 0
+              enum: [0, 1, 2, 3, 4, 5]
+              description: |
+                Parte do layout a imprimir; ausente é 0.
+                `0` - Fatura.
+                `1` - Título (boleto).
+                `2` - Recibo.
+                `3` - Carnê.
+                `4` - Capa; só na área administrativa. Para a capa de carnê de contratos use `/invoice_ctl/invoice/print_cover`.
+                `5` - Consulta; só na área administrativa.
+                Na área do cliente, acima de 3 vale 0.
+              example: 1
+            sort:
+              type: string
+              description: Campo da fatura pelo qual ordenar os documentos.
+              example: invoice_date_due
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: Documento HTML pronto para impressão.
+      content:
+        text/html:
+          schema:
+            type: string
+          example: '<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />...<body><style>...</style><div style="page-break-after: always">...</div></body></html>'
+    '302':
+      description: Nenhuma fatura encontrada, ou parâmetro inválido na área do cliente; redireciona para `/client/invoice`, sem corpo.
+    '400':
+      description: Parâmetros inválidos, na área administrativa
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: invoice_pk
+                msg: Invalid Number|abc
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

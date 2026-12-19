@@ -1,0 +1,70 @@
+post:
+  tags:
+    - Retorno Bancário
+  operationId: invoiceCtlInvoiceReturnDelete
+  summary: Excluir arquivo de retorno
+  description: |
+    Apaga definitivamente um arquivo de retorno e os títulos lidos dele.
+    Os pagamentos já baixados por `/invoice_ctl/invoice_return/paymentprocess` não são desfeitos.
+    Devolve o arquivo apagado em `results[0]`; quando `return_pk` não existe, `total` é 0.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice_return/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            return_pk:
+              type: number
+              description: Arquivo de retorno a apagar.
+              example: 61
+          required:
+            - return_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    processed_return_pk:
+                      type: number
+                      description: Arquivo apagado.
+                    processed_return_sequence:
+                      type: number
+                      description: Número sequencial do arquivo apagado.
+          example:
+            success: true
+            total: 1
+            results:
+              - processed_return_pk: 61
+                processed_return_sequence: 214
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: return_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

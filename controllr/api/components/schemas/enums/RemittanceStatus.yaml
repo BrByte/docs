@@ -1,0 +1,12 @@
+type: number
+enum:
+  - 0
+  - 1
+  - 2
+  - 3
+description: >
+  Significado:
+  `0` - Remessa não gerada
+  `1` - Remessa gerada
+  `2` - Remessa aceita
+  `3` - Remessa rejeitada

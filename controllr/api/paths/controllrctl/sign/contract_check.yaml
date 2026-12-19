@@ -1,0 +1,289 @@
+post:
+  tags:
+    - Assinatura de Contrato
+  operationId: controllrctlSignContractCheck
+  summary: Consultar contrato para assinatura
+  description: |
+    Devolve os dados que a página de assinatura eletrônica mostra para um contrato: o cliente, o escritório que emite o contrato e se o contrato já foi assinado.
+    Não exige login: o acesso é dado pelo token do link de assinatura que o provedor envia ao cliente, em `sign_data` ou no nome curto `sd`.
+    É o primeiro passo da assinatura; os seguintes são `/controllrctl/sign/upload_doc`, quando o plano pede documentos, e `/controllrctl/sign/contract_submit`.
+
+    Sem `sign_check`, vem só o resumo.
+    Com `sign_check` verdadeiro e `client_doc1`, a resposta só traz o contrato quando os 6 primeiros caracteres do CPF ou CNPJ do cliente, sem pontuação, e o código de assinatura do contrato conferem; senão `results` vem vazio e `total` é 0.
+    Quando confere, vêm também os documentos do cliente, o texto do contrato pronto para exibir e o `sign_delta`, exigido nos passos seguintes.
+    `sign_delta` vem codificado para URL; decodifique-o antes de enviá-lo de volta.
+    `sign_code` falso na resposta indica um contrato sem código de assinatura: nesse caso envie `sign_code` igual a 0.
+    `profile_sign_docs` lista os documentos que o plano pede, separados por `;`, cada um com o texto a exibir e a etiqueta separados por uma quebra de linha; `sign_docs` lista, separadas por vírgula, as etiquetas dos documentos já enviados.
+
+    Um token que não decodifica, ou sem cliente e contrato, responde 400 com o erro em `sign_data`.
+
+    **Acesso:** área do cliente.
+  security: []
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            sign_data:
+              type: string
+              minLength: 1
+              description: Token do link de assinatura. Obrigatório quando `sd` não é enviado.
+              example: QkFTRTY0LVRPS0VOLURFLUVYRU1QTE8=
+            sd:
+              type: string
+              minLength: 1
+              description: Nome curto de `sign_data`; quando enviado, `sign_data` não é lido.
+              example: QkFTRTY0LVRPS0VOLURFLUVYRU1QTE8=
+            sign_check:
+              type: boolean
+              description: Verdadeiro pede a conferência do documento e do código e, se conferirem, o contrato completo e o `sign_delta`.
+              example: true
+            client_doc1:
+              type: string
+              maxLength: 6
+              description: Os 6 primeiros caracteres do CPF ou CNPJ do cliente, só números e letras maiúsculas. Obrigatório quando `sign_check` é verdadeiro.
+              example: '000000'
+            sign_code:
+              type: number
+              minimum: 0
+              description: Código de assinatura do contrato, informado ao cliente pelo provedor; `0` para um contrato sem código. Conferido só com `sign_check` verdadeiro.
+              example: 4821
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    date_now:
+                      type: string
+                      description: Data de hoje no servidor, `AAAA-MM-DD`.
+                    client_name:
+                      type: string
+                    client_lastname:
+                      type:
+                        - string
+                        - 'null'
+                    client_complete_name:
+                      type: string
+                    client_status:
+                      type: number
+                      description: '`0` cliente ativado, `1` desativado.'
+                    client_type:
+                      type: number
+                      description: '`0` pessoa física, `1` pessoa jurídica.'
+                    sign_date:
+                      type: boolean
+                      description: Verdadeiro quando o contrato já foi assinado.
+                    sign_code:
+                      type: boolean
+                      description: Verdadeiro quando o contrato tem código de assinatura.
+                    contract_sign_date:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data da assinatura, `AAAA-MM-DD HH:MM:SS`.
+                    contract_sign_ip:
+                      type:
+                        - string
+                        - 'null'
+                      description: IP de onde o contrato foi assinado.
+                    contract_sign_hash:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código de verificação da assinatura.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório que emite o contrato.
+                    offices_identification:
+                      type:
+                        - string
+                        - 'null'
+                    offices_responsible:
+                      type:
+                        - string
+                        - 'null'
+                    offices_corporatename:
+                      type:
+                        - string
+                        - 'null'
+                      description: Razão social.
+                    offices_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome fantasia.
+                    offices_cnpj:
+                      type:
+                        - string
+                        - 'null'
+                    offices_ie:
+                      type:
+                        - string
+                        - 'null'
+                      description: Inscrição estadual.
+                    offices_mail:
+                      type:
+                        - string
+                        - 'null'
+                    offices_site:
+                      type:
+                        - string
+                        - 'null'
+                    offices_phone:
+                      type:
+                        - string
+                        - 'null'
+                    offices_address:
+                      type:
+                        - string
+                        - 'null'
+                    offices_complement:
+                      type:
+                        - string
+                        - 'null'
+                    offices_number:
+                      type:
+                        - string
+                        - 'null'
+                    offices_neighborhood:
+                      type:
+                        - string
+                        - 'null'
+                    offices_cep:
+                      type:
+                        - string
+                        - 'null'
+                    offices_city:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código SIAFI da cidade.
+                    offices_city_name:
+                      type:
+                        - string
+                        - 'null'
+                    offices_state:
+                      type:
+                        - string
+                        - 'null'
+                    offices_fistel:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número Fistel na Anatel.
+                    offices_anatel_phone:
+                      type:
+                        - string
+                        - 'null'
+                    profile_sign_docs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Documentos pedidos pelo plano, separados por `;`; cada um traz o texto e a etiqueta separados por uma quebra de linha.
+                    sign_docs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Etiquetas dos documentos já enviados, separadas por vírgula.
+                    client_doc1:
+                      type: string
+                      description: CPF ou CNPJ. Só quando a conferência passou.
+                    client_doc2:
+                      type:
+                        - string
+                        - 'null'
+                      description: RG ou inscrição estadual. Só quando a conferência passou.
+                    ctt_print_data:
+                      type:
+                        - string
+                        - 'null'
+                      description: Texto do contrato, pronto para exibir. Só quando a conferência passou.
+                    ctt_print_sign:
+                      type:
+                        - string
+                        - 'null'
+                      description: Texto do bloco de assinatura. Só quando a conferência passou.
+                    ctt_print_signed:
+                      type:
+                        - string
+                        - 'null'
+                      description: Texto exibido depois de assinado. Só quando a conferência passou.
+                    sign_delta:
+                      type: string
+                      description: Token dos passos seguintes, codificado para URL. Só quando a conferência passou.
+          example:
+            success: true
+            total: 1
+            results:
+              - date_now: '2026-03-01'
+                client_name: Cliente
+                client_lastname: Exemplo
+                client_complete_name: Cliente Exemplo
+                client_status: 0
+                client_type: 0
+                sign_date: false
+                sign_code: true
+                contract_sign_date: null
+                contract_sign_ip: null
+                contract_sign_hash: null
+                offices_pk: 1
+                offices_identification: Matriz
+                offices_responsible: Responsável Exemplo
+                offices_corporatename: Provedor Exemplo LTDA
+                offices_name: Provedor Exemplo
+                offices_cnpj: '00000000000000'
+                offices_ie: ''
+                offices_mail: contato@example.com
+                offices_site: www.example.com
+                offices_phone: '6733330000'
+                offices_address: Avenida Exemplo
+                offices_complement: ''
+                offices_number: '1000'
+                offices_neighborhood: Centro
+                offices_cep: '79000000'
+                offices_city: '9051'
+                offices_city_name: Campo Grande
+                offices_state: MS
+                offices_fistel: ''
+                offices_anatel_phone: ''
+                profile_sign_docs: "Foto do documento (frente)\ndoc_frente;Foto do documento (verso)\ndoc_verso"
+                sign_docs: doc_frente
+                client_doc1: '00000000000'
+                client_doc2: ''
+                ctt_print_data: <p>CONTRATO DE PRESTAÇÃO DE SERVIÇOS ...</p>
+                ctt_print_sign: <p>Assinatura do contratante</p>
+                ctt_print_signed: <p>Contrato assinado eletronicamente.</p>
+                sign_delta: ZGVsdGEtZGUtZXhlbXBsbw%3D%3D
+    '400':
+      description: Token inválido ou parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: sign_data
+                msg: Decodex Failure
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

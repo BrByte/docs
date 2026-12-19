@@ -1,0 +1,80 @@
+post:
+  tags:
+    - Atributos RADIUS
+  operationId: aaaCtlAttributesUpdate
+  summary: Alterar conjunto de atributos RADIUS
+  description: |
+    Altera o nome ou os itens de um conjunto de atributos RADIUS.
+    Só os campos enviados mudam; a data da última alteração é sempre atualizada.
+    `attributes_attr` substitui todos os itens do conjunto, no formato descrito em `/aaa_ctl/attributes/create`.
+    A mudança vale em seguida para as próximas autenticações das CPEs ligadas ao conjunto; quem já está conectado só recebe os novos atributos ao reconectar.
+    Devolve o conjunto alterado em `results[0]`; quando `attributes_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/attributes/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            attributes_pk:
+              type: number
+              description: Conjunto a alterar.
+              example: 3
+            attributes_name:
+              type: string
+              minLength: 4
+              maxLength: 128
+              description: Nome do conjunto, único.
+              example: Lista de bloqueio MikroTik
+            attributes_attr:
+              type: string
+              maxLength: 512
+              description: Itens do conjunto, separados por `;`, no formato e com os marcadores de `/aaa_ctl/attributes/create`; vazio remove todos.
+              example: '#2|14988|19|2|{address_list}|0'
+          required:
+            - attributes_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O conjunto alterado, com os campos de `/aaa_ctl/attributes/list`.
+                items:
+                  type: object
+          example:
+            success: true
+            total: 1
+            results:
+              - attributes_pk: 3
+                attributes_name: Lista de bloqueio MikroTik
+                attributes_attributes: '#2|14988|19|2|{address_list}|0'
+                attributes_date_add: '2026-03-02 10:15:00'
+                attributes_date_edt: '2026-03-05 16:40:12'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: attributes_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,9 @@
+type: number
+enum:
+  - 0
+  - 1
+description: >
+  Significado:
+  `0` - Desabilitado
+  `1` - Habilitado
+example: 1

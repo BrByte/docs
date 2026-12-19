@@ -1,0 +1,105 @@
+post:
+  tags:
+    - Mensageria - Modelos
+  operationId: msgCtlMessengerTplUpdate
+  summary: Alterar modelo de mensagem
+  description: |
+    Altera um modelo de mensagem.
+    Só os campos enviados mudam; a data da última alteração é sempre atualizada.
+    Alterar o modelo não muda as campanhas que já copiaram o texto dele.
+    Devolve o modelo alterado em `results[0]`; quando `tpl_pk` não existe, `results` vem vazio e `total` é 0.
+    O texto do modelo não é gravado no registro de auditoria.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_tpl/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tpl_pk:
+              type: number
+              minimum: 1
+              description: Modelo a alterar.
+              example: 1002
+            tpl_name:
+              type: string
+              minLength: 5
+              maxLength: 128
+              description: Nome do modelo.
+              example: Aviso de vencimento
+            tpl_body:
+              type: string
+              minLength: 5
+              description: Texto do modelo, com as variáveis entre chaves; sem limite de tamanho.
+              example: 'Olá {CLI_NAME}, sua cobrança {COB_CODE} vence em {COB_DATE_VENC_BR}.'
+            tpl_status:
+              type: boolean
+              description: Se o modelo está ativo. Aceita `true`/`false` ou `1`/`0`.
+              example: true
+          required:
+            - tpl_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tpl_pk:
+                      type: number
+                    tpl_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    tpl_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    tpl_status:
+                      type: number
+                      description: '`1` ativo, `0` inativo.'
+                    tpl_type:
+                      type: number
+                      description: Sempre `0`.
+                    tpl_name:
+                      type: string
+                    tpl_body:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - tpl_pk: 1002
+                tpl_date_add: '2026-03-02 10:31:00'
+                tpl_date_edt: '2026-03-10 08:02:44'
+                tpl_status: 1
+                tpl_type: 0
+                tpl_name: Aviso de vencimento
+                tpl_body: 'Olá {CLI_NAME}, sua cobrança {COB_CODE} vence em {COB_DATE_VENC_BR}.'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tpl_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

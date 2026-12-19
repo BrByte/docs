@@ -1,0 +1,178 @@
+post:
+  tags:
+    - Cliente Lead
+  summary: Cadastrar lead
+  description: |
+    Cadastra um lead, a origem que agrupa interessados, e define o que é criado automaticamente quando um interessado é cadastrado nele.
+    `lead_create_client` faz cada interessado sem cliente gerar um cliente novo, na categoria `client_category_pk` e no escritório `offices_pk`.
+    `lead_create_address`, `lead_create_phone` e `lead_create_email` cadastram no cliente o endereço, o telefone e o e-mail do interessado; só são gravados quando `lead_create_client` é enviado diferente de 0, e ficam desligados nos outros casos.
+    `lead_create_support` abre um ticket para cada interessado, na categoria de suporte `category_pk`; com ele, `category_pk` e `offices_pk` passam a ser obrigatórios.
+    Os campos numéricos de liga e desliga gravam `1` para qualquer valor diferente de 0.
+    Sem `lead_status` o lead nasce ativo.
+    Devolve o lead criado em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client_lead/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            lead_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome do lead.
+              example: Campanha de inverno
+            lead_desc:
+              type: string
+              maxLength: 256
+              description: Descrição; obrigatória, mas pode ser vazia.
+              example: Interessados vindos da campanha de inverno
+            lead_color:
+              type: string
+              maxLength: 32
+              description: Cor de destaque, como `#008080`. Sem ela, `#000000`.
+              example: '#E76F51'
+            lead_status:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                `1` - ativo.
+                `0` - inativo.
+              example: 1
+            lead_create_client:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: '`1` para cada interessado sem cliente gerar um cliente novo.'
+              example: 1
+            lead_create_address:
+              type: boolean
+              description: Cadastra no cliente o endereço do interessado. Só gravado quando `lead_create_client` é 1.
+              example: true
+            lead_create_phone:
+              type: boolean
+              description: Cadastra no cliente o telefone do interessado. Só gravado quando `lead_create_client` é 1.
+              example: true
+            lead_create_email:
+              type: boolean
+              description: Cadastra no cliente o e-mail do interessado. Só gravado quando `lead_create_client` é 1.
+              example: false
+            lead_create_support:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: '`1` para abrir um ticket para cada interessado.'
+              example: 1
+            client_category_pk:
+              type: number
+              description: Categoria dos clientes criados pelo lead.
+              example: 1
+            category_pk:
+              type: number
+              description: Categoria de suporte dos tickets abertos pelo lead. Obrigatória quando `lead_create_support` é 1.
+              example: 4
+            offices_pk:
+              type: number
+              description: Escritório dos clientes criados pelo lead. Obrigatório quando `lead_create_support` é 1.
+              example: 1
+          required:
+            - lead_name
+            - lead_desc
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O lead criado, com os campos de `/controllrctl/client_lead/list` exceto `count_total`.
+                items:
+                  type: object
+                  properties:
+                    lead_pk:
+                      type: number
+                      description: Identificador do lead criado.
+                    lead_date_cad:
+                      type: string
+                    lead_date_edt:
+                      type: string
+                    lead_name:
+                      type: string
+                    lead_desc:
+                      type: string
+                    lead_color:
+                      type: string
+                    lead_status:
+                      type: number
+                    lead_create_client:
+                      type: number
+                    lead_create_address:
+                      type: number
+                    lead_create_phone:
+                      type: number
+                    lead_create_email:
+                      type: number
+                    lead_create_support:
+                      type: number
+                    client_category_pk:
+                      type:
+                        - number
+                        - 'null'
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - lead_pk: 1002
+                lead_date_cad: '2026-05-16 14:09:33'
+                lead_date_edt: '2026-05-16 14:09:33'
+                lead_name: Campanha de inverno
+                lead_desc: Interessados vindos da campanha de inverno
+                lead_color: '#E76F51'
+                lead_status: 1
+                lead_create_client: 1
+                lead_create_address: 1
+                lead_create_phone: 1
+                lead_create_email: 0
+                lead_create_support: 1
+                client_category_pk: 1
+                category_pk: 4
+                offices_pk: 1
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: category_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

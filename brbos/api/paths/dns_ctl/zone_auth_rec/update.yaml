@@ -1,0 +1,150 @@
+post:
+  tags:
+    - Auth Zone - Registros
+  summary: Atualizar
+  description: |
+    Altera um registro de uma zona autoritativa, localizado por `rec_signature` (obtido em `zone_auth_rec/list`).
+    Todos os campos do registro são substituídos pelos valores enviados, por isso `rec_fqdn`, `rec_ttl`, `rec_type` e `rec_value` são obrigatórios.
+    A zona precisa existir e não pode ser secundária (ligada a um HUB).
+
+    Os valores seguem as regras de tipo, nome e valor descritas em `zone_auth_rec/create`.
+    Diferente da criação, em TXT o valor é gravado exatamente como enviado (aspas e espaços não são tratados).
+    Não há verificação de registro duplicado.
+
+    A assinatura (`rec_signature`) é recalculada a partir do novo conteúdo e volta na resposta; use a nova assinatura nas próximas chamadas.
+    Responde com o registro alterado, regrava o arquivo da zona e marca a zona para transferência aos clientes HUB.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_auth_rec/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name
+            - rec_signature
+            - rec_fqdn
+            - rec_ttl
+            - rec_type
+            - rec_value
+          properties:
+            zone_name:
+              type: string
+              minLength: 1
+              maxLength: 511
+              description: Nome da zona autoritativa. O ponto final é opcional.
+              example: example.com.
+            rec_signature:
+              type: string
+              minLength: 1
+              maxLength: 63
+              description: Assinatura atual do registro.
+              example: 5d41402abc4b2a76b9719d911017c592
+            rec_fqdn:
+              type: string
+              minLength: 1
+              maxLength: 1023
+              description: Nome do registro, relativo à zona ou absoluto (terminado em ponto).
+              example: www
+            rec_ttl:
+              type: integer
+              minimum: 0
+              maximum: 604800
+              description: TTL em segundos. `0` usa o `$TTL` da zona.
+              example: 7200
+            rec_type:
+              type: integer
+              minimum: 1
+              maximum: 65534
+              description: Código do tipo do registro, conforme a tabela de `zone_auth_rec/create`.
+              example: 1
+            rec_class:
+              type: integer
+              enum: [1]
+              description: Classe do registro. Só aceita `1` (IN), que também é o padrão.
+              example: 1
+            rec_value:
+              type: string
+              minLength: 1
+              maxLength: 4095
+              description: Valor do registro, no formato exigido pelo tipo (ver `zone_auth_rec/create`).
+              example: 192.0.2.20
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    rec_signature:
+                      type: string
+                      description: Nova assinatura do registro.
+                    rec_fqdn:
+                      type: string
+                    rec_ttl:
+                      type: integer
+                    rec_type:
+                      type: integer
+                    rec_class:
+                      type: integer
+                    rec_value:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - rec_signature: 9e107d9d372bb6826bd81d3542a419d6
+                rec_fqdn: www
+                rec_ttl: 7200
+                rec_type: 1
+                rec_class: 1
+                rec_value: 192.0.2.20
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            registro:
+              summary: Registro não encontrado
+              value:
+                success: false
+                errors:
+                  - id: rec_signature
+                    msg: Invalid Record
+                code: 3
+            zona:
+              summary: Zona inexistente
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Invalid Zone
+                code: 3
+            secundaria:
+              summary: Zona secundária
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Secondary Zone
+                code: 3
+            valor:
+              summary: Valor inválido para o tipo
+              value:
+                success: false
+                errors:
+                  - id: rec_value
+                    msg: Invalid MX PRIO
+                code: 3

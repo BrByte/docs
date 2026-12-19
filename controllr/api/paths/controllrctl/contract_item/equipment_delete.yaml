@@ -1,0 +1,275 @@
+post:
+  tags:
+    - Itens do Contrato
+  summary: Excluir equipamentos do contrato
+  description: |
+    Exclui equipamentos do contrato, um ou vários de uma vez.
+    Envie em `item_pk` os identificadores separados por vírgula, sem espaços.
+    A exclusão é lógica: o item continua consultável em `/controllrctl/contract_item/list` com `contract_item_deleted` verdadeiro e deixa de compor o valor do contrato.
+    Itens de outro tipo são ignorados; um item já excluído é aceito de novo e volta na resposta.
+    O equipamento volta ao estoque como Em estoque, a menos que outro item ativo ainda o use.
+    Devolve os itens excluídos em `results`, com todos os campos.
+
+    **Acesso:** área administrativa; permissão `controllrctl/contract_item/equipment_delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            item_pk:
+              type: string
+              description: Itens a excluir, identificadores separados por vírgula.
+              example: 46,52
+          required:
+            - item_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contract_item_pk:
+                      type: number
+                      description: Identificador do item.
+                    contract_pk:
+                      type: number
+                      description: Contrato do item.
+                    contract_item_type:
+                      type: number
+                      description: |
+                        Tipo do item.
+                        `2` - Cobrança.
+                        `3` - Desconto.
+                        `4` - Integração.
+                        `5` - Equipamento.
+                    contract_item_status:
+                      type: number
+                      description: '`1` ativo, `0` desativado.'
+                    contract_item_state:
+                      type: number
+                      description: |
+                        Sincronização com o serviço integrado; nos itens que não são de integração vale sempre 2 ou 5.
+                        `0` - Nenhuma.
+                        `1` - Aguardando criação.
+                        `2` - Criado.
+                        `3` - Falha na criação.
+                        `4` - Aguardando alteração.
+                        `5` - Alterado.
+                        `6` - Falha na alteração.
+                        `7` - Aguardando desativação.
+                        `8` - Desativado.
+                        `9` - Falha na desativação.
+                        `10` - Aguardando exclusão.
+                        `11` - Excluído.
+                        `12` - Falha na exclusão.
+                        `13` - Aguardando consulta.
+                        `14` - Consultado.
+                        `15` - Falha na consulta.
+                    contract_item_process:
+                      type: number
+                      description: Marca de processamento, `0` ou `1`.
+                    contract_item_client_show:
+                      type: boolean
+                      description: Se o item aparece para o cliente na área do cliente.
+                    contract_item_deleted:
+                      type: boolean
+                      description: Se o item foi excluído.
+                    contract_item_free:
+                      type: boolean
+                      description: Se o item é cortesia, sem cobrança.
+                    contract_item_rent:
+                      type: boolean
+                      description: Se o equipamento é cobrado como locação.
+                    contract_item_gen_nf:
+                      type: number
+                      description: Modelo de nota fiscal do item; `0` nenhum.
+                    contract_item_amount:
+                      type: string
+                      description: Valor, número decimal em texto; negativo nos descontos.
+                    contract_item_discount:
+                      type: string
+                      description: Desconto sobre o valor, número decimal em texto.
+                    contract_item_others:
+                      type: string
+                      description: Acréscimos ao valor, número decimal em texto.
+                    contract_item_description:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_tag:
+                      type:
+                        - string
+                        - 'null'
+                      description: Etiqueta livre.
+                    contract_item_aux:
+                      type:
+                        - string
+                        - 'null'
+                      description: Campo auxiliar livre.
+                    contract_item_ref_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Item relacionado, quando houver.
+                    contract_item_user:
+                      type:
+                        - string
+                        - 'null'
+                      description: Usuário no serviço integrado.
+                    contract_item_pass:
+                      type:
+                        - string
+                        - 'null'
+                      description: Senha no serviço integrado, em texto.
+                    contract_item_cid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificador usado por alguns serviços integrados.
+                    contract_item_did:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificador usado por alguns serviços integrados, como o número de telefone.
+                    item_key_1:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificador da conta devolvido pelo serviço integrado.
+                    item_key_2:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificador secundário devolvido pelo serviço integrado.
+                    item_key_3:
+                      type:
+                        - string
+                        - 'null'
+                      description: Dado extra do serviço integrado.
+                    item_key_4:
+                      type:
+                        - string
+                        - 'null'
+                      description: Dado extra do serviço integrado.
+                    contract_item_err:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último erro informado pelo serviço integrado.
+                    contract_item_msg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Detalhe do último erro do serviço integrado.
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Serviço do item.
+                    cpe_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Login de internet (CPE) vinculado ao item.
+                    equipment_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Equipamento do estoque vinculado ao item.
+                    tax_install_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Nota fiscal de remessa do equipamento.
+                    tax_return_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Nota fiscal de retorno do equipamento.
+                    contract_item_date_cad:
+                      type: string
+                      description: Criação, `AAAA-MM-DD HH:MM:SS`.
+                    contract_item_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    contract_item_date_up:
+                      type:
+                        - string
+                        - 'null'
+                      description: Instalação do equipamento, `AAAA-MM-DD HH:MM:SS`, quando registrada.
+                    contract_item_date_down:
+                      type:
+                        - string
+                        - 'null'
+                      description: Retirada do equipamento, `AAAA-MM-DD HH:MM:SS`, quando registrada.
+          example:
+            success: true
+            total: 1
+            results:
+              - contract_item_pk: 47
+                contract_pk: 49
+                contract_item_type: 5
+                contract_item_status: 1
+                contract_item_state: 5
+                contract_item_process: 0
+                contract_item_client_show: true
+                contract_item_deleted: true
+                contract_item_free: false
+                contract_item_rent: true
+                contract_item_gen_nf: 0
+                contract_item_amount: '15.00'
+                contract_item_discount: '0'
+                contract_item_others: '0'
+                contract_item_description: Roteador Wi-Fi
+                contract_item_tag: null
+                contract_item_aux: null
+                contract_item_ref_pk: null
+                contract_item_user: null
+                contract_item_pass: null
+                contract_item_cid: null
+                contract_item_did: null
+                item_key_1: null
+                item_key_2: null
+                item_key_3: null
+                item_key_4: null
+                contract_item_err: null
+                contract_item_msg: null
+                plan_pk: 12
+                cpe_pk: null
+                equipment_pk: 12
+                tax_install_pk: null
+                tax_return_pk: null
+                contract_item_date_cad: '2026-03-10 14:22:05'
+                contract_item_date_edt: '2026-04-02 09:15:40'
+                contract_item_date_up: null
+                contract_item_date_down: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: item_pk
+                msg: Invalid IDs
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

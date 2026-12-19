@@ -1,0 +1,126 @@
+post:
+  tags:
+    - Usuário de Veículo
+  operationId: fleetCtlVehicleUserCreate
+  summary: Dar permissão de operador sobre veículo
+  description: |
+    Dá a um operador permissão sobre um veículo; o painel mostra isso em Permissões - Usuários, no cadastro do veículo.
+    `user_pk` e `vehicle_pk` são obrigatórios e devem ser maiores que zero: com `0` a permissão é gravada sem o operador ou sem o veículo.
+    Sem os campos opcionais a permissão entra ativa e com as três liberações desligadas.
+    Só `vehicle_user_allow_use` tem efeito hoje: é o que deixa o operador retirar e devolver o veículo em `/fleet_ctl/vehicle/set_user`; as liberações de manutenção e de rastreamento ficam gravadas mas não restringem nada.
+    Um operador tem no máximo uma permissão por veículo: repetir o par responde `success: false` com `state` 23505.
+    Devolve a permissão criada em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/vehicle_user/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            user_pk:
+              type: number
+              minimum: 1
+              description: Operador que recebe a permissão.
+              example: 7
+            vehicle_pk:
+              type: number
+              minimum: 1
+              description: Veículo.
+              example: 12
+            vehicle_user_active:
+              type: boolean
+              description: Se a permissão está ativa. Ausente vale verdadeiro.
+              example: true
+            vehicle_user_allow_use:
+              type: boolean
+              description: Libera o operador para retirar e devolver o veículo. Ausente vale falso.
+              example: true
+            vehicle_user_allow_maintenance:
+              type: boolean
+              description: Liberação de manutenção; gravada, mas sem efeito na API. Ausente vale falso.
+              example: false
+            vehicle_user_allow_track:
+              type: boolean
+              description: Liberação de rastreamento; gravada, mas sem efeito na API. Ausente vale falso.
+              example: false
+          required:
+            - user_pk
+            - vehicle_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    vehicle_user_pk:
+                      type: number
+                      description: Identificador da permissão.
+                    vehicle_user_active:
+                      type: boolean
+                    vehicle_user_allow_use:
+                      type: boolean
+                    vehicle_user_allow_maintenance:
+                      type: boolean
+                    vehicle_user_allow_track:
+                      type: boolean
+                    vehicle_user_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    vehicle_user_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    vehicle_pk:
+                      type:
+                        - number
+                        - 'null'
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - vehicle_user_pk: 5
+                vehicle_user_active: true
+                vehicle_user_allow_use: true
+                vehicle_user_allow_maintenance: false
+                vehicle_user_allow_track: false
+                vehicle_user_date_add: '2026-03-02 10:20:00'
+                vehicle_user_date_edt: '2026-03-02 10:20:00'
+                vehicle_pk: 12
+                user_pk: 7
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: vehicle_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Erro, como permissão repetida
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '23505'
+            message: duplicate key value violates unique constraint
+            info: Can't create duplicated entry

@@ -1,0 +1,194 @@
+post:
+  tags:
+    - Alertas DDoS
+  operationId: aaaCtlAlertReport
+  summary: Gerar relatório de alertas de ataque DDoS
+  description: |
+    Agrupa os alertas de ataque DDoS por período do início do ataque, por prefixo atacado, ou pelos dois.
+    `load_type` escolhe o período e `load_prefix` liga o agrupamento por prefixo; sem nenhum dos dois, agrupa por dia.
+    Filtre os alertas com [where](#where) sobre os campos do alerta, como `alert_date_start` e `alert_prefix`, e pagine os grupos com `start` e `limit`.
+    Cada linha traz a quantidade de alertas, a quantidade por situação e a soma, o máximo e a média da duração, do volume e do pico.
+    As somas e médias que podem passar de um inteiro vêm como texto decimal, como `"60.0000000000000000"`.
+
+    Na área administrativa o relatório cobre todos os alertas.
+    Com `load_fill` e um período, vêm também os períodos sem nenhum alerta entre o primeiro e o último, com os totais nulos.
+    Agrupando só por prefixo, ordenar por `report_date` ordena por `report_count`.
+
+    Na área do cliente o relatório cobre só os alertas dos prefixos ligados aos contratos do próprio cliente.
+    Agrupando por período, os períodos sem alerta sempre vêm, com os totais nulos, e `load_fill` é ignorado.
+    Nesse caso `start` e `limit` limitam também os períodos considerados: use `start` 0 e um `limit` que cubra todo o intervalo.
+
+    **Acesso:** área administrativa e área do cliente; permissão `aaa_ctl/alert/report`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"alert_date_start","oper":4,"value":"2026-01-01"}]'
+            load_type:
+              type: number
+              enum: [1, 2, 3, 4, 5]
+              description: |
+                Período de agrupamento pelo início do ataque; outro valor maior que 0 agrupa por dia.
+                Ausente, não agrupa por período, a não ser que `load_prefix` também esteja ausente.
+                `1` - dia.
+                `2` - semana.
+                `3` - mês.
+                `4` - ano.
+                `5` - hora.
+              example: 1
+            load_prefix:
+              type: number
+              description: Maior que 0 agrupa também por prefixo atacado e inclui `alert_prefix` na resposta.
+              example: 0
+            load_fill:
+              type: number
+              description: Só na área administrativa. Maior que 0, com um período, inclui os períodos sem alerta.
+              example: 1
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 31
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: report_date
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de linhas do relatório, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    report_date:
+                      type: string
+                      description: Início do período, `AAAA-MM-DD HH:MM:SS`. Só quando agrupa por período.
+                    alert_prefix:
+                      type:
+                        - string
+                        - 'null'
+                      description: Prefixo atacado. Só com `load_prefix`.
+                    report_count:
+                      type:
+                        - number
+                        - 'null'
+                      description: Quantidade de alertas no grupo; nulo num período sem alerta.
+                    alert_status_0:
+                      type:
+                        - number
+                        - 'null'
+                      description: Alertas com situação desconhecida.
+                    alert_status_1:
+                      type:
+                        - number
+                        - 'null'
+                      description: Alertas de ataques finalizados.
+                    alert_status_2:
+                      type:
+                        - number
+                        - 'null'
+                      description: Alertas de ataques em andamento.
+                    alert_time_sum:
+                      type:
+                        - number
+                        - 'null'
+                      description: Soma das durações, em segundos.
+                    alert_time_max:
+                      type:
+                        - number
+                        - 'null'
+                      description: Maior duração, em segundos.
+                    alert_time_avg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Duração média, em segundos, como texto decimal.
+                    alert_vol_sum:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos volumes, em bytes, como texto decimal.
+                    alert_vol_max:
+                      type:
+                        - number
+                        - 'null'
+                      description: Maior volume, em bytes.
+                    alert_vol_avg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Volume médio, em bytes, como texto decimal.
+                    alert_peak_max:
+                      type:
+                        - number
+                        - 'null'
+                      description: Maior pico, em bits por segundo.
+                    alert_peak_avg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Pico médio, em bits por segundo, como texto decimal.
+          example:
+            success: true
+            total: 2
+            results:
+              - report_date: '2026-01-17 00:00:00'
+                report_count: 12
+                alert_status_0: 0
+                alert_status_1: 12
+                alert_status_2: 0
+                alert_time_sum: 720
+                alert_time_max: 120
+                alert_time_avg: '60.0000000000000000'
+                alert_vol_sum: '20615843021'
+                alert_vol_max: 3435973836
+                alert_vol_avg: '1717986918.4166666667'
+                alert_peak_max: 3049259008
+                alert_peak_avg: '851443712.0000000000'
+              - report_date: '2026-01-18 00:00:00'
+                report_count: null
+                alert_status_0: null
+                alert_status_1: null
+                alert_status_2: null
+                alert_time_sum: null
+                alert_time_max: null
+                alert_time_avg: null
+                alert_vol_sum: null
+                alert_vol_max: null
+                alert_vol_avg: null
+                alert_peak_max: null
+                alert_peak_avg: null
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

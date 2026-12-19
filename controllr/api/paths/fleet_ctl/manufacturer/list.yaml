@@ -1,0 +1,151 @@
+post:
+  tags:
+    - Fabricante de Veículo
+  operationId: fleetCtlManufacturerList
+  summary: Listar fabricantes de veículos
+  description: |
+    Lista os fabricantes de veículos, ativos e inativos, com a contagem de veículos e de manutenções de cada um.
+    Os veículos e as manutenções contados são os dos modelos do fabricante: no total, por situação do veículo e por situação da manutenção.
+    Filtre com [where](#where) sobre os campos do fabricante e pagine com `start` e `limit`.
+    As contagens também podem ser usadas em `sort`, como `count_vehicle_total`.
+    Sem parâmetros devolve todos os fabricantes.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/manufacturer/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"manufacturer_active","oper":5,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: manufacturer_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de fabricantes que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    manufacturer_pk:
+                      type: number
+                      description: Identificador do fabricante.
+                    manufacturer_name:
+                      type: string
+                    manufacturer_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observação.
+                    manufacturer_active:
+                      type: boolean
+                      description: Se o fabricante está ativo e aparece em `/fleet_ctl/manufacturer/list_combo`.
+                    manufacturer_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    manufacturer_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    count_maintenance_total:
+                      type: number
+                      description: Manutenções dos veículos do fabricante, em qualquer situação.
+                    count_maintenance_opened:
+                      type: number
+                      description: Manutenções abertas.
+                    count_maintenance_in_analysis:
+                      type: number
+                      description: Manutenções em análise.
+                    count_maintenance_scheduled:
+                      type: number
+                      description: Manutenções agendadas.
+                    count_maintenance_canceled:
+                      type: number
+                      description: Manutenções canceladas.
+                    count_maintenance_concluded:
+                      type: number
+                      description: Manutenções concluídas.
+                    count_vehicle_total:
+                      type: number
+                      description: Veículos de modelos do fabricante, em qualquer situação.
+                    count_vehicle_busy:
+                      type: number
+                      description: Veículos ocupados.
+                    count_vehicle_available:
+                      type: number
+                      description: Veículos disponíveis.
+                    count_vehicle_maintenance:
+                      type: number
+                      description: Veículos em manutenção.
+                    count_vehicle_damaged:
+                      type: number
+                      description: Veículos avariados.
+                    count_vehicle_stolen:
+                      type: number
+                      description: Veículos roubados.
+                    count_vehicle_out:
+                      type: number
+                      description: Veículos fora de operação.
+          example:
+            success: true
+            total: 1
+            results:
+              - manufacturer_pk: 4
+                manufacturer_name: Ford
+                manufacturer_obs: null
+                manufacturer_active: true
+                manufacturer_date_add: '2026-01-08 09:12:44'
+                manufacturer_date_edt: '2026-01-08 09:12:44'
+                count_maintenance_total: 7
+                count_maintenance_opened: 1
+                count_maintenance_in_analysis: 0
+                count_maintenance_scheduled: 2
+                count_maintenance_canceled: 0
+                count_maintenance_concluded: 4
+                count_vehicle_total: 3
+                count_vehicle_busy: 1
+                count_vehicle_available: 2
+                count_vehicle_maintenance: 0
+                count_vehicle_damaged: 0
+                count_vehicle_stolen: 0
+                count_vehicle_out: 0
+    default:
+      description: Erro, como um filtro com campo ambíguo
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'

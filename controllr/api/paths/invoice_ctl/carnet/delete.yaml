@@ -1,0 +1,187 @@
+post:
+  tags:
+    - Carnês
+  operationId: invoiceCtlCarnetDelete
+  summary: Cancelar ou excluir carnê
+  description: |
+    Cancela ou exclui um carnê, conforme `carnet_status`.
+    Com `carnet_status` 0 o carnê é excluído e deixa de aparecer em `/invoice_ctl/carnet/list`.
+    Com qualquer outro valor o carnê é cancelado: continua na lista, com `carnet_status` 0 e a data em `carnet_date_cancel`.
+    Nos dois casos as faturas do carnê ainda não pagas são canceladas; as já pagas não mudam.
+    Para seguir o painel, envie a situação atual do carnê: um carnê ativo ou com erro é cancelado e um carnê já cancelado é excluído.
+    Devolve o carnê alterado em `results[0]`; quando `carnet_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/carnet/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            carnet_pk:
+              type: number
+              description: Carnê a cancelar ou excluir.
+              example: 93
+            carnet_status:
+              type: number
+              description: |
+                O que fazer com o carnê.
+                `0` - excluir.
+                Qualquer outro valor - cancelar.
+              example: 1
+          required:
+            - carnet_pk
+            - carnet_status
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O carnê alterado, com os mesmos campos de `/invoice_ctl/carnet/create`.
+                items:
+                  type: object
+                  properties:
+                    carnet_pk:
+                      type: number
+                    carnet_status:
+                      type: number
+                      description: Sempre `0`, cancelado.
+                    carnet_deleted:
+                      type: boolean
+                      description: Verdadeiro quando o carnê foi excluído.
+                    carnet_date_cancel:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cancelamento, `AAAA-MM-DD HH:MM:SS`.
+                    carnet_date_deleted:
+                      type:
+                        - string
+                        - 'null'
+                      description: Exclusão, `AAAA-MM-DD HH:MM:SS`.
+                    carnet_parcels:
+                      type: number
+                    carnet_amount:
+                      type: string
+                    carnet_description:
+                      type: string
+                    carnet_date_start:
+                      type: string
+                    carnet_date_create:
+                      type: string
+                    carnet_type:
+                      type: number
+                    carnet_amount_total:
+                      type: string
+                    contract_pk:
+                      type: number
+                    bank_account_pk:
+                      type: number
+                    plan_pk:
+                      type: number
+                    carnet_id:
+                      type:
+                        - number
+                        - 'null'
+                      description: Campo legado; vem nulo.
+                    carnet_link:
+                      type:
+                        - string
+                        - 'null'
+                      description: Campo legado; vem nulo.
+                    carnet_link_cover:
+                      type:
+                        - string
+                        - 'null'
+                      description: Campo legado; vem nulo.
+                    carnet_pdf:
+                      type:
+                        - string
+                        - 'null'
+                      description: Campo legado; vem nulo.
+                    carnet_pdf_cover:
+                      type:
+                        - string
+                        - 'null'
+                      description: Campo legado; vem nulo.
+                    carnet_error:
+                      type:
+                        - string
+                        - 'null'
+                    carnet_error_description:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo do erro quando `carnet_status` é 2.
+                    carnet_date_mail:
+                      type:
+                        - string
+                        - 'null'
+                    carnet_date_msg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último envio do carnê ao cliente, `AAAA-MM-DD HH:MM:SS`.
+                    bulk_mail_pk:
+                      type: number
+                      description: Campanha de e-mail usada no cadastro; 0 quando nenhuma.
+                    bulk_msg_pk:
+                      type: number
+                      description: Campanha de mensagens usada no cadastro; 0 quando nenhuma.
+          example:
+            success: true
+            total: 1
+            results:
+              - carnet_pk: 93
+                carnet_id: null
+                carnet_status: 0
+                carnet_link: null
+                carnet_link_cover: null
+                carnet_pdf: null
+                carnet_pdf_cover: null
+                carnet_parcels: 3
+                carnet_amount: '60.00'
+                carnet_description: Parcelamento de instalação
+                carnet_date_start: '2026-08-27 00:00:00'
+                carnet_deleted: false
+                carnet_error: null
+                carnet_error_description: null
+                carnet_date_create: '2026-07-26 16:18:34'
+                carnet_date_cancel: '2026-07-27 09:36:49'
+                carnet_date_deleted: null
+                carnet_type: 1
+                carnet_amount_total: '0'
+                carnet_date_mail: null
+                carnet_date_msg: null
+                bulk_mail_pk: 0
+                bulk_msg_pk: 0
+                contract_pk: 56
+                bank_account_pk: 40
+                plan_pk: 12
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: carnet_status
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,185 @@
+post:
+  tags:
+    - Site - Público
+  operationId: siteCtlOfficeList
+  summary: Listar escritórios publicados no site
+  description: |
+    Lista, sem login, os escritórios do provedor marcados para aparecer no site no cadastro do escritório, com endereço, contatos e o nome da cidade.
+    Escritórios excluídos não aparecem.
+    O filtro [where](#where) aceita só o campo `offices_pk`; um filtro por outro campo é recusado com erro em `where`.
+    Um `where` que não pode ser interpretado é ignorado e a lista vem sem filtro.
+    Pagine com `start` e `limit`; `limit` ausente, 0 ou acima de 200 vale 200.
+    Sem `sort` a ordem não é garantida.
+
+    **Acesso:** pública, sem login.
+  security: []
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where). Só o campo `offices_pk` é aceito.'
+              example: '[{"field":"offices_pk","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros; ausente, 0 ou acima de 200 vale 200.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: offices_site_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de escritórios que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    offices_pk:
+                      type: number
+                      description: Identificador do escritório.
+                    offices_site_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do escritório para o site.
+                    offices_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificação do escritório no sistema.
+                    offices_responsible:
+                      type:
+                        - string
+                        - 'null'
+                    offices_corporatename:
+                      type:
+                        - string
+                        - 'null'
+                      description: Razão social.
+                    offices_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome fantasia.
+                    offices_cnpj:
+                      type:
+                        - string
+                        - 'null'
+                    offices_mail:
+                      type:
+                        - string
+                        - 'null'
+                    offices_site:
+                      type:
+                        - string
+                        - 'null'
+                    offices_phone:
+                      type:
+                        - string
+                        - 'null'
+                    offices_address:
+                      type:
+                        - string
+                        - 'null'
+                    offices_number:
+                      type:
+                        - string
+                        - 'null'
+                    offices_neighborhood:
+                      type:
+                        - string
+                        - 'null'
+                    offices_complement:
+                      type:
+                        - string
+                        - 'null'
+                    offices_city:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código SIAFI da cidade.
+                    offices_city_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome da cidade.
+                    offices_state:
+                      type:
+                        - string
+                        - 'null'
+                    offices_cep:
+                      type:
+                        - string
+                        - 'null'
+                    offices_anatel_phone:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefone de atendimento informado à Anatel.
+          example:
+            success: true
+            total: 1
+            results:
+              - offices_pk: 1
+                offices_site_name: Matriz
+                offices_identification: MATRIZ
+                offices_responsible: Operador Exemplo
+                offices_corporatename: Provedor Exemplo Telecomunicações Ltda
+                offices_name: Provedor Exemplo
+                offices_cnpj: '00000000000000'
+                offices_mail: contato@example.com
+                offices_site: https://www.example.com
+                offices_phone: (11) 4000-0000
+                offices_address: Rua Exemplo
+                offices_number: '100'
+                offices_neighborhood: Centro
+                offices_complement: Sala 1
+                offices_city: '7107'
+                offices_city_name: São Paulo
+                offices_state: SP
+                offices_cep: 01000-000
+                offices_anatel_phone: 0800-000-0000
+    '400':
+      description: Filtro recusado
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: where
+                msg: Field not allowed|offices_deleted
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

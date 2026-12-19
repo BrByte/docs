@@ -1,0 +1,71 @@
+post:
+  tags:
+    - Template de Estoque
+  operationId: controllrctlStockTplDelete
+  summary: Excluir modelo de impressão de estoque
+  description: |
+    Exclui definitivamente um modelo de impressão de estoque.
+    O modelo de identificador 1 não pode ser excluído: a resposta é HTTP 400 com `It is not allowed|remove this record`; para tirá-lo de uso, desative-o com `/controllrctl/stock_tpl/update`.
+    Nenhum equipamento fica ligado ao modelo, que é escolhido a cada impressão; uma impressão pedida depois com o modelo excluído responde 404.
+    Devolve o identificador e o nome do modelo excluído em `results[0]`; quando `tpl_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_tpl/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tpl_pk:
+              type: number
+              description: Modelo a excluir; não pode ser 1.
+              example: 3
+          required:
+            - tpl_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando o modelo foi excluído, 0 quando `tpl_pk` não existe.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tpl_pk:
+                      type: number
+                      description: Identificador do modelo excluído.
+                    tpl_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - tpl_pk: 3
+                tpl_name: Etiqueta 50x30
+    '400':
+      description: Parâmetros inválidos, ou tentativa de excluir o modelo 1
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tpl_pk
+                msg: It is not allowed|remove this record
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

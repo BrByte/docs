@@ -1,0 +1,177 @@
+post:
+  tags:
+    - CPE
+  operationId: aaaCtlCpeListLocation
+  summary: Listar CPEs com localização
+  description: |
+    Lista as CPEs não excluídas de contratos não excluídos cujo endereço de instalação tem latitude e longitude, para exibir num mapa.
+    Cada CPE vem com plano, NAS, ponto de distribuição, cliente, contrato e o endereço com as coordenadas.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+    A ordem da lista não é garantida: `sort` e `dir` não têm efeito.
+    Não há restrição por escritório: um operador vinculado a escritórios vê as CPEs de todos.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/cpe/list_location`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"nas_pk","oper":5,"value":2}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 500
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de CPEs que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    cpe_pk:
+                      type: number
+                    cpe_username:
+                      type: string
+                    cpe_circuit_id:
+                      type: string
+                    cpe_status:
+                      type: number
+                      description: |
+                        `1` - ativa.
+                        `0` - desativada.
+                    cpe_sessions:
+                      type: number
+                      description: Quantidade de sessões ativas.
+                    plan_pk:
+                      type: number
+                    plan_name:
+                      type: string
+                    nas_pk:
+                      type: number
+                    nas_name:
+                      type: string
+                    nas_addr:
+                      type: string
+                    dp_pk:
+                      type: number
+                      description: Ponto de distribuição.
+                    cpe_dp_port:
+                      type: number
+                    dp_name:
+                      type: string
+                    dp_id:
+                      type: string
+                    ds_pk:
+                      type: number
+                      description: Setor de distribuição do ponto de distribuição.
+                    client_pk:
+                      type: number
+                    client_complete_name:
+                      type: string
+                    contract_pk:
+                      type: number
+                    contract_number:
+                      type: number
+                    contract_amount:
+                      type: number
+                    contract_pay_day:
+                      type: number
+                    contract_status:
+                      type: number
+                      description: |
+                        `0` - Desativado.
+                        `1` - Ativado.
+                        `2` - Alertado.
+                        `3` - Pendente.
+                        `4` - Bloqueado.
+                        `5` - Cancelado.
+                    contract_deleted:
+                      type: boolean
+                    offices_pk:
+                      type: number
+                      description: Escritório do contrato.
+                    address_pk:
+                      type: number
+                    address:
+                      type: string
+                    address_number:
+                      type: string
+                    address_neighborhood:
+                      type: string
+                    address_zipcode:
+                      type: string
+                    address_province:
+                      type: string
+                    address_state:
+                      type: string
+                    address_completation:
+                      type: string
+                    address_latitude:
+                      type: number
+                    address_longitude:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - cpe_pk: 812
+                cpe_username: cliente.exemplo
+                cpe_circuit_id: olt1/0/1/5
+                cpe_status: 1
+                cpe_sessions: 1
+                plan_pk: 5
+                plan_name: Fibra 300M
+                nas_pk: 2
+                nas_name: Concentrador Centro
+                nas_addr: 10.0.0.1
+                dp_pk: 7
+                cpe_dp_port: 4
+                dp_name: CTO-01
+                dp_id: CTO-01
+                ds_pk: 3
+                client_pk: 120
+                client_complete_name: Cliente Exemplo
+                contract_pk: 340
+                contract_number: 1021
+                contract_amount: 99.9
+                contract_pay_day: 10
+                contract_status: 1
+                contract_deleted: false
+                offices_pk: 1
+                address_pk: 410
+                address: Rua Exemplo
+                address_number: '100'
+                address_neighborhood: Centro
+                address_zipcode: 00000-000
+                address_province: Cidade Exemplo
+                address_state: SP
+                address_completation: ''
+                address_latitude: -23.5
+                address_longitude: -46.6
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

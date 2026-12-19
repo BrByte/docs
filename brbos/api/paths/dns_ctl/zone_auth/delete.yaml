@@ -1,0 +1,57 @@
+post:
+  tags:
+    - Auth Zone
+  summary: Deletar
+  description: |
+    Remove uma zona autoritativa do sistema, junto com seus registros.
+    Se a zona estiver ligada a um HUB, ela também é retirada do cliente HUB.
+    Salva a configuração e agenda o reload do Unbound.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_auth/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name
+          properties:
+            zone_name:
+              type: string
+              minLength: 1
+              maxLength: 511
+              description: Nome da zona a remover. O ponto final é opcional.
+              example: example.com.
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    400:
+      description: Erro de validação ou falha na operação
+      content:
+        application/json:
+          examples:
+            validacao:
+              summary: Zona não encontrada
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Not Found
+                code: 3
+            falha:
+              summary: Falha na operação
+              value:
+                success: false
+                code: 3
+                message: Application Failure

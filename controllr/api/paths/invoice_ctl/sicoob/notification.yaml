@@ -1,0 +1,156 @@
+post:
+  tags:
+    - Webhooks de Pagamento
+  operationId: invoiceCtlSicoobNotification
+  summary: Receber notificação de pagamento do Sicoob
+  description: |
+    Recebe as notificações (webhooks) que o Sicoob envia sobre boletos e PIX.
+    É o endereço cadastrado no Sicoob por `/invoice_ctl/bank/webhook`, `/service/sicoob/notification?bank_pk=<conta>`: não é feito para ser chamado por integradores.
+
+    O Sicoob envia um objeto JSON em um destes formatos:
+    - validação do cadastro: `{"idWebhook": <n>, "validacaoWebhook": true}`, que é registrada já como conferida e não baixa nada;
+    - PIX: a lista `pix`, com `txid` e `endToEndId` de cada pagamento;
+    - movimento de boleto: `idWebhook`, `tipoMovimento` (7 = pagamento) e o objeto `dados`, com `numeroIdentificadorBaixa`, `nossoNumero` e `seuNumero` (o número da fatura).
+    O sistema não verifica assinatura nem a origem da chamada: toda notificação nesses formatos é registrada.
+
+    Nada é baixado com base no corpo recebido: em alguns segundos o sistema consulta o Sicoob, com as credenciais da conta, e age conforme a resposta.
+    Boleto: o boleto do `nossoNumero` é consultado; a fatura é a indicada pelo Sicoob em `seuNumero`.
+    Situação `Liquidado` baixa a fatura com o valor pago e a data do histórico de liquidação; `Baixado` passa o registro da cobrança no gateway a cancelado, sem cancelar a fatura.
+    Com a opção da conta de baixar boletos agendados ligada, um boleto ainda `Em Aberto` é conferido nas solicitações do webhook no Sicoob daquele dia; sem ela, outras situações são registradas como erro.
+    PIX: a cobrança `txid` é consultada; `CONCLUIDA` baixa a fatura da conta ligada a essa cobrança com o valor e o horário do PIX.
+    A baixa só vale para uma fatura emitida pela mesma conta e ainda sem pagamento; se o valor pago for menor que o da fatura, a diferença é lançada como desconto.
+    Sem `bank_pk`, a notificação é atribuída à conta da fatura indicada e, sem fatura, à primeira conta Sicoob carregada; com mais de uma conta Sicoob, cadastre o endereço com `bank_pk`.
+    Cada notificação e o resultado da consulta aparecem em `/invoice_ctl/invoice_notice/list`.
+
+    Boleto e validação respondem 200 com `{"success": true, "total": 0, "results": []}`; PIX responde 200 com o número da primeira notificação gravada em `results[0].notice_pk`.
+    Uma notificação com o mesmo identificador de outra ainda não processada não é gravada e recebe 200 com `success: false`.
+    Responde HTTP 400 sem corpo, com a linha de status `400 Json Invalid`, quando o corpo não é um objeto JSON ou não está em nenhum desses formatos.
+
+    **Acesso:** pública, sem login.
+  security: []
+  parameters:
+    - name: bank_pk
+      in: query
+      required: false
+      description: Conta bancária (Sicoob) a que a notificação pertence.
+      schema:
+        type: number
+      example: 42
+    - name: invoice_pk
+      in: query
+      required: false
+      description: Fatura a que a notificação PIX se refere; só é lida em notificações PIX.
+      schema:
+        type: number
+      example: 224
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            validacaoWebhook:
+              type: boolean
+              description: Verdadeiro na validação do cadastro do webhook.
+              example: false
+            idWebhook:
+              type: number
+              description: Identificador do webhook no Sicoob.
+              example: 2230
+            tipoMovimento:
+              type: number
+              description: Tipo do movimento do boleto; `7` é pagamento. Obrigatório, maior que zero, em movimento de boleto.
+              example: 7
+            pix:
+              type: array
+              description: Pagamentos PIX; quando presente, o corpo é tratado como notificação PIX.
+              items:
+                type: object
+                properties:
+                  txid:
+                    type: string
+                    description: Identificador da cobrança PIX; obrigatório em cada item.
+                    example: '0000278f000000000000320035003000'
+                  endToEndId:
+                    type: string
+                    description: Identificador do pagamento PIX.
+                    example: E00000000202601151200000000000000
+            dados:
+              type: object
+              description: Dados do boleto; obrigatório em movimento de boleto.
+              properties:
+                numeroIdentificadorBaixa:
+                  type: string
+                  description: Identificador da baixa no Sicoob.
+                  example: '1729648921'
+                nossoNumero:
+                  type: string
+                  description: Nosso número do boleto.
+                  example: '0000000234'
+                seuNumero:
+                  type: string
+                  description: Número da fatura no sistema.
+                  example: '224'
+                valorPagamento:
+                  type: number
+                  description: Valor pago.
+                  example: 225
+        example:
+          idWebhook: 2230
+          tipoMovimento: 7
+          dados:
+            numeroIdentificadorBaixa: '1729648921'
+            nossoNumero: '0000000234'
+            seuNumero: '224'
+            valorPagamento: 225
+  responses:
+    '200':
+      description: Notificação gravada.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    notice_pk:
+                      type: number
+                      description: Número da notificação gravada (só em PIX).
+          examples:
+            boleto:
+              summary: Movimento de boleto ou validação
+              value:
+                success: true
+                total: 0
+                results: []
+            pix:
+              summary: Notificação PIX
+              value:
+                success: true
+                total: 1
+                results:
+                  - notice_pk: 5120
+    '400':
+      description: Corpo não é um objeto JSON nos formatos aceitos (sem corpo, linha de status `400 Json Invalid`), ou valor recusado pelo banco de dados.
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '22P02'
+    default:
+      description: Falha de banco de dados.
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 'FAILURE: DataBase Connection'

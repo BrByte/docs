@@ -1,0 +1,8 @@
+type: object
+properties:
+  success:
+    type: boolean
+  code:
+    type: number
+  message:
+    type: string

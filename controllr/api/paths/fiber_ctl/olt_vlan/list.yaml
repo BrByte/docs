@@ -1,0 +1,137 @@
+post:
+  tags:
+    - OLT
+  operationId: fiberCtlOltVlanList
+  summary: Listar as VLANs das OLTs
+  description: |
+    Lista as VLANs lidas das próprias OLTs, de todas ou de uma só.
+    Não é um cadastro do Controllr: as VLANs vêm da última leitura de cada equipamento, e uma OLT desconectada continua com a lista da leitura anterior.
+    Só algumas OLTs informam VLANs: as ZTE e V-Solution conectadas diretamente e as trazidas do gerenciador de fibra SmartOLT.
+    Os campos que o equipamento não informa vêm vazios ou com `---`.
+
+    Sem `olt_pk`, ou com 0, lista as VLANs de todas as OLTs.
+    Com `olt_pk` só encontra OLTs cadastradas no Controllr; uma OLT inexistente responde 400 com a mensagem `FAILURE: Olt PK [N] not found`.
+    As VLANs das OLTs de gerenciador de fibra só aparecem na lista de todas, com `olt_pk` 0 e o identificador da OLT no gerenciador em `external_pk`.
+    A busca por `search_term` e `search_value` não funciona com os campos da resposta: com `search_value` preenchido a lista volta vazia.
+    Pagine com `start` e `limit`; `total` é a quantidade antes da paginação.
+    O campo `olt_name` não traz o nome da OLT, e sim um número sem significado; use `olt_pk` ou `external_pk` com `/fiber_ctl/olt/list`.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/olt_vlan/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            olt_pk:
+              type: number
+              description: OLT cujas VLANs listar. Ausente ou 0 lista as de todas.
+              example: 3
+            search_term:
+              type: string
+              description: Não use. Com `search_value` preenchido, qualquer campo devolve a lista vazia.
+              example: olt_vlan_name
+            search_value:
+              type: string
+              description: Não use; veja `search_term`.
+              example: ''
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+            sort:
+              type: string
+              enum:
+                - olt_vlan_pk
+                - olt_vlan_name
+              description: Campo da resposta pelo qual ordenar.
+              example: olt_vlan_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de VLANs, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    olt_vlan_pk:
+                      type: number
+                      description: Identificador da VLAN na leitura; nas OLTs ZTE é 0, nas de gerenciador é o identificador no gerenciador.
+                    olt_pk:
+                      type: number
+                      description: OLT da VLAN; 0 nas OLTs de gerenciador de fibra. Vem duas vezes no objeto, com o mesmo valor.
+                    olt_name:
+                      type: number
+                      description: Número sem significado; não é o nome da OLT.
+                    external_pk:
+                      type: number
+                      description: Identificador da OLT no gerenciador de fibra; 0 nas OLTs cadastradas no Controllr.
+                    olt_vlan_name:
+                      type: string
+                      description: Nome ou descrição da VLAN no equipamento.
+                    olt_vlan_scope:
+                      type: string
+                      description: Escopo da VLAN, informado pelo gerenciador de fibra.
+                    olt_vlan_vlan:
+                      type: number
+                      description: Número da VLAN.
+                    olt_vlan_mac:
+                      type: string
+                      description: Endereço MAC da interface da VLAN, quando o equipamento informa.
+                    olt_vlan_ipv4:
+                      type: string
+                      description: Endereço IPv4 da interface da VLAN, quando o equipamento informa.
+                    olt_vlan_ipv6:
+                      type: string
+                      description: Endereço IPv6 da interface da VLAN, quando o equipamento informa.
+          example:
+            success: true
+            total: 1
+            results:
+              - olt_vlan_pk: 0
+                olt_pk: 3
+                olt_name: 140737488347136
+                external_pk: 0
+                olt_vlan_name: CLIENTES-PPPOE
+                olt_vlan_scope: ''
+                olt_vlan_vlan: 199
+                olt_vlan_mac: ''
+                olt_vlan_ipv4: ''
+                olt_vlan_ipv6: ''
+    '400':
+      description: OLT não encontrada
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 'FAILURE: Olt PK [99] not found'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,128 @@
+post:
+  tags:
+    - Sessões Online
+  operationId: aaaCtlSessionOnlineDisconnectFilter
+  summary: Desconectar sessões online por filtro
+  description: |
+    Derruba de uma vez todas as sessões que atendem aos filtros.
+    Aceita os mesmos filtros e a mesma busca de [Listar sessões online](#post-/aaa_ctl/session_online/list): use a listagem com os mesmos valores para conferir antes quais sessões serão atingidas.
+    Devolve só `success`, sem dizer quantas sessões foram marcadas.
+
+    **Sem nenhum filtro e sem busca, todas as sessões são desconectadas.**
+    Um `filter_*` com valor não numérico é ignorado sem erro, o que pode ampliar o alcance em vez de recusar o pedido.
+    As sessões são só marcadas para desconexão: cada uma cai na sua próxima verificação periódica, então a queda pode demorar e não acontece para todas ao mesmo tempo.
+    Ao contrário de [Desconectar sessão online](#post-/aaa_ctl/session_online/disconnect), não recusa sessões já encerradas ou sem NAS, e a ação não fica no log de auditoria.
+    Com `session_key` de exatamente 32 caracteres, nada é desconectado: a resposta traz os dados dessa sessão, no formato de [Listar sessões online](#post-/aaa_ctl/session_online/list).
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/session_online/disconnect_filter`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            session_key:
+              type: string
+              minLength: 32
+              maxLength: 32
+              description: Chave de uma sessão; com ela, a resposta traz os dados dessa sessão e nada é desconectado.
+              example: 3f9a1c0d5b7e4a2f8c6d0e1b2a3c4d5e
+            filter_nas_pk:
+              type: number
+              description: Só sessões deste NAS.
+              example: 1
+            filter_cpe_pk:
+              type: number
+              description: Só sessões desta CPE.
+              example: 25
+            filter_session_status:
+              type: number
+              enum: [0, 1, 2, 3, 4, 5, 6, 7, 8]
+              description: Só sessões nesta situação de autenticação; os valores estão em `session_status` de [Listar sessões online](#post-/aaa_ctl/session_online/list).
+              example: 2
+            filter_is_auth:
+              type: number
+              enum: [0, 1]
+              description: '`1` só sessões autenticadas; `0` só as não autenticadas.'
+              example: 1
+            filter_terminated:
+              type: number
+              enum: [0, 1]
+              description: '`1` só sessões encerradas; `0` só as não encerradas.'
+              example: 0
+            filter_expired:
+              type: number
+              enum: [0, 1]
+              description: '`1` só sessões expiradas, sem atualização do NAS no prazo; `0` só as não expiradas.'
+              example: 0
+            filter_was_terminated:
+              type: number
+              enum: [0, 1]
+              description: '`1` só sessões que já tiveram o encerramento processado; `0` só as demais.'
+              example: 0
+            filter_closed:
+              type: number
+              enum: [0, 1]
+              description: '`1` só sessões fechadas; `0` só as abertas.'
+              example: 0
+            filter_service:
+              type: number
+              enum: [0, 1]
+              description: |
+                Dono da sessão.
+                `0` - só sessões de CPE (clientes).
+                `1` - só sessões de funcionários.
+              example: 0
+            filter_contract_status:
+              type: number
+              minimum: 0
+              description: |
+                Só sessões cujo contrato está numa das situações marcadas, somando os valores: `1` Desativado, `2` Ativado, `4` Alertado, `8` Pendente, `16` Bloqueado, `32` Cancelado.
+                Por exemplo, `48` atinge os contratos bloqueados e os cancelados. Sessões sem CPE ficam de fora. 0 não filtra.
+              example: 48
+            filter_cpe_status:
+              type: number
+              enum: [0, 1]
+              description: |
+                `1` - só sessões de CPE habilitada.
+                `0` - só sessões de CPE desabilitada ou sem CPE.
+              example: 0
+            search_term:
+              type: string
+              enum:
+                - session_username
+                - session_callingid
+                - session_calledid
+                - session_circuit_id
+                - session_v4_ip
+                - session_v6_px
+                - session_v6_pd
+                - session_nas_port_id
+                - nas_name
+                - cpe_pk
+              description: Campo em que procurar `search_value`; os campos são os de [Listar sessões online](#post-/aaa_ctl/session_online/list). Só vale junto com `search_value`.
+              example: session_nas_port_id
+            search_value:
+              type: string
+              description: Texto procurado, em qualquer parte do campo escolhido em `search_term`; para `cpe_pk`, o número da CPE.
+              example: vlan100
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

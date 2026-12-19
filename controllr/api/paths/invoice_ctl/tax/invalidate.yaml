@@ -1,0 +1,113 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxInvalidate
+  summary: Inutilizar a numeração de NF-e na SEFAZ
+  description: |
+    Pede à SEFAZ a inutilização do número de NF-e (modelo 55) que não chegou a ser autorizada, como uma nota rejeitada ou com falha na criação.
+    A inutilização informa à SEFAZ que aquele número não será usado, e vale só para emissores de NF-e por API.
+    A nota passa para `12` (inutilização aguardando) e o serviço de notas, logo depois e fora desta chamada, envia o pedido à SEFAZ com `tax_reason` como justificativa.
+    Quando a SEFAZ homologa, a nota passa para `13` (inutilizada); quando recusa, para `14` (inutilização - falha), com o motivo em `tax_error`.
+    Para notas de outros emissores, ou sem número, nada é enviado e a nota passa direto para `14`.
+    Uma nota já inutilizada continua `13`.
+
+    Não use com nota autorizada (situação `2`): o número dela já foi usado e a SEFAZ recusa a inutilização; para anular uma nota autorizada use `/invoice_ctl/tax/delete`.
+    Uma nota alterada há menos de 5 minutos é ignorada sem erro e não aparece em `results`; espere e chame de novo.
+    Uma nota que o serviço está processando agora é recusada com o erro `This tax [N] is busy`, e nada é alterado.
+    Uma nota que já entrou em uma remessa é recusada com o erro `Remittance already generated`, e nenhuma nota da lista é alterada.
+
+    A SEFAZ exige justificativa de 15 a 255 caracteres; sem `tax_reason`, o pedido sai com a justificativa "Cadastro Invalido".
+    Devolve em `results` as notas alteradas, com todos os campos, como em `/invoice_ctl/tax/list` (sem os dados do emissor, da remessa e da fatura).
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax/invalidate`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tax_pk:
+              type: string
+              description: Notas de NF-e a inutilizar, como em `/invoice_ctl/tax/list`; um PK ou vários separados por vírgula, sem espaços.
+              example: '27850'
+            tax_reason:
+              type: string
+              minLength: 3
+              description: |
+                Justificativa da inutilização, enviada à SEFAZ.
+                Precisa ter de 15 a 255 caracteres, senão a SEFAZ recusa.
+                Ausente, a justificativa gravada na nota não muda.
+              example: Numeração não utilizada por falha na emissão
+          required:
+            - tax_pk
+  responses:
+    '200':
+      description: |
+        OK.
+        Nota em remessa ou substituída responde `success: false` com `code: 3` e o erro em `errors`.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: As notas alteradas, com todos os campos; os principais estão abaixo.
+                items:
+                  type: object
+                  properties:
+                    tax_pk:
+                      type: number
+                    tax_number:
+                      type:
+                        - number
+                        - 'null'
+                    tax_serie:
+                      type: number
+                    tax_model:
+                      type: number
+                    tax_status:
+                      type: number
+                      description: '`12` quando a inutilização será enviada à SEFAZ; `13` quando já estava inutilizada; `14` quando nada pôde ser enviado.'
+                    tax_reason:
+                      type:
+                        - string
+                        - 'null'
+                    tax_issuer_pk:
+                      type: number
+                    invoice_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - tax_pk: 27850
+                tax_number: 1051
+                tax_serie: 1
+                tax_model: 55
+                tax_status: 12
+                tax_reason: Numeração não utilizada por falha na emissão
+                tax_issuer_pk: 4
+                invoice_pk: 1210
+    '400':
+      description: Parâmetro ausente ou inválido, ou nota em processamento.
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tax_reason
+                msg: Invalid Value Size|2|Min:3
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

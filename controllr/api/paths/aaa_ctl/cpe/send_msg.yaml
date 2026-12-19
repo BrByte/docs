@@ -1,0 +1,75 @@
+post:
+  tags:
+    - CPE
+  operationId: aaaCtlCpeSendMsg
+  summary: Enviar mensagem aos clientes das CPEs
+  description: |
+    Enfileira uma mensagem para o cliente de cada CPE informada, usando um disparo em massa de mensagens já cadastrado como modelo.
+    As mensagens não saem na hora: entram na fila de envio e são enviadas depois pelo serviço de mensagens, pelo canal configurado no disparo.
+    Recebem a mensagem os telefones ativos e não vazios do cliente marcados como "SMS - Marketing"; um cliente com mais de um telefone, ou com mais de uma CPE na lista, recebe mais de uma mensagem.
+    `cpe_pk` aceita várias CPEs separadas por vírgula; um valor que não é número recusa o pedido inteiro.
+    Devolve em `results[0].return_value` a quantidade de mensagens enfileiradas.
+    Um disparo inexistente responde `success: false` com `Bulk|Invalid|<bulk_pk>` em `bulk_pk`.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/cpe/send_msg`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bulk_pk:
+              type: number
+              description: Disparo em massa de mensagens usado como modelo.
+              example: 4
+            cpe_pk:
+              type: string
+              minLength: 1
+              description: Identificadores das CPEs, separados por vírgula e sem espaços.
+              example: 812,813
+          required:
+            - bulk_pk
+            - cpe_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    return_value:
+                      type: number
+                      description: Quantidade de mensagens enfileiradas.
+          example:
+            success: true
+            total: 1
+            results:
+              - return_value: 2
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: cpe_pk
+                msg: Invalid ID [abc]
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

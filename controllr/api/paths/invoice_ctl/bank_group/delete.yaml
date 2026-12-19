@@ -1,0 +1,104 @@
+post:
+  tags:
+    - Grupos da Forma de Pagamento
+  operationId: invoiceCtlBankGroupDelete
+  summary: Excluir a liberação de forma de pagamento para um perfil
+  description: |
+    Exclui definitivamente uma ligação entre forma de pagamento e perfil de acesso da área do cliente.
+    Depois disso os clientes do perfil deixam de ver essa forma de pagamento na área do cliente.
+    Devolve a ligação excluída em `results[0]`; quando `bank_group_pk` não existe, `results` vem vazio e `total` é 0.
+    Para apenas suspender a ligação, use `/invoice_ctl/bank_group/update` com `bank_group_status` igual a `0`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bank_group/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bank_group_pk:
+              type: number
+              minimum: 1
+              description: Ligação a excluir.
+              example: 4
+          required:
+            - bank_group_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: A ligação excluída, com os campos próprios de `/invoice_ctl/bank_group/list`.
+                items:
+                  type: object
+                  properties:
+                    bank_group_pk:
+                      type: number
+                    bank_group_date_cad:
+                      type: string
+                      description: Data e hora do cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    bank_group_date_edt:
+                      type: string
+                      description: Data e hora do cadastro; não muda quando a ligação é alterada.
+                    bank_group_status:
+                      type: number
+                      description: '`1` ativa, `0` inativa; uma ligação inativa não libera nada para o perfil.'
+                    bank_group_billet:
+                      type: boolean
+                      description: Libera o boleto para o perfil.
+                    bank_group_card:
+                      type: boolean
+                      description: Libera o cartão para o perfil.
+                    bank_group_pix:
+                      type: boolean
+                      description: Libera o Pix para o perfil.
+                    bank_group_checkout:
+                      type: boolean
+                      description: Libera a página de pagamento (checkout) para o perfil.
+                    bank_account_pk:
+                      type: number
+                      description: Forma de pagamento.
+                    group_pk:
+                      type: number
+                      description: Perfil de acesso da área do cliente.
+          example:
+            success: true
+            total: 1
+            results:
+              - bank_group_pk: 4
+                bank_group_date_cad: '2026-03-10 14:22:05'
+                bank_group_date_edt: '2026-03-10 14:22:05'
+                bank_group_status: 1
+                bank_group_billet: true
+                bank_group_card: false
+                bank_group_pix: true
+                bank_group_checkout: false
+                bank_account_pk: 35
+                group_pk: 2
+    '400':
+      description: Parâmetros inválidos; aqui o erro vem com `code` 3
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: bank_group_pk
+                msg: Required Field
+            code: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

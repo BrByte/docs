@@ -1,0 +1,319 @@
+post:
+  tags:
+    - Cobranças
+  operationId: invoiceCtlInvoicePrintBillet
+  summary: Consultar os dados do boleto das faturas
+  description: |
+    Devolve, em JSON, todos os dados para montar o boleto de uma ou mais faturas: a fatura, os itens, o cliente com documentos, endereços, telefones e e-mails, o contrato, o escritório da forma de pagamento e os dados de boleto da forma de pagamento (agência, conta, convênio, carteira, instruções, demonstrativo, protesto e baixa).
+    Não devolve o boleto pronto; para o documento em HTML use `/invoice_ctl/invoice/print_layout`.
+    `invoice_pk` aceita uma lista; vem uma linha por fatura encontrada, e um número inexistente simplesmente não vem.
+    Faturas excluídas também vêm, com `invoice_deleted` verdadeiro; uma fatura paga vem com `invoice_date_credit` preenchido.
+    Valores com casas decimais vêm como texto.
+
+    Na área administrativa, um operador vinculado a escritórios recebe só faturas de contratos desses escritórios.
+    `user_username` traz o login do operador.
+
+    Na área do cliente, vêm só faturas do cliente logado; pedir a fatura de outro cliente devolve `total` 0.
+    `user_username` traz o login do cliente, e `client_phones` e `client_emails` trazem só os números e endereços.
+    Faturas que o provedor escondeu do cliente na área do cliente também vêm.
+
+    **Acesso:** área administrativa e área do cliente; permissão `invoice_ctl/invoice/print_billet`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_pk:
+              type: string
+              minLength: 1
+              description: Faturas, números separados por vírgula.
+              example: 1201,1202
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros. Só na área administrativa.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: invoice_date_due
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+          required:
+            - invoice_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de faturas encontradas, sem a paginação.
+              results:
+                type: array
+                description: Uma linha por fatura; só os campos principais estão listados, a resposta traz também todos os campos do contrato e os demais dados de boleto da forma de pagamento.
+                items:
+                  type: object
+                  properties:
+                    user_username:
+                      type: string
+                      description: Login de quem pediu, operador ou cliente.
+                    invoice_pk:
+                      type: number
+                      description: Número da fatura.
+                    invoice_date_due:
+                      type: string
+                      description: Vencimento, `AAAA-MM-DD`.
+                    invoice_date_credit:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data do pagamento, `AAAA-MM-DD HH:MM:SS`; nula se a fatura está em aberto.
+                    invoice_date_document:
+                      type: string
+                      description: Emissão, `AAAA-MM-DD HH:MM:SS`.
+                    invoice_amount_document:
+                      type: string
+                      description: Valor da fatura, em reais.
+                    invoice_amount_paid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor pago, em reais.
+                    invoice_type:
+                      type: number
+                      enum: [0, 1, 2, 3]
+                      description: |
+                        Tipo da fatura.
+                        `0` - Contratual.
+                        `1` - Avulsa.
+                        `2` - Suporte.
+                        `3` - Venda.
+                    invoice_barcode:
+                      type:
+                        - string
+                        - 'null'
+                      description: Linha digitável do boleto.
+                    invoice_nosso_num:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nosso número; nulo enquanto a fatura não foi liberada.
+                    invoice_deleted:
+                      type: boolean
+                      description: Se a fatura foi excluída.
+                    invoice_gn_link:
+                      type:
+                        - string
+                        - 'null'
+                      description: Link da cobrança na instituição, quando houver.
+                    invoice_gn_key:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificador da cobrança na instituição.
+                    invoice_gn_charge_id:
+                      type:
+                        - number
+                        - 'null'
+                      description: Número da cobrança na instituição.
+                    invoice_schedule_status:
+                      type: number
+                      description: Situação de registro na instituição; veja `/invoice_ctl/invoice/list_mem`.
+                    invoice_proportional:
+                      type: boolean
+                      description: Se a fatura é proporcional.
+                    invoice_rate_fine:
+                      type: string
+                      description: Multa por atraso, em %.
+                    invoice_rate_interest:
+                      type: string
+                      description: Juros por atraso, em % ao dia.
+                    invoice_discount_due_amount:
+                      type: string
+                      description: Desconto para pagamento até o vencimento, em reais.
+                    invoice_due_payment_limit:
+                      type: number
+                      description: Dias após o vencimento em que o boleto ainda pode ser pago.
+                    invoice_agency_recipient:
+                      type:
+                        - string
+                        - 'null'
+                      description: Agência e código do beneficiário devolvidos pelo banco.
+                    invoice_wallet:
+                      type:
+                        - string
+                        - 'null'
+                      description: Carteira devolvida pelo banco.
+                    invoice_nossonum_billet:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nosso número como impresso no boleto.
+                    invoice_qrcode:
+                      type:
+                        - string
+                        - 'null'
+                      description: PIX copia e cola.
+                    invoice_qrcode_image:
+                      type:
+                        - string
+                        - 'null'
+                      description: Imagem do QR code PIX, PNG em base64.
+                    invoice_details:
+                      type: string
+                      description: Itens da fatura no formato `valor;nome`, separados por `|`.
+                    invoice_date_now:
+                      type: string
+                      description: Data de hoje no servidor, `AAAA-MM-DD`.
+                    cli_addr_address:
+                      type:
+                        - string
+                        - 'null'
+                      description: Endereço principal do cliente; os demais campos `cli_addr_*` trazem número, bairro, CEP, CEP formatado, cidade, estado e complemento.
+                    ctt_addr_address:
+                      type:
+                        - string
+                        - 'null'
+                      description: Endereço do contrato; os demais campos `ctt_addr_*` seguem o mesmo padrão.
+                    client_phones:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefones do cliente, separados por vírgula.
+                    client_emails:
+                      type:
+                        - string
+                        - 'null'
+                      description: E-mails do cliente, separados por vírgula; na área administrativa cada um vem como `identificação#-#endereço`.
+                    contract_number:
+                      type: number
+                      description: Número do contrato; os demais campos do contrato também vêm.
+                    offices_corporatename:
+                      type:
+                        - string
+                        - 'null'
+                      description: Razão social do escritório da forma de pagamento; vêm também nome, CNPJ, inscrição estadual, contato e endereço do escritório (`offices_*`).
+                    offices_cnpj:
+                      type:
+                        - string
+                        - 'null'
+                    offices_city_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome da cidade do escritório.
+                    bank_account_pk:
+                      type: number
+                      description: Forma de pagamento da fatura.
+                    bank_account_code:
+                      type: string
+                      description: Código do banco ou do gateway.
+                    bank_account_identification:
+                      type: string
+                      description: Nome da forma de pagamento.
+                    bank_account_agency:
+                      type: string
+                    bank_account_account:
+                      type: string
+                    bank_account_wallet_num:
+                      type: string
+                      description: Carteira.
+                    bank_account_instructions1:
+                      type: string
+                      description: Primeira linha de instruções do boleto; vêm `bank_account_instructions1` a `4` e `bank_account_demonstrative1` a `3`.
+                    client_complete_name:
+                      type: string
+                    client_doc1:
+                      type: string
+                      description: CPF ou CNPJ do cliente.
+                    client_doc2:
+                      type: string
+                      description: RG ou inscrição estadual do cliente.
+                    contract_items:
+                      type:
+                        - string
+                        - 'null'
+                      description: Uso interno; normalmente nulo.
+          example:
+            success: true
+            total: 1
+            results:
+              - user_username: operador
+                invoice_pk: 1201
+                invoice_date_due: '2026-07-10'
+                invoice_date_credit: null
+                invoice_date_document: '2026-07-01 00:00:00'
+                invoice_amount_document: '99.90'
+                invoice_amount_paid: null
+                invoice_type: 0
+                invoice_barcode: '00190000090000000000000000000000000000000009990'
+                invoice_nosso_num: '000000000001201'
+                invoice_deleted: false
+                invoice_gn_link: null
+                invoice_gn_key: null
+                invoice_gn_charge_id: null
+                invoice_schedule_status: 2
+                invoice_proportional: false
+                invoice_rate_fine: '2.00'
+                invoice_rate_interest: '0.033'
+                invoice_discount_due_amount: '0'
+                invoice_due_payment_limit: 0
+                invoice_agency_recipient: null
+                invoice_wallet: null
+                invoice_nossonum_billet: null
+                invoice_qrcode: 00020126580014br.gov.bcb.pix...
+                invoice_qrcode_image: iVBORw0KGgo...
+                invoice_details: 99.90;Plano Internet 300M
+                invoice_date_now: '2026-07-05'
+                cli_addr_address: Rua Exemplo
+                ctt_addr_address: Rua Exemplo
+                client_phones: '11900000000'
+                client_emails: Principal#-#cliente@example.com
+                contract_number: 21
+                offices_corporatename: Provedor Exemplo Ltda
+                offices_cnpj: '00000000000000'
+                offices_city_name: São Paulo
+                bank_account_pk: 4
+                bank_account_code: '001'
+                bank_account_identification: Banco Exemplo
+                bank_account_agency: '0000'
+                bank_account_account: '00000'
+                bank_account_wallet_num: '17'
+                bank_account_instructions1: Não receber após 30 dias do vencimento
+                client_complete_name: Cliente Exemplo
+                client_doc1: '00000000000'
+                client_doc2: ''
+                contract_items: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: invoice_pk
+                msg: Invalid ID [abc]
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,100 @@
+post:
+  tags:
+    - Mensageria - Mensagens
+  operationId: msgCtlMessengerMsgListMem
+  summary: Listar a fila de envio dos canais
+  description: |
+    Lista as mensagens que o serviço está enviando agora, já tiradas da fila pelos canais e ainda sem resposta final do provedor.
+    Filtre pelo canal com `api_pk`, pela campanha com `bulk_pk` e por um campo com o par `search_term` e `search_value`; `where` não é aceito.
+    `search_term` aceita `msg_pk`, que compara o número, e `msg_to_addr` ou `msg_to_name`, que procuram o texto em qualquer parte do destino ou do nome; outro nome começado por `msg_` não filtra e qualquer outro esvazia a lista.
+    Pagine com `start` e `limit`; a ordenação não é aplicada.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            api_pk:
+              type: number
+              description: Só as mensagens deste canal. Valor inválido é ignorado.
+              example: 3
+            bulk_pk:
+              type: number
+              description: Só as mensagens desta campanha. Valor inválido é ignorado.
+              example: 2
+            search_term:
+              type: string
+              enum:
+                - msg_pk
+                - msg_to_addr
+                - msg_to_name
+              description: Campo pelo qual filtrar com `search_value`.
+              example: msg_to_addr
+            search_value:
+              type: string
+              description: Valor procurado no campo de `search_term`.
+              example: '551190000'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de mensagens que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    msg_pk:
+                      type: number
+                      description: Identificador da mensagem.
+                    msg_to_ref:
+                      type: string
+                      description: Destino.
+                    msg_to_name:
+                      type: string
+                      description: Nome do destinatário.
+                    msg_sent:
+                      type: boolean
+                      description: Se a chamada ao provedor está em andamento.
+                    msg_destroy:
+                      type: boolean
+                      description: Se a mensagem sai da memória depois do envio.
+                    api_pk:
+                      type: number
+                      description: Canal que está enviando; ausente quando a mensagem não tem canal em memória.
+          example:
+            success: true
+            total: 1
+            results:
+              - msg_pk: 52011
+                msg_to_ref: '5511900000000'
+                msg_to_name: Cliente Exemplo
+                msg_sent: true
+                msg_destroy: false
+                api_pk: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

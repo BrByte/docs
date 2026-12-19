@@ -1,0 +1,226 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxRemCreate
+  summary: Cadastrar remessa de notas fiscais
+  description: |
+    Cria a remessa de um emissor para um mês e ano de emissão e reúne nela todas as notas do emissor emitidas naquele mês.
+    Entram as notas não excluídas e não substituídas; o modelo da remessa é copiado do emissor.
+    Só pode existir uma remessa não excluída por emissor, mês e ano: a segunda responde `success: false` com `info` `Can't create duplicated entry`.
+    Se alguma nota do emissor naquele mês ainda não foi autorizada (não está criada, atualizada, cancelada, inutilizada nem substituída), nada é criado e a resposta é `success: false` com o erro `There is invalid tax` em `tax_status`.
+
+    Para emissores Diginota API, a remessa nasce aguardando envio e é enviada em seguida ao provedor, com o ano e o mês de emissão; a situação passa a Criada ou Falha conforme a resposta, e o endereço do arquivo gerado vem em `tax_rem_url`.
+    Para os demais emissores nada é enviado à SEFAZ nem a provedor: a remessa nasce Criada e serve para baixar o pacote de arquivos ou o arquivo SPED.
+    O mês não é validado: um mês fora de 1 a 12 cria uma remessa vazia.
+    Devolve a remessa criada em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax_rem/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tax_issuer_pk:
+              type: number
+              description: Emissor das notas.
+              example: 3
+            tax_rem_ref_month:
+              type: number
+              description: Mês de emissão das notas, de 1 a 12.
+              example: 3
+            tax_rem_ref_year:
+              type: number
+              description: Ano de emissão das notas.
+              example: 2026
+            tax_rem_desc:
+              type: string
+              minLength: 3
+              maxLength: 258
+              description: Descrição da remessa.
+              example: NFCom - Março/2026
+            tax_rem_obs:
+              type: string
+              maxLength: 128
+              description: Observação.
+              example: Fechamento do mês
+          required:
+            - tax_issuer_pk
+            - tax_rem_ref_month
+            - tax_rem_ref_year
+            - tax_rem_desc
+  responses:
+    '200':
+      description: 'OK; também `success: false` quando há nota não autorizada no mês ou já existe remessa do emissor no período'
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tax_rem_pk:
+                      type: number
+                      description: Identificador da remessa.
+                    tax_rem_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição.
+                    tax_rem_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observação.
+                    tax_rem_deleted:
+                      type: boolean
+                      description: Se a remessa foi excluída.
+                    tax_rem_reason:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo informado na exclusão.
+                    tax_rem_status:
+                      type: number
+                      description: |
+                        Situação da remessa.
+                        `1` - Aguardando envio ao provedor (só emissores Diginota API).
+                        `2` - Criada.
+                        `3` - Falha no envio ao provedor; o motivo vem em `tax_rem_error` e `tax_rem_error_desc`.
+                        Os demais valores, de `0` a `9`, não são usados pelas remessas hoje.
+                    tax_rem_nf_model:
+                      type: number
+                      description: |
+                        Modelo das notas da remessa, copiado do emissor.
+                        `21` - NFSC.
+                        `22` - NFST.
+                        `51` - NFS-e.
+                        `55` - NF-e.
+                        `62` - NFCom.
+                        `99` - Fatura.
+                    tax_rem_ref_month:
+                      type: number
+                      description: Mês de referência, de 1 a 12.
+                    tax_rem_ref_year:
+                      type: number
+                      description: Ano de referência.
+                    tax_rem_date_create:
+                      type: string
+                      description: Data de criação, `AAAA-MM-DD HH:MM:SS`.
+                    tax_rem_date_generate:
+                      type:
+                        - string
+                        - 'null'
+                      description: Não é preenchida hoje.
+                    tax_rem_date_locked:
+                      type:
+                        - string
+                        - 'null'
+                      description: Não é preenchida hoje.
+                    tax_rem_date_update:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data da última alteração, regeração ou exclusão, `AAAA-MM-DD HH:MM:SS`.
+                    tax_rem_error:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código do erro devolvido pelo provedor no último envio.
+                    tax_rem_error_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Mensagem do erro devolvido pelo provedor no último envio.
+                    tax_rem_url:
+                      type:
+                        - string
+                        - 'null'
+                      description: Endereço do arquivo da remessa gerado pelo provedor (Diginota API).
+                    tax_rem_user_create:
+                      type:
+                        - string
+                        - 'null'
+                      description: Operador que criou ou regerou a remessa por último.
+                    tax_rem_user_generate:
+                      type:
+                        - string
+                        - 'null'
+                      description: Não é preenchido hoje.
+                    tax_rem_user_update:
+                      type:
+                        - string
+                        - 'null'
+                      description: Operador da última alteração ou exclusão.
+                    user_pk_create:
+                      type:
+                        - number
+                        - 'null'
+                      description: Identificador do operador em `tax_rem_user_create`.
+                    user_pk_generate:
+                      type:
+                        - number
+                        - 'null'
+                      description: Não é preenchido hoje.
+                    user_pk_update:
+                      type:
+                        - number
+                        - 'null'
+                      description: Identificador do operador em `tax_rem_user_update`.
+                    tax_issuer_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Emissor das notas da remessa.
+          example:
+            success: true
+            total: 1
+            results:
+              - tax_rem_pk: 318
+                tax_rem_desc: NFCom - Março/2026
+                tax_rem_obs: null
+                tax_rem_deleted: false
+                tax_rem_reason: ''
+                tax_rem_status: 2
+                tax_rem_nf_model: 62
+                tax_rem_ref_month: 3
+                tax_rem_ref_year: 2026
+                tax_rem_date_create: '2026-04-02 09:15:00'
+                tax_rem_date_generate: null
+                tax_rem_date_locked: null
+                tax_rem_date_update: null
+                tax_rem_error: null
+                tax_rem_error_desc: null
+                tax_rem_url: null
+                tax_rem_user_create: operador
+                tax_rem_user_generate: null
+                tax_rem_user_update: null
+                user_pk_create: 7
+                user_pk_generate: null
+                user_pk_update: null
+                tax_issuer_pk: 3
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tax_rem_desc
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

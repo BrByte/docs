@@ -1,0 +1,106 @@
+post:
+  tags:
+    - Monitoramento do NAS
+  operationId: aaaCtlNasIfaceTraffic
+  summary: Consultar o tráfego de uma interface do NAS
+  description: |
+    Devolve o tráfego de uma interface de rede de um NAS, como estava na última coleta: as taxas por segundo e os acumulados informados pelo NAS.
+    Informe o NAS em `nas_pk` e a interface em `info_id`, o valor de `iface_id` de [Listar interfaces dos NAS](#post-/aaa_ctl/nas_iface/list).
+    Chamado em intervalos, serve para desenhar o gráfico de tráfego da interface.
+    A resposta traz um único item em `results`.
+    Responde 400 quando `nas_pk` não é um NAS cadastrado.
+    Quando a interface não existe mais no NAS, responde `success: false` com código 3.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/nas_iface/traffic`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            nas_pk:
+              type: number
+              minimum: 1
+              description: NAS da interface.
+              example: 1
+            info_id:
+              type: string
+              description: Identificador da interface no NAS, o `iface_id` da listagem.
+              example: '*7'
+          required:
+            - nas_pk
+            - info_id
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    rate_byte_rx:
+                      type: number
+                      description: Taxa de recepção, em bytes por segundo.
+                    rate_byte_tx:
+                      type: number
+                      description: Taxa de transmissão, em bytes por segundo.
+                    rate_packet_rx:
+                      type: number
+                      description: Taxa de recepção, em pacotes por segundo.
+                    rate_packet_tx:
+                      type: number
+                      description: Taxa de transmissão, em pacotes por segundo.
+                    stats_byte_rx:
+                      type: number
+                      description: Bytes recebidos, acumulado informado pelo NAS.
+                    stats_byte_tx:
+                      type: number
+                      description: Bytes enviados, acumulado informado pelo NAS.
+                    stats_packet_rx:
+                      type: number
+                      description: Pacotes recebidos, acumulado informado pelo NAS.
+                    stats_packet_tx:
+                      type: number
+                      description: Pacotes enviados, acumulado informado pelo NAS.
+          example:
+            success: true
+            total: 1
+            results:
+              - rate_byte_rx: 1310720.0
+                rate_byte_tx: 6291456.0
+                rate_packet_rx: 2050.0
+                rate_packet_tx: 4900.0
+                stats_byte_rx: 918734562341
+                stats_byte_tx: 4123987654321
+                stats_packet_rx: 1234567890
+                stats_packet_tx: 3456789012
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: nas_pk
+                msg: NAS not found
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: NAS ID [1] has no statistic

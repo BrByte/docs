@@ -1,0 +1,76 @@
+post:
+  tags:
+    - Área do Cliente
+  operationId: controllrctlLotteryInfo
+  summary: Consultar os cupons do cliente na promoção
+  description: |
+    Devolve os números dos cupons que o cliente da sessão tem numa promoção de sorteio.
+    Só a promoção ativa e fora da situação Inválida responde; cupons invalidados não entram.
+    `coupons_number` traz os números em ordem crescente, separados por vírgula, e `promotion_finished` diz se o sorteio já aconteceu.
+    Quando o cliente não tem cupom válido na promoção, ou a promoção não existe, `results` vem vazio e `total` é 0.
+    Os dados da promoção, como nome, prêmio e datas, vêm em `/controllrctl/lottery/list`.
+
+    **Acesso:** área do cliente; permissão `controllrctl/lottery/info`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            promotion_pk:
+              type: number
+              description: Promoção a consultar.
+              example: 4
+          required:
+            - promotion_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando o cliente tem cupons na promoção, 0 quando não.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    promotion_pk:
+                      type: number
+                    promotion_finished:
+                      type: boolean
+                      description: Verdadeiro quando a data do sorteio já passou e o número sorteado foi informado.
+                    coupons_number:
+                      type: string
+                      description: Números dos cupons do cliente na promoção, em ordem crescente e separados por vírgula.
+          example:
+            success: true
+            total: 1
+            results:
+              - promotion_pk: 4
+                promotion_finished: false
+                coupons_number: '12,13,27'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: promotion_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

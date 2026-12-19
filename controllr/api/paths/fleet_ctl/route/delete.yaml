@@ -1,0 +1,134 @@
+post:
+  tags:
+    - Rota
+  operationId: fleetCtlRouteDelete
+  summary: Excluir rota
+  description: |
+    Exclui definitivamente uma rota e todos os pontos gravados nela.
+    Excluir a rota em andamento de um rastreador conectado não a encerra no rastreador: as posições seguintes dele deixam de ser gravadas até que o rastreador encerre essa rota, o que só acontece quando o veículo estaciona e o rastreador está configurado para dividir rotas nas paradas.
+    Devolve a rota excluída em `results[0]`, sem os campos de rastreador, veículo e operador que `/fleet_ctl/route/list` acrescenta; quando `route_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/route/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            route_pk:
+              type: number
+              description: Rota a excluir.
+              example: 1520
+          required:
+            - route_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    route_pk:
+                      type: number
+                    route_date_add:
+                      type: string
+                      description: Início da rota, `AAAA-MM-DD HH:MM:SS`.
+                    route_date_edt:
+                      type: string
+                      description: Última atualização, `AAAA-MM-DD HH:MM:SS`.
+                    route_status:
+                      type: number
+                      description: '`1` com alarme de SOS ativo na última atualização, `0` caso contrário.'
+                    route_lat_first:
+                      type: string
+                    route_lng_first:
+                      type: string
+                    route_lat_last:
+                      type: string
+                    route_lng_last:
+                      type: string
+                    route_lat_origin:
+                      type: string
+                    route_lng_origin:
+                      type: string
+                    route_lat_destination:
+                      type: string
+                    route_lng_destination:
+                      type: string
+                    route_distance:
+                      type:
+                        - string
+                        - 'null'
+                      description: Distância percorrida, em metros, como texto decimal.
+                    route_speed_min:
+                      type:
+                        - string
+                        - 'null'
+                      description: Em km/h, como texto decimal.
+                    route_speed_max:
+                      type:
+                        - string
+                        - 'null'
+                      description: Em km/h, como texto decimal.
+                    tracker_pk:
+                      type:
+                        - number
+                        - 'null'
+                    vehicle_pk:
+                      type:
+                        - number
+                        - 'null'
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - route_pk: 1520
+                route_date_add: '2026-05-12 08:10:12'
+                route_date_edt: '2026-05-12 08:52:40'
+                route_status: 0
+                route_lat_first: '-23.55052000'
+                route_lng_first: '-46.63330800'
+                route_lat_last: '-23.58710400'
+                route_lng_last: '-46.65780300'
+                route_lat_origin: '-23.55052000'
+                route_lng_origin: '-46.63330800'
+                route_lat_destination: '0.0'
+                route_lng_destination: '0.0'
+                route_distance: '6234.58000000'
+                route_speed_min: '8.40'
+                route_speed_max: '62.30'
+                tracker_pk: 3
+                vehicle_pk: 2
+                user_pk: 5
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: route_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

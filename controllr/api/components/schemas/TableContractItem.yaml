@@ -1,0 +1,119 @@
+type: object
+properties:
+  success:
+    type: boolean
+  total:
+    type: number
+  results:
+    type: array
+    items:
+      type: object
+      properties:
+        contract_item_pk:
+          type: number
+        contract_item_type:
+          type: number
+        contract_item_amount:
+          type: number
+        contract_item_date_cad:
+          type: string
+        contract_item_date_edt:
+          type: string
+        contract_item_status:
+          type: number
+        contract_item_state:
+          $ref: 'enums/ContractItemState.yaml'
+        contract_item_process:
+          type: number
+        contract_item_free:
+          type: boolean
+        contract_item_description:
+          type: string
+        contract_item_tag:
+          type: string
+        contract_item_aux:
+          type: string
+        contract_item_ref_pk:
+          type: number
+        contract_item_key:
+          type: string
+        contract_item_sub:
+          type: string
+        contract_item_err:
+          type: string
+        contract_item_msg:
+          type: string
+        contract_item_rent:
+          type: boolean
+        contract_item_gen_nf:
+          type: number
+        contract_item_client_show:
+          type: boolean
+        contract_send_invoice_post_office:
+          type: number
+        contract_pk:
+          type: number
+        plan_pk:
+          type: number
+        cpe_pk:
+          type: number
+        equipment_pk:
+          type: number
+        contract_item_deleted:
+          type: boolean
+example:
+  success: true
+  total: 2
+  results:
+    - contract_item_pk: 42
+      contract_item_type: 5
+      contract_item_amount: 100.00
+      contract_item_date_cad: "2022-02-02 17:33:02"
+      contract_item_date_edt: "2022-02-08 17:12:52"
+      contract_item_status: 1
+      contract_item_state: 5
+      contract_item_process: 0
+      contract_item_free": false
+      contract_item_description: "00:0C:29:38:FC:86"
+      contract_item_tag: ""
+      contract_item_aux: null
+      contract_item_ref_pk: null
+      contract_item_key: null
+      contract_item_sub: null
+      contract_item_err: null
+      contract_item_msg: null
+      contract_item_rent: true
+      contract_item_gen_nf: 99
+      contract_item_client_show: true
+      contract_send_invoice_post_office: 0
+      contract_pk: 9
+      plan_pk: 1013
+      cpe_pk: 9
+      equipment_pk: 51
+      contract_item_deleted: fals
+    - contract_item_pk: 47
+      contract_item_type: 4
+      contract_item_amount: 6.90
+      contract_item_date_cad: "2022-02-08 17:23:47"
+      contract_item_date_edt: "2022-02-08 17:23:47"
+      contract_item_status: 1
+      contract_item_state: 1
+      contract_item_process: 0
+      contract_item_free: false
+      contract_item_description: "Serviço de Música Standard"
+      contract_item_tag: ""
+      contract_item_aux: null
+      contract_item_ref_pk: null
+      contract_item_key: null
+      contract_item_sub: null
+      contract_item_err: null
+      contract_item_msg: null
+      contract_item_rent: false
+      contract_item_gen_nf: 99
+      contract_item_client_show: true
+      contract_send_invoice_post_office: 0
+      contract_pk: 9
+      plan_pk: 1017
+      cpe_pk: 9
+      equipment_pk: null
+      contract_item_deleted: false

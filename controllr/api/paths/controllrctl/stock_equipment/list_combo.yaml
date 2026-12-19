@@ -1,0 +1,115 @@
+post:
+  tags:
+    - Equipamentos
+  summary: Listar equipamentos para seleção
+  description: |
+    Lista os equipamentos não excluídos com os campos usados em campos de seleção, como ao incluir um equipamento num contrato.
+    Filtre com [where](#where), por exemplo pela situação Em estoque, e pagine com `start` e `limit`.
+    Um operador vinculado a escritórios vê só os equipamentos desses escritórios e os equipamentos sem escritório.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_equipment/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"equipment_state","oper":5,"value":0}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: equipment_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de equipamentos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    equipment_pk:
+                      type: number
+                      description: Identificador do equipamento.
+                    equipment_name:
+                      type: string
+                    equipment_number:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número de patrimônio.
+                    equipment_state:
+                      type: number
+                      description: |
+                        Situação.
+                        `0` - Em estoque.
+                        `1` - Instalado.
+                        `2` - Roubado.
+                        `3` - Danificado.
+                        `4` - Recuperar.
+                        `5` - Outro.
+                    equipment_rent_amount:
+                      type: string
+                      description: Valor de aluguel, como texto decimal.
+                    equipment_mac:
+                      type: string
+                    equipment_sn:
+                      type:
+                        - string
+                        - 'null'
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                    model_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - equipment_pk: 310
+                equipment_name: ONU Huawei EG8145V5
+                equipment_number: PAT-0001
+                equipment_state: 0
+                equipment_rent_amount: '10.00'
+                equipment_mac: 'E0:CC:7A:00:00:01'
+                equipment_sn: '4857544300000001'
+                category_pk: 1
+                model_pk: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

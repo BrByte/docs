@@ -1,0 +1,92 @@
+post:
+  tags:
+    - E-mail Marketing - Contas
+  operationId: msgCtlMailingApiListCombo
+  summary: Listar contas de e-mail para seleção
+  description: |
+    Lista as contas SMTP ativadas ou em teste, em forma resumida, para preencher uma caixa de seleção, como a da conta de envio de uma campanha.
+    Cada conta vem só com o identificador, o tipo e o nome; credenciais não são devolvidas.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+    Um filtro inválido responde 400.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/mailing_api/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"api_name","oper":10,"value":"%smtp%"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: api_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de contas que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    api_pk:
+                      type: number
+                      description: Identificador da conta.
+                    api_type:
+                      type: number
+                      description: Valor gravado; o envio trata toda conta como SMTP.
+                    api_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - api_pk: 1
+                api_type: 1
+                api_name: smtp-mailing
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: where
+                msg: Invalid filter
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

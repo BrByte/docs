@@ -1,0 +1,283 @@
+post:
+  tags:
+    - Escritório
+  summary: Cadastrar escritório
+  description: |
+    Cadastra um escritório, a unidade do provedor a que clientes, contratos e operadores podem ser vinculados.
+    Os dados do escritório aparecem nos contratos impressos, nas notas fiscais e, quando `offices_site_show` é verdadeiro, no hotsite.
+    Os campos de texto não enviados ficam vazios; o telefone 0800 começa com `0800-`.
+    Devolve o escritório criado em `results[0]`.
+    Um texto maior que o permitido pelo cadastro, como um telefone com mais de 20 caracteres, responde 400 com `code` 3.
+
+    **Acesso:** área administrativa; permissão `controllrctl/office/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            offices_identification:
+              type: string
+              minLength: 1
+              maxLength: 120
+              description: Identificação do escritório, o nome mostrado nas listas e caixas de seleção.
+              example: Matriz
+            offices_responsible:
+              type: string
+              minLength: 1
+              maxLength: 120
+              description: Responsável pelo escritório.
+              example: Responsável Exemplo
+            offices_name:
+              type: string
+              minLength: 1
+              maxLength: 120
+              description: Nome fantasia.
+              example: Provedor Exemplo
+            offices_corporatename:
+              type: string
+              minLength: 1
+              maxLength: 120
+              description: Razão social.
+              example: Provedor Exemplo Ltda
+            offices_cnpj:
+              type: string
+              maxLength: 50
+              description: CNPJ.
+              example: 00.000.000/0001-00
+            offices_ie:
+              type: string
+              maxLength: 50
+              description: Inscrição estadual.
+              example: '000000000'
+            offices_im:
+              type: string
+              maxLength: 50
+              description: Inscrição municipal.
+              example: '000000'
+            offices_fistel:
+              type: string
+              maxLength: 50
+              description: Número Fistel na Anatel; acima de 50 caracteres a gravação falha.
+              example: '00000000000'
+            offices_address:
+              type: string
+              maxLength: 120
+              description: Logradouro.
+              example: Rua Exemplo
+            offices_number:
+              type: string
+              maxLength: 16
+              description: Número do endereço.
+              example: '100'
+            offices_complement:
+              type: string
+              maxLength: 180
+              description: Complemento.
+              example: Sala 2
+            offices_neighborhood:
+              type: string
+              maxLength: 120
+              description: Bairro.
+              example: Centro
+            offices_cep:
+              type: string
+              maxLength: 50
+              description: CEP.
+              example: 00000-000
+            offices_city:
+              type: string
+              maxLength: 20
+              description: Código SIAFI da cidade, como devolvido em `cities_cod_siafi` por `/controllrctl/cities/list`.
+              example: '7107'
+            offices_state:
+              type: string
+              maxLength: 2
+              description: UF, como `SP`.
+              example: SP
+            offices_phone:
+              type: string
+              maxLength: 20
+              description: Telefone; acima de 20 caracteres a gravação falha.
+              example: (00) 0000-0000
+            offices_anatel_phone:
+              type: string
+              maxLength: 50
+              description: Telefone gratuito de atendimento (0800) exigido pela Anatel.
+              example: 0800-000-0000
+            offices_mail:
+              type: string
+              maxLength: 120
+              description: E-mail.
+              example: contato@example.com
+            offices_site:
+              type: string
+              maxLength: 120
+              description: Endereço do site.
+              example: https://www.example.com
+            offices_site_show:
+              type: boolean
+              description: Se o escritório aparece no hotsite.
+              example: false
+            offices_site_name:
+              type: string
+              maxLength: 120
+              description: Nome exibido no hotsite.
+              example: Loja Centro
+            offices_regime:
+              type: number
+              enum: [0, 1, 2, 3]
+              description: |
+                Regime tributário.
+                `0` - Nenhum.
+                `1` - Simples Nacional.
+                `2` - Simples Nacional com excesso de sublimite.
+                `3` - Regime Normal.
+              example: 1
+            offices_regime_aliq:
+              type: number
+              minimum: 0
+              description: Alíquota do regime tributário, em porcentagem.
+              example: 6.0
+          required:
+            - offices_identification
+            - offices_responsible
+            - offices_name
+            - offices_corporatename
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    offices_pk:
+                      type: number
+                      description: Identificador do escritório.
+                    offices_identification:
+                      type: string
+                    offices_responsible:
+                      type: string
+                    offices_corporatename:
+                      type: string
+                      description: Razão social.
+                    offices_name:
+                      type: string
+                      description: Nome fantasia.
+                    offices_cnpj:
+                      type: string
+                    offices_ie:
+                      type: string
+                    offices_im:
+                      type: string
+                    offices_mail:
+                      type: string
+                    offices_site:
+                      type: string
+                    offices_phone:
+                      type: string
+                    offices_address:
+                      type: string
+                    offices_complement:
+                      type: string
+                    offices_number:
+                      type: string
+                    offices_neighborhood:
+                      type: string
+                    offices_cep:
+                      type: string
+                    offices_city:
+                      type: string
+                      description: Código SIAFI da cidade.
+                    offices_state:
+                      type: string
+                      description: UF.
+                    offices_date_cadastre:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS` com fração de segundo.
+                    offices_fistel:
+                      type: string
+                    offices_anatel_phone:
+                      type: string
+                      description: Telefone 0800.
+                    offices_deleted:
+                      type: boolean
+                      description: Se o escritório foi excluído.
+                    offices_regime:
+                      type: number
+                      enum: [0, 1, 2, 3]
+                      description: |
+                        Regime tributário.
+                        `0` - Nenhum.
+                        `1` - Simples Nacional.
+                        `2` - Simples Nacional com excesso de sublimite.
+                        `3` - Regime Normal.
+                    offices_regime_aliq:
+                      type: string
+                      description: Alíquota do regime, em porcentagem, como texto decimal.
+                    offices_site_show:
+                      type: boolean
+                      description: Se o escritório aparece no hotsite.
+                    offices_site_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome exibido no hotsite.
+          example:
+            success: true
+            total: 1
+            results:
+              - offices_pk: 2
+                offices_identification: Filial Centro
+                offices_responsible: Responsável Exemplo
+                offices_corporatename: Provedor Exemplo Ltda
+                offices_name: Provedor Exemplo
+                offices_cnpj: 00.000.000/0002-00
+                offices_ie: '000000000'
+                offices_im: '000000'
+                offices_mail: contato@example.com
+                offices_site: https://www.example.com
+                offices_phone: (00) 0000-0000
+                offices_address: Rua Exemplo
+                offices_complement: Sala 2
+                offices_number: '100'
+                offices_neighborhood: Centro
+                offices_cep: 00000-000
+                offices_city: '7107'
+                offices_state: SP
+                offices_date_cadastre: '2026-02-03 10:15:22.418305'
+                offices_fistel: '00000000000'
+                offices_anatel_phone: 0800-000-0000
+                offices_deleted: false
+                offices_regime: 1
+                offices_regime_aliq: '6.000000'
+                offices_site_show: false
+                offices_site_name: Loja Centro
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: offices_identification
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

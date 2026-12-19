@@ -1,0 +1,94 @@
+post:
+  tags:
+    - NAS
+  operationId: aaaCtlNasListCombo
+  summary: Listar NAS para seleção
+  description: |
+    Lista os NAS cadastrados só com identificador, nome e endereço, para preencher caixas de seleção.
+    Filtre com [where](#where) sobre os campos do cadastro e pagine com `start` e `limit`.
+    Os NAS detectados automaticamente não aparecem.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/nas/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"nas_enabled","oper":7,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+            sort:
+              type: string
+              enum:
+                - nas_pk
+                - nas_name
+                - nas_addr
+              description: Campo da resposta pelo qual ordenar.
+              example: nas_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - success
+              - total
+              - results
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de NAS que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                description: NAS encontrados.
+                items:
+                  type: object
+                  properties:
+                    nas_pk:
+                      type: number
+                      description: Identificador do NAS.
+                    nas_name:
+                      type: string
+                      description: Nome do NAS.
+                    nas_addr:
+                      type: string
+                      description: Endereço IP do NAS.
+          example:
+            success: true
+            total: 2
+            results:
+              - nas_pk: 3
+                nas_name: BRAS-01
+                nas_addr: 10.0.0.1
+              - nas_pk: 4
+                nas_name: BRAS-02
+                nas_addr: 10.0.0.2
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

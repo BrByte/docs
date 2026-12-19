@@ -1,0 +1,77 @@
+post:
+  tags:
+    - Carnês
+  operationId: invoiceCtlCarnetTotal
+  summary: Contar as faturas dos carnês por situação
+  description: |
+    Conta as faturas dos carnês não excluídos, inclusive dos cancelados, separadas em canceladas, em aberto e pagas.
+    A contagem é de faturas (parcelas), não de carnês; um carnê sem fatura não entra.
+    Filtre com [where](#where) sobre os campos do carnê, das faturas e do contrato, como no exemplo; o contrato, a forma de pagamento e o identificador do cliente precisam do prefixo, senão a consulta falha por ambiguidade.
+    Os demais campos do cliente, como o nome, não existem aqui e fazem a chamada falhar.
+    Devolve uma única linha em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/carnet/total`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"contract.client_pk","oper":5,"value":460},{"field":"AND"},{"field":"carnet_status","oper":5,"value":1}]'
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    count_cancel:
+                      type: number
+                      description: Faturas canceladas.
+                    count_wait:
+                      type: number
+                      description: Faturas em aberto, nem pagas nem canceladas.
+                    count_paid:
+                      type: number
+                      description: Faturas pagas.
+                    count_total:
+                      type: number
+                      description: Todas as faturas.
+          example:
+            success: true
+            total: 1
+            results:
+              - count_cancel: 181
+                count_wait: 261
+                count_paid: 1
+                count_total: 443
+    '400':
+      description: Filtro com campo inexistente ou ambíguo
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,47 @@
+post:
+  tags:
+    - Integrações Externas
+  operationId: controllrctlExternalWatchtv
+  summary: Receber o código de autorização da WatchTV
+  description: |
+    Endereço de retorno da autorização da WatchTV: recebe o código de autorização enviado pela plataforma ao fim do fluxo de autorização da integração; não é feito para integradores.
+    Responde sem login.
+    A WatchTV deve enviar o código no campo `code`.
+    O código é entregue a todas as integrações WatchTV que estão aguardando autorização, e cada uma retoma a comunicação com a plataforma em cerca de 2 segundos.
+    Responde 200 com corpo vazio em `text/plain`; sem `code`, ou com `code` vazio, responde 404.
+
+    **Acesso:** pública, sem login.
+  security: []
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            code:
+              type: string
+              description: Código de autorização enviado pela WatchTV.
+              example: codigo-de-autorizacao-exemplo
+          required:
+            - code
+  responses:
+    '200':
+      description: Código recebido; corpo vazio.
+      content:
+        text/plain:
+          schema:
+            type: string
+    '404':
+      description: '`code` ausente ou vazio.'
+      content:
+        text/html:
+          schema:
+            type: string
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

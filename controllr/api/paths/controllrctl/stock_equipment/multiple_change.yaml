@@ -1,0 +1,110 @@
+post:
+  tags:
+    - Equipamentos
+  operationId: controllrctlStockEquipmentMultipleChange
+  summary: Alterar equipamentos em lote
+  description: |
+    Aplica as mesmas alterações a vários equipamentos de uma vez.
+    Envie em `equipment_pk_arr` os equipamentos separados por vírgula, como `310,311`.
+    Só mudam os campos enviados: para os numéricos, omita o campo ou envie `-1` para mantê-lo; para `equipment_name`, envie vazio para mantê-lo.
+    `equipment_date_buy` precisa ser enviado, embora o schema não o marque como obrigatório: envie vazio para manter a data; omitido, a operação falha com HTTP 400 e `code` 3.
+    Um campo numérico enviado vazio vale 0, o que não é um identificador válido e faz a operação falhar.
+    Ao trocar o modelo, o valor de compra passa a ser o valor do modelo, e o fornecedor e a categoria do modelo são aplicados quando `suppliers_pk` e `category_pk` não foram enviados.
+    A operação é única: se um equipamento for recusado, como ao voltar para Em estoque um equipamento em comodato, nenhum é alterado.
+    Responde `success` verdadeiro sem dados dos equipamentos; consulte-os com `/controllrctl/stock_equipment/list`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_equipment/multiple_change`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            equipment_pk_arr:
+              type: string
+              description: Equipamentos a alterar, separados por vírgula; omitido ou vazio, nada muda e a resposta é de sucesso.
+              example: '310,311'
+            equipment_date_buy:
+              type: string
+              description: Data da compra, `AAAA-MM-DD`; vazio mantém a data atual de cada equipamento.
+              example: ''
+            equipment_name:
+              type: string
+              maxLength: 150
+              description: Novo nome; vazio mantém o nome.
+              example: ''
+            offices_pk:
+              type: number
+              description: Novo escritório; `-1` ou omitido mantém.
+              example: 2
+            model_pk:
+              type: number
+              description: Novo modelo; `-1` ou omitido mantém.
+              example: -1
+            suppliers_pk:
+              type: number
+              description: Novo fornecedor; `-1` ou omitido mantém.
+              example: -1
+            category_pk:
+              type: number
+              description: Nova categoria de estoque; `-1` ou omitido mantém.
+              example: -1
+            equipment_state:
+              type: number
+              enum: [-1, 0, 1, 2, 3, 4, 5]
+              description: |
+                Nova situação; `-1` ou omitido mantém.
+                `0` - Em estoque.
+                `1` - Instalado.
+                `2` - Roubado.
+                `3` - Danificado.
+                `4` - Recuperar.
+                `5` - Outro.
+              example: -1
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                description: Uma linha sem dados úteis.
+                items:
+                  type: object
+          example:
+            success: true
+            total: 1
+            results:
+              - equipment_multiple_change: ''
+    '400':
+      description: Parâmetros inválidos, ou data da compra ausente
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: equipment_pk
+                msg: Invalid ID [abc]
+            code: 4
+    default:
+      description: Equipamento recusado
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Internal Failure
+            errors:
+              - id: equipment_state
+                msg: Lend|120|Assigned

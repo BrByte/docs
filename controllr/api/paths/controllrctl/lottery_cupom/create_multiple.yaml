@@ -1,0 +1,139 @@
+post:
+  tags:
+    - Loteria Cupom
+  operationId: controllrctlLotteryCupomCreateMultiple
+  summary: Cadastrar cupons de promoção por fatura
+  description: |
+    Cadastra numa promoção um cupom para cada fatura da lista.
+    Os cupons recebem números seguidos, a partir do maior número já usado na promoção, e o cliente e o contrato de cada cupom são os da fatura.
+    A mesma fatura pode receber mais de um cupom: o endpoint não confere se ela já tem cupom na promoção.
+    Devolve os cupons criados em `results`, um por fatura, e `total` com a quantidade.
+    A operação é única: se uma das faturas não existe, nenhum cupom é criado e a resposta traz `success` falso, `code` 3 e a mensagem `Invalid Invoice`.
+    Um item da lista que não é número responde 400 com o erro no campo `invoice_pk`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/lottery_cupom/create_multiple`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_pk_arr:
+              type: string
+              minLength: 1
+              description: Faturas que geram cupons, separadas por vírgula e sem espaços.
+              example: '5310,5311,5320'
+            promotion_pk:
+              type: number
+              description: Promoção dos cupons.
+              example: 4
+            cupom_status:
+              type: number
+              enum: [0, 1, 2, 3]
+              description: |
+                Situação dos cupons criados.
+                `0` - Inválido.
+                `1` - Válido.
+                `2` - Sorteado.
+                `3` - Premiado.
+              example: 1
+            cupom_active:
+              type: boolean
+              description: Se os cupons ficam ativos.
+              example: true
+          required:
+            - invoice_pk_arr
+            - promotion_pk
+            - cupom_status
+            - cupom_active
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de cupons criados.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: Um cupom criado, com os mesmos campos da resposta de `/controllrctl/lottery_cupom/create`.
+                  properties:
+                    cupom_pk:
+                      type: number
+                    cupom_number:
+                      type: number
+                    cupom_active:
+                      type: boolean
+                    cupom_status:
+                      type: number
+                    cupom_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    cupom_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                    invoice_pk:
+                      type: number
+                    promotion_pk:
+                      type: number
+          example:
+            success: true
+            total: 2
+            results:
+              - cupom_pk: 88
+                cupom_number: 14
+                cupom_active: true
+                cupom_status: 1
+                cupom_date_cad: '2026-03-10 14:30:00'
+                cupom_date_edt: '2026-03-10 14:30:00'
+                client_pk: 65
+                contract_pk: 120
+                invoice_pk: 5310
+                promotion_pk: 4
+              - cupom_pk: 89
+                cupom_number: 15
+                cupom_active: true
+                cupom_status: 1
+                cupom_date_cad: '2026-03-10 14:30:00'
+                cupom_date_edt: '2026-03-10 14:30:00'
+                client_pk: 71
+                contract_pk: 133
+                invoice_pk: 5311
+                promotion_pk: 4
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: invoice_pk
+                msg: Invalid ID [53a1]
+            code: 4
+    default:
+      description: Cadastro recusado
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Invalid Invoice
+            info: Internal Failure

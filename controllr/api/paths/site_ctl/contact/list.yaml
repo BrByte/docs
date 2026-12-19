@@ -1,0 +1,123 @@
+post:
+  tags:
+    - Site do Provedor
+  operationId: siteCtlContactList
+  summary: Listar mensagens do formulário de contato do site
+  description: |
+    Lista as mensagens recebidas pelo formulário "Fale conosco" do site, enviadas por `/site_ctl/contact/cadastre`.
+    Listar não marca as mensagens como lidas; isso só acontece ao abri-las com `/site_ctl/contact/get`.
+    Filtre com [where](#where) por qualquer campo da resposta, como `contacts_visualized` para as não lidas ou `contacts_status` para a situação.
+    Pagine com `start` e `limit`; sem `limit` vêm todas as mensagens.
+    Sem `sort` a ordem não é garantida.
+    Um `where` que não pode ser interpretado é ignorado e a lista vem sem filtro.
+    Uma mensagem excluída com `/site_ctl/contact/delete` deixa de existir, por isso `contacts_deleted` vem sempre `false`.
+
+    **Acesso:** área administrativa; permissão `site_ctl/contact/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"contacts_visualized","oper":5,"value":false}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: contacts_date
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de mensagens que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contacts_pk:
+                      type: number
+                      description: Identificador da mensagem.
+                    contacts_name:
+                      type: string
+                    contacts_mail:
+                      type: string
+                    contacts_phone:
+                      type: string
+                    contacts_subject:
+                      type: string
+                    contacts_message:
+                      type: string
+                    contacts_date:
+                      type: string
+                      description: Data e hora do envio, com fração de segundo e fuso horário, como `2026-07-03 14:20:05.418233-03`.
+                    contacts_date_last:
+                      type: string
+                      description: Data da última alteração por `/site_ctl/contact/update`, `AAAA-MM-DD HH:MM:SS`; até lá, a data do envio.
+                    contacts_status:
+                      type: number
+                      description: |
+                        Situação do atendimento da mensagem.
+                        `0` - cancelado.
+                        `1` - novo; toda mensagem chega assim.
+                        `2` - em andamento.
+                        `3` - contato agendado.
+                        `4` - falha no contato.
+                        `5` - contato ruim.
+                        `6` - cliente inválido.
+                        `7` - não interessado.
+                        `8` - sucesso.
+                    contacts_visualized:
+                      type: boolean
+                      description: Se a mensagem já foi aberta por um operador.
+                    contacts_deleted:
+                      type: boolean
+                      description: Sempre `false`.
+          example:
+            success: true
+            total: 1
+            results:
+              - contacts_pk: 381
+                contacts_name: Cliente Exemplo
+                contacts_mail: cliente@example.com
+                contacts_phone: (11) 90000-0000
+                contacts_subject: Dúvida sobre os planos
+                contacts_message: Gostaria de saber se há cobertura no meu bairro.
+                contacts_date: '2026-07-03 14:20:05.418233-03'
+                contacts_date_last: '2026-07-03 14:20:05'
+                contacts_status: 1
+                contacts_visualized: false
+                contacts_deleted: false
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

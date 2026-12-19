@@ -1,0 +1,90 @@
+post:
+  tags:
+    - Mensageria - Telefones de contato
+  operationId: msgCtlContactPhoneListCombo
+  summary: Listar telefones de contato para seleção
+  description: |
+    Lista reduzida dos telefones de contato, para preencher caixas de seleção.
+    Cada linha traz só o identificador, o número e a descrição.
+    Filtre com [where](#where) e pagine com `start` e `limit`; o filtro aceita também campos que não voltam na resposta, como `user_pk`.
+    Um filtro inválido responde 400.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"user_pk","oper":5,"value":2}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: phone_desc
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de telefones que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    phone_pk:
+                      type: number
+                    phone_number:
+                      type: string
+                    phone_desc:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - phone_pk: 3
+                phone_number: '5511900000000'
+                phone_desc: Celular de plantão
+    '400':
+      description: Filtro inválido
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: where
+                msg: Malformed filter
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

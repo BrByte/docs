@@ -1,0 +1,64 @@
+name: controllr
+description: Controllr, as a command line and as MCP tools.
+
+sources:
+  controllr:
+    type: openapi
+    # The MCP tools: the day-to-day areas, without deletes or the UI's combo lists.
+    # Every operation stays a command at the command line.
+    mcp:
+      include:
+        - /controllrctl/**
+        - /invoice_ctl/**
+        - /support_ctl/**
+        - /aaa_ctl/**
+        - /fiber_ctl/**
+      exclude:
+        - /**/delete*
+        - /**/*_delete
+        - /**/list_combo
+    allowFiles: true
+    path: ../api/openapi.yaml
+    endpoint: "{$config.api}"
+    hints:
+      post.login:
+        skip: true
+      # Payment webhooks the banks call; nobody runs them, and s2cmd cannot map their bodies.
+      invoiceCtlBbNotification:
+        skip: true
+      invoiceCtlIuguNotification:
+        skip: true
+    # Credentials: the environment when set, else the saved settings. auth login asks for what neither gives.
+    auth:
+      type: "{$config.auth}"
+      username: { first: ["{$env.CONTROLLR_USERNAME}", "{$config.username}"] }
+      password: { first: ["{$env.CONTROLLR_PASSWORD}", "{$config.password}"] }
+      login:
+        path: /login
+        contentType: application/x-www-form-urlencoded
+        body:
+          username: { first: ["{$env.CONTROLLR_USERNAME}", "{$config.username}"] }
+          password: { first: ["{$env.CONTROLLR_PASSWORD}", "{$config.password}"] }
+
+configSchema:
+  auth:
+    type: string
+    enum: [cookie, basic, none]
+    default: cookie
+    description: Authentication method
+  api:
+    type: string
+    format: uri
+    description: The Controllr address, such as https://controllr.example.com:8443
+  username:
+    type: string
+    description: The Controllr user; auth login asks for it when it is not saved
+  password:
+    type: string
+    writeOnly: true
+    description: Optional; Basic sends it on each request and auth login uses it, and auth login asks for it when it is not saved
+
+defaults:
+  http:
+    headers:
+      Cookie: { when: "$env.CONTROLLR_COOKIE", value: "{$env.CONTROLLR_COOKIE}" }

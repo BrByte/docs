@@ -1,0 +1,107 @@
+post:
+  tags:
+    - Mensageria - Fluxos
+  operationId: msgCtlMessengerFlowList
+  summary: Listar fluxos de atendimento automático
+  description: |
+    Lista os fluxos de atendimento automático, habilitados ou não, de entrada ou secundários, cada um com o roteiro completo em `flow_json`, como texto.
+    Filtre com [where](#where), pagine com `start` e `limit` e ordene com `sort` e `dir`.
+    Um filtro que não pode ser interpretado responde 400.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_flow/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"flow_status","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: flow_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de fluxos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    flow_pk:
+                      type: number
+                      description: Identificador do fluxo.
+                    flow_name:
+                      type: string
+                    flow_status:
+                      type: number
+                      description: '`1` habilitado, `0` desabilitado.'
+                    flow_entry:
+                      type: boolean
+                      description: Se é um fluxo de entrada, que pode ser ligado a um canal.
+                    flow_json:
+                      type: string
+                      description: O roteiro do fluxo, um documento JSON devolvido como texto.
+                    flow_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    flow_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - flow_pk: 4
+                flow_name: Atendimento inicial
+                flow_status: 1
+                flow_entry: true
+                flow_json: '{"flow_name":"flow-start","entry":"menu","nodes":{"menu":{"type":"ask","text":"Como podemos ajudar?\n{{OPTIONS}}","options":[{"key":"1","label":"Financeiro","match":[{"type":"exact","values":["1"]}],"next":"to_human"}]},"to_human":{"type":"handoff","queue":1,"text":"Vou te passar para um atendente."}}}'
+                flow_date_add: '2026-03-02 09:15:00'
+                flow_date_edt: '2026-03-05 14:20:00'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: where
+                msg: Malformed filter
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

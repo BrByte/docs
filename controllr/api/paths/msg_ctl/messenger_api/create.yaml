@@ -1,0 +1,349 @@
+post:
+  tags:
+    - Mensageria - Canais
+  operationId: msgCtlMessengerApiCreate
+  summary: Cadastrar canal de mensagens
+  description: |
+    Cadastra um canal de mensagens: o provedor de SMS ou de WhatsApp, ou o chat do site, por onde as mensagens saem e chegam.
+    `api_type` escolhe o provedor e decide o que cada campo de acesso significa.
+    Nos tipos genérico, Voipr, Goip e MyZAP o servidor é obrigatório: `api_host`, `api_port` e `api_url`.
+    Nos demais tipos o servidor é o do provedor, e `api_host`, `api_port`, `api_url` e `api_ssl` enviados são ignorados.
+    As credenciais vão em `api_key_0` a `api_key_3`, com o significado de cada tipo.
+    No WhatsApp: `api_key_0` é o identificador do número na Meta (phone_number_id), `api_key_1` o token de acesso, `api_key_2` o segredo do aplicativo, que valida as notificações recebidas em `/msg_ctl/waba/webhook`, e `api_key_3` o token de verificação do webhook.
+    No chat do site, `api_key_0` é a chave que a página do site informa em `/msg_ctl/chatter/open`.
+    Devolve o canal criado em `results[0]`, com todos os campos, inclusive as credenciais.
+
+    O canal passa a valer na hora: habilitado, ele já começa a enviar as mensagens pendentes que forem dele.
+    Sem `api_status` o canal nasce desabilitado.
+    Um canal dos tipos genérico, Voipr, Goip ou MyZAP sem servidor, ou do tipo `0`, fica parado mesmo habilitado.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_api/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            api_name:
+              type: string
+              minLength: 1
+              maxLength: 63
+              description: Nome do canal.
+              example: WhatsApp Atendimento
+            api_desc:
+              type: string
+              maxLength: 127
+              description: Descrição livre.
+              example: Número oficial do atendimento
+            api_type:
+              type: number
+              minimum: 0
+              maximum: 13
+              description: |
+                Provedor do canal. Ausente vale `0`.
+                `0` - desativado.
+                `1` - genérico/outros, uma chamada HTTP montada com `api_url`, `api_header` e `api_body`.
+                `2` - Voipr/BrByte.
+                `3` - Goip.
+                `4` - Megadedicados.
+                `5` - SmsGateway.me.
+                `6` - Khal PlaySMS.
+                `7` - Zenvia.
+                `8` - VirtusHost (WhatsApp).
+                `9` - OwenBrasil.
+                `10` - MyZAP.
+                `11` - APIBrasil.
+                `12` - WhatsApp, a API oficial da Meta.
+                `13` - chat do site.
+              example: 12
+            api_status:
+              type: number
+              enum: [0, 1, 2]
+              description: |
+                Situação. Ausente vale `0`.
+                `0` - desabilitado.
+                `1` - habilitado.
+                `2` - em teste.
+              example: 1
+            api_debug:
+              type: number
+              enum: [0, 1]
+              description: '`1` registra o tráfego do canal em detalhe no log do serviço.'
+              example: 0
+            flow_pk:
+              type: number
+              minimum: 0
+              description: Fluxo de atendimento automático que recebe as conversas do canal; veja `/msg_ctl/messenger_flow/list_combo`. Ausente ou 0, sem atendimento automático.
+              example: 1
+            api_session_ttl:
+              type: number
+              minimum: 0
+              maximum: 525600
+              description: Minutos sem mensagens depois dos quais uma nova mensagem do contato abre uma nova conversa; 0 é nunca. Ausente vale 1440.
+              example: 1440
+            api_client_match:
+              type: number
+              enum: [0, 1, 2]
+              description: |
+                Quanto o atendimento automático confia no telefone para identificar o cliente. Ausente vale `1`.
+                `0` - nunca identifica pelo telefone; o fluxo sempre pede o documento.
+                `1` - identifica pelo telefone para consultas; ações que alteram dados ainda pedem o documento.
+                `2` - confia no telefone para tudo.
+              example: 1
+            api_method:
+              type: number
+              minimum: 0
+              maximum: 6
+              description: |
+                Uso conforme o tipo. Ausente vale `1`.
+                No genérico, o método HTTP: `1` GET, `2` POST.
+                No Khal PlaySMS, o modelo de envio: `1` Longcode, `2` Shortcode 1 Way, `3` Shortcode 2 Way, `4` Voz, `5` WhatsApp Texto, `6` Promotional SMS.
+              example: 2
+            api_sub:
+              type: number
+              minimum: 0
+              maximum: 25
+              description: |
+                Uso conforme o tipo.
+                No WhatsApp, a versão da API da Meta, de 13 a 25, como `22` para v22.0.
+                No Goip, a linha do aparelho, de 1 a 8; no Khal, o envio flash, `1` sim ou `0` não; no Zenvia, a versão da API, `1` ou `2`.
+                Nos demais tipos aceita de 0 a 8.
+              example: 22
+            api_host:
+              type: string
+              maxLength: 511
+              description: Servidor do provedor. Obrigatório nos tipos genérico, Voipr, Goip e MyZAP; ignorado nos demais.
+              example: sms.example.com
+            api_port:
+              type: number
+              minimum: 0
+              description: Porta do servidor. Obrigatório nos tipos genérico, Voipr, Goip e MyZAP; ignorado nos demais.
+              example: 443
+            api_ssl:
+              type: number
+              enum: [0, 1, 2]
+              description: '`0` sem criptografia, `1` HTTPS/TLS. Só nos tipos genérico, Voipr, Goip e MyZAP; nos demais vale sempre `1`.'
+              example: 1
+            api_url:
+              type: string
+              maxLength: 247
+              description: |
+                Caminho da chamada no servidor; uma barra inicial é removida. Obrigatório nos tipos genérico, Voipr, Goip e MyZAP; ignorado nos demais.
+                No genérico aceita `{u}`, `{p}` e `{t}` para as credenciais 0, 1 e 2, `{d}` para o destino e `{m}` para o texto, codificados para URL.
+              example: 'api/send?user={u}&to={d}&text={m}'
+            api_header:
+              type: string
+              description: |
+                Só no genérico. Cabeçalhos da chamada, um por linha no formato `Nome: valor`, enviados como estão, sem variáveis.
+                Sem limite de tamanho.
+              example: 'Content-Type: application/json'
+            api_body:
+              type: string
+              description: |
+                Só no genérico, nos métodos POST. Corpo da chamada, sem limite de tamanho.
+                Aceita `{{u}}`, `{{p}}` e `{{t}}` para as credenciais 0, 1 e 2, `{{d}}` para o destino e `{{m}}` para o texto, escapados para JSON, e `{{c}}` para o texto sem escape.
+              example: '{"to":"{{d}}","text":"{{m}}"}'
+            api_key_0:
+              type: string
+              maxLength: 512
+              description: Credencial 0. No WhatsApp, o identificador do número (phone_number_id); no chat do site, a chave que a página informa ao abrir o chat; nos demais, em geral o usuário ou o token.
+              example: '108515311876103'
+            api_key_1:
+              type: string
+              maxLength: 512
+              description: Credencial 1. No WhatsApp, o token de acesso; nos demais, em geral a senha.
+              example: EAAG...token
+            api_key_2:
+              type: string
+              maxLength: 512
+              description: Credencial 2. No WhatsApp, o segredo do aplicativo da Meta, que valida a assinatura das notificações recebidas; no Zenvia, o identificador agregado.
+              example: 3f1c0a...segredo
+            api_key_3:
+              type: string
+              maxLength: 512
+              description: Credencial 3. No WhatsApp, o token de verificação informado à Meta ao cadastrar o webhook.
+              example: token-verificacao
+            api_send_delay:
+              type: number
+              minimum: 0
+              maximum: 32767
+              description: Intervalo, em segundos, entre as buscas de mensagens pendentes do canal. Ausente vale 5.
+              example: 5
+            api_send_limit:
+              type: number
+              minimum: 0
+              maximum: 32767
+              description: Quantas mensagens pendentes o canal pega a cada busca. Ausente vale 5.
+              example: 5
+            api_send_max:
+              type: number
+              minimum: 0
+              maximum: 32767
+              description: Tamanho máximo de uma mensagem, em caracteres; 0 é sem limite.
+              example: 0
+            api_send_wrap:
+              type: number
+              enum: [0, 1, 2]
+              description: |
+                O que fazer com uma mensagem maior que `api_send_max`.
+                `0` - não envia.
+                `1` - corta no tamanho máximo.
+                `2` - divide em várias mensagens.
+              example: 0
+          required:
+            - api_name
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    api_pk:
+                      type: number
+                      description: Identificador do canal.
+                    api_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    api_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`; nulo se nunca alterado.
+                    api_name:
+                      type: string
+                    api_desc:
+                      type:
+                        - string
+                        - 'null'
+                    api_status:
+                      type: number
+                      description: 'Situação: `0` desabilitado, `1` habilitado, `2` em teste.'
+                    api_type:
+                      type: number
+                      description: Provedor; os códigos estão em `api_type` de `/msg_ctl/messenger_api/create`.
+                    api_debug:
+                      type: number
+                      description: '`1` quando o tráfego do canal é registrado em detalhe.'
+                    api_method:
+                      type: number
+                      description: Método HTTP no genérico ou modelo de envio no Khal.
+                    api_sub:
+                      type: number
+                      description: Versão da API no WhatsApp e no Zenvia, linha no Goip, envio flash no Khal.
+                    api_ssl:
+                      type: number
+                    api_port:
+                      type: number
+                    api_host:
+                      type: string
+                    api_url:
+                      type: string
+                    api_key_0:
+                      type: string
+                      description: Credencial 0, em texto claro.
+                    api_key_1:
+                      type: string
+                      description: Credencial 1, em texto claro.
+                    api_key_2:
+                      type: string
+                      description: Credencial 2, em texto claro.
+                    api_key_3:
+                      type: string
+                      description: Credencial 3, em texto claro.
+                    api_header:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cabeçalhos da chamada no genérico.
+                    api_body:
+                      type:
+                        - string
+                        - 'null'
+                      description: Corpo da chamada no genérico.
+                    api_send_pool:
+                      type: number
+                      description: Sem uso.
+                    api_send_delay:
+                      type: number
+                      description: Segundos entre as buscas de mensagens pendentes.
+                    api_send_limit:
+                      type: number
+                      description: Mensagens pegas a cada busca.
+                    api_send_max:
+                      type: number
+                      description: Tamanho máximo da mensagem; 0 é sem limite.
+                    api_send_wrap:
+                      type: number
+                      description: '`0` não envia, `1` corta, `2` divide a mensagem maior que o máximo.'
+                    api_session_ttl:
+                      type: number
+                      description: Minutos sem mensagens até uma nova conversa; 0 é nunca.
+                    api_client_match:
+                      type: number
+                      description: '`0`, `1` ou `2`; veja `/msg_ctl/messenger_api/create`.'
+                    flow_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fluxo de atendimento automático; nulo sem atendimento automático.
+          example:
+            success: true
+            total: 1
+            results:
+              - api_pk: 3
+                api_date_add: '2026-03-02 09:15:00'
+                api_date_edt: null
+                api_name: WhatsApp Atendimento
+                api_desc: Número oficial do atendimento
+                api_status: 1
+                api_type: 12
+                api_debug: 0
+                api_method: 1
+                api_sub: 22
+                api_ssl: 1
+                api_port: 0
+                api_host: ''
+                api_url: ''
+                api_key_0: '108515311876103'
+                api_key_1: EAAG...token
+                api_key_2: 3f1c0a...segredo
+                api_key_3: token-verificacao
+                api_header: null
+                api_body: null
+                api_send_pool: 1
+                api_send_delay: 5
+                api_send_limit: 5
+                api_send_max: 0
+                api_send_wrap: 0
+                api_session_ttl: 1440
+                api_client_match: 1
+                flow_pk: 1
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: api_host
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

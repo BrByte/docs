@@ -1,0 +1,94 @@
+post:
+  tags:
+    - Escritório
+  summary: Excluir escritório
+  description: |
+    Exclui um escritório: ele sai das listas e o cadastro é mantido no histórico.
+    O escritório 1, criado com o sistema, não pode ser excluído: `offices_pk` menor que 2 responde 400.
+    A exclusão é recusada, com `success` falso e `code` 3, enquanto houver cliente não excluído vinculado ao escritório; mova os clientes antes com `/controllrctl/office/setmultipleclients`.
+    Devolve o escritório excluído em `results[0]`, com `offices_deleted` verdadeiro; quando `offices_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/office/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            offices_pk:
+              type: number
+              minimum: 2
+              description: Escritório a excluir.
+              example: 2
+          required:
+            - offices_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando o escritório foi excluído, 0 quando `offices_pk` não existe.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: O escritório excluído, com os mesmos campos da resposta de `/controllrctl/office/create`.
+          example:
+            success: true
+            total: 1
+            results:
+              - offices_pk: 2
+                offices_identification: Filial Centro
+                offices_responsible: Responsável Exemplo
+                offices_corporatename: Provedor Exemplo Ltda
+                offices_name: Provedor Exemplo
+                offices_cnpj: 00.000.000/0002-00
+                offices_ie: '000000000'
+                offices_im: '000000'
+                offices_mail: contato@example.com
+                offices_site: https://www.example.com
+                offices_phone: (00) 0000-0000
+                offices_address: Rua Exemplo
+                offices_complement: Sala 2
+                offices_number: '100'
+                offices_neighborhood: Centro
+                offices_cep: 00000-000
+                offices_city: '7107'
+                offices_state: SP
+                offices_date_cadastre: '2026-02-03 10:15:22.418305'
+                offices_fistel: '00000000000'
+                offices_anatel_phone: 0800-000-0000
+                offices_deleted: true
+                offices_regime: 1
+                offices_regime_aliq: '6.000000'
+                offices_site_show: false
+                offices_site_name: Loja Centro
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: offices_pk
+                msg: Value must be greater than|2
+            code: 4
+    default:
+      description: Exclusão recusada
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: It is not possible|remove|the Office|Client(s)|assigned
+            info: Internal Failure

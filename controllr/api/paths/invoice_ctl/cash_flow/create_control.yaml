@@ -1,0 +1,178 @@
+post:
+  tags:
+    - Fluxo de Caixa
+  operationId: invoiceCtlCashFlowCreateControl
+  summary: Lançar no caixa com controle de permissões
+  description: |
+    Registra um lançamento manual de entrada ou saída no caixa de uma forma de pagamento, respeitando as permissões do operador nessa forma de pagamento (veja `/invoice_ctl/bank_user/list`).
+    O operador precisa ter permissão ativa na forma de pagamento, com entrada liberada para um crédito ou saída liberada para um débito.
+    Uma data anterior ao momento da chamada exige a permissão de lançamento retroativo; uma data futura é trocada pela data e hora atuais.
+    Envie sempre `financial_cashflow_date`: sem ela a chamada falha com 400 e `code` 3.
+    Para lançar no momento da chamada sem permissão retroativa, envie uma data futura.
+    Um valor negativo é gravado positivo, e qualquer `financial_cashflow_type` diferente de 0 vira débito.
+    Devolve o lançamento criado em `results[0]`.
+    Uma permissão que falta responde com `success` falso, `code` 3 e o motivo em `message`: `Account not found` (sem permissão ativa na forma de pagamento), `Permission Denied|Income`, `Permission Denied|Debit` ou `Permission Denied|Retroactive`.
+    Um valor zero responde `Invalid Amount|Null` do mesmo modo.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/cash_flow/create_control`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            offices_pk:
+              type: number
+              description: Escritório do lançamento.
+              example: 1
+            bank_account_pk:
+              type: number
+              description: Forma de pagamento cujo caixa recebe o lançamento.
+              example: 36
+            financial_cashflow_type:
+              type: number
+              enum: [0, 1, 2]
+              description: |
+                Sentido.
+                `0` - Crédito, entrada no caixa.
+                `1` - Débito, saída do caixa.
+                `2` - Tratado como débito.
+              example: 1
+            financial_cashflow_amount:
+              type: number
+              description: Valor; um negativo é gravado positivo e zero é recusado.
+              example: 80
+            financial_cashflow_date:
+              type: string
+              description: Data do lançamento, `AAAA-MM-DD HH:MM:SS`; uma data futura vira a data e hora atuais e uma passada exige a permissão retroativa.
+              example: '2026-08-05 10:00:00'
+            financial_cashflow_desc:
+              type: string
+              minLength: 1
+              maxLength: 255
+              description: Descrição.
+              example: Compra de material de escritório
+          required:
+            - offices_pk
+            - bank_account_pk
+            - financial_cashflow_type
+            - financial_cashflow_amount
+            - financial_cashflow_date
+            - financial_cashflow_desc
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    financial_cashflow_pk:
+                      type: number
+                      description: Identificador do lançamento criado.
+                    financial_cashflow_desc:
+                      type: string
+                    financial_cashflow_amount:
+                      type: string
+                    financial_cashflow_annex:
+                      type:
+                        - string
+                        - 'null'
+                    financial_cashflow_user:
+                      type: string
+                      description: Login do operador.
+                    financial_cashflow_date:
+                      type: string
+                      description: Data gravada, `AAAA-MM-DD HH:MM:SS`.
+                    financial_cashflow_date_cad:
+                      type: string
+                    financial_cashflow_date_del:
+                      type:
+                        - string
+                        - 'null'
+                    financial_cashflow_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                    financial_cashflow_recipe:
+                      type: boolean
+                    financial_cashflow_valid:
+                      type: number
+                    financial_cashflow_type:
+                      type: number
+                      description: '`0` crédito ou `1` débito.'
+                    financial_cashflow_code:
+                      type: number
+                      description: Sempre `2`, lançamento com controle.
+                    financial_cashflow_deleted:
+                      type: boolean
+                    financial_payables_pk:
+                      type:
+                        - number
+                        - 'null'
+                    twin_pk:
+                      type:
+                        - number
+                        - 'null'
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                    offices_pk:
+                      type: number
+                    bank_account_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - financial_cashflow_pk: 9314
+                financial_cashflow_desc: Compra de material de escritório
+                financial_cashflow_amount: '80.00'
+                financial_cashflow_annex: null
+                financial_cashflow_user: operador
+                financial_cashflow_date: '2026-08-05 10:00:00'
+                financial_cashflow_date_cad: '2026-08-05 10:02:11'
+                financial_cashflow_date_del: null
+                financial_cashflow_date_edt: null
+                financial_cashflow_recipe: false
+                financial_cashflow_valid: 1
+                financial_cashflow_type: 1
+                financial_cashflow_code: 2
+                financial_cashflow_deleted: false
+                financial_payables_pk: null
+                twin_pk: null
+                invoice_pk: null
+                offices_pk: 1
+                bank_account_pk: 36
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: financial_cashflow_desc
+                msg: Required Field
+            code: 4
+    default:
+      description: Permissão recusada ou outro erro
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Permission Denied|Retroactive
+            info: null

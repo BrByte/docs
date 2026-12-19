@@ -1,0 +1,359 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxList
+  summary: Listar notas fiscais
+  description: |
+    Lista as notas fiscais geradas a partir das faturas: NFS-e, NF modelo 21 e 22, NFCom, NF-e e faturas de débito, de todos os emissores.
+    Só aparecem as notas de contratos dos escritórios do operador logado; o operador sem escritório definido, e o administrador, veem todas.
+    Notas excluídas, canceladas e substituídas também aparecem; filtre por `tax_status` ou `tax_deleted` para escondê-las.
+    Cada nota traz a situação na autoridade fiscal (`tax_status`), o retorno do último envio, a chave de acesso e os links da nota, o emissor, a remessa em que entrou e os dados principais da fatura.
+    Também traz `tax_url_cli`, o link que o cliente abre para ver e imprimir a nota sem login.
+    Campos que existem em mais de uma origem, como `tax_issuer_pk`, `client_pk`, `contract_pk`, `invoice_pk` e `offices_pk`, precisam ser escritos no `where` e no `sort` como no exemplo.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"financial_tax.tax_status","oper":5,"value":2},{"field":"AND"},{"field":"financial_tax.tax_issuer_pk","oper":5,"value":3}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: tax_number
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de notas que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                description: Todos os campos da nota, mais os do emissor, da remessa e da fatura; os principais estão abaixo.
+                items:
+                  type: object
+                  properties:
+                    tax_pk:
+                      type: number
+                    tax_number:
+                      type:
+                        - number
+                        - 'null'
+                      description: Número da nota; `0` ou vazio enquanto o emissor não numerou.
+                    tax_serie:
+                      type: number
+                    tax_rps_number:
+                      type: number
+                      description: Número do RPS, nas NFS-e.
+                    tax_model:
+                      type: number
+                      description: |
+                        Modelo da nota.
+                        `21` - NF de serviço de comunicação (NFSC).
+                        `22` - NF de serviço de telecomunicação (NFST).
+                        `51` - NFS-e.
+                        `55` - NF-e.
+                        `62` - NFCom.
+                        `99` - fatura de débito.
+                    tax_type:
+                      type: number
+                      description: |
+                        Tipo de serviço.
+                        `1` - telefonia.
+                        `2` - comunicação de dados.
+                        `3` - TV por assinatura.
+                        `4` - provimento de internet.
+                        `5` - multimídia.
+                        `6` - outros.
+                    tax_cfop:
+                      type: number
+                    tax_amount:
+                      type: string
+                      description: Valor total da nota.
+                    tax_status:
+                      type: number
+                      description: |
+                        Situação da nota.
+                        `0` - nenhuma (ainda não enviada).
+                        `1` - criação aguardando.
+                        `2` - criada (autorizada).
+                        `3` - criação - falha.
+                        `4` - atualização aguardando.
+                        `5` - atualizada.
+                        `6` - atualização - falha.
+                        `7` - exclusão aguardando.
+                        `8` - excluída (cancelada).
+                        `9` - exclusão - falha.
+                        `10` - consulta aguardando.
+                        `11` - consulta - falha.
+                        `12` - inutilização aguardando.
+                        `13` - inutilizada.
+                        `14` - inutilização - falha.
+                        `15` - XML aguardando.
+                        `16` - substituída.
+                    tax_error:
+                      type:
+                        - string
+                        - 'null'
+                      description: Erro do último envio à autoridade fiscal.
+                    tax_error_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Detalhe do erro.
+                    tax_proto_cstat:
+                      type: number
+                      description: Código de situação devolvido pela autoridade fiscal (NF-e e NFCom).
+                    tax_proto_xmot:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo devolvido pela autoridade fiscal.
+                    tax_proto_num:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número do protocolo de autorização.
+                    tax_proto_tpamb:
+                      type: number
+                      description: |
+                        Ambiente em que a nota foi enviada.
+                        `1` - produção.
+                        `2` - homologação.
+                    tax_deleted:
+                      type: boolean
+                    tax_reason:
+                      type:
+                        - string
+                        - 'null'
+                      description: Justificativa do cancelamento ou da inutilização; na NFCom substituta, a chave da nota substituída.
+                    tax_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observação impressa na nota.
+                    tax_date_emission:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data de emissão, `AAAA-MM-DD`.
+                    tax_date_ref_start:
+                      type:
+                        - string
+                        - 'null'
+                      description: Início do período de referência, `AAAA-MM-DD`.
+                    tax_date_ref_end:
+                      type:
+                        - string
+                        - 'null'
+                      description: Fim do período de referência, `AAAA-MM-DD`.
+                    tax_date_create:
+                      type: string
+                    tax_date_update:
+                      type:
+                        - string
+                        - 'null'
+                    tax_mail_date:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último envio da nota por e-mail.
+                    tax_msg_date:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último envio da nota por mensagem.
+                    tax_key_str:
+                      type:
+                        - string
+                        - 'null'
+                      description: Chave de acesso ou código de verificação da nota.
+                    tax_key_1:
+                      type:
+                        - string
+                        - 'null'
+                      description: Na NFCom substituta, o PK da nota substituída.
+                    tax_url:
+                      type:
+                        - string
+                        - 'null'
+                      description: Link da nota no portal da autoridade fiscal ou do emissor.
+                    tax_url_danf:
+                      type:
+                        - string
+                        - 'null'
+                      description: Link do documento auxiliar (DANFE, DANFE-COM ou PDF da NFS-e).
+                    tax_url_cli:
+                      type:
+                        - string
+                        - 'null'
+                      description: Link assinado para o cliente ver a nota sem login; vazio quando o endereço externo da área do cliente não está configurado.
+                    tax_issuer_pk:
+                      type: number
+                    tax_issuer_name:
+                      type: string
+                    tax_issuer_color:
+                      type:
+                        - string
+                        - 'null'
+                    tax_issuer_tag:
+                      type:
+                        - string
+                        - 'null'
+                    tax_issuer_type:
+                      type: number
+                      description: Tipo do emissor, como em `/invoice_ctl/tax_issuer/list`.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório do emissor.
+                    tax_rem_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Remessa em que a nota entrou; com remessa a nota não pode mais ser alterada.
+                    tax_rem_desc:
+                      type:
+                        - string
+                        - 'null'
+                    tax_process_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Lote de emissão que gerou a nota, como em `/invoice_ctl/tax_process/list`.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                    client_complete_name:
+                      type: string
+                      description: Nome do cliente gravado na nota.
+                    client_doc1:
+                      type: string
+                      description: CPF ou CNPJ gravado na nota.
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                    contract_number:
+                      type:
+                        - string
+                        - 'null'
+                    profile_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Plano de cobrança do contrato.
+                    invoice_pk:
+                      type: number
+                      description: Fatura da nota.
+                    invoice_date_due:
+                      type: string
+                    invoice_date_credit:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_nosso_num:
+                      type:
+                        - string
+                        - 'null'
+                    invoice_type:
+                      type: number
+                    invoice_amount_document:
+                      type: string
+                    invoice_amount_paid:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - tax_pk: 27841
+                tax_number: 1042
+                tax_serie: 1
+                tax_rps_number: 0
+                tax_model: 62
+                tax_type: 4
+                tax_cfop: 5307
+                tax_amount: '99.90'
+                tax_status: 2
+                tax_error: null
+                tax_error_desc: null
+                tax_proto_cstat: 100
+                tax_proto_xmot: Autorizado o uso da NFCom
+                tax_proto_num: '135260000012345'
+                tax_proto_tpamb: 1
+                tax_deleted: false
+                tax_reason: ''
+                tax_obs: ''
+                tax_date_emission: '2026-03-01'
+                tax_date_ref_start: '2026-02-01'
+                tax_date_ref_end: '2026-02-28'
+                tax_date_create: '2026-03-01 08:10:04'
+                tax_date_update: '2026-03-01 08:11:38'
+                tax_mail_date: null
+                tax_msg_date: null
+                tax_key_str: '35260300000000000000620010000010421000010428'
+                tax_key_1: null
+                tax_url: https://dfe-portal.svrs.rs.gov.br/NFCom/QRCode?chNFCom=35260300000000000000620010000010421000010428
+                tax_url_danf: null
+                tax_url_cli: https://cliente.example.com/p/tax?sd=eyJjaSI6NzQsInR4IjoyNzg0MX0...
+                tax_issuer_pk: 3
+                tax_issuer_name: NFCom Matriz
+                tax_issuer_color: '#00a859'
+                tax_issuer_tag: MTZ
+                tax_issuer_type: 6
+                offices_pk: 1
+                tax_rem_pk: null
+                tax_rem_desc: null
+                tax_process_pk: 310
+                client_pk: 74
+                client_complete_name: Cliente Exemplo
+                client_doc1: '00000000000'
+                contract_pk: 77
+                contract_number: '77'
+                profile_pk: 2
+                invoice_pk: 1201
+                invoice_date_due: '2026-03-10'
+                invoice_date_credit: null
+                invoice_nosso_num: '00000001201'
+                invoice_type: 1
+                invoice_amount_document: '99.90'
+                invoice_amount_paid: null
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

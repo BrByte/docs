@@ -1,0 +1,369 @@
+post:
+  tags:
+    - CPE
+  operationId: aaaCtlCpeList
+  summary: Listar CPEs
+  description: |
+    Lista as CPEs não excluídas de contratos não excluídos, com todos os campos do cadastro.
+    Cada CPE vem com o nome e a situação do plano, o NAS, o ponto de distribuição, os pools, o cliente, o contrato e o endereço de instalação.
+    Filtre com [where](#where) sobre qualquer campo da resposta e pagine com `start` e `limit`.
+    Com `withProv`, cada CPE traz também o nome e o endereço da página do provisionamento.
+    Um operador vinculado a escritórios vê só as CPEs de contratos desses escritórios.
+    A senha da autenticação e as senhas de acesso ao equipamento e do Wi-Fi vêm em texto aberto.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/cpe/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"cpe_username","oper":10,"value":"cliente"},{"field":"AND"},{"field":"contract_status","oper":5,"value":4}]'
+            withProv:
+              type: string
+              description: Presente com qualquer valor, inclui `prov_name` e `prov_iframe_url`.
+              example: '1'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: cpe_username
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de CPEs que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    cpe_pk:
+                      type: number
+                      description: Identificador da CPE.
+                    cpe_status:
+                      type: number
+                      description: |
+                        `1` - ativa.
+                        `0` - desativada.
+                    cpe_state:
+                      type: number
+                      description: Estado interno de conexão mantido pelo serviço de autenticação.
+                    cpe_deleted:
+                      type: boolean
+                    cpe_notice:
+                      type: number
+                      description: Marca de aviso de cobrança aplicada à CPE.
+                    cpe_auth_type:
+                      type: number
+                      description: |
+                        `0` - DHCP.
+                        `1` - IP x MAC.
+                        `2` - Hotspot.
+                        `3` - PPPoE.
+                        `4` - IPoE.
+                        `5` - BGP.
+                    cpe_username:
+                      type: string
+                    cpe_password:
+                      type: string
+                      description: Senha da autenticação, em texto aberto.
+                    cpe_circuit_id:
+                      type: string
+                    cpe_nas_interface:
+                      type: string
+                    cpe_v4_ip_status:
+                      type: number
+                      description: |
+                        `0` - dinâmico.
+                        `1` - fixo.
+                        `2` - automático.
+                    cpe_v4_ip:
+                      type: string
+                      description: IPv4 fixo do cadastro.
+                    cpe_v4_ip_last:
+                      type: string
+                      description: Último IPv4 usado pela CPE.
+                    cpe_v6_px_status:
+                      type: number
+                    cpe_v6_px:
+                      type: string
+                    cpe_v6_px_last:
+                      type: string
+                    cpe_v6_pd_status:
+                      type: number
+                    cpe_v6_pd:
+                      type: string
+                    cpe_v6_pd_last:
+                      type: string
+                    cpe_mac_status:
+                      type: number
+                    cpe_mac:
+                      type: string
+                    cpe_mac_last:
+                      type: string
+                      description: Último MAC visto na autenticação.
+                    cpe_sessions:
+                      type: number
+                      description: Quantidade de sessões ativas.
+                    cpe_free:
+                      type: boolean
+                      description: CPE cortesia, sem cobrança.
+                    cpe_lending:
+                      type: boolean
+                      description: Equipamento em comodato.
+                    cpe_discount:
+                      type: number
+                    cpe_others:
+                      type: number
+                    cpe_client_show:
+                      type: boolean
+                    cpe_client_show_usage:
+                      type: boolean
+                    cpe_client_show_contract:
+                      type: boolean
+                    cpe_access_login:
+                      type: string
+                    cpe_access_password:
+                      type: string
+                    cpe_access_port:
+                      type: string
+                    cpe_obs:
+                      type: string
+                    cpe_tx_byte:
+                      type: number
+                      description: Bytes enviados acumulados.
+                    cpe_rx_byte:
+                      type: number
+                      description: Bytes recebidos acumulados.
+                    cpe_wifi_encryption_type:
+                      type: number
+                    cpe_wifi_encryption_password:
+                      type: string
+                    cpe_service_type:
+                      type: number
+                    cpe_transmission_type:
+                      type: number
+                    cpe_product_type:
+                      type: number
+                    cpe_technology_type:
+                      type: number
+                    cpe_kv:
+                      type: string
+                    cpe_dp_port:
+                      type: number
+                    cpe_date_start:
+                      type: string
+                    cpe_date_add:
+                      type: string
+                      description: Data do cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    cpe_date_edt:
+                      type: string
+                      description: Data da última alteração.
+                    cpe_date_last:
+                      type: string
+                    cpe_date_auth:
+                      type: string
+                      description: Data da última autenticação.
+                    cpe_date_acct:
+                      type: string
+                      description: Data da última contabilização (accounting).
+                    cpe_date_del:
+                      type: string
+                    cpe_date_auth_sec:
+                      type: number
+                      description: Segundos desde a última autenticação.
+                    cpe_date_acct_sec:
+                      type: number
+                      description: Segundos desde a última contabilização.
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                    plan_name:
+                      type: string
+                    plan_active:
+                      type: boolean
+                    nas_pk:
+                      type:
+                        - number
+                        - 'null'
+                    nas_name:
+                      type: string
+                    nas_addr:
+                      type: string
+                    prov_pk:
+                      type: number
+                    prov_name:
+                      type: string
+                      description: Só com `withProv`.
+                    prov_iframe_url:
+                      type: string
+                      description: Só com `withProv`.
+                    attributes_pk:
+                      type: number
+                    dp_pk:
+                      type: number
+                    dp_name:
+                      type: string
+                    dp_id:
+                      type: string
+                    pool_v4_pk:
+                      type: number
+                    pool_v4_family:
+                      type: number
+                    pool_v4_name:
+                      type: string
+                    pool_v4_pool:
+                      type: string
+                    pool_v4_network:
+                      type: string
+                    pool_v6_px_pk:
+                      type: number
+                    pool_v6_px_family:
+                      type: number
+                    pool_v6_px_name:
+                      type: string
+                    pool_v6_px_pool:
+                      type: string
+                    pool_v6_px_network:
+                      type: string
+                    pool_v6_pd_pk:
+                      type: number
+                    pool_v6_pd_family:
+                      type: number
+                    pool_v6_pd_name:
+                      type: string
+                    pool_v6_pd_pool:
+                      type: string
+                    pool_v6_pd_network:
+                      type: string
+                    client_pk:
+                      type: number
+                    client_name:
+                      type: string
+                    client_lastname:
+                      type: string
+                    client_complete_name:
+                      type: string
+                    client_doc1:
+                      type: string
+                    client_doc2:
+                      type: string
+                    client_status:
+                      type: number
+                    client_type:
+                      type: number
+                    contract_pk:
+                      type: number
+                    contract_number:
+                      type: number
+                    contract_amount:
+                      type: number
+                    contract_pay_day:
+                      type: number
+                    contract_status:
+                      type: number
+                      description: |
+                        `0` - Desativado.
+                        `1` - Ativado.
+                        `2` - Alertado.
+                        `3` - Pendente.
+                        `4` - Bloqueado.
+                        `5` - Cancelado.
+                    contract_deleted:
+                      type: boolean
+                    offices_pk:
+                      type: number
+                      description: Escritório do contrato.
+                    profile_pk:
+                      type: number
+                    address_pk:
+                      type: number
+                    address:
+                      type: string
+                    address_number:
+                      type: string
+                    address_neighborhood:
+                      type: string
+                    address_zipcode:
+                      type: string
+                    address_province:
+                      type: string
+                    address_state:
+                      type: string
+                    address_completation:
+                      type: string
+                    address_latitude:
+                      type: number
+                    address_longitude:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - cpe_pk: 812
+                cpe_status: 1
+                cpe_auth_type: 3
+                cpe_username: cliente.exemplo
+                cpe_password: senha-exemplo
+                cpe_v4_ip_status: 0
+                cpe_v4_ip: ''
+                cpe_v4_ip_last: 100.64.0.10
+                cpe_mac_status: 2
+                cpe_mac_last: AA:BB:CC:00:00:01
+                cpe_sessions: 1
+                cpe_free: false
+                cpe_date_add: '2026-03-10 14:22:05'
+                cpe_date_auth: '2026-05-04 08:01:12'
+                cpe_date_auth_sec: 3600
+                plan_pk: 5
+                plan_name: Fibra 300M
+                plan_active: true
+                nas_pk: 2
+                nas_name: Concentrador Centro
+                nas_addr: 10.0.0.1
+                client_pk: 120
+                client_complete_name: Cliente Exemplo
+                client_doc1: '00000000000'
+                contract_pk: 340
+                contract_number: 1021
+                contract_status: 1
+                offices_pk: 1
+                address: Rua Exemplo
+                address_number: '100'
+                address_province: Cidade Exemplo
+                address_state: SP
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

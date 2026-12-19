@@ -1,0 +1,189 @@
+post:
+  tags:
+    - OLT
+  operationId: fiberCtlOltImportCsv
+  summary: Importar OLTs de um arquivo CSV
+  description: |
+    Cadastra OLTs em lote a partir de um arquivo CSV.
+    Envie como `multipart/form-data`, com o arquivo no campo `file`, de até 10 MB, e os demais campos no mesmo formulário.
+    Os demais campos são os valores usados quando a coluna correspondente da linha vem vazia.
+    Ao final o cadastro de OLTs é recarregado e o serviço de fibra abre a conexão com cada OLT importada; todas entram habilitadas.
+    O arquivo enviado é apagado do servidor ao final, mesmo quando a chamada falha.
+
+    Cada linha tem 15 colunas separadas por `;`, nesta ordem:
+    1 - identificador: opcional; quando informado e já cadastrado, a linha é recusada; a OLT importada sempre recebe um identificador novo.
+    2 - nome, obrigatório.
+    3 - IP, obrigatório.
+    4 - porta.
+    5 - fabricante pelo nome: `fiberhome`, `digistar`, `huawei`, `zte`, `parks`, `vsol`, `furukawa`, `datacom`, `raisecom`, `ubiquiti`, `intelbras`, `nokia`, `cianet`, `overtek`, `zyxel` ou `cdata`; outro nome usa `olt_vendor`.
+    6 - usuário; 7 - senha; 8 - senha de enable.
+    9 - escritório, pela identificação do escritório; quando não encontrado usa `offices_pk`.
+    10 a 13 - templates de WAN, web, Wi-Fi e reinicialização, pelo nome; quando não encontrados usam os campos `olt_tpl_*`.
+    14 - intervalo de leitura das ONUs; 15 - intervalo de leitura das informações, em segundos.
+    Os nomes de template das colunas 10 a 13 só encontram templates de WAN habilitados, e o template de troca de nome recebe o mesmo da coluna 13.
+
+    Devolve uma linha de resultado por linha do arquivo, exceto as vazias e o cabeçalho, com `status` 1 para importada e 0 para recusada, e o motivo em `observation`.
+    Um IP ou número inválido em qualquer linha cancela a importação inteira e responde 400 com o código do erro em `message`, como `22P02`.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/olt/import_csv`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          properties:
+            file:
+              type: string
+              format: binary
+              description: Arquivo CSV com as OLTs, até 10 MB. O nome do arquivo tem de 1 a 128 caracteres.
+            header:
+              type: boolean
+              description: Se a primeira linha do arquivo é um cabeçalho, que é ignorado. Ausente vale falso.
+              example: true
+            olt_login:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Usuário de acesso para as linhas sem a coluna 6.
+              example: operador
+            olt_password:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Senha de acesso para as linhas sem a coluna 7.
+              example: senhaolt
+            olt_password_enable:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Senha de enable para as linhas sem a coluna 8.
+              example: senhaenable
+            olt_port:
+              type: number
+              description: Porta de acesso para as linhas sem a coluna 4.
+              example: 23
+            olt_vendor:
+              type: number
+              description: Fabricante, com os códigos de `/fiber_ctl/olt/create`, para as linhas sem fabricante reconhecido na coluna 5.
+              example: 4
+            offices_pk:
+              type: number
+              description: Escritório para as linhas sem escritório encontrado na coluna 9.
+              example: 1
+            olt_tpl_wan:
+              type: number
+              description: Template de WAN para as linhas sem template encontrado na coluna 10; 0 deixa sem template.
+              example: 11
+            olt_tpl_web:
+              type: number
+              description: Template de acesso web para as linhas sem template encontrado na coluna 11; 0 deixa sem template.
+              example: 0
+            olt_tpl_wifi:
+              type: number
+              description: Template de Wi-Fi para as linhas sem template encontrado na coluna 12; 0 deixa sem template.
+              example: 0
+            olt_tpl_reboot:
+              type: number
+              description: Template de reinicialização para as linhas sem template encontrado na coluna 13; 0 deixa sem template.
+              example: 0
+            olt_tpl_rename:
+              type: number
+              description: Template de troca de nome para as linhas sem template encontrado na coluna 13; 0 deixa sem template.
+              example: 0
+            olt_update_register:
+              type: number
+              description: Intervalo de leitura das ONUs, em segundos, para as linhas sem a coluna 14.
+              example: 60
+            olt_update_info:
+              type: number
+              description: Intervalo de leitura das informações das ONUs, em segundos, para as linhas sem a coluna 15.
+              example: 300
+          required:
+            - file
+            - olt_login
+            - olt_password
+            - olt_password_enable
+            - olt_port
+            - olt_vendor
+            - offices_pk
+            - olt_tpl_wan
+            - olt_tpl_web
+            - olt_tpl_wifi
+            - olt_tpl_reboot
+            - olt_tpl_rename
+            - olt_update_register
+            - olt_update_info
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de linhas de resultado.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Identificador da OLT criada; nulo quando a linha foi recusada.
+                    number:
+                      type: number
+                      description: Número da linha no arquivo, contando a primeira como 0.
+                    name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome da OLT na linha.
+                    status:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        `1` - importada.
+                        `0` - recusada.
+                    observation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo da recusa, em inglês, como `Olt ip must be informed`; nulo quando importada.
+          example:
+            success: true
+            total: 2
+            results:
+              - pk: 8
+                number: 1
+                name: OLT CENTRO
+                status: 1
+                observation: null
+              - pk: null
+                number: 2
+                name: OLT BAIRRO NORTE
+                status: 0
+                observation: Number of columns differs from model (14)
+    '400':
+      description: Parâmetros inválidos ou arquivo ilegível
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: file_name
+                msg: Invalid Size ~ 10 MB
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

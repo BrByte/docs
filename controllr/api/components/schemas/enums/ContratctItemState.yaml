@@ -1,0 +1,15 @@
+type: number
+enum:
+  - 1
+  - 2
+  - 3
+  - 4
+  - 5
+description: >
+  Caso tipo Significado:
+  `0` - Internet
+  `1` - Cobrança
+  `2` - Desconto
+  `3` - Integração
+  `4` - Equipamento
+example: 1

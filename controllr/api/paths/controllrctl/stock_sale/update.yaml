@@ -1,0 +1,121 @@
+post:
+  tags:
+    - Venda
+  summary: Alterar venda
+  description: |
+    Altera o cliente, o contrato, a fatura ou a data de uma venda; só os campos enviados mudam e a data da última alteração é sempre atualizada.
+    `contract_pk=0` desliga a venda do contrato; o cliente e a fatura não podem ser removidos, só trocados.
+    Os itens e o valor da venda não mudam aqui.
+    A alteração é aceita mesmo depois de a fatura ter sido gerada, e não altera a fatura.
+    Devolve a venda alterada, com todos os campos, em `results[0]`; quando `sale_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_sale/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            sale_pk:
+              type: number
+              description: Venda a alterar.
+              example: 88
+            client_pk:
+              type: number
+              description: Novo cliente da venda.
+              example: 5
+            contract_pk:
+              type: number
+              description: Contrato da venda; `0` desliga a venda do contrato.
+              example: 45
+            invoice_pk:
+              type: number
+              description: Fatura já existente a ligar à venda.
+              example: 1520
+            sale_date:
+              type: string
+              description: Data da venda, `AAAA-MM-DD HH:MM:SS`.
+              example: '2026-06-02 10:00:00'
+          required:
+            - sale_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    sale_pk:
+                      type: number
+                      description: Identificador da venda.
+                    sale_date:
+                      type: string
+                      description: Data da venda, `AAAA-MM-DD HH:MM:SS`.
+                    sale_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    sale_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    sale_amount:
+                      type: string
+                      description: Valor total da venda, a soma dos itens não cancelados, número decimal em texto.
+                    client_pk:
+                      type: number
+                      description: Cliente da venda.
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Contrato da venda.
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fatura da venda; nula enquanto não gerada.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que registrou a venda.
+          example:
+            success: true
+            total: 1
+            results:
+              - sale_pk: 88
+                sale_date: '2026-06-02 10:00:00'
+                sale_date_cad: '2026-06-02 10:00:00'
+                sale_date_edt: '2026-06-03 08:30:00'
+                sale_amount: '45.00000'
+                client_pk: 5
+                contract_pk: 45
+                invoice_pk: null
+                user_pk: 2
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: sale_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

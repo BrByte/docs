@@ -1,0 +1,159 @@
+post:
+  tags:
+    - Loteria Promoção
+  summary: Listar promoções
+  description: |
+    Lista as promoções de sorteio, com a contagem dos cupons de cada uma por situação.
+    Filtre com [where](#where) sobre os campos da promoção e pagine com `start` e `limit`.
+    `count_cupom_total` soma todos os cupons da promoção; `count_cupom_invalid`, `count_cupom_valid`, `count_cupom_draw` e `count_cupom_prized` separam os Inválidos, Válidos, Sorteados e Premiados.
+
+    **Acesso:** área administrativa; permissão `controllrctl/lottery_promotion/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"promotion_date_draw","oper":4,"value":"2026-01-01 00:00:00"},{"field":"AND"},{"field":"promotion_status","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: promotion_date_draw
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de promoções que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    promotion_pk:
+                      type: number
+                      description: Identificador da promoção.
+                    promotion_name:
+                      type: string
+                    promotion_rule:
+                      type: string
+                      description: Regulamento.
+                    promotion_desc:
+                      type: string
+                    promotion_prize:
+                      type: string
+                      description: Prêmio.
+                    promotion_status:
+                      type: number
+                      enum: [0, 1, 2, 3]
+                      description: |
+                        Situação.
+                        `0` - Inválida.
+                        `1` - Válida.
+                        `2` - Sorteada.
+                        `3` - Premiada.
+                    promotion_active:
+                      type: boolean
+                      description: Se a promoção está ativa; só as ativas aparecem na área do cliente.
+                    promotion_type:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        Tipo de sorteio.
+                        `0` - Loteria Federal.
+                        `1` - Rifa.
+                    promotion_raffle_value:
+                      type: string
+                      description: Valor da rifa, como texto decimal.
+                    promotion_draw_number:
+                      type:
+                        - number
+                        - 'null'
+                      description: Número do cupom sorteado.
+                    promotion_date_start:
+                      type: string
+                      description: Início, `AAAA-MM-DD HH:MM:SS`.
+                    promotion_date_end:
+                      type: string
+                      description: Fim, `AAAA-MM-DD HH:MM:SS`.
+                    promotion_date_draw:
+                      type: string
+                      description: Sorteio, `AAAA-MM-DD HH:MM:SS`.
+                    promotion_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    promotion_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    count_cupom_total:
+                      type: number
+                      description: Quantidade de cupons da promoção.
+                    count_cupom_invalid:
+                      type: number
+                      description: Cupons Inválidos.
+                    count_cupom_valid:
+                      type: number
+                      description: Cupons Válidos.
+                    count_cupom_draw:
+                      type: number
+                      description: Cupons Sorteados.
+                    count_cupom_prized:
+                      type: number
+                      description: Cupons Premiados.
+          example:
+            success: true
+            total: 1
+            results:
+              - promotion_pk: 4
+                promotion_name: Sorteio de Aniversário
+                promotion_rule: Um cupom a cada fatura paga até o vencimento.
+                promotion_desc: Promoção válida para clientes com contrato ativo.
+                promotion_prize: Uma TV de 50 polegadas
+                promotion_status: 2
+                promotion_active: true
+                promotion_type: 0
+                promotion_raffle_value: '0.00'
+                promotion_draw_number: 13
+                promotion_date_start: '2026-01-01 00:00:00'
+                promotion_date_end: '2026-05-31 23:59:59'
+                promotion_date_draw: '2026-06-10 20:00:00'
+                promotion_date_cad: '2026-01-02 09:12:40'
+                promotion_date_edt: '2026-06-10 20:15:03'
+                count_cupom_total: 152
+                count_cupom_invalid: 3
+                count_cupom_valid: 148
+                count_cupom_draw: 1
+                count_cupom_prized: 0
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

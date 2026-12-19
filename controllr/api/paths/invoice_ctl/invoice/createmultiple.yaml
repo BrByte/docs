@@ -1,0 +1,200 @@
+post:
+  tags:
+    - Cobranças
+  operationId: invoiceCtlInvoiceCreateMultiple
+  summary: Gerar faturas em lote
+  description: |
+    Gera faturas mensais para vários contratos de uma vez, até `invoice_qtd` por contrato.
+    Os contratos vêm dos filtros `contract_pk_arr`, `client_pk`, `offices_pk`, `pay_day`, `profile_pk` e `bank_account_pk`, listas de identificadores separados por vírgula que se somam.
+    Sem nenhum filtro, entram todos os contratos ativos, alertados, pendentes ou bloqueados de clientes ativos: a chamada fatura a base inteira.
+    As faturas de cada contrato são agrupadas num carnê novo.
+
+    Contratual (`invoice_type` 0): só entram contratos não gratuitos e com valor.
+    A primeira fatura vence no próximo dia de vencimento do contrato a partir de `invoice_date_start`, e as demais nos meses seguintes, sem passar de `invoice_date_limit`.
+    Um mês que já tem fatura contratual do contrato é pulado.
+    A primeira fatura de um contrato novo pode ser proporcional e ter desconto conforme o perfil do contrato.
+
+    Avulsa (`invoice_type` 1): cada fatura recebe um item `invoice_details_name` no valor `invoice_details_amount`.
+    Aqui `invoice_date_limit` é o vencimento da primeira fatura, e as demais vencem nos meses seguintes.
+
+    Com `invoice_release` verdadeiro as faturas já saem liberadas, e o cliente recebe o e-mail e a mensagem de `invoice_send_mail` e `invoice_send_msg`; sem esses campos, valem os modelos de criação do perfil do contrato, e não há como liberar sem enviar quando o perfil tem modelo.
+    Numa forma de pagamento de gateway, a liberação pede o registro ao gateway e os avisos são os do perfil, quando o gateway confirma.
+
+    Devolve em `results[0].return_value` quantas faturas foram geradas; `results[0].invoice_pk` é sempre 1 e não identifica fatura nenhuma.
+    A geração é tudo ou nada: uma falha em qualquer fatura desfaz o lote e responde 400 com `message` `P0001`.
+    Quando o lote tem um único contrato sem forma de pagamento válida, a resposta é 200 com `success` falso e o motivo em `message`.
+    Enquanto outra geração em lote está em andamento, a chamada é recusada com o erro `DATABASE`; o andamento aparece em `/invoice_ctl/req_watchlist/list`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice/createmultiple`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_type:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Tipo das faturas.
+                `0` - Contratual.
+                `1` - Avulsa.
+              example: 0
+            invoice_qtd:
+              type: number
+              minimum: 1
+              maximum: 18
+              description: Quantidade máxima de faturas (meses) por contrato.
+              example: 3
+            invoice_date_start:
+              type: string
+              format: date
+              description: Na fatura contratual, a data a partir da qual a primeira fatura vence, `AAAA-MM-DD`; uma data passada vale hoje. Envie sempre, nos dois tipos; sem o campo a chamada responde 400.
+              example: '2026-07-01'
+            invoice_date_limit:
+              type: string
+              format: date
+              description: '`AAAA-MM-DD`. Na fatura contratual, o último vencimento permitido; na avulsa, o vencimento da primeira fatura.'
+              example: '2026-09-30'
+            invoice_release:
+              type: boolean
+              description: Libera as faturas ao gerar. Aceita também `1`/`0` e `on`/`off`.
+              example: true
+            invoice_send_mail:
+              type: number
+              description: Modelo de e-mail enviado ao liberar; ausente, vazio ou `0` usa o modelo de criação do perfil do contrato.
+              example: 0
+            invoice_send_msg:
+              type: number
+              description: Modelo de mensagem enviado ao liberar; ausente, vazio ou `0` usa o modelo de criação do perfil do contrato.
+              example: 0
+            invoice_details_name:
+              type: string
+              maxLength: 200
+              description: Na fatura avulsa, a descrição do item. Envie sempre na avulsa; sem o campo o item fica com a descrição `(null)`.
+              example: Taxa de instalação
+            invoice_details_amount:
+              type: number
+              description: Na fatura avulsa, o valor do item, com ponto decimal. Obrigatório também na contratual, onde é ignorado.
+              example: 150
+            contract_pk_arr:
+              type: string
+              pattern: '^[0-9]*(,[0-9]+)*$'
+              description: Contratos a faturar, separados por vírgula.
+              example: 10,11,12
+            client_pk:
+              type: string
+              pattern: '^[0-9]+(,[0-9]+)*$'
+              description: Só contratos destes clientes, separados por vírgula.
+              example: '5'
+            offices_pk:
+              type: string
+              pattern: '^[0-9]+(,[0-9]+)*$'
+              description: Só contratos destes escritórios, separados por vírgula.
+              example: '1'
+            pay_day:
+              type: string
+              pattern: '^[0-9]+(,[0-9]+)*$'
+              description: Só contratos com estes dias de vencimento, separados por vírgula.
+              example: 10,20
+            profile_pk:
+              type: string
+              pattern: '^[0-9]+(,[0-9]+)*$'
+              description: Só contratos destes perfis, separados por vírgula.
+              example: '2'
+            bank_account_pk:
+              type: string
+              pattern: '^[0-9]+(,[0-9]+)*$'
+              description: Só contratos destas formas de pagamento, separadas por vírgula.
+              example: '4'
+          required:
+            - invoice_type
+            - invoice_qtd
+            - invoice_date_limit
+            - invoice_release
+            - invoice_details_amount
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    invoice_pk:
+                      type: number
+                      description: Sempre `1`.
+                    return_value:
+                      type: number
+                      description: Quantas faturas foram geradas.
+              code:
+                type: number
+              state:
+                type: string
+              message:
+                type: string
+              info:
+                type: string
+          examples:
+            gerado:
+              summary: Lote gerado
+              value:
+                success: true
+                total: 1
+                results:
+                  - invoice_pk: 1
+                    return_value: 36
+            sem_forma_de_pagamento:
+              summary: Um único contrato sem forma de pagamento válida
+              value:
+                success: false
+                code: 3
+                state: '20000'
+                message: Contract|10|Bank Account|Invalid
+                info: Internal Failure
+    '400':
+      description: Parâmetros inválidos, geração em andamento ou falha numa fatura
+      content:
+        application/json:
+          examples:
+            em_andamento:
+              summary: Outra geração em andamento
+              value:
+                success: false
+                errors:
+                  - id: DATABASE
+                    msg: Processing|in progress|Try again soon|ID [7]
+                code: 4
+            quantidade:
+              summary: Quantidade fora da faixa
+              value:
+                success: false
+                errors:
+                  - id: invoice_qtd
+                    msg: Value must be less than or equal to|18
+                code: 4
+            falha_no_lote:
+              summary: Falha ao gerar uma das faturas
+              value:
+                success: false
+                code: 3
+                message: P0001
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

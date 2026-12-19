@@ -1,0 +1,172 @@
+post:
+  tags:
+    - DICI
+  operationId: controllrctlDiciListItem
+  summary: Listar itens da declaração DICI
+  description: |
+    Lista os itens das declarações DICI: cada item é uma linha do relatório, com a quantidade de acessos de uma combinação de CNPJ, município, tipo de cliente, atendimento, meio, produto, tecnologia e velocidade.
+    Sem filtro, lista os itens de todas as declarações; para ver uma declaração, filtre `dici_pk` com [where](#where).
+    Pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/dici/list_item`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"dici_pk","oper":5,"value":4}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: dici_item_ibge
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de itens que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    dici_item_pk:
+                      type: number
+                      description: Identificador do item.
+                    dici_pk:
+                      type: number
+                      description: Declaração a que o item pertence.
+                    dici_item_cnpj:
+                      type: string
+                      description: CNPJ do escritório do contrato, só com letras e números.
+                    dici_item_month:
+                      type: number
+                      description: Mês de referência.
+                    dici_item_year:
+                      type: number
+                      description: Ano de referência.
+                    dici_item_ibge:
+                      type: number
+                      description: Código IBGE do município do endereço da CPE.
+                    dici_item_client_type:
+                      type: number
+                      description: |
+                        Tipo de cliente.
+                        `0` - Pessoa física (PF).
+                        `1` - Pessoa jurídica (PJ).
+                        `2` - Uso próprio (UP).
+                    dici_item_service_type:
+                      type: number
+                      enum:
+                        - 0
+                        - 1
+                      description: |
+                        Tipo de atendimento.
+                        `0` - Urbano.
+                        `1` - Rural.
+                    dici_item_transmission_type:
+                      type: number
+                      enum:
+                        - 0
+                        - 1
+                        - 2
+                        - 3
+                        - 4
+                      description: |
+                        Meio de acesso.
+                        `0` - Cabo coaxial.
+                        `1` - Cabo metálico.
+                        `2` - Rádio.
+                        `3` - Satélite.
+                        `4` - Fibra.
+                    dici_item_product_type:
+                      type: number
+                      enum:
+                        - 0
+                        - 1
+                        - 2
+                        - 3
+                      description: |
+                        Produto.
+                        `0` - Internet.
+                        `1` - Linha dedicada.
+                        `2` - M2M.
+                        `3` - Outros.
+                    dici_item_technology_type:
+                      type: number
+                      description: |
+                        Tecnologia de acesso, de 0 a 33.
+                        `0` ADSL1, `1` ADSL2, `2` AMPS, `3` ATM, `4` Cable Modem, `5` CDMA IS 95, `6` CDMA2000, `7` DTH, `8` EDGE, `9` ETHERNET.
+                        `10` FR, `11` FTTB, `12` FTTH, `13` FWA, `14` GPRS, `15` GSM, `16` HDSL, `17` HFC, `18` HSDPA, `19` HSPA.
+                        `20` HSPA+, `21` HSPAP, `22` HSUPA, `23` LTE, `24` MMDS, `25` NR, `26` OFDMA/TDD, `27` PLC, `28` TDMA, `29` VDSL.
+                        `30` VSAT, `31` WCDMA, `32` Wi-Fi, `33` WIMAX.
+                    dici_item_velocity:
+                      type: string
+                      description: Velocidade nominal do plano em Mbps, com vírgula decimal, como `300,00`.
+                    dici_item_number_of_accesses:
+                      type: number
+                      description: Quantidade de acessos (CPEs) do item.
+          example:
+            success: true
+            total: 2
+            results:
+              - dici_item_pk: 31
+                dici_pk: 4
+                dici_item_cnpj: '00000000000000'
+                dici_item_month: 3
+                dici_item_year: 2026
+                dici_item_ibge: 3550308
+                dici_item_client_type: 0
+                dici_item_service_type: 0
+                dici_item_transmission_type: 4
+                dici_item_product_type: 0
+                dici_item_technology_type: 12
+                dici_item_velocity: '300,00'
+                dici_item_number_of_accesses: 412
+              - dici_item_pk: 32
+                dici_pk: 4
+                dici_item_cnpj: '00000000000000'
+                dici_item_month: 3
+                dici_item_year: 2026
+                dici_item_ibge: 3550308
+                dici_item_client_type: 1
+                dici_item_service_type: 1
+                dici_item_transmission_type: 2
+                dici_item_product_type: 0
+                dici_item_technology_type: 32
+                dici_item_velocity: '50,00'
+                dici_item_number_of_accesses: 37
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

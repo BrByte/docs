@@ -1,0 +1,152 @@
+post:
+  tags:
+    - Fluxo de Caixa
+  operationId: invoiceCtlCashFlowUpdate
+  summary: Alterar a descrição do lançamento do caixa
+  description: |
+    Troca a descrição de um lançamento do fluxo de caixa; valor, data, sentido e forma de pagamento não podem ser alterados.
+    Lançamentos excluídos também são alterados.
+    Devolve o lançamento alterado em `results[0]`; quando `financial_cashflow_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/cash_flow/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            financial_cashflow_pk:
+              type: number
+              description: Lançamento a alterar.
+              example: 9313
+            financial_cashflow_desc:
+              type: string
+              minLength: 3
+              maxLength: 255
+              description: Nova descrição.
+              example: Troco inicial do caixa da loja
+          required:
+            - financial_cashflow_pk
+            - financial_cashflow_desc
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O lançamento alterado, com os mesmos campos de `/invoice_ctl/cash_flow/create_control`.
+                items:
+                  type: object
+                  properties:
+                    financial_cashflow_pk:
+                      type: number
+                    financial_cashflow_desc:
+                      type: string
+                    financial_cashflow_amount:
+                      type: string
+                    financial_cashflow_date:
+                      type: string
+                    financial_cashflow_type:
+                      type: number
+                    financial_cashflow_code:
+                      type: number
+                    financial_cashflow_deleted:
+                      type: boolean
+                    bank_account_pk:
+                      type:
+                        - number
+                        - 'null'
+                    financial_cashflow_annex:
+                      type:
+                        - string
+                        - 'null'
+                      description: Campo reservado, vem nulo; os anexos estão em `/invoice_ctl/cash_flow/annex_list`.
+                    financial_cashflow_user:
+                      type: string
+                      description: Login do operador que lançou.
+                    financial_cashflow_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    financial_cashflow_date_del:
+                      type:
+                        - string
+                        - 'null'
+                    financial_cashflow_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                    financial_cashflow_recipe:
+                      type: boolean
+                      description: Campo reservado; vem falso.
+                    financial_cashflow_valid:
+                      type: number
+                      description: Sempre `1`.
+                    financial_payables_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Conta a pagar baixada por este lançamento.
+                    twin_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Numa transferência, o lançamento da outra forma de pagamento.
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fatura paga por este lançamento.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório do lançamento.
+          example:
+            success: true
+            total: 1
+            results:
+              - financial_cashflow_pk: 9313
+                financial_cashflow_desc: Troco inicial do caixa da loja
+                financial_cashflow_amount: '150.50'
+                financial_cashflow_annex: null
+                financial_cashflow_user: operador
+                financial_cashflow_date: '2026-08-05 10:00:00'
+                financial_cashflow_date_cad: '2026-08-05 10:00:03'
+                financial_cashflow_date_del: null
+                financial_cashflow_date_edt: null
+                financial_cashflow_recipe: false
+                financial_cashflow_valid: 1
+                financial_cashflow_type: 0
+                financial_cashflow_code: 1
+                financial_cashflow_deleted: false
+                financial_payables_pk: null
+                twin_pk: null
+                invoice_pk: null
+                offices_pk: 1
+                bank_account_pk: 36
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: financial_cashflow_desc
+                msg: Invalid Value Size|2|Min:3
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

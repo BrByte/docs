@@ -1,0 +1,98 @@
+post:
+  tags:
+    - Estados
+  operationId: controllrctlCoStatesList
+  summary: Listar estados
+  description: |
+    Lista os estados (UFs) usados no cadastro de endereços, com o nome, a sigla e a região.
+    A sigla em `state_uf` é o valor a enviar em `address_state` ao cadastrar um endereço.
+    Filtre com [where](#where) sobre os campos da resposta e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/co_states/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"state_region","oper":5,"value":"Centro-Oeste"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 30
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: state_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de estados que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    state_pk:
+                      type: number
+                      description: Identificador do estado.
+                    state_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do estado.
+                    state_uf:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sigla, como `MS`.
+                    state_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observação.
+                    state_region:
+                      type:
+                        - string
+                        - 'null'
+                      description: Região, como `Centro-Oeste`.
+          example:
+            success: true
+            total: 1
+            results:
+              - state_pk: 12
+                state_name: Mato Grosso do Sul
+                state_uf: MS
+                state_obs: ''
+                state_region: Centro-Oeste
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

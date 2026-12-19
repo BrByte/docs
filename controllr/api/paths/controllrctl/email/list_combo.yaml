@@ -1,0 +1,96 @@
+post:
+  tags:
+    - Email
+  operationId: controllrctlEmailListCombo
+  summary: Listar e-mails de clientes para seleção
+  description: |
+    Lista os e-mails cadastrados nos clientes com os campos principais, para preencher uma caixa de seleção.
+    Filtre com [where](#where), normalmente por `client_pk` para trazer os e-mails de um cliente, e pagine com `start` e `limit`.
+    A lista não é restrita pelos escritórios do operador.
+
+    **Acesso:** área administrativa; permissão `controllrctl/email/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"client_pk","oper":5,"value":1042}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: client_email_pk
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de e-mails que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    client_email_pk:
+                      type: number
+                    client_email_identification:
+                      type: string
+                    client_email_address:
+                      type: string
+                    client_email_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`1` marketing, `2` faturas e cobranças, `3` os dois.'
+                    client_email_status:
+                      type: number
+                      description: '`0` desativado, `1` ativado, `2` removido pelo cliente.'
+                    client_email_valid:
+                      type: number
+                      description: '`1` quando o e-mail foi validado.'
+                    client_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - client_email_pk: 46
+                client_email_identification: Principal
+                client_email_address: cliente@example.com
+                client_email_type: 3
+                client_email_status: 1
+                client_email_valid: 1
+                client_pk: 1042
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

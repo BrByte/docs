@@ -1,0 +1,210 @@
+post:
+  tags:
+    - Ponto de Distribuição
+  summary: Alterar ponto de distribuição
+  description: |
+    Altera um ponto de distribuição.
+    Só os campos enviados mudam; a data da última alteração é sempre atualizada.
+    Para tirar o ponto do setor, envie `ds_pk` igual a 0.
+    `dp_desc`, `dp_id`, `dp_code` e `dp_num` aceitam texto vazio, que apaga o valor.
+    Não é possível gravar a coordenada exatamente -1: esse valor é tratado como ausente e mantém a posição atual.
+    Devolve o ponto alterado, com todos os campos, em `results[0]`; quando `dp_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/dp/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            dp_pk:
+              type: number
+              description: Ponto de distribuição a alterar.
+              example: 16
+            dp_name:
+              type: string
+              minLength: 1
+              maxLength: 150
+              description: Nome do ponto.
+              example: CTO 11
+            dp_status:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                `0` - Desabilitado.
+                `1` - Habilitado.
+              example: 1
+            dp_type:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+                - 3
+                - 4
+                - 5
+                - 6
+              description: |
+                Tipo do ponto.
+                `0` - Genérico.
+                `1` - FTTP - Fibra até as instalações.
+                `2` - FTTB - Fibra até o prédio.
+                `3` - FTTD - Fibra até a mesa.
+                `4` - FTTH - Fibra até a casa.
+                `5` - FTTN - Fibra até o nó.
+                `6` - FTTC - Fibra até o poste.
+              example: 4
+            ds_pk:
+              type: number
+              description: Setor de distribuição; `0` tira o ponto do setor.
+              example: 1
+            dp_limit:
+              type: number
+              description: Limite de clientes do ponto. Negativo é ignorado.
+              example: 16
+            dp_lat:
+              type: number
+              description: Latitude, em graus decimais.
+              example: -23.5505
+            dp_lng:
+              type: number
+              description: Longitude, em graus decimais.
+              example: -46.6333
+            dp_color:
+              type: string
+              minLength: 1
+              maxLength: 32
+              description: Cor do ponto no mapa, como `#FF0007`.
+              example: '#FF0007'
+            dp_id:
+              type: string
+              maxLength: 64
+              description: ID de livre uso do provedor.
+              example: CTO-11
+            dp_code:
+              type: string
+              maxLength: 32
+              description: Código de livre uso do provedor.
+              example: '122'
+            dp_num:
+              type: string
+              maxLength: 32
+              description: Número de livre uso do provedor.
+              example: '21'
+            dp_desc:
+              type: string
+              maxLength: 256
+              description: Descrição.
+              example: Rua Exemplo, esquina
+          required:
+            - dp_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    dp_pk:
+                      type: number
+                    dp_deleted:
+                      type: boolean
+                    dp_status:
+                      type: number
+                    dp_type:
+                      type: number
+                    dp_color:
+                      type: string
+                    dp_limit:
+                      type: number
+                    dp_name:
+                      type: string
+                    dp_desc:
+                      type:
+                        - string
+                        - 'null'
+                    dp_id:
+                      type:
+                        - string
+                        - 'null'
+                    dp_code:
+                      type:
+                        - string
+                        - 'null'
+                    dp_num:
+                      type:
+                        - string
+                        - 'null'
+                    dp_lat:
+                      type:
+                        - number
+                        - 'null'
+                    dp_lng:
+                      type:
+                        - number
+                        - 'null'
+                    ds_pk:
+                      type:
+                        - number
+                        - 'null'
+                    dp_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    dp_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    dp_date_del:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - dp_pk: 16
+                dp_deleted: false
+                dp_status: 1
+                dp_type: 4
+                dp_color: '#FF0007'
+                dp_limit: 16
+                dp_name: CTO 11
+                dp_desc: Rua Exemplo, esquina
+                dp_id: CTO-11
+                dp_code: '122'
+                dp_num: '21'
+                dp_lat: -23.5505
+                dp_lng: -46.6333
+                ds_pk: 1
+                dp_date_add: '2026-03-10 09:15:00'
+                dp_date_edt: '2026-04-02 11:02:45'
+                dp_date_del: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: dp_color
+                msg: Invalid Value Size|0|Min:1
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,98 @@
+post:
+  tags:
+    - Reserva
+  operationId: supportCtlBookDelete
+  summary: Remover a reserva de produto da tarefa
+  description: |
+    Remove de vez uma reserva de produto: as ordens de serviço da tarefa deixam de listar o produto como item previsto.
+    Itens já lançados em ordens de serviço continuam lançados e o estoque não muda.
+    Devolve a reserva removida em `results[0]`; um `book_pk` que não existe responde com sucesso e `results` vazio.
+
+    **Acesso:** área administrativa; permissão `support_ctl/book/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            book_pk:
+              type: number
+              minimum: 1
+              description: Reserva a remover.
+              example: 12
+          required:
+            - book_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando a reserva foi removida, 0 quando não existia.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    book_pk:
+                      type: number
+                    book_date_cad:
+                      type: string
+                      description: Criação, `AAAA-MM-DD HH:MM:SS`.
+                    book_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    book_desc:
+                      type:
+                        - string
+                        - 'null'
+                    book_qnt:
+                      type: string
+                    book_min:
+                      type: string
+                    book_max:
+                      type: string
+                    book_type:
+                      type: number
+                      description: '`1` instalar, `0` recolher.'
+                    product_pk:
+                      type: number
+                    task_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - book_pk: 12
+                book_date_cad: '2026-07-02 10:15:00'
+                book_date_edt: '2026-07-03 08:40:12'
+                book_desc: Roteador Wi-Fi
+                book_qnt: '1'
+                book_min: '1'
+                book_max: '2'
+                book_type: 1
+                product_pk: 7
+                task_pk: 3
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            errors:
+              - id: book_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

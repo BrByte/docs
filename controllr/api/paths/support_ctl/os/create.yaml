@@ -1,0 +1,374 @@
+post:
+  tags:
+    - Ordem de Serviço
+  operationId: supportCtlOsCreate
+  summary: Criar uma ordem de serviço
+  description: |
+    Cria uma ordem de serviço num ticket.
+    `op_amount` é obrigatório na prática: ausente responde 400 como valor negativo; envie 0 para uma OS sem valor.
+    As datas são opcionais e seguem a ordem do serviço: agendamento, atendimento, início, finalização e fechamento.
+    Cada data exige a anterior, e início, finalização e fechamento não podem ser anteriores à data que os precede; senão responde `success` falso com o motivo em `message`, como `Date start has value and date answer has not`.
+    Uma data enviada vazia deixa a OS sem ela, como uma data omitida; `op_date_close` vazia responde 400.
+    Com `op_date_close` a OS já é criada Fechada.
+    A OS recebe um protocolo em `op_number`: a data `AAAAMMDD` seguida de uma sequência de 6 dígitos.
+    O valor da OS entra no valor total do ticket.
+    O ticket passa para a situação Aguardando ordem de serviço, ou Com o suporte quando a OS é criada já fechada, e conta como movimentação ainda não lida pelo cliente.
+    Um ticket inexistente responde `success` falso com a mensagem `SUPPORT <ticket_pk> - Not Found`.
+    O ticket não é conferido contra o alcance do operador: um operador vinculado a escritórios, ou restrito, cria OS também em tickets que não vê.
+    Devolve a OS criada em `results[0]`; o `op_pk` dela é o `op_os_pk` das ações sobre a OS, como `/support_ctl/os/set_answer`.
+
+    **Acesso:** área administrativa; permissão `support_ctl/os/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            ticket_pk:
+              type: number
+              description: Ticket em que a OS é criada.
+              example: 62
+            op_pk:
+              type: number
+              description: |
+                Opcional: uma OS existente do mesmo ticket, a que a nova fica ligada em `op_os_pk`.
+                Ausente, a nova fica ligada à OS mais recente do ticket, quando houver.
+            task_pk:
+              type: number
+              description: 'Tarefa da OS, de `/support_ctl/task/list`; define o modelo de impressão e o que cada etapa exige.'
+              example: 3
+            staff_pk:
+              type: number
+              description: |
+                Técnico responsável, um operador.
+                Opcional.
+              example: 7
+            address_pk:
+              type: number
+              description: |
+                Endereço de atendimento.
+                Opcional.
+              example: 5
+            cpe_pk:
+              type: number
+              description: |
+                Conexão do cliente (CPE) a que a OS se refere.
+                Opcional.
+              example: 21
+            op_priority:
+              type: number
+              minimum: 0
+              maximum: 10
+              description: Prioridade, de 0 a 10.
+              example: 5
+            op_sla:
+              type: number
+              minimum: 0
+              description: |
+                Prazo de atendimento, em minutos; 0 é sem prazo.
+                Opcional.
+              example: 1440
+            op_client_show:
+              type: boolean
+              description: Verdadeiro torna a OS visível para o cliente na linha do tempo do ticket.
+              example: true
+            op_amount:
+              type: number
+              minimum: 0
+              description: |
+                Valor da OS, que entra no valor total do ticket.
+                Envie 0 para uma OS sem valor: ausente ou negativo responde 400.
+              example: 80
+            op_desc:
+              type: string
+              maxLength: 2048
+              description: Descrição do serviço a fazer.
+              example: 'Trocar o cabo de entrada e testar a conexão.'
+            op_obs:
+              type: string
+              maxLength: 1024
+              description: Observação interna, que o cliente não vê.
+              example: 'Cliente prefere visita pela manhã.'
+            op_date_sched:
+              type: string
+              description: |
+                Agendamento, `AAAA-MM-DD HH:MM:SS`.
+                Vazio deixa a OS sem esta data.
+              example: '2026-03-10 08:00:00'
+            op_date_answer:
+              type: string
+              description: |
+                Atendimento, `AAAA-MM-DD HH:MM:SS`.
+                Exige o agendamento.
+                Vazio deixa a OS sem esta data.
+            op_date_start:
+              type: string
+              description: |
+                Início, `AAAA-MM-DD HH:MM:SS`.
+                Exige o atendimento e não pode ser anterior a ele.
+                Vazio deixa a OS sem esta data.
+            op_date_finish:
+              type: string
+              description: |
+                Finalização, `AAAA-MM-DD HH:MM:SS`.
+                Exige o início e não pode ser anterior a ele.
+                Vazio deixa a OS sem esta data.
+            op_date_close:
+              type: string
+              description: |
+                Fechamento, `AAAA-MM-DD HH:MM:SS`.
+                Exige a finalização e não pode ser anterior a ela.
+                Com esta data a OS já é criada Fechada.
+                Vazia responde 400.
+          required:
+            - ticket_pk
+            - task_pk
+            - op_priority
+            - op_client_show
+            - op_amount
+            - op_desc
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    op_pk:
+                      type: number
+                      description: 'Identificador da ordem de serviço; é o `op_os_pk` das ações sobre ela.'
+                    op_date_create:
+                      type: string
+                      description: 'Criação, `AAAA-MM-DD HH:MM:SS`.'
+                    op_date_last:
+                      type: string
+                      description: 'Última alteração, `AAAA-MM-DD HH:MM:SS`.'
+                    op_type:
+                      type: number
+                      description: |
+                        Tipo da operação.
+                        `1` - ordem de serviço.
+                        `2` - alteração ou agendamento da OS.
+                        `3` - atendimento, ou atendimento desfeito.
+                        `4` - início, ou início desfeito.
+                        `5` - finalização, ou finalização desfeita.
+                        `6` - fechamento.
+                        `7` - reabertura.
+                        `8` - cancelamento.
+                        `9` - assinatura.
+                        `30` - localização.
+                    op_code:
+                      type: number
+                      description: 'Última ação aplicada à OS, com os mesmos códigos de `op_type`.'
+                    op_status:
+                      type: number
+                    op_deleted:
+                      type: boolean
+                    op_number:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Protocolo da OS: a data de criação `AAAAMMDD` seguida de uma sequência de 6 dígitos.'
+                    op_priority:
+                      type: number
+                      description: Prioridade, de 0 a 10.
+                    op_sla:
+                      type: number
+                      description: Prazo de atendimento em minutos; 0 é sem prazo.
+                    op_date_sched:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Agendamento, `AAAA-MM-DD HH:MM:SS`.'
+                    op_date_answer:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Atendimento, `AAAA-MM-DD HH:MM:SS`.'
+                    op_date_start:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Início, `AAAA-MM-DD HH:MM:SS`.'
+                    op_date_finish:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Finalização, `AAAA-MM-DD HH:MM:SS`.'
+                    op_date_close:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Fechamento, `AAAA-MM-DD HH:MM:SS`.'
+                    op_date_cancel:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Cancelamento, `AAAA-MM-DD HH:MM:SS`.'
+                    op_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição do serviço.
+                    op_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observação interna.
+                    op_file:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Assinatura do cliente, registrada por `/support_ctl/os/sign`.'
+                    op_amount:
+                      type: string
+                      description: Valor da OS, que entra no valor total do ticket.
+                    op_client_show:
+                      type: boolean
+                      description: Se o cliente vê a OS na linha do tempo do ticket.
+                    op_origin:
+                      type: number
+                      description: 'Origem; `0` é o painel do operador.'
+                    op_dispatch:
+                      type: number
+                      description: 'Envio pelo canal de mensagens; `0` é não enviar.'
+                    op_pos_lat:
+                      type:
+                        - number
+                        - 'null'
+                      description: 'Latitude registrada por `/support_ctl/os/set_location`.'
+                    op_pos_lng:
+                      type:
+                        - number
+                        - 'null'
+                      description: 'Longitude registrada por `/support_ctl/os/set_location`.'
+                    op_pos_accuracy:
+                      type:
+                        - number
+                        - 'null'
+                    op_pos_dir:
+                      type:
+                        - number
+                        - 'null'
+                    op_pos_alt:
+                      type:
+                        - number
+                        - 'null'
+                    op_pos_spd:
+                      type:
+                        - number
+                        - 'null'
+                    ticket_pk:
+                      type: number
+                      description: Ticket da OS.
+                    op_os_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: OS anterior do mesmo ticket, quando já havia uma na criação.
+                    task_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: 'Tarefa da OS, de `/support_ctl/task/list`.'
+                    op_invoice_status:
+                      type: number
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                    invoice_details_pk:
+                      type:
+                        - number
+                        - 'null'
+                    staff_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Técnico responsável.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que criou a OS.
+                    address_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Endereço de atendimento.
+                    cpe_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Conexão do cliente (CPE) a que a OS se refere.
+          example:
+            success: true
+            total: 1
+            results:
+              - op_pk: 480
+                op_date_create: '2026-03-09 16:40:12'
+                op_date_last: '2026-03-09 16:40:12'
+                op_type: 1
+                op_code: 1
+                op_status: 0
+                op_deleted: false
+                op_number: '20260309000004'
+                op_priority: 5
+                op_sla: 1440
+                op_date_sched: '2026-03-10 08:00:00'
+                op_date_answer: null
+                op_date_start: null
+                op_date_finish: null
+                op_date_close: null
+                op_date_cancel: null
+                op_desc: 'Trocar o cabo de entrada e testar a conexão.'
+                op_obs: 'Cliente prefere visita pela manhã.'
+                op_file: null
+                op_amount: '80'
+                op_client_show: true
+                op_origin: 0
+                op_dispatch: 0
+                op_pos_lat: null
+                op_pos_lng: null
+                op_pos_accuracy: null
+                op_pos_dir: null
+                op_pos_alt: null
+                op_pos_spd: null
+                ticket_pk: 62
+                op_os_pk: null
+                task_pk: 3
+                op_invoice_status: 0
+                invoice_pk: null
+                invoice_details_pk: null
+                staff_pk: 7
+                user_pk: 2
+                address_pk: 5
+                cpe_pk: 21
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: op_amount
+                msg: Can't be a negative value
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,171 @@
+post:
+  tags:
+    - Templates de Suporte
+  operationId: supportCtlTplCreate
+  summary: Criar modelo de impressão da OS
+  description: |
+    Cadastra um modelo de impressão da ordem de serviço (OS): o documento HTML que `/support_ctl/os/print` preenche com os dados da OS.
+    O modelo é usado pelas tarefas que apontam para ele (`tpl_pk` em `/support_ctl/task/create`); a impressão de uma OS usa o modelo da tarefa dela.
+    Em `tpl_text`, cada variável entre chaves, como `{CLI_NAME_FULL}`, é trocada pelo valor correspondente na hora da impressão; a lista completa está na descrição de `tpl_text`.
+    Uma variável sem valor, como o endereço de uma OS sem endereço, é trocada por texto vazio; um texto entre chaves que não é variável fica como está.
+    Na impressão, o sistema põe antes do modelo um cabeçalho com o logotipo, o nome, o endereço, o e-mail e o telefone do escritório do contrato.
+    `tpl_name` aceita até 100 caracteres; um nome maior responde 400 com `message` `22001`.
+    Devolve o identificador e o nome do modelo criado em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `support_ctl/tpl/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tpl_name:
+              type: string
+              minLength: 1
+              maxLength: 100
+              description: Nome do modelo.
+              example: Instalação
+            tpl_desc:
+              type: string
+              minLength: 4
+              maxLength: 256
+              description: Descrição do modelo.
+              example: Relatório de instalação de internet
+            tpl_active:
+              type: boolean
+              description: Se o modelo está ativo.
+              example: true
+            tpl_text:
+              type: string
+              description: |
+                Conteúdo HTML do modelo, sem limite de tamanho. Ausente, o modelo fica vazio.
+                As variáveis abaixo são trocadas na impressão; datas no formato `DD/MM/AAAA HH:MM`, exceto onde indicado.
+                Ordem de serviço:
+                `{OS_PROCOTOL}` - número da OS (a variável é escrita assim mesmo).
+                `{OS_DESC}` - descrição da OS.
+                `{OS_OBS}` - observação da OS.
+                `{OS_VAL}` - valor da OS, formatado como moeda.
+                `{OS_DATE_SCHED}` - agendamento.
+                `{OS_DATE_ANSWER}` - atendimento.
+                `{OS_DATE_START}` - início.
+                `{OS_DATE_FINISH}` - finalização.
+                `{OS_DATE_CLOSE}` - fechamento.
+                `{OS_DATE_PRINT}` - momento da impressão.
+                `{OS_STAFF}` - nome do técnico responsável.
+                `{SUP_PROCOTOL}` - protocolo do ticket.
+                Cliente:
+                `{CLI_NAME}` - nome.
+                `{CLI_NAME_L}` - sobrenome.
+                `{CLI_NAME_FULL}` - nome completo.
+                `{CLI_USER}` ou `{CLI_USERNAME}` - login do cliente.
+                `{CLI_CPF_CNPJ}` - CPF ou CNPJ.
+                `{CLI_RG_IE}` - RG ou inscrição estadual.
+                `{CLI_PHONE}` - telefones.
+                `{CLI_MAIL}` - e-mails.
+                `{CLI_DATE_CAD}` - data de cadastro, `DD/MM/AAAA`.
+                `{CLI_DATE_BIRTH}` - data de nascimento, `DD/MM/AAAA`.
+                Endereço da OS:
+                `{CLI_ADDR}` - logradouro.
+                `{CLI_ADDR_NUM}` - número.
+                `{CLI_ADDR_COMP}` - complemento.
+                `{CLI_ADDR_B}` - bairro.
+                `{CLI_ADDR_CEP}` - CEP.
+                `{CLI_ADDR_CITY}` - cidade.
+                `{CLI_ADDR_UF}` - sigla do estado.
+                `{CLI_ADDR_STATE}` - nome do estado.
+                `{CLI_ADDR_LAT}` e `{CLI_ADDR_LNG}` - latitude e longitude.
+                Contrato:
+                `{CONT_NUMBER}` - número do contrato.
+                `{CONT_AMOUNT}` - valor do contrato, formatado como moeda.
+                `{CONT_ACT_AMOUNT}` - valor de ativação, formatado como moeda.
+                `{CONT_PAY_DAY}` - dia de vencimento.
+                `{CONT_DATE_CAD}` - data de cadastro, `DD/MM/AAAA`.
+                `{CONT_ITEMS}` - tabela com os itens do contrato visíveis para o cliente: tipo, plano ou serviço, detalhe e valor.
+                `{CONT_ADDR}`, `{CONT_ADDR_NUM}`, `{CONT_ADDR_COMP}`, `{CONT_ADDR_B}`, `{CONT_ADDR_CEP}`, `{CONT_ADDR_CITY}`, `{CONT_ADDR_UF}`, `{CONT_ADDR_STATE}`, `{CONT_ADDR_LAT}`, `{CONT_ADDR_LNG}` - endereço do contrato, com as mesmas partes do endereço da OS.
+                Conexão:
+                `{CPE_INFO}` - usuário e senha da conexão.
+                `{CPE_AUTH}` - usuário, senha, plano, ponto de distribuição e porta da conexão.
+                `{CPE_ADDR}`, `{CPE_ADDR_NUM}`, `{CPE_ADDR_COMP}`, `{CPE_ADDR_B}`, `{CPE_ADDR_CEP}`, `{CPE_ADDR_CITY}`, `{CPE_ADDR_UF}`, `{CPE_ADDR_STATE}`, `{CPE_ADDR_LAT}`, `{CPE_ADDR_LNG}` - endereço da conexão, com as mesmas partes do endereço da OS.
+                Provedor, com os dados do escritório do contrato:
+                `{ISP_NAME}` - nome.
+                `{ISP_NAME_C}` - razão social.
+                `{ISP_NAME_RESP}` - responsável.
+                `{ISP_CNPJ}` - CNPJ.
+                `{ISP_IE}` - inscrição estadual.
+                `{ISP_ADDR}` - logradouro.
+                `{ISP_NUM}` - número.
+                `{ISP_ADDR_COMP}` - complemento.
+                `{ISP_ADDR_B}` - bairro.
+                `{ISP_CEP}` - CEP.
+                `{ISP_CITY}` - cidade.
+                `{ISP_UF}` - sigla do estado.
+                `{ISP_STATE}` - nome do estado do endereço do contrato, não do escritório.
+                `{ISP_PHONE}` - telefone.
+                `{ISP_EMAIL}` - e-mail.
+                `{ISP_URL}` - site.
+                `{ISP_LOGO}` - endereço (URL) do logotipo.
+                Data da impressão:
+                `{DAY}` - dia, com dois dígitos.
+                `{MONTH}` - mês, com dois dígitos.
+                `{MONTH_FULL}` - nome do mês.
+                `{YEAR}` - ano, com quatro dígitos.
+              example: '<h3>Ordem de Serviço Nº: {OS_PROCOTOL} - Relatório de Instalação</h3><p>Cliente: <strong>{CLI_NAME_FULL}</strong> ({CLI_USERNAME}) {CLI_PHONE}</p><p>Endereço: {CLI_ADDR}, {CLI_ADDR_NUM} - {CLI_ADDR_B} - {CLI_ADDR_CITY}/{CLI_ADDR_UF}</p><p>Técnico responsável: <strong>{OS_STAFF}</strong> - Impresso em <strong>{OS_DATE_PRINT}</strong></p>'
+          required:
+            - tpl_name
+            - tpl_desc
+            - tpl_active
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tpl_pk:
+                      type: number
+                      description: Identificador do modelo criado.
+                    tpl_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - tpl_pk: 7
+                tpl_name: Instalação
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          examples:
+            parametro:
+              summary: Parâmetro ausente ou fora dos limites
+              value:
+                success: false
+                errors:
+                  - id: tpl_desc
+                    msg: Required Field
+                code: 4
+            nome_longo:
+              summary: Nome com mais de 100 caracteres
+              value:
+                success: false
+                code: 3
+                message: '22001'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,86 @@
+post:
+  tags:
+    - Cobranças
+  operationId: invoiceCtlInvoiceRecover
+  summary: Recuperar faturas excluídas
+  description: |
+    Desfaz a exclusão de uma ou mais faturas removidas com `/invoice_ctl/invoice/remove`, que voltam a aparecer como faturas ativas.
+    Só a marca de exclusão é desfeita: o vínculo com custos e ordens de serviço do suporte e com vendas do estoque, desfeito na exclusão, não volta.
+    O registro na instituição também não é refeito: uma fatura com integração por API que estava na fila de cancelamento continua nela e pode ser cancelada no gateway mesmo depois de recuperada.
+    Confira a situação de registro da fatura recuperada e, se for preciso, use `/invoice_ctl/invoice/release`.
+    A operação é tudo ou nada: se uma das faturas não existe ou não está excluída, nenhuma é recuperada e a resposta é um erro com a mensagem `Invoice not found` ou `Invoice was not deleted`.
+    Devolve uma linha por fatura, com `return_value` 1.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice/recover`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_pk:
+              type: string
+              minLength: 1
+              description: Faturas a recuperar, números separados por vírgula, sem espaços.
+              example: 1201,1202
+          required:
+            - invoice_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de faturas processadas.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    return_value:
+                      type: string
+                      description: '`1` - fatura recuperada.'
+                    invoice_pk:
+                      type: string
+                      description: Número da fatura.
+          example:
+            success: true
+            total: 2
+            results:
+              - return_value: '1'
+                invoice_pk: '1201'
+              - return_value: '1'
+                invoice_pk: '1202'
+    '400':
+      description: Parâmetros inválidos, ou uma das faturas não existe ou não está excluída
+      content:
+        application/json:
+          examples:
+            parametro:
+              summary: Lista inválida
+              value:
+                success: false
+                errors:
+                  - id: invoice_pk
+                    msg: Invalid|4
+                code: 4
+            nao_excluida:
+              summary: Fatura não excluída
+              value:
+                success: false
+                code: 3
+                message: Invoice was not deleted
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

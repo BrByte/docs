@@ -1,0 +1,98 @@
+post:
+  tags:
+    - DNS ACL Tag
+  summary: Criar
+  description: |
+    Associa uma rede a um conjunto de tags (`access-control-tag` do Unbound).
+    O `acl_tag_cidr` aceita IPv4 ou IPv6, com ou sem máscara; sem máscara é usado /32 (IPv4) ou /128 (IPv6).
+    O endereço é normalizado para o endereço de rede (ex.: `192.168.1.10/24` vira `192.168.1.0/24`).
+
+    Se a rede já tiver tags, nenhuma nova associação é criada: as tags existentes são substituídas pelas informadas.
+    Cada tag nova é cadastrada na lista global de tags.
+    Responde com a associação, salva a configuração de ACL (e a do servidor, se houver tags novas pendentes) e agenda o recarregamento do Unbound.
+
+    Regras de `acl_tag_name`:
+    tags separadas por espaço, cada uma apenas com `a-z`, `0-9`, `-` e `_` (letras maiúsculas são rejeitadas).
+    Somente as 16 primeiras tags são consideradas; o restante é descartado sem erro.
+    Tags repetidas retornam `Duplicated`, mas o código não detecta a repetição de uma tag com a imediatamente anterior (ex.: `ads ads` é aceito).
+
+    **Acesso:** área administrativa; permissão `dns_ctl/acl_tag/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - acl_tag_cidr
+            - acl_tag_name
+          properties:
+            acl_tag_cidr:
+              type: string
+              minLength: 1
+              maxLength: 64
+              description: Rede (IPv4 ou IPv6, com ou sem máscara).
+              example: 192.168.1.0/24
+            acl_tag_name:
+              type: string
+              minLength: 1
+              maxLength: 512
+              description: Tags separadas por espaço, cada uma com `a-z`, `0-9`, `-` e `_`.
+              example: malware ads
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    acl_tag_cidr:
+                      type: string
+                    acl_tag_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - acl_tag_cidr: 192.168.1.0/24
+                acl_tag_name: malware ads
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            tag_invalida:
+              summary: Tag com caractere inválido
+              value:
+                success: false
+                errors:
+                  - id: acl_tag_name
+                    msg: Invalid|0-9a-z_-' '
+                code: 3
+            tag_duplicada:
+              summary: Tag repetida
+              value:
+                success: false
+                errors:
+                  - id: acl_tag_name
+                    msg: Duplicated
+                code: 3
+            cidr_invalido:
+              summary: CIDR inválido
+              value:
+                success: false
+                errors:
+                  - id: acl_tag_cidr
+                    msg: Invalid IP/CIDR
+                code: 3

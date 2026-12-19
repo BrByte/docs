@@ -1,0 +1,106 @@
+post:
+  tags:
+    - ASN do CPE
+  operationId: aaaCtlAsnupUpdate
+  summary: Alterar ASN de upstream da CPE
+  description: |
+    Altera um ASN de upstream registrado para uma CPE.
+    Só os campos enviados mudam; a data da última alteração é sempre atualizada.
+    `cpe_pk` 0 desvincula o registro da CPE.
+    Devolve o registro alterado em `results[0]`, com os campos de `/aaa_ctl/asnup/list` exceto `cpe_username`; quando `asnup_pk` não existe, `results` vem vazio e `total` é 0.
+    A permissão deste endpoint não vem cadastrada na instalação padrão.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/asnup/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            asnup_pk:
+              type: number
+              description: Registro a alterar.
+              example: 7
+            cpe_pk:
+              type: number
+              minimum: 0
+              description: CPE do cliente com sessão BGP; 0 desvincula.
+              example: 1201
+            asnup_number:
+              type: number
+              minimum: 0
+              description: Número do sistema autônomo de upstream.
+              example: 64500
+            asnup_status:
+              type: number
+              enum: [0, 1]
+              description: |
+                `0` - desativado.
+                `1` - ativado.
+              example: 0
+            asnup_name:
+              type: string
+              maxLength: 128
+              description: Nome do sistema autônomo.
+              example: Transito Exemplo
+            asnup_desc:
+              type: string
+              maxLength: 256
+              description: Descrição.
+              example: Operadora de trânsito
+            asnup_obs:
+              type: string
+              maxLength: 512
+              description: Observação interna.
+              example: Desativado a pedido do cliente
+          required:
+            - asnup_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O registro alterado.
+                items:
+                  type: object
+          example:
+            success: true
+            total: 1
+            results:
+              - asnup_pk: 7
+                asnup_date_add: '2026-01-10 09:12:00'
+                asnup_date_edt: '2026-02-03 14:20:11'
+                asnup_date_last: '2026-01-10 09:12:00'
+                asnup_number: 64500
+                asnup_name: Transito Exemplo
+                asnup_desc: Operadora de trânsito
+                asnup_obs: Desativado a pedido do cliente
+                asnup_status: 0
+                cpe_pk: 1201
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: asnup_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

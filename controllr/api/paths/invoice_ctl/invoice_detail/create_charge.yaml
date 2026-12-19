@@ -1,0 +1,149 @@
+post:
+  tags:
+    - Item de Cobrança
+  operationId: invoiceCtlInvoiceDetailCreateCharge
+  summary: Incluir acréscimo na fatura
+  description: |
+    Inclui um item de acréscimo (cobrança adicional) numa fatura em aberto e recalcula o valor da fatura.
+    O valor do item na fatura é `invoice_details_amount` menos `invoice_details_discount` mais `invoice_details_others`; um valor negativo em `invoice_details_amount` é gravado como positivo.
+    O plano ou serviço precisa aceitar acréscimos e respeitar o valor mínimo e máximo e a quantidade máxima por fatura definidos nele.
+    Devolve o item criado em `results[0]`.
+
+    Quando o plano ou serviço não existe, nada é gravado e a resposta vem com `success` verdadeiro, `results` vazio e `total` 0.
+    Fatura paga ou inexistente responde 400 com `code` 3 e `message` contendo `Invoice|Paid|<fatura>` ou `Invoice|Not found`.
+    Plano de outro tipo ou valor fora dos limites responde `success` falso com `code` 3, `message` "Internal Failure" e o motivo em `errors`, no campo `plan_pk` ou `invoice_details_amount`.
+    Numa fatura excluída o item é gravado sem essas verificações.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice_detail/create_charge`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_pk:
+              type: number
+              description: Fatura que recebe o item.
+              example: 20871
+            plan_pk:
+              type: number
+              minimum: 1
+              description: Plano ou serviço do item; precisa ser do tipo Acréscimo ou sem tipo definido.
+              example: 14
+            invoice_details_name:
+              type: string
+              minLength: 1
+              maxLength: 200
+              description: Descrição do item, como aparece na fatura.
+              example: Taxa de visita técnica
+            invoice_details_amount:
+              type: number
+              description: Valor do item.
+              example: 50.00
+            invoice_details_discount:
+              type: number
+              minimum: 0
+              description: Desconto sobre o item; ausente ou negativo vale 0.
+              example: 0
+            invoice_details_others:
+              type: number
+              minimum: 0
+              description: Outros acréscimos sobre o item; ausente ou negativo vale 0.
+              example: 0
+            invoice_details_gen_nf:
+              type: number
+              minimum: 0
+              maximum: 99
+              description: |
+                Modelo da nota fiscal em que o item entra; ausente vale `0`, não entra em nota.
+                `21` - NFSC (Internet).
+                `22` - NFST (Telefonia).
+                `51` - NFSe (ISS).
+                `55` - NFe (Produto).
+                `62` - NFCom (Internet).
+                `99` - Fatura (Débito).
+              example: 0
+          required:
+            - invoice_pk
+            - plan_pk
+            - invoice_details_name
+            - invoice_details_amount
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O item criado, com os campos próprios de `/invoice_ctl/invoice_detail/list`.
+                items:
+                  type: object
+                  properties:
+                    invoice_details_pk:
+                      type: number
+                    invoice_details_name:
+                      type: string
+                    invoice_details_amount:
+                      type: string
+                    invoice_details_discount:
+                      type: string
+                    invoice_details_others:
+                      type: string
+                    invoice_details_valid:
+                      type: boolean
+                    invoice_details_proportional:
+                      type: boolean
+                    invoice_details_code:
+                      type: number
+                      description: Sempre `2` (Acréscimo).
+                    invoice_details_gen_nf:
+                      type: number
+                    invoice_pk:
+                      type: number
+                    plan_pk:
+                      type: number
+                    tax_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - invoice_details_pk: 51240
+                invoice_details_name: Taxa de visita técnica
+                invoice_details_amount: '50.00'
+                invoice_details_discount: '0.00'
+                invoice_details_others: '0.00'
+                invoice_details_valid: true
+                invoice_details_proportional: false
+                invoice_details_code: 2
+                invoice_details_gen_nf: 0
+                invoice_pk: 20871
+                plan_pk: 14
+                tax_pk: null
+    '400':
+      description: Parâmetros inválidos, ou fatura paga ou inexistente (`code` 3)
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: plan_pk
+                msg: Value must be greater than|1
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

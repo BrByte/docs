@@ -1,0 +1,100 @@
+post:
+  tags:
+    - Mensageria - Campanhas
+  operationId: msgCtlMessengerBulkListCombo
+  summary: Listar campanhas de mensagens habilitadas
+  description: |
+    Lista as campanhas de mensagens habilitadas, só com o identificador, o tipo, o nome e a situação, para preencher uma caixa de seleção.
+    Campanhas desabilitadas não vêm.
+    Filtre com [where](#where), pagine com `start` e `limit` e ordene com `sort` e `dir`.
+    Um filtro que não pode ser interpretado responde 400.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_bulk/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"bulk_pk","oper":2,"value":1000}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: bulk_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de campanhas que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    bulk_pk:
+                      type: number
+                      description: Identificador da campanha.
+                    bulk_type:
+                      type: number
+                      description: '`0` texto, `1` modelo do WhatsApp.'
+                    bulk_name:
+                      type: string
+                    bulk_status:
+                      type: number
+                      description: Sempre `1`.
+          example:
+            success: true
+            total: 2
+            results:
+              - bulk_pk: 1
+                bulk_type: 0
+                bulk_name: Aniversário de Cliente
+                bulk_status: 1
+              - bulk_pk: 1003
+                bulk_type: 0
+                bulk_name: Aviso de manutenção
+                bulk_status: 1
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: where
+                msg: Malformed filter
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,145 @@
+post:
+  tags:
+    - Templates de ONU
+  operationId: fiberCtlTplUpdate
+  summary: Alterar template de ONU
+  description: |
+    Altera um template de ONU; só os campos enviados mudam e a data da última alteração é sempre atualizada.
+    O novo roteiro vale a partir do próximo envio que usar o template; nada é reenviado às ONUs já configuradas.
+    Devolve o template alterado em `results[0]`; quando `tpl_pk` não existe, `results` vem vazio e `total` é 0.
+    As regras do roteiro em `tpl_cmds`, inclusive as variáveis e o cuidado com o caractere `%`, são as de `/fiber_ctl/tpl/create`.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/tpl/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tpl_pk:
+              type: number
+              description: Template a alterar.
+              example: 21
+            tpl_name:
+              type: string
+              minLength: 5
+              maxLength: 128
+              description: Nome do template.
+              example: FIBERHOME WAN BRIDGE RP1200
+            tpl_vendor:
+              type: number
+              minimum: 0
+              description: Fabricante a que o template se destina, com os códigos de `olt_vendor` de `/fiber_ctl/olt/create`.
+              example: 1
+            tpl_type:
+              type: number
+              minimum: 0
+              maximum: 4
+              description: |
+                Tipo de configuração.
+                `0` - WAN.
+                `1` - acesso web.
+                `2` - Wi-Fi.
+                `3` - reinicialização.
+                `4` - troca de nome.
+              example: 0
+            tpl_cmds:
+              type: string
+              minLength: 5
+              description: Roteiro de comandos, um por linha, com as variáveis entre chaves; sem limite de tamanho.
+              example: |
+                # FIBERHOME WAN BRIDGE RP1200
+                cd onu
+                cd lan
+                set epon slot {ONU_SLOT} pon {ONU_PORT} onu {ONU_ID} port 1 service number 1
+                set epon slot {ONU_SLOT} pon {ONU_PORT} onu {ONU_ID} port 1 service 1 vlan_mode tag 0 33024 {ONU_VLAN}
+                apply onu {ONU_SLOT} {ONU_PORT} {ONU_ID} vlan
+            tpl_enabled:
+              type: boolean
+              description: Marca de ativo do cadastro. Um template desativado continua sendo usado pelas OLTs que o indicam.
+              example: true
+          required:
+            - tpl_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tpl_pk:
+                      type: number
+                      description: Identificador do template.
+                    tpl_name:
+                      type: string
+                    tpl_vendor:
+                      type: number
+                      description: Fabricante a que o template se destina, com os códigos de `olt_vendor`.
+                    tpl_type:
+                      type: number
+                      enum: [0, 1, 2, 3, 4]
+                      description: |
+                        Tipo.
+                        `0` - WAN.
+                        `1` - acesso web.
+                        `2` - Wi-Fi.
+                        `3` - reinicialização.
+                        `4` - troca de nome.
+                    tpl_cmds:
+                      type: string
+                      description: Roteiro de comandos, uma linha por comando.
+                    tpl_enabled:
+                      type: boolean
+                      description: Marca de ativo do cadastro.
+                    tpl_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    tpl_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - tpl_pk: 21
+                tpl_name: FIBERHOME WAN BRIDGE RP1200
+                tpl_vendor: 1
+                tpl_type: 0
+                tpl_cmds: |
+                  # FIBERHOME WAN BRIDGE RP1200
+                  cd onu
+                  cd lan
+                  set epon slot {ONU_SLOT} pon {ONU_PORT} onu {ONU_ID} port 1 service number 1
+                  set epon slot {ONU_SLOT} pon {ONU_PORT} onu {ONU_ID} port 1 service 1 vlan_mode tag 0 33024 {ONU_VLAN}
+                  apply onu {ONU_SLOT} {ONU_PORT} {ONU_ID} vlan
+                tpl_enabled: true
+                tpl_date_add: '2026-02-03 10:00:00'
+                tpl_date_edt: '2026-02-10 16:45:12'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tpl_type
+                msg: Value must be less than or equal to|4
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,114 @@
+post:
+  tags:
+    - Formas de Pagamento
+  operationId: invoiceCtlBankDelete
+  summary: Excluir forma de pagamento
+  description: |
+    Exclui uma forma de pagamento e encerra a sua integração com a instituição.
+    A exclusão é lógica: o cadastro some das listas e das seleções, mas as faturas que já usaram a forma de pagamento continuam ligadas a ela.
+    É recusada enquanto houver contrato não excluído usando a forma de pagamento: a resposta traz `success` falso, `code` 3 e a mensagem `There are contracts referenced to this register`; troque antes a forma de pagamento desses contratos, por exemplo com `/invoice_ctl/bank/set_multiple_contracts`.
+    Devolve o cadastro excluído em `results[0]`, com as credenciais em texto puro; quando `bank_account_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bank/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bank_account_pk:
+              type: number
+              minimum: 0
+              description: Forma de pagamento a excluir.
+              example: 46
+          required:
+            - bank_account_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O cadastro excluído, com os campos de `/invoice_ctl/bank/list` exceto `offices_identification` e `total_contracts`.
+                items:
+                  type: object
+                  properties:
+                    bank_account_pk:
+                      type: number
+                    bank_account_identification:
+                      type: string
+                    bank_account_deleted:
+                      type: boolean
+                      description: Sempre `true`.
+                    bank_account_date_del:
+                      type: string
+                      description: Exclusão, `AAAA-MM-DD HH:MM:SS`.
+                    bank_account_code:
+                      type: string
+                      description: |
+                        Instituição, como enviada no cadastro.
+                        `0` - carteira do próprio provedor, sem integração.
+                        `001` Banco do Brasil, `033` Santander, `085` Ailos, `104` Caixa, `237` Bradesco, `323` Mercado Pago, `341` Itaú, `364` Efí, `422` Safra, `748` Sicredi, `756` Sicoob.
+                        `asaas`, `conekta`, `efi`, `femsa`, `galaxpay`, `iugu`, `juno`, `openpay`, `pagoralia`, `paypal`, `safe2pay`, `toku` - gateways.
+                    bank_account_active:
+                      type: number
+                      description: '`1` habilitada, `0` desabilitada.'
+              code:
+                type: number
+                description: Presente quando `success` é falso; `3` é uma recusa do banco de dados.
+              state:
+                type: string
+                description: Código SQLSTATE da recusa, como `20000` (regra de negócio) ou `23505` (registro duplicado).
+              message:
+                type: string
+                description: Motivo da recusa; `Internal Failure` quando o motivo está em `errors`.
+              info:
+                type: string
+                description: Detalhe da recusa.
+          examples:
+            excluido:
+              summary: Forma de pagamento excluída
+              value:
+                success: true
+                total: 1
+                results:
+                  - bank_account_pk: 46
+                    bank_account_code: '0'
+                    bank_account_identification: Caixa da loja
+                    bank_account_active: 0
+                    bank_account_deleted: true
+                    bank_account_date_del: '2026-04-10 16:20:00'
+            recusado:
+              summary: Há contratos usando a forma de pagamento
+              value:
+                success: false
+                code: 3
+                state: '20000'
+                message: There are contracts referenced to this register
+                info: Internal Failure
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: bank_account_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

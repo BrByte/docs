@@ -1,0 +1,79 @@
+post:
+  tags:
+    - Escritório
+  summary: Listar escritórios para seleção
+  description: |
+    Lista os escritórios que não foram excluídos só com o identificador e a identificação, para preencher uma caixa de seleção.
+    Filtre com [where](#where) sobre qualquer campo do escritório e pagine com `start` e `limit`.
+    Um operador vinculado a escritórios vê só esses escritórios; um operador sem vínculo, ou do perfil administrador, vê todos.
+
+    **Acesso:** área administrativa; permissão `controllrctl/office/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"offices_state","oper":5,"value":"SP"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: offices_identification
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de escritórios que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    offices_pk:
+                      type: number
+                      description: Identificador do escritório.
+                    offices_identification:
+                      type: string
+                      description: Identificação do escritório.
+          example:
+            success: true
+            total: 2
+            results:
+              - offices_pk: 1
+                offices_identification: Matriz
+              - offices_pk: 2
+                offices_identification: Filial Centro
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

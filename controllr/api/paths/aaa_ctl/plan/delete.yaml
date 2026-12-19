@@ -1,0 +1,321 @@
+post:
+  tags:
+    - Plano
+  operationId: aaaCtlPlanDelete
+  summary: Excluir ou restaurar plano de acesso
+  description: |
+    Exclui ou restaura um plano de acesso.
+    `plan_deleted` `1` exclui e `0` restaura; nos dois casos a data de exclusão é preenchida.
+    A exclusão não verifica se há conexões ou contratos usando o plano.
+    O plano sai do serviço de autenticação nos dois casos: um plano restaurado só volta a ser aplicado às conexões quando o serviço recarrega os planos, no reinício ou numa importação CSV de planos.
+    Aceita o identificador de qualquer item do cadastro de serviços, não só de planos de internet.
+    Devolve o plano em `results[0]`; quando `plan_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/plan/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            plan_pk:
+              type: number
+              description: Plano a excluir ou restaurar.
+              example: 8
+            plan_deleted:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                `1` - exclui.
+                `0` - restaura.
+              example: 1
+          required:
+            - plan_pk
+            - plan_deleted
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    plan_pk:
+                      type: number
+                      description: Identificador do plano.
+                    plan_name:
+                      type: string
+                    plan_tag:
+                      type: string
+                      description: Tag do plano; disponível como `{plan_tag}` nos atributos RADIUS.
+                    plan_tag_rate:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome da política de QoS enviada a concentradores Cisco, com os sufixos `-down` e `-up`.
+                    plan_desc:
+                      type:
+                        - string
+                        - 'null'
+                    plan_color:
+                      type: string
+                      description: Cor do plano no painel, como `#0078FF`.
+                    plan_amount:
+                      type: string
+                      description: Valor mensal.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório do plano.
+                    plan_addresslist:
+                      type:
+                        - string
+                        - 'null'
+                      description: Address list associada ao plano.
+                    plan_active:
+                      type: boolean
+                      description: Se o plano está habilitado.
+                    plan_business:
+                      type: boolean
+                      description: Plano empresarial.
+                    plan_residential:
+                      type: boolean
+                      description: Plano residencial.
+                    plan_rural:
+                      type: boolean
+                      description: Plano rural.
+                    plan_deleted:
+                      type: boolean
+                      description: Se o plano está excluído.
+                    plan_item_type:
+                      type: number
+                      description: Sempre `1`, plano de internet.
+                    plan_priority:
+                      type: number
+                      description: Prioridade do tráfego no concentrador, de 1 (mais alta) a 8 (mais baixa).
+                    plan_rx_nominal:
+                      type: number
+                      description: Velocidade nominal de upload anunciada, em kbps.
+                    plan_tx_nominal:
+                      type: number
+                      description: Velocidade nominal de download anunciada, em kbps.
+                    plan_rx_speed:
+                      type: number
+                      description: Velocidade limite de upload, em kbps.
+                    plan_tx_speed:
+                      type: number
+                      description: Velocidade limite de download, em kbps.
+                    plan_rx_min:
+                      type: number
+                      description: Velocidade garantida de upload, em kbps; 0 usa a velocidade limite.
+                    plan_tx_min:
+                      type: number
+                      description: Velocidade garantida de download, em kbps; 0 usa a velocidade limite.
+                    plan_rx_burst:
+                      type: number
+                      description: Limite de burst de upload, em kbps; 0 sem burst.
+                    plan_tx_burst:
+                      type: number
+                      description: Limite de burst de download, em kbps; 0 sem burst.
+                    plan_rx_burst_th:
+                      type: number
+                      description: Limiar de burst de upload, em kbps.
+                    plan_tx_burst_th:
+                      type: number
+                      description: Limiar de burst de download, em kbps.
+                    plan_rx_burst_time:
+                      type: number
+                      description: Tempo de burst de upload, em segundos.
+                    plan_tx_burst_time:
+                      type: number
+                      description: Tempo de burst de download, em segundos.
+                    plan_rx_huawei_cbs:
+                      type: number
+                      description: Burst (CBS) de upload para concentradores Huawei, em bits.
+                    plan_tx_huawei_cbs:
+                      type: number
+                      description: Burst (CBS) de download para concentradores Huawei, em bits.
+                    plan_rx_reduced:
+                      type: number
+                      description: Velocidade de upload aplicada a contratos pendentes ou bloqueados, em kbps.
+                    plan_tx_reduced:
+                      type: number
+                      description: Velocidade de download aplicada a contratos pendentes ou bloqueados, em kbps.
+                    plan_limit_active:
+                      type: boolean
+                      description: Se o limite de consumo está ativo.
+                    plan_limit_info:
+                      type:
+                        - string
+                        - 'null'
+                      description: Regras do limite de consumo, no formato descrito em `/aaa_ctl/plan/create`.
+                    plan_turbo_active:
+                      type: boolean
+                      description: Se o turbo está ativo.
+                    plan_turbo_ontimes:
+                      type:
+                        - string
+                        - 'null'
+                      description: Horários do turbo, no formato descrito em `/aaa_ctl/plan/create`.
+                    plan_hs_active:
+                      type: boolean
+                      description: Se o plano aparece no hotsite.
+                    plan_hs_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome exibido no hotsite.
+                    plan_hs_description:
+                      type:
+                        - string
+                        - 'null'
+                    plan_hs_detail:
+                      type:
+                        - string
+                        - 'null'
+                    plan_hs_featured:
+                      type: boolean
+                    plan_hs_promotional:
+                      type: boolean
+                    plan_hs_cable:
+                      type: boolean
+                    plan_hs_radio:
+                      type: boolean
+                    plan_hs_fiber:
+                      type: boolean
+                    plan_hs_show_speed:
+                      type: boolean
+                    plan_hs_show_turbo_time:
+                      type: boolean
+                    plan_hs_show_turbo_speed:
+                      type: boolean
+                    plan_client_type:
+                      type: number
+                      description: Restrição de tipo de cliente e escritório, como em `/aaa_ctl/plan/create`; 0 sem restrição.
+                    plan_client_max:
+                      type: number
+                      description: Máximo de itens deste plano por cliente; 0 sem limite.
+                    plan_contract_max:
+                      type: number
+                      description: Máximo de itens deste plano por contrato; 0 sem limite.
+                    plan_tax_model:
+                      type: number
+                      description: Modelo do documento fiscal.
+                    tax_trib_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tributação do plano.
+                    plan_prod_ncm:
+                      type: number
+                    plan_prod_cean:
+                      type: number
+                    plan_kv:
+                      type:
+                        - string
+                        - 'null'
+                      description: Parâmetros de template do plano.
+                    plan_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    plan_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    plan_date_del:
+                      type:
+                        - string
+                        - 'null'
+                      description: Exclusão, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - plan_pk: 8
+                plan_name: 100MB Fibra
+                plan_tag: 100mb-fibra
+                plan_tag_rate: null
+                plan_desc: Plano residencial de fibra
+                plan_color: '#0078FF'
+                plan_amount: '99.90'
+                offices_pk: 1
+                plan_addresslist: ''
+                plan_active: true
+                plan_business: false
+                plan_residential: true
+                plan_rural: false
+                plan_deleted: true
+                plan_item_type: 1
+                plan_priority: 8
+                plan_rx_nominal: 50000
+                plan_tx_nominal: 100000
+                plan_rx_speed: 51200
+                plan_tx_speed: 102400
+                plan_rx_min: 0
+                plan_tx_min: 0
+                plan_rx_burst: 0
+                plan_tx_burst: 0
+                plan_rx_burst_th: 0
+                plan_tx_burst_th: 0
+                plan_rx_burst_time: 0
+                plan_tx_burst_time: 0
+                plan_rx_huawei_cbs: 0
+                plan_tx_huawei_cbs: 0
+                plan_rx_reduced: 1024
+                plan_tx_reduced: 1024
+                plan_limit_active: false
+                plan_limit_info: ''
+                plan_turbo_active: true
+                plan_turbo_ontimes: 8,00:00:00,06:00:00,102400,204800
+                plan_hs_active: true
+                plan_hs_name: 100MB Fibra
+                plan_hs_description: Fibra óptica
+                plan_hs_detail: ''
+                plan_hs_featured: false
+                plan_hs_promotional: false
+                plan_hs_cable: false
+                plan_hs_radio: false
+                plan_hs_fiber: true
+                plan_hs_show_speed: true
+                plan_hs_show_turbo_time: false
+                plan_hs_show_turbo_speed: false
+                plan_client_type: 0
+                plan_client_max: 0
+                plan_contract_max: 0
+                plan_tax_model: 21
+                tax_trib_pk: 1
+                plan_prod_ncm: 0
+                plan_prod_cean: 0
+                plan_kv: ''
+                plan_date_add: '2026-03-02 10:00:40'
+                plan_date_edt: '2026-03-02 10:00:40'
+                plan_date_del: '2026-05-10 15:20:00'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+                - id: plan_deleted
+                  msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

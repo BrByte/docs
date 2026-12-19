@@ -1,0 +1,202 @@
+post:
+  tags:
+    - E-mail Marketing - Mensagens
+  operationId: msgCtlMailingMsgCreate
+  summary: Incluir mensagem de e-mail
+  description: |
+    Inclui uma mensagem de e-mail para um destinatário, ligada a uma campanha e a uma conta de envio.
+    Com `msg_status` verdadeiro a mensagem entra como pendente e sai pela conta `api_pk` enquanto a campanha estiver ativa; falso a grava fora da fila.
+    A mensagem é gravada só com o destinatário: não leva assunto nem corpo, e o texto da campanha não é copiado nem as variáveis trocadas, então o e-mail sai em branco.
+    Para enviar e-mails com conteúdo, use os envios do sistema que geram as mensagens a partir da campanha, como os de fatura e de cliente.
+    O remetente é sempre o configurado na conta de envio.
+    Devolve a mensagem criada em `results[0]`, com os campos de `/msg_ctl/mailing_msg/list` sem os nomes da conta e da campanha.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/mailing_msg/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bulk_pk:
+              type: number
+              minimum: 1
+              description: Campanha da mensagem; o envio só ocorre enquanto ela está ativa.
+              example: 1003
+            api_pk:
+              type: number
+              minimum: 1
+              description: Conta de envio de e-mail que envia a mensagem.
+              example: 1
+            msg_to_name:
+              type: string
+              minLength: 4
+              maxLength: 255
+              description: Nome do destinatário.
+              example: Cliente Exemplo
+            msg_to_ref:
+              type: string
+              minLength: 4
+              maxLength: 255
+              description: Endereço de e-mail do destinatário; um endereço inválido faz o envio falhar.
+              example: cliente@example.com
+            msg_status:
+              type: boolean
+              description: |
+                Aceita `true`/`false` ou `1`/`0`.
+                Verdadeiro - pendente, entra na fila de envio.
+                Falso - situação Nenhuma, fora da fila.
+              example: true
+          required:
+            - bulk_pk
+            - api_pk
+            - msg_to_name
+            - msg_to_ref
+            - msg_status
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  description: A mensagem criada, com os campos de `/msg_ctl/mailing_msg/list` exceto `api_name` e `bulk_name`.
+                  properties:
+                    msg_pk:
+                      type: number
+                      description: Identificador da mensagem criada.
+                    msg_date_add:
+                      type: string
+                    msg_status:
+                      type: number
+                      description: '`1` pendente ou `0` fora da fila.'
+                    msg_type:
+                      type: number
+                    msg_to_ref:
+                      type: string
+                    msg_to_name:
+                      type: string
+                    msg_subject:
+                      type: 'null'
+                    msg_body:
+                      type: 'null'
+                    api_pk:
+                      type: number
+                    bulk_pk:
+                      type: number
+                    msg_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                    msg_date_proc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último processamento pelo envio (enviada, falhou ou cancelada), `AAAA-MM-DD HH:MM:SS`.
+                    msg_prio:
+                      type: number
+                    msg_expire:
+                      type: number
+                      description: Validade em minutos copiada da campanha quando a mensagem foi gerada.
+                    msg_code:
+                      type:
+                        - number
+                        - 'null'
+                      description: Código informado pela rotina que gerou a mensagem.
+                    msg_from_ref:
+                      type:
+                        - string
+                        - 'null'
+                    msg_from_name:
+                      type:
+                        - string
+                        - 'null'
+                    msg_info:
+                      type:
+                        - string
+                        - 'null'
+                      description: Resposta do servidor de e-mail no último envio, ou o motivo do cancelamento.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Cliente destinatário, quando a mensagem foi gerada para um cliente.
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                    cpe_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Autenticação (login) relacionada.
+                    carnet_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Carnê enviado.
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fatura enviada.
+                    tax_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Nota fiscal enviada.
+          example:
+            success: true
+            total: 1
+            results:
+              - msg_pk: 52900
+                msg_date_add: '2026-03-16 10:12:44'
+                msg_date_edt: null
+                msg_date_proc: null
+                msg_type: 0
+                msg_status: 1
+                msg_prio: 0
+                msg_expire: 0
+                msg_code: null
+                msg_from_ref: null
+                msg_from_name: null
+                msg_to_ref: cliente@example.com
+                msg_to_name: Cliente Exemplo
+                msg_subject: null
+                msg_body: null
+                msg_info: null
+                api_pk: 1
+                bulk_pk: 1003
+                client_pk: null
+                contract_pk: null
+                cpe_pk: null
+                carnet_pk: null
+                invoice_pk: null
+                tax_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: msg_status
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

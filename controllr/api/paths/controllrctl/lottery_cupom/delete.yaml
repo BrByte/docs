@@ -1,0 +1,73 @@
+post:
+  tags:
+    - Loteria Cupom
+  operationId: controllrctlLotteryCupomDelete
+  summary: Excluir cupom de promoção
+  description: |
+    Apaga um cupom de sorteio de forma definitiva.
+    Para tirar um cupom do sorteio sem apagá-lo, altere a situação para Inválido em `/controllrctl/lottery_cupom/update`.
+    Devolve o cupom apagado em `results[0]`; quando `cupom_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/lottery_cupom/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            cupom_pk:
+              type: number
+              description: Cupom a apagar.
+              example: 87
+          required:
+            - cupom_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando o cupom foi apagado, 0 quando `cupom_pk` não existe.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: O cupom apagado, com os mesmos campos da resposta de `/controllrctl/lottery_cupom/create`.
+          example:
+            success: true
+            total: 1
+            results:
+              - cupom_pk: 87
+                cupom_number: 13
+                cupom_active: true
+                cupom_status: 1
+                cupom_date_cad: '2026-03-10 14:22:05'
+                cupom_date_edt: '2026-03-10 14:22:05'
+                client_pk: 65
+                contract_pk: 120
+                invoice_pk: 5310
+                promotion_pk: 4
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: cupom_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

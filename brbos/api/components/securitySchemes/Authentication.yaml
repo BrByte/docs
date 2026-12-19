@@ -1,0 +1,15 @@
+securitySchemes:
+  AutenticacaoCookie:
+    type: apiKey
+    in: cookie
+    name: BRBOSCookie
+    description: |
+      Autenticação por Cookie.
+      Faça login em [`/login`](#post-/login) e reenvie o cookie `BRBOSCookie` devolvido
+      nas requisições seguintes.
+
+  AutenticacaoBasica:
+    type: http
+    scheme: basic
+    description: |
+      Autenticação Básica HTTP, com o mesmo usuário e senha da área administrativa.

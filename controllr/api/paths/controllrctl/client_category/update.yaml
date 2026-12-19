@@ -1,0 +1,108 @@
+post:
+  tags:
+    - Categorias de Cliente
+  summary: Alterar categoria de cliente
+  description: |
+    Altera uma categoria de cliente; só os campos enviados mudam, e a data da última alteração é sempre atualizada.
+    `category_deleted` verdadeiro exclui a categoria, como `/controllrctl/client_category/delete`; falso é ignorado e não recupera uma categoria excluída.
+    Devolve a categoria em `results[0]`; quando `category_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client_category/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            category_pk:
+              type: number
+              description: Categoria a alterar.
+              example: 3
+            category_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome da categoria.
+              example: Empresarial
+            category_desc:
+              type: string
+              maxLength: 256
+              description: Descrição.
+              example: Clientes pessoa jurídica com contrato corporativo
+            category_color:
+              type: string
+              maxLength: 32
+              description: Cor de destaque nas telas, como `#0A689F`.
+              example: '#0A689F'
+            category_active:
+              type: boolean
+              description: Se a categoria está ativa.
+              example: false
+            category_deleted:
+              type: boolean
+              description: Verdadeiro exclui a categoria; falso é ignorado.
+              example: false
+            birth_mail_pk:
+              type: number
+              minimum: 0
+              description: Campanha de e-mail de aniversário; `0` remove.
+              example: 3
+            birth_msg_pk:
+              type: number
+              minimum: 0
+              description: Campanha de mensagens de aniversário; `0` remove.
+              example: 0
+          required:
+            - category_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando a categoria foi alterada, 0 quando `category_pk` não existe.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: A categoria, com os mesmos campos da resposta de `/controllrctl/client_category/create`.
+          example:
+            success: true
+            total: 1
+            results:
+              - category_pk: 3
+                category_name: Empresarial
+                category_desc: Clientes pessoa jurídica com contrato corporativo
+                category_color: '#0A689F'
+                category_active: false
+                category_deleted: false
+                category_date_cad: '2026-03-01 09:00:00'
+                category_date_last: '2026-03-20 17:45:00'
+                birth_mail_pk: 3
+                birth_msg_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: category_active
+                msg: Invalid Boolean
+            code: 4
+    default:
+      description: Erro, como uma campanha inexistente
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '23503'

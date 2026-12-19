@@ -1,0 +1,129 @@
+post:
+  tags:
+    - CPE
+  operationId: aaaCtlCpeListCombo
+  summary: Listar CPEs para seleção
+  description: |
+    Lista as CPEs não excluídas de contratos não excluídos com poucos campos, para preencher campos de seleção.
+    Com `list_passwd` verdadeiro, cada CPE traz também a senha da autenticação, em texto aberto.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+    Um operador vinculado a escritórios vê só as CPEs de contratos desses escritórios.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/cpe/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            list_passwd:
+              type: boolean
+              description: Se verdadeiro, inclui `cpe_password`. Omitido, não inclui.
+              example: false
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"cpe_username","oper":10,"value":"cliente"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: cpe_username
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de CPEs que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    cpe_pk:
+                      type: number
+                    cpe_mac:
+                      type: string
+                      description: MAC fixo do cadastro.
+                    cpe_username:
+                      type: string
+                    cpe_circuit_id:
+                      type: string
+                    cpe_password:
+                      type: string
+                      description: Só com `list_passwd`.
+                    nas_pk:
+                      type: number
+                    nas_name:
+                      type: string
+                    client_pk:
+                      type: number
+                    client_complete_name:
+                      type: string
+                    dp_pk:
+                      type: number
+                    dp_name:
+                      type: string
+                      description: Nome do ponto de distribuição.
+                    pool_v4_pk:
+                      type: number
+                    pool_v6_px_pk:
+                      type:
+                        - number
+                        - 'null'
+                    pool_v6_pd_pk:
+                      type:
+                        - number
+                        - 'null'
+                    contract_pk:
+                      type: number
+                    plan_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - cpe_pk: 812
+                cpe_mac: ''
+                cpe_username: cliente.exemplo
+                cpe_circuit_id: olt1/0/1/5
+                nas_pk: 2
+                nas_name: Concentrador Centro
+                client_pk: 120
+                client_complete_name: Cliente Exemplo
+                dp_pk: 7
+                dp_name: CTO-01
+                pool_v4_pk: 1
+                pool_v6_px_pk: null
+                pool_v6_pd_pk: null
+                contract_pk: 340
+                plan_pk: 5
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

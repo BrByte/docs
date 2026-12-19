@@ -1,0 +1,118 @@
+post:
+  tags:
+    - Depósito
+  summary: Listar depósitos
+  description: |
+    Lista os depósitos de estoque, ativos e inativos.
+    Filtre com [where](#where) sobre qualquer campo da resposta e pagine com `start` e `limit`.
+    Um operador restrito aos seus depósitos vê só os depósitos em que está vinculado com o vínculo ativo; um operador do grupo de acesso Root vê todos.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_storage/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"storage_active","oper":5,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: storage_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de depósitos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    storage_pk:
+                      type: number
+                      description: Identificador do depósito.
+                    storage_name:
+                      type: string
+                    storage_desc:
+                      type:
+                        - string
+                        - 'null'
+                    storage_color:
+                      type: string
+                      description: Cor de destaque, como `#0A689F`.
+                    storage_active:
+                      type: boolean
+                    storage_allow_in:
+                      type: boolean
+                      description: Se aceita entradas.
+                    storage_allow_withdraw:
+                      type: boolean
+                      description: Se aceita retiradas.
+                    storage_allow_sale:
+                      type: boolean
+                      description: Se aceita vendas.
+                    storage_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    storage_date_edt:
+                      type: string
+                      description: Igual ao cadastro; não muda quando o depósito é alterado.
+          example:
+            success: true
+            total: 2
+            results:
+              - storage_pk: 1
+                storage_name: Estoque Geral
+                storage_desc: null
+                storage_color: '#000000'
+                storage_active: true
+                storage_allow_in: true
+                storage_allow_withdraw: true
+                storage_allow_sale: true
+                storage_date_add: '2026-01-05 08:00:00'
+                storage_date_edt: '2026-01-05 08:00:00'
+              - storage_pk: 4
+                storage_name: Depósito Centro
+                storage_desc: Almoxarifado da sede
+                storage_color: '#0A689F'
+                storage_active: true
+                storage_allow_in: true
+                storage_allow_withdraw: false
+                storage_allow_sale: true
+                storage_date_add: '2026-03-10 09:15:00'
+                storage_date_edt: '2026-03-10 09:15:00'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,76 @@
+post:
+  tags:
+    - Configuração do Sistema
+  operationId: controllrctlConfigLogoUpload
+  summary: Enviar o logotipo do provedor
+  description: |
+    Troca o logotipo do provedor, a imagem usada pelo sistema.
+    Envie a imagem em `multipart/form-data` no campo `file`; o servidor web recebe o arquivo e repassa ao endpoint o nome, o MD5, o tamanho e o local do arquivo recebido.
+    O arquivo é gravado como PNG sem conversão nem verificação do formato: envie uma imagem PNG.
+    Devolve o nome, o MD5 e o tamanho do arquivo recebido.
+    Responde sucesso mesmo quando a imagem não pôde ser gravada; um erro só aparece quando a pasta do logotipo não pode ser criada.
+
+    **Acesso:** área administrativa; permissão `controllrctl/config/logo_upload`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          properties:
+            file:
+              type: string
+              format: binary
+              description: Imagem do logotipo, em PNG. O nome do arquivo deve ter de 1 a 128 caracteres.
+          required:
+            - file
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              file_name_str:
+                type: string
+                description: Nome do arquivo enviado.
+              file_md5_str:
+                type: string
+                description: MD5 do arquivo, em hexadecimal.
+              file_size:
+                type: number
+                description: Tamanho do arquivo, em bytes.
+          example:
+            success: true
+            file_name_str: logo.png
+            file_md5_str: 8e99a59eff292dcae5e3ab6dbea22d04
+            file_size: 24512
+    '400':
+      description: Parâmetros inválidos ou falha ao gravar
+      content:
+        application/json:
+          examples:
+            invalido:
+              summary: Nome de arquivo longo demais
+              value:
+                success: false
+                errors:
+                  - id: file_name
+                    msg: Invalid Value Size|140|Max:128
+                code: 4
+            falha:
+              summary: Pasta do logotipo indisponível
+              value:
+                success: false
+                code: 3
+                message: 'FAILURE: Upload annex fail!'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

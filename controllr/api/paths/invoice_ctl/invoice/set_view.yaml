@@ -1,0 +1,72 @@
+post:
+  tags:
+    - Área do Cliente
+  operationId: invoiceCtlInvoiceSetView
+  summary: Marcar a fatura como vista pelo cliente
+  description: |
+    Registra que o cliente abriu a fatura na área do cliente, com a data e a hora atuais.
+    Só a primeira visualização é registrada: numa fatura já marcada nada muda e a resposta vem com `results` vazio e `total` 0.
+    O número da fatura não é conferido contra o cliente logado: o registro é feito em qualquer fatura informada, mesmo de outro cliente.
+    Devolve a fatura e a data registrada em `results[0]`.
+
+    **Acesso:** área do cliente; permissão `invoice_ctl/invoice/set_view`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_pk:
+              type: number
+              description: Número da fatura.
+              example: 224
+          required:
+            - invoice_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando a visualização foi registrada agora, 0 quando já estava registrada ou a fatura não existe.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    invoice_pk:
+                      type: number
+                      description: Número da fatura.
+                    invoice_client_view:
+                      type: string
+                      description: Data e hora da visualização, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - invoice_pk: 224
+                invoice_client_view: '2026-08-12 09:31:07'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: invoice_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

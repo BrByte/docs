@@ -1,0 +1,80 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxTplListCombo
+  summary: Listar layouts de impressão de nota fiscal para seleção
+  description: |
+    Lista os layouts de impressão só com o identificador e o nome, para preencher seletores.
+    Traz ativos e inativos; o filtro pode usar `tpl_active` e `tpl_model`, mesmo sem esses campos na resposta.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax_tpl/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"tpl_active","oper":5,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: tpl_name
+            dir:
+              type: string
+              enum: [ASC, DESC]
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de layouts que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tpl_pk:
+                      type: number
+                      description: Identificador do layout.
+                    tpl_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome.
+          example:
+            success: true
+            total: 2
+            results:
+              - tpl_pk: 62
+                tpl_name: PADRAO 62
+              - tpl_pk: 63
+                tpl_name: NFCom - Com QR Code
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

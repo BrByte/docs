@@ -1,0 +1,53 @@
+post:
+  tags:
+    - Remessa de Pagamento
+  operationId: invoiceCtlPaymentRemDownload
+  summary: Baixar arquivo de remessa das operações de pagamento
+  description: |
+    Devolve o arquivo de remessa CNAB gerado a partir de operações de pagamento, para enviar ao banco.
+    A resposta não é JSON: é o conteúdo do arquivo, com HTTP 200, tipo `application/text-plain` e o nome no cabeçalho `Content-disposition`.
+    O painel abre o arquivo com GET e `rem_pk` na query string; o envio no corpo também é aceito.
+    Quando `rem_pk` não existe ou o arquivo está vazio, responde 404 sem corpo; uma falha do banco de dados responde 500 sem corpo.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/payment_rem/download`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            rem_pk:
+              type: number
+              description: Arquivo de remessa a baixar.
+              example: 12
+          required:
+            - rem_pk
+  responses:
+    '200':
+      description: O arquivo de remessa.
+      content:
+        application/text-plain:
+          schema:
+            type: string
+          example: |
+            23700000         2000000000000000000000000000000000000000PROVEDOR EXEMPLO LTDA ...
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: rem_pk
+                msg: Required Field
+            code: 4
+    '404':
+      description: Arquivo inexistente ou vazio; sem corpo.
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,106 @@
+post:
+  tags:
+    - Templates de ONU
+  operationId: fiberCtlTplDelete
+  summary: Excluir template de ONU
+  description: |
+    Exclui um template de ONU.
+    No cadastro, as OLTs e as ONUs que indicavam o template ficam sem template para aquele tipo de configuração.
+    A partir da exclusão, as configurações de ONU que dependiam do template deixam de ser enviadas à OLT, sem aviso na resposta da configuração.
+    Devolve o template excluído em `results[0]`; quando `tpl_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/tpl/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tpl_pk:
+              type: number
+              minimum: 0
+              description: Template a excluir.
+              example: 21
+          required:
+            - tpl_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tpl_pk:
+                      type: number
+                      description: Identificador do template.
+                    tpl_name:
+                      type: string
+                    tpl_vendor:
+                      type: number
+                      description: Fabricante a que o template se destina, com os códigos de `olt_vendor`.
+                    tpl_type:
+                      type: number
+                      enum: [0, 1, 2, 3, 4]
+                      description: |
+                        Tipo.
+                        `0` - WAN.
+                        `1` - acesso web.
+                        `2` - Wi-Fi.
+                        `3` - reinicialização.
+                        `4` - troca de nome.
+                    tpl_cmds:
+                      type: string
+                      description: Roteiro de comandos, uma linha por comando.
+                    tpl_enabled:
+                      type: boolean
+                      description: Marca de ativo do cadastro.
+                    tpl_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    tpl_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - tpl_pk: 21
+                tpl_name: FIBERHOME WAN BRIDGE RP1200
+                tpl_vendor: 1
+                tpl_type: 0
+                tpl_cmds: |
+                  # FIBERHOME WAN BRIDGE RP1200
+                  cd onu
+                  cd lan
+                  apply onu {ONU_SLOT} {ONU_PORT} {ONU_ID} vlan
+                tpl_enabled: true
+                tpl_date_add: '2026-02-03 10:00:00'
+                tpl_date_edt: '2026-02-10 16:45:12'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tpl_pk
+                msg: Required Field
+            code: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,221 @@
+post:
+  tags:
+    - Fibra Registrada
+  operationId: fiberCtlOnuAddWan
+  summary: Autorizar ONU e configurar a WAN
+  description: |
+    Autoriza na OLT uma ONU não autorizada e, em seguida, grava o cadastro dela e envia a configuração WAN, numa só chamada.
+    Equivale a `/fiber_ctl/onu/add` seguido de `/fiber_ctl/onu/apply_wan`, e aceita os campos dos dois.
+    A ONU é procurada pelo `onu_serial` entre as não autorizadas da OLT, que precisa ser acessada diretamente e estar conectada; as regras de fabricante de `/fiber_ctl/onu/add` valem aqui, exceto que na V-Solution só os modelos GPON V1600GX e V1600G1-B são aceitos.
+    Envie também a posição na PON (`frame_id`, `slot_id`, `port_id`, `onu_id`) exatamente como a ONU aparece em `/fiber_ctl/onu/list_unreg`: é por ela que a configuração WAN encontra a ONU depois da autorização.
+
+    Responde `{"success": true}` assim que os comandos de autorização são enviados; o cadastro gravado não é devolvido, e a configuração WAN segue para a fila de envio à OLT.
+    Os erros de autorização respondem 400 com `code` 3, como em `/fiber_ctl/onu/add`; os da etapa de configuração respondem 400 com `code` 4, como em `/fiber_ctl/onu/apply_wan`.
+    A posição e os campos de configuração só são conferidos depois que a autorização foi enviada.
+    Quando a etapa de configuração falha, inclusive por um desses campos faltando, a ONU fica autorizada na OLT sem cadastro e o serviço pode ser interrompido; confira em `/fiber_ctl/onu/list` e repita a configuração com `/fiber_ctl/onu/apply_wan`.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            olt_pk:
+              type: number
+              description: OLT onde autorizar a ONU.
+              example: 3
+            onu_serial:
+              type: string
+              minLength: 1
+              maxLength: 120
+              description: Serial da ONU, como aparece em `/fiber_ctl/onu/list_unreg`; maiúsculas e minúsculas não importam.
+              example: ZTEGC0000002
+            frame_id:
+              type: number
+              description: Frame (chassi) da ONU, como em `/fiber_ctl/onu/list_unreg`.
+              example: 1
+            slot_id:
+              type: number
+              description: Slot (placa) da ONU. Na Parks precisa ser maior que 0.
+              example: 12
+            port_id:
+              type: number
+              description: Porta PON da ONU. Na Parks precisa ser maior que 0.
+              example: 2
+            onu_id:
+              type: number
+              description: Número da ONU na porta PON, como em `/fiber_ctl/onu/list_unreg`.
+              example: -1
+            onu_model:
+              type: string
+              maxLength: 32
+              description: Modelo da ONU (tipo de ONT). Só usado em OLT ZTE.
+              example: ZTE-F601
+            onu_line_profile:
+              type: string
+              maxLength: 128
+              description: Perfil de linha da OLT. Obrigatório em Datacom; usado em Intelbras, V-Solution, Chima e Phyhome, que assumem `default` quando ausente.
+              example: default
+            line_id:
+              type: number
+              description: Número do perfil de linha (ont-lineprofile). Só usado em OLT Huawei.
+              example: 10
+            srv_id:
+              type: number
+              description: Número do perfil de serviço (ont-srvprofile). Só usado em OLT Huawei.
+              example: 10
+            cpe_pk:
+              type: number
+              description: Login (CPE) a vincular à ONU; o cliente e o contrato exibidos vêm dele. Ausente ou 0 mantém o vínculo atual.
+              example: 17
+            contract_pk:
+              type: number
+              description: Aceito mas sem efeito duradouro; o contrato exibido vem do login vinculado.
+              example: 10
+            wan_tpl_pk:
+              type: number
+              description: Modelo de comandos WAN a usar e guardar na ONU; precisa ser do tipo WAN. Ausente ou 0 mantém o atual.
+              example: 1002
+            web_tpl_pk:
+              type: number
+              description: Modelo de comandos de acesso web; precisa ser do tipo Web.
+              example: 1003
+            wifi_tpl_pk:
+              type: number
+              description: Modelo de comandos de Wi-Fi; precisa ser do tipo Wi-Fi.
+              example: 1004
+            onu_name:
+              type: string
+              minLength: 1
+              maxLength: 64
+              description: Nome gravado na OLT e no cadastro, em geral o login do cliente. O cadastro guarda até 64 caracteres.
+              example: cliente.exemplo
+            onu_wancfg_conntype:
+              type: number
+              enum:
+                - 1
+                - 2
+              description: |
+                Tipo de conexão WAN; ausente mantém o atual.
+                `1` - bridge.
+                `2` - roteador.
+              example: 2
+            onu_wancfg_vlanid:
+              type: number
+              minimum: 0
+              description: VLAN de serviço. Ausente mantém a atual.
+              example: 200
+            onu_wancfg_user_vlanid:
+              type: number
+              minimum: 0
+              description: VLAN do usuário. Ausente mantém a atual.
+              example: 200
+            onu_wancfg_cos:
+              type: number
+              minimum: 0
+              description: Prioridade (CoS) da VLAN. Ausente mantém a atual.
+              example: 0
+            onu_wancfg_tcont:
+              type: number
+              minimum: 0
+              description: T-CONT. Ausente mantém o atual.
+              example: 2
+            onu_wancfg_gemport:
+              type: number
+              minimum: 0
+              description: GEM port. Ausente mantém a atual.
+              example: 1
+            onu_wancfg_svlan:
+              type: number
+              minimum: 0
+              description: VLAN externa (S-VLAN, QinQ). Ausente mantém a atual.
+              example: 0
+            onu_wancfg_stpid:
+              type: number
+              minimum: 0
+              description: TPID da S-VLAN. Ausente mantém o atual.
+              example: 0
+            onu_wancfg_scos:
+              type: number
+              minimum: 0
+              description: Prioridade (CoS) da S-VLAN. Ausente mantém a atual.
+              example: 0
+            onu_wancfg_pon_profile:
+              type: string
+              maxLength: 64
+              description: Perfil PON usado pelo modelo de comandos. Até 64 caracteres.
+              example: perfil-200
+            onu_wancfg_pppoe_username:
+              type: string
+              maxLength: 64
+              description: Usuário PPPoE configurado na ONU em modo roteador. Até 64 caracteres.
+              example: cliente.exemplo
+            onu_wancfg_pppoe_passwd:
+              type: string
+              maxLength: 64
+              description: Senha PPPoE. Até 64 caracteres.
+              example: senha-exemplo
+            onu_wancfg_pppoe_svcname:
+              type: string
+              maxLength: 120
+              description: Nome de serviço PPPoE. Usado pelo modelo de comandos, mas não guardado no cadastro.
+              example: ''
+            onu_webcfg_login:
+              type: string
+              maxLength: 32
+              description: Usuário de acesso à página de gerência da ONU. Até 32 caracteres.
+              example: admin
+            onu_webcfg_password:
+              type: string
+              maxLength: 32
+              description: Senha de acesso à página de gerência. Até 32 caracteres.
+              example: senha-web
+            onu_wificfg_name:
+              type: string
+              maxLength: 32
+              description: Nome da rede Wi-Fi (SSID). Até 32 caracteres.
+              example: Cliente Exemplo
+            onu_wificfg_password:
+              type: string
+              maxLength: 64
+              description: Senha da rede Wi-Fi. Até 64 caracteres.
+              example: senha-wifi
+          required:
+            - olt_pk
+            - onu_serial
+            - onu_name
+            - frame_id
+            - slot_id
+            - port_id
+            - onu_id
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Parâmetros inválidos, OLT sem condição de autorizar ou ONU não encontrada
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: onu_serial
+                msg: ONU [ZTEGC0000002] Not Found in [OLT Centro]
+            code: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

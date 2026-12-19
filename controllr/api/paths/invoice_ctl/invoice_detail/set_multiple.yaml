@@ -1,0 +1,166 @@
+post:
+  tags:
+    - Item de Cobrança
+  operationId: invoiceCtlInvoiceDetailSetMultiple
+  summary: Alterar vários itens de faturas
+  description: |
+    Aplica o mesmo plano ou serviço, a mesma descrição ou o mesmo modelo de nota fiscal a vários itens de faturas de uma vez.
+    Só os campos enviados mudam; envie pelo menos um entre `plan_pk`, `invoice_details_name` e `invoice_details_gen_nf`, ou a resposta é 400 com `code` 3 e `message` "FAILURE: DataBase Connection".
+    Itens que já entraram numa nota fiscal e identificadores inexistentes são ignorados.
+    Devolve em `results` cada item alterado, com os campos próprios de `/invoice_ctl/invoice_detail/list`.
+
+    A alteração é feita numa única operação: se algum item pertence a uma fatura paga, nada é alterado e a resposta é 400 com `code` 3 e `message` contendo `Invoice|Paid|<fatura>`.
+    Trocar o plano por um de outro tipo responde `success` falso com `code` 3, `message` "Internal Failure" e o motivo em `errors`, no campo `plan_pk`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice_detail/set_multiple`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_details_pk_arr:
+              type: string
+              description: Itens a alterar, identificadores separados por vírgula.
+              example: '51230,51232,51240'
+            plan_pk:
+              type: number
+              description: Plano ou serviço a aplicar aos itens.
+              example: 7
+            invoice_details_name:
+              type: string
+              maxLength: 200
+              description: Descrição a aplicar aos itens; vazio mantém a atual.
+              example: Plano Fibra 300 Mega
+            invoice_details_gen_nf:
+              type: number
+              minimum: 0
+              maximum: 99
+              description: |
+                Modelo da nota fiscal em que os itens entram; `0` não entram em nota.
+                `21` - NFSC (Internet).
+                `22` - NFST (Telefonia).
+                `51` - NFSe (ISS).
+                `55` - NFe (Produto).
+                `62` - NFCom (Internet).
+                `99` - Fatura (Débito).
+              example: 62
+          required:
+            - invoice_details_pk_arr
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de itens alterados.
+              results:
+                type: array
+                description: Os itens alterados, com os campos próprios de `/invoice_ctl/invoice_detail/list`.
+                items:
+                  type: object
+                  properties:
+                    invoice_details_pk:
+                      type: number
+                    invoice_details_name:
+                      type: string
+                      description: Descrição do item, como aparece na fatura.
+                    invoice_details_amount:
+                      type: string
+                      description: Valor do item, como texto decimal; negativo nos itens de desconto.
+                    invoice_details_discount:
+                      type: string
+                      description: Desconto aplicado ao item, como texto decimal.
+                    invoice_details_others:
+                      type: string
+                      description: Outros acréscimos do item, como texto decimal.
+                    invoice_details_valid:
+                      type: boolean
+                      description: Se o item é válido e aparece na impressão da fatura.
+                    invoice_details_proportional:
+                      type: boolean
+                      description: Se o valor do item é proporcional ao período.
+                    invoice_details_code:
+                      type: number
+                      description: |
+                        Tipo do item.
+                        `0` - nenhum.
+                        `1` - Internet.
+                        `2` - Acréscimo.
+                        `3` - Desconto.
+                        `4` - Integração.
+                        `5` - Equipamento.
+                        `6` - Ordem de serviço.
+                        `7` - Suporte.
+                        `8` - Multa/Juros.
+                        `9` - Desconto do sistema.
+                        `10` - Valor excedente.
+                        `11` - Valor inferior.
+                        `12` - Outros.
+                        `13` - Produto.
+                        `14` - Prefixo.
+                        `15` - Telefonia.
+                        `16` - TV.
+                    invoice_details_gen_nf:
+                      type: number
+                      description: |
+                        Modelo da nota fiscal em que o item entra; `0` não entra em nota.
+                        `21` - NFSC (Internet).
+                        `22` - NFST (Telefonia).
+                        `51` - NFSe (ISS).
+                        `55` - NFe (Produto).
+                        `62` - NFCom (Internet).
+                        `99` - Fatura (Débito).
+                    invoice_pk:
+                      type: number
+                      description: Fatura do item.
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Plano ou serviço do item.
+                    tax_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Nota fiscal que já inclui o item; enquanto não é nulo o item não pode ser alterado.
+          example:
+            success: true
+            total: 1
+            results:
+              - invoice_details_pk: 51230
+                invoice_details_name: Plano Fibra 300 Mega
+                invoice_details_amount: '99.90'
+                invoice_details_discount: '0'
+                invoice_details_others: '0'
+                invoice_details_valid: true
+                invoice_details_proportional: false
+                invoice_details_code: 1
+                invoice_details_gen_nf: 62
+                invoice_pk: 20871
+                plan_pk: 7
+                tax_pk: null
+    '400':
+      description: Parâmetros inválidos; fatura paga ou nenhum campo a alterar (`code` 3)
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: invoice_details_pk_arr
+                msg: Invalid|1
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

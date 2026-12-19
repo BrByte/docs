@@ -1,0 +1,190 @@
+post:
+  tags:
+    - Itens do Combo
+  operationId: controllrctlComboItemList
+  summary: Listar itens do combo
+  description: |
+    Lista itens de combo, com o nome do serviço e o valor líquido de cada item.
+    Para os itens de um combo filtre por `combo_pk` com [where](#where); sem filtro vêm os itens de todos os combos.
+    `item_total` é o valor menos o desconto mais os acréscimos; num item de Internet o valor é o do plano.
+    Para filtrar pelo serviço escreva o campo como no exemplo de `where`; `plan_pk` sozinho no filtro responde com erro.
+    Pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/combo_item/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"combo_pk","oper":5,"value":3},{"field":"AND"},{"field":"co_combo_item.plan_pk","oper":5,"value":12}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: item_type
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de itens que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    item_pk:
+                      type: number
+                      description: Identificador do item.
+                    combo_pk:
+                      type: number
+                      description: Combo do item.
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Serviço do item; nulo quando o serviço foi excluído.
+                    plan_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do serviço.
+                    item_type:
+                      type: number
+                      description: Tipo do item, igual ao tipo do serviço; veja `item_type` em `/controllrctl/combo_item/create`.
+                    item_status:
+                      type: number
+                      description: Situação que o item de contrato recebe; `1` ativo, `0` inativo.
+                    item_state:
+                      type: number
+                    item_process:
+                      type: number
+                    item_amount:
+                      type: string
+                      description: Valor, como texto decimal; negativo nos descontos.
+                    item_discount:
+                      type: string
+                    item_others:
+                      type: string
+                      description: Acréscimos.
+                    item_total:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor líquido do item.
+                    item_gen_nf:
+                      type: number
+                      description: Modelo fiscal; veja `item_gen_nf` em `/controllrctl/combo_item/create`.
+                    item_desc:
+                      type:
+                        - string
+                        - 'null'
+                    item_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Não é preenchido pelos endpoints de item de combo.
+                    item_tag:
+                      type:
+                        - string
+                        - 'null'
+                    item_aux:
+                      type:
+                        - string
+                        - 'null'
+                    item_enabled:
+                      type: boolean
+                      description: Se o item entra quando o combo é aplicado.
+                    item_free:
+                      type: boolean
+                      description: Item gratuito.
+                    item_client_show:
+                      type: boolean
+                      description: Se o cliente vê o item.
+                    item_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    item_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 2
+            results:
+              - item_pk: 7
+                combo_pk: 3
+                plan_pk: 1
+                plan_name: Internet 300 Mega
+                item_type: 1
+                item_status: 1
+                item_state: 1
+                item_process: 0
+                item_amount: '0'
+                item_discount: '0'
+                item_others: '0'
+                item_total: '99.90'
+                item_gen_nf: 62
+                item_desc: Internet 300 Mega
+                item_name: null
+                item_tag: null
+                item_aux: null
+                item_enabled: true
+                item_free: false
+                item_client_show: true
+                item_date_cad: '2026-01-15 10:22:00'
+                item_date_edt: '2026-01-15 10:22:00'
+              - item_pk: 8
+                combo_pk: 3
+                plan_pk: 12
+                plan_name: Aluguel de roteador
+                item_type: 5
+                item_status: 1
+                item_state: 1
+                item_process: 0
+                item_amount: '15.00'
+                item_discount: '0.00'
+                item_others: '0.00'
+                item_total: '15.00'
+                item_gen_nf: 21
+                item_desc: Comodato de roteador wireless
+                item_name: null
+                item_tag: ''
+                item_aux: null
+                item_enabled: true
+                item_free: false
+                item_client_show: true
+                item_date_cad: '2026-01-15 10:23:10'
+                item_date_edt: '2026-01-15 10:23:10'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

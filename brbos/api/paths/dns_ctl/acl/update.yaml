@@ -1,0 +1,101 @@
+post:
+  tags:
+    - DNS ACL
+  summary: Atualizar
+  description: |
+    Atualiza uma ACL DNS existente, localizada pelo `acl_index` retornado em `acl/list`.
+    Responde com a ACL atualizada, salva a configuração de ACL e recarrega o Unbound imediatamente.
+
+    Embora o código leia `acl_cidr` como opcional, ele sempre valida o CIDR: sem `acl_cidr` a requisição falha com `Invalid IP/CIDR`.
+    Na prática, envie sempre o `acl_cidr`, mesmo que ele não mude.
+    O `acl_type` é opcional; sem ele a ação atual é mantida.
+    Os valores aceitos em `acl_type` seguem a tabela descrita em `acl/create`.
+
+    Diferente de `acl/create`, o `acl_cidr` é gravado exatamente como foi enviado, sem normalização (ex.: `192.168.1.10` fica sem máscara).
+    Use o mesmo texto em `acl/delete`, que localiza a ACL pelo CIDR textual.
+    Não há verificação de duplicidade: é possível ficar com duas ACLs para a mesma rede.
+
+    Um `acl_index` inexistente retorna o erro `Not Found` no campo `acl_cidr`.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/acl/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - acl_index
+            - acl_cidr
+          properties:
+            acl_index:
+              type: integer
+              description: Índice da ACL a atualizar.
+              example: 2
+            acl_cidr:
+              type: string
+              minLength: 1
+              maxLength: 64
+              description: Nova rede da ACL (IPv4 ou IPv6, com ou sem máscara).
+              example: 192.168.1.0/24
+            acl_type:
+              type: integer
+              minimum: 0
+              maximum: 5
+              description: Nova ação da ACL. Sem ele a ação atual é mantida.
+              example: 1
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    acl_index:
+                      type: integer
+                    acl_cidr:
+                      type: string
+                    acl_type:
+                      type: integer
+                    hub_index:
+                      type: integer
+          example:
+            success: true
+            total: 1
+            results:
+              - acl_index: 2
+                acl_cidr: 192.168.1.0/24
+                acl_type: 1
+                hub_index: 0
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            nao_encontrada:
+              summary: ACL não encontrada
+              value:
+                success: false
+                errors:
+                  - id: acl_cidr
+                    msg: Not Found
+                code: 3
+            sem_cidr:
+              summary: acl_cidr ausente ou inválido
+              value:
+                success: false
+                errors:
+                  - id: acl_cidr
+                    msg: Invalid IP/CIDR
+                code: 3

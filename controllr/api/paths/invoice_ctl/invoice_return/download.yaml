@@ -1,0 +1,54 @@
+post:
+  tags:
+    - Retorno Bancário
+  operationId: invoiceCtlInvoiceReturnDownload
+  summary: Baixar arquivo de retorno
+  description: |
+    Devolve o arquivo de retorno CNAB como foi enviado.
+    A resposta não é JSON: é o conteúdo do arquivo, com HTTP 200, tipo `application/text-plain` e o nome original no cabeçalho `Content-disposition`.
+    O painel abre o arquivo com GET e `return_pk` na query string; o envio no corpo também é aceito.
+    Uma falha do banco de dados responde 404 sem corpo.
+    Envie apenas um `return_pk` existente: com um inexistente o serviço de cobrança pode parar de responder.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice_return/download`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            return_pk:
+              type: number
+              description: Arquivo de retorno a baixar.
+              example: 61
+          required:
+            - return_pk
+  responses:
+    '200':
+      description: O arquivo de retorno.
+      content:
+        application/text-plain:
+          schema:
+            type: string
+          example: |
+            23700000         2000000000000000000000000000000000000000PROVEDOR EXEMPLO LTDA ...
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: return_pk
+                msg: Required Field
+            code: 4
+    '404':
+      description: Falha ao ler o arquivo; sem corpo.
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

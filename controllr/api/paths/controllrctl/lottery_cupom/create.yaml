@@ -1,0 +1,148 @@
+post:
+  tags:
+    - Loteria Cupom
+  operationId: controllrctlLotteryCupomCreate
+  summary: Cadastrar cupom de promoção
+  description: |
+    Cadastra um cupom de sorteio para um cliente numa promoção.
+    Sem `cupom_number`, ou com 0, o cupom recebe o próximo número livre da promoção (o maior número já usado mais 1).
+    Com `invoice_pk`, o cliente e o contrato do cupom passam a ser os da fatura; sem fatura e com `contract_pk`, o cliente passa a ser o do contrato; em ambos os casos o `client_pk` enviado é substituído.
+    O cadastro não confere a situação nem as datas da promoção.
+    Devolve o cupom criado em `results[0]`.
+    Uma fatura ou um contrato que não existe é recusado com `success` falso, `code` 3 e a mensagem `Invalid Invoice` ou `Invalid Contract`; um número que já existe na promoção é recusado com `state` 23505 e `info` `Can't create duplicated entry`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/lottery_cupom/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            promotion_pk:
+              type: number
+              description: Promoção do cupom.
+              example: 4
+            client_pk:
+              type: number
+              description: Cliente dono do cupom. É substituído pelo cliente da fatura ou do contrato quando um deles é enviado.
+              example: 65
+            contract_pk:
+              type: number
+              description: Contrato a que o cupom se refere.
+              example: 120
+            invoice_pk:
+              type: number
+              description: Fatura que gerou o cupom.
+              example: 5310
+            cupom_number:
+              type: number
+              minimum: 0
+              description: Número do cupom na promoção. Ausente ou 0, usa o próximo número livre.
+              example: 0
+            cupom_status:
+              type: number
+              enum: [0, 1, 2, 3]
+              description: |
+                Situação do cupom; ausente, Válido.
+                `0` - Inválido.
+                `1` - Válido.
+                `2` - Sorteado.
+                `3` - Premiado.
+              example: 1
+            cupom_active:
+              type: boolean
+              description: Se o cupom está ativo.
+              example: true
+          required:
+            - promotion_pk
+            - client_pk
+            - cupom_active
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    cupom_pk:
+                      type: number
+                      description: Identificador do cupom.
+                    cupom_number:
+                      type: number
+                      description: Número do cupom na promoção.
+                    cupom_active:
+                      type: boolean
+                    cupom_status:
+                      type: number
+                      enum: [0, 1, 2, 3]
+                      description: |
+                        `0` - Inválido.
+                        `1` - Válido.
+                        `2` - Sorteado.
+                        `3` - Premiado.
+                    cupom_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    cupom_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                    promotion_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - cupom_pk: 87
+                cupom_number: 13
+                cupom_active: true
+                cupom_status: 1
+                cupom_date_cad: '2026-03-10 14:22:05'
+                cupom_date_edt: '2026-03-10 14:22:05'
+                client_pk: 65
+                contract_pk: 120
+                invoice_pk: 5310
+                promotion_pk: 4
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: cupom_active
+                msg: Required Field
+            code: 4
+    default:
+      description: Cadastro recusado
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Invalid Invoice
+            info: Internal Failure

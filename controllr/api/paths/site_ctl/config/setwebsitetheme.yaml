@@ -1,0 +1,99 @@
+post:
+  tags:
+    - Site do Provedor
+  operationId: siteCtlConfigSetwebsitetheme
+  summary: Alterar o tema do site
+  description: |
+    Grava o tema do site, a cor do tema, o tema da área do cliente e qual página de login a área do cliente usa.
+    Os quatro campos são gravados juntos: `website_style_client` ausente é gravado vazio.
+    O tema e a cor não são conferidos; envie nomes que existam no servidor, como os que o painel oferece.
+    Com `login_page` 1 a página de login da área do cliente passa a ser a do site; com 0 volta a ser a página padrão.
+    A página de login é reaplicada a cada configuração do site gravada, não só por este endpoint.
+    Devolve em `results[0]` o identificador e a chave da configuração gravada.
+    Quando a instalação não tem essa configuração, nada é gravado e `results` vem vazio, com `total` 0.
+    A alteração vale para o site logo após a resposta.
+    Aspas duplas, barra invertida ou quebra de linha num valor quebram a resposta de `/site_ctl/config/info`; uma quebra de linha também desloca os campos seguintes.
+
+    **Acesso:** área administrativa; permissão `site_ctl/config/setwebsitetheme`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            website_theme:
+              type: string
+              minLength: 1
+              maxLength: 100
+              description: Nome do tema do site.
+              example: brbyte-default
+            website_style_color:
+              type: string
+              minLength: 1
+              maxLength: 100
+              description: Arquivo de cor do tema escolhido.
+              example: green.css
+            website_style_client:
+              type: string
+              maxLength: 100
+              description: Tema da área do cliente; pode ficar vazio.
+              example: ''
+            login_page:
+              type: number
+              enum: [0, 1]
+              description: |
+                Página de login da área do cliente.
+                `0` - página padrão.
+                `1` - página do site em `/client`.
+                Também aceita `true`/`false` e `on`/`off`.
+              example: 0
+          required:
+            - website_theme
+            - website_style_color
+            - login_page
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    config_pk:
+                      type: number
+                    config_key:
+                      type: string
+                      description: Sempre `website_theme`.
+          example:
+            success: true
+            total: 1
+            results:
+              - config_pk: 413
+                config_key: website_theme
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: website_theme
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

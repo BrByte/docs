@@ -1,0 +1,78 @@
+post:
+  tags:
+    - Alertas DDoS
+  operationId: aaaCtlAlertDelete
+  summary: Excluir alerta de ataque DDoS
+  description: |
+    Exclui definitivamente um alerta de ataque DDoS; não há como recuperá-lo.
+    Exclui um alerta por chamada.
+    Devolve o alerta excluído em `results[0]`, com os mesmos campos de `/aaa_ctl/alert/create`; quando `alert_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/alert/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            alert_pk:
+              type: number
+              description: Alerta a excluir.
+              example: 811
+          required:
+            - alert_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O alerta excluído, com os mesmos campos de `/aaa_ctl/alert/create`.
+                items:
+                  type: object
+          example:
+            success: true
+            total: 1
+            results:
+              - alert_pk: 811
+                alert_date_add: '2026-01-17 06:08:31'
+                alert_date_edt: '2026-01-17 06:14:02'
+                alert_date_start: '2026-01-17 06:08:31'
+                alert_prefix: 198.51.100.0/24
+                alert_target: Provedor Exemplo
+                alert_asn: AS64500
+                alert_desc: Fragmented UDP Flood; TCP SYN Flood
+                alert_status: 1
+                alert_type: 0
+                alert_level: 0
+                alert_time: 120
+                alert_peak: 3049259008
+                alert_vol: 23407571763
+                cpe_pk: null
+                contract_item_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: alert_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

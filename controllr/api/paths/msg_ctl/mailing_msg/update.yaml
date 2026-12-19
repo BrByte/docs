@@ -1,0 +1,199 @@
+post:
+  tags:
+    - E-mail Marketing - Mensagens
+  operationId: msgCtlMailingMsgUpdate
+  summary: Alterar a situação de mensagens de e-mail
+  description: |
+    Muda a situação de uma ou mais mensagens de e-mail; é o "Reenviar" do painel.
+    `msg_status` 1 põe as mensagens de volta na fila como pendentes, por exemplo para tentar de novo as que falharam ou foram canceladas; 0 as tira da fila.
+    Mensagens já enviadas não mudam e não voltam na resposta.
+    Só a situação é alterada: o destinatário, a conta e a campanha não mudam por este endpoint.
+    Devolve as mensagens alteradas em `results`, com os campos de `/msg_ctl/mailing_msg/list` sem os nomes da conta e da campanha.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/mailing_msg/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            msg_pk:
+              type: string
+              pattern: '^[0-9]+(,[0-9]+)*$'
+              description: Mensagem, ou várias separadas por vírgula.
+              example: '52811,52812,52815'
+            msg_status:
+              type: number
+              enum: [0, 1]
+              description: |
+                Nova situação.
+                `1` - Pendente: volta para a fila de envio.
+                `0` - Nenhuma: sai da fila.
+              example: 1
+          required:
+            - msg_pk
+            - msg_status
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de mensagens alteradas.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: Cada mensagem alterada, com os campos de `/msg_ctl/mailing_msg/list` exceto `api_name` e `bulk_name`.
+                  properties:
+                    msg_pk:
+                      type: number
+                    msg_status:
+                      type: number
+                    msg_to_ref:
+                      type: string
+                    msg_info:
+                      type:
+                        - string
+                        - 'null'
+                      description: Resposta do último envio; não é limpa ao reenviar.
+                    msg_date_add:
+                      type: string
+                      description: Criação, `AAAA-MM-DD HH:MM:SS`; a validade da campanha conta a partir dela.
+                    msg_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                    msg_date_proc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último processamento pelo envio (enviada, falhou ou cancelada), `AAAA-MM-DD HH:MM:SS`.
+                    msg_type:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        `0` - texto simples.
+                        `1` - HTML.
+                    msg_prio:
+                      type: number
+                    msg_expire:
+                      type: number
+                      description: Validade em minutos copiada da campanha quando a mensagem foi gerada.
+                    msg_code:
+                      type:
+                        - number
+                        - 'null'
+                      description: Código informado pela rotina que gerou a mensagem.
+                    msg_from_ref:
+                      type:
+                        - string
+                        - 'null'
+                    msg_from_name:
+                      type:
+                        - string
+                        - 'null'
+                    msg_to_name:
+                      type: string
+                      description: Nome do destinatário.
+                    msg_subject:
+                      type:
+                        - string
+                        - 'null'
+                      description: Assunto, com as variáveis já trocadas.
+                    msg_body:
+                      type:
+                        - string
+                        - 'null'
+                      description: Corpo, com as variáveis já trocadas.
+                    api_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Conta de envio de e-mail.
+                    bulk_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Campanha.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Cliente destinatário, quando a mensagem foi gerada para um cliente.
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                    cpe_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Autenticação (login) relacionada.
+                    carnet_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Carnê enviado.
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fatura enviada.
+                    tax_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Nota fiscal enviada.
+          example:
+            success: true
+            total: 1
+            results:
+              - msg_pk: 52812
+                msg_date_add: '2026-03-16 07:00:02'
+                msg_date_edt: null
+                msg_date_proc: '2026-03-16 08:00:20'
+                msg_type: 1
+                msg_status: 1
+                msg_prio: 0
+                msg_expire: 1440
+                msg_code: 0
+                msg_from_ref: null
+                msg_from_name: null
+                msg_to_ref: cliente@example.com
+                msg_to_name: Cliente Exemplo
+                msg_subject: Envio automático de boleto
+                msg_body: '<div>Olá Cliente Exemplo, segue o boleto da sua fatura.</div>'
+                msg_info: '550 Mailbox unavailable'
+                api_pk: 1
+                bulk_pk: 2
+                client_pk: 5
+                contract_pk: 10
+                cpe_pk: null
+                carnet_pk: null
+                invoice_pk: 4411
+                tax_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: msg_status
+                msg: Value must be less than or equal to|1
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

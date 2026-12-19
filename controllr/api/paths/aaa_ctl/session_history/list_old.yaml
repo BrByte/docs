@@ -1,0 +1,241 @@
+post:
+  tags:
+    - Histórico de Sessões
+  operationId: aaaCtlSessionHistoryListOld
+  summary: Listar o histórico de sessões do formato antigo
+  description: |
+    Lista as sessões encerradas gravadas pelo servidor RADIUS das versões antigas do Controllr, anteriores ao histórico atual.
+    Só funciona em instalações que ainda guardam esse histórico antigo; nas demais responde `success: false` com o erro do banco.
+    Para as sessões atuais, use [Listar o histórico de sessões](#post-/aaa_ctl/session_history/list).
+
+    Filtre com [where](#where) sobre os campos da resposta, exceto `time_offline` e `last_account`; os nomes seguem o formato antigo (`username`, `acctstoptime`, `acctinputoctets`, ...).
+    Envie sempre um `where`: sem ele, `total` vem 0 mesmo havendo sessões na lista.
+    Um `where` malformado é ignorado e a lista vem sem filtro.
+    Pagine com `start` e `limit`; sem `limit`, vêm todas as sessões do filtro.
+
+    Cada sessão traz `time_offline`, os segundos desde o encerramento, e `last_account`, os segundos desde a última atualização de consumo; os dois vêm como texto.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/session_history/list_old`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"username","oper":5,"value":"cliente.exemplo"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: acctstoptime
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de sessões que atendem ao filtro; 0 quando não se envia `where`.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    radacctid:
+                      type: number
+                      description: Identificador do registro.
+                    acctsessionid:
+                      type: string
+                      description: Identificador da sessão no NAS.
+                    acctuniqueid:
+                      type: string
+                    username:
+                      type: string
+                      description: Login usado na conexão.
+                    groupname:
+                      type:
+                        - string
+                        - 'null'
+                    realm:
+                      type:
+                        - string
+                        - 'null'
+                    nasipaddress:
+                      type: string
+                      description: IP do NAS.
+                    nasportid:
+                      type:
+                        - string
+                        - 'null'
+                    nasporttype:
+                      type:
+                        - string
+                        - 'null'
+                    acctstarttime:
+                      type:
+                        - string
+                        - 'null'
+                      description: Início da sessão.
+                    acctstoptime:
+                      type:
+                        - string
+                        - 'null'
+                      description: Encerramento da sessão.
+                    acctupdatetime:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última atualização de consumo.
+                    acctsessiontime:
+                      type:
+                        - number
+                        - 'null'
+                      description: Duração, em segundos.
+                    acctinterval:
+                      type:
+                        - number
+                        - 'null'
+                    acctauthentic:
+                      type:
+                        - string
+                        - 'null'
+                    connectinfo_start:
+                      type:
+                        - string
+                        - 'null'
+                    connectinfo_stop:
+                      type:
+                        - string
+                        - 'null'
+                    acctinputoctets:
+                      type:
+                        - number
+                        - 'null'
+                      description: Bytes enviados pelo cliente (upload).
+                    acctoutputoctets:
+                      type:
+                        - number
+                        - 'null'
+                      description: Bytes recebidos pelo cliente (download).
+                    calledstationid:
+                      type:
+                        - string
+                        - 'null'
+                    callingstationid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificação de quem chama, em geral o MAC do cliente.
+                    acctterminatecause:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo do encerramento, como `User-Request`.
+                    servicetype:
+                      type:
+                        - string
+                        - 'null'
+                    xascendsessionsvrkey:
+                      type:
+                        - string
+                        - 'null'
+                    framedprotocol:
+                      type:
+                        - string
+                        - 'null'
+                    framedipaddress:
+                      type:
+                        - string
+                        - 'null'
+                      description: IPv4 entregue.
+                    framedipv6address:
+                      type:
+                        - string
+                        - 'null'
+                    acctstartdelay:
+                      type:
+                        - number
+                        - 'null'
+                    acctstopdelay:
+                      type:
+                        - number
+                        - 'null'
+                    time_offline:
+                      type:
+                        - string
+                        - 'null'
+                      description: Segundos desde o encerramento, em texto.
+                    last_account:
+                      type:
+                        - string
+                        - 'null'
+                      description: Segundos desde a última atualização de consumo, em texto.
+          example:
+            success: true
+            total: 1
+            results:
+              - radacctid: 84213
+                acctsessionid: '81a00012'
+                acctuniqueid: 6f0c9a1b2d3e4f50
+                username: cliente.exemplo
+                groupname: null
+                realm: null
+                nasipaddress: 192.0.2.1
+                nasportid: pppoe-cliente.exemplo
+                nasporttype: Ethernet
+                acctstarttime: '2026-02-11 09:14:02-03'
+                acctstoptime: '2026-02-11 17:41:55-03'
+                acctupdatetime: '2026-02-11 17:41:55-03'
+                acctsessiontime: 30473
+                acctinterval: 300
+                acctauthentic: RADIUS
+                connectinfo_start: null
+                connectinfo_stop: null
+                acctinputoctets: 148213
+                acctoutputoctets: 982341
+                calledstationid: pppoe-clientes
+                callingstationid: '00:00:5E:00:53:03'
+                acctterminatecause: User-Request
+                servicetype: Framed-User
+                xascendsessionsvrkey: null
+                framedprotocol: PPP
+                framedipaddress: 100.64.0.30
+                framedipv6address: null
+                acctstartdelay: 0
+                acctstopdelay: 0
+                time_offline: '224839'
+                last_account: '224839'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: 42P01
+            message: relation "radius.sessions" does not exist
+            info: ''

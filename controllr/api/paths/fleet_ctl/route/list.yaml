@@ -1,0 +1,259 @@
+post:
+  tags:
+    - Rota
+  operationId: fleetCtlRouteList
+  summary: Listar rotas percorridas
+  description: |
+    Lista as rotas percorridas pelos veículos, montadas automaticamente a partir das posições que os rastreadores enviam.
+    Toda posição gravada pertence à rota em andamento do rastreador, que é aberta na primeira posição a gravar.
+    Quando o rastreador está configurado para dividir rotas nas paradas, a rota termina quando o veículo fica estacionado e uma nova começa quando ele volta a se mover.
+    Enquanto a rota está em andamento, a distância, as velocidades e a última posição são atualizadas a cada posição gravada.
+    Cada rota vem com o rastreador, o veículo, o modelo e o fabricante do veículo, o operador responsável e a quantidade de pontos gravados; os pontos estão em `/fleet_ctl/waypoint/list`.
+    Filtre com [where](#where) e pagine com `start` e `limit`, por exemplo por `tracker_pk` ou por `route_date_add`.
+    No filtro, use `fleet_route.route_pk`, `fleet_route.vehicle_pk` e `fleet_route.user_pk`: esses campos sem o prefixo são ambíguos e a consulta responde com erro.
+    Latitudes, longitudes, distância e velocidades vêm como texto decimal.
+    Sem parâmetros devolve todas as rotas, sem ordem garantida.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/route/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"tracker_pk","oper":5,"value":3},{"field":"AND"},{"field":"route_date_add","oper":4,"value":"2026-05-01 00:00:00"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: route_date_add
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de rotas que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    route_pk:
+                      type: number
+                      description: Identificador da rota.
+                    route_date_add:
+                      type: string
+                      description: Início da rota, `AAAA-MM-DD HH:MM:SS`.
+                    route_date_edt:
+                      type: string
+                      description: Última atualização da rota, `AAAA-MM-DD HH:MM:SS`.
+                    route_status:
+                      type: number
+                      enum: [0, 1]
+                      description: '`1` quando o rastreador estava com alarme de SOS ativo na última atualização, `0` caso contrário.'
+                    route_lat_origin:
+                      type: string
+                      description: Latitude do ponto de partida, como texto decimal.
+                    route_lng_origin:
+                      type: string
+                      description: Longitude do ponto de partida, como texto decimal.
+                    route_lat_first:
+                      type: string
+                      description: Latitude da primeira posição da rota, como texto decimal.
+                    route_lng_first:
+                      type: string
+                      description: Longitude da primeira posição da rota, como texto decimal.
+                    route_lat_last:
+                      type: string
+                      description: Latitude da última posição gravada, como texto decimal.
+                    route_lng_last:
+                      type: string
+                      description: Longitude da última posição gravada, como texto decimal.
+                    route_lat_destination:
+                      type: string
+                      description: Sempre `0.0`; o destino não é registrado.
+                    route_lng_destination:
+                      type: string
+                      description: Sempre `0.0`; o destino não é registrado.
+                    route_distance:
+                      type:
+                        - string
+                        - 'null'
+                      description: Distância percorrida, em metros, como texto decimal.
+                    route_speed_min:
+                      type:
+                        - string
+                        - 'null'
+                      description: Menor velocidade registrada em movimento, em km/h, como texto decimal.
+                    route_speed_max:
+                      type:
+                        - string
+                        - 'null'
+                      description: Maior velocidade registrada, em km/h, como texto decimal.
+                    tracker_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Rastreador que gerou a rota.
+                    vehicle_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Veículo em que o rastreador estava instalado.
+                    tracker_imei:
+                      type:
+                        - string
+                        - 'null'
+                      description: IMEI do rastreador.
+                    tracker_name:
+                      type:
+                        - string
+                        - 'null'
+                    tracker_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`1` ativo, `0` desativado.'
+                    tracker_active:
+                      type:
+                        - boolean
+                        - 'null'
+                    vehicle_name:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_color:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_odometer:
+                      type:
+                        - number
+                        - 'null'
+                      description: Quilometragem atual do veículo, em quilômetros.
+                    vehicle_license_plate:
+                      type:
+                        - string
+                        - 'null'
+                      description: Placa do veículo.
+                    model_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Modelo do veículo.
+                    model_name:
+                      type:
+                        - string
+                        - 'null'
+                    model_model:
+                      type:
+                        - string
+                        - 'null'
+                      description: Versão do modelo.
+                    model_potency:
+                      type:
+                        - string
+                        - 'null'
+                      description: Potência do modelo, como texto numérico.
+                    manufacturer_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fabricante do veículo.
+                    manufacturer_name:
+                      type:
+                        - string
+                        - 'null'
+                    waypoint_count:
+                      type:
+                        - number
+                        - 'null'
+                      description: Quantidade de pontos gravados na rota; nulo quando não há nenhum.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador responsável pelo rastreador quando a rota começou.
+                    user_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Login do operador.
+                    user_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do operador.
+          example:
+            success: true
+            total: 1
+            results:
+              - route_pk: 1520
+                route_date_add: '2026-05-12 08:10:12'
+                route_date_edt: '2026-05-12 08:52:40'
+                route_status: 0
+                route_lat_origin: '-23.55052000'
+                route_lng_origin: '-46.63330800'
+                route_lat_first: '-23.55052000'
+                route_lng_first: '-46.63330800'
+                route_lat_last: '-23.58710400'
+                route_lng_last: '-46.65780300'
+                route_lat_destination: '0.0'
+                route_lng_destination: '0.0'
+                route_distance: '6234.58000000'
+                route_speed_min: '8.40'
+                route_speed_max: '62.30'
+                tracker_pk: 3
+                vehicle_pk: 2
+                tracker_imei: '864000000000000'
+                tracker_name: Rastreador Strada 02
+                tracker_status: 1
+                tracker_active: true
+                vehicle_name: Strada 02
+                vehicle_color: Branco
+                vehicle_odometer: 84250
+                vehicle_license_plate: ABC1D23
+                model_pk: 1
+                model_name: Uno
+                model_model: Way 1.0
+                model_potency: '1.0'
+                manufacturer_pk: 3
+                manufacturer_name: Fiat
+                waypoint_count: 148
+                user_pk: 5
+                user_username: operador
+                user_name: Operador Exemplo
+    default:
+      description: Erro, como um filtro com campo ambíguo
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'

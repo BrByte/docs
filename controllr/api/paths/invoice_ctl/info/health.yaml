@@ -1,0 +1,235 @@
+post:
+  tags:
+    - Informações de Cobranças
+  operationId: invoiceCtlInfoHealth
+  summary: Consultar a saúde do serviço de cobrança
+  description: |
+    Mostra se a cobrança automática está funcionando: o andamento dos processos automáticos e a lista de alarmes ativos.
+    Em `proc` vêm os contadores de três processos: a geração de faturas (`invoice_generation`), a varredura de observações (`obs_sweep`) e a varredura de avisos das instituições (`notice_sweep`).
+    Em `alarm_list` vem um item para cada problema atual de uma forma de pagamento, de um emissor de nota fiscal ou de um processo do serviço.
+    Uma forma de pagamento só gera alarme se estiver ativa, tiver integração e estiver em execução: quando a integração não iniciou, quando a última operação falhou e ainda não se recuperou, ou quando sua varredura de pendências falhou ou travou.
+    Um processo conta como travado quando passa de 15 minutos sem resposta; para a geração de faturas, 6 horas.
+    Um alarme de processo some depois de reconhecido em `/invoice_ctl/info/health_ack`, até a próxima falha; um alarme de integração só some quando ela volta a funcionar.
+    Todos os horários são em segundos desde 1970-01-01 UTC, no relógio do servidor, que vem em `now_ts`; `0` significa nunca.
+    Os contadores e alarmes de processo são zerados quando o serviço de cobrança reinicia.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/info/health`.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              data:
+                type: object
+                properties:
+                  core_uptime:
+                    type: number
+                    description: Segundos desde que o serviço de cobrança foi iniciado.
+                  now_ts:
+                    type: number
+                    description: Horário atual do servidor, para calcular a idade dos demais horários.
+                  proc:
+                    type: object
+                    description: Contadores dos processos automáticos do serviço, um objeto por processo.
+                    properties:
+                      invoice_generation:
+                        type: object
+                        properties:
+                          req:
+                            type: number
+                            description: Execuções iniciadas.
+                          rep:
+                            type: number
+                            description: Execuções que terminaram; menor que `req` quando uma está em andamento ou nunca respondeu.
+                          ok:
+                            type: number
+                            description: Execuções com sucesso.
+                          fail:
+                            type: number
+                            description: Execuções com falha.
+                          req_ts:
+                            type: number
+                            description: Início da última execução, em segundos desde 1970-01-01 UTC; `0` nunca.
+                          rep_ts:
+                            type: number
+                            description: Fim da última execução; `0` nunca.
+                          fail_ts:
+                            type: number
+                            description: Última falha; `0` nunca.
+                          ack_ts:
+                            type: number
+                            description: Último reconhecimento de alarme feito em `/invoice_ctl/info/health_ack`; `0` nunca.
+                          fail_str:
+                            type: string
+                            description: Motivo da última falha.
+                      obs_sweep:
+                        type: object
+                        properties:
+                          req:
+                            type: number
+                            description: Execuções iniciadas.
+                          rep:
+                            type: number
+                            description: Execuções que terminaram; menor que `req` quando uma está em andamento ou nunca respondeu.
+                          ok:
+                            type: number
+                            description: Execuções com sucesso.
+                          fail:
+                            type: number
+                            description: Execuções com falha.
+                          req_ts:
+                            type: number
+                            description: Início da última execução, em segundos desde 1970-01-01 UTC; `0` nunca.
+                          rep_ts:
+                            type: number
+                            description: Fim da última execução; `0` nunca.
+                          fail_ts:
+                            type: number
+                            description: Última falha; `0` nunca.
+                          ack_ts:
+                            type: number
+                            description: Último reconhecimento de alarme feito em `/invoice_ctl/info/health_ack`; `0` nunca.
+                          fail_str:
+                            type: string
+                            description: Motivo da última falha.
+                      notice_sweep:
+                        type: object
+                        properties:
+                          req:
+                            type: number
+                            description: Execuções iniciadas.
+                          rep:
+                            type: number
+                            description: Execuções que terminaram; menor que `req` quando uma está em andamento ou nunca respondeu.
+                          ok:
+                            type: number
+                            description: Execuções com sucesso.
+                          fail:
+                            type: number
+                            description: Execuções com falha.
+                          req_ts:
+                            type: number
+                            description: Início da última execução, em segundos desde 1970-01-01 UTC; `0` nunca.
+                          rep_ts:
+                            type: number
+                            description: Fim da última execução; `0` nunca.
+                          fail_ts:
+                            type: number
+                            description: Última falha; `0` nunca.
+                          ack_ts:
+                            type: number
+                            description: Último reconhecimento de alarme feito em `/invoice_ctl/info/health_ack`; `0` nunca.
+                          fail_str:
+                            type: string
+                            description: Motivo da última falha.
+                  alarm_list:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        kind:
+                          type: string
+                          enum: [service, bank, issuer]
+                          description: 'A quem o alarme se refere: `service` processo do serviço, `bank` forma de pagamento, `issuer` emissor de nota fiscal.'
+                        type:
+                          type: number
+                          description: Código da instituição (como `code` de `/invoice_ctl/bank/list_mem`) ou tipo do emissor; `0` para processos do serviço.
+                        ref_pk:
+                          type: number
+                          description: Forma de pagamento (`bank_account_pk`) ou emissor; `0` para processos do serviço.
+                        src:
+                          type: string
+                          enum: [invoice_generation, obs_sweep, notice_sweep, pending_sweep, tax_sweep, bank_api, issuer_api]
+                          description: Processo ou integração que levantou o alarme.
+                        code:
+                          type: string
+                          description: |
+                            O que está errado.
+                            `no_init` - a integração está ligada mas não iniciou.
+                            `failure` - a última operação falhou e não se recuperou.
+                            `proc_fail` - o processo falhou e ninguém reconheceu.
+                            `proc_stuck` - o processo foi iniciado e não respondeu dentro do prazo.
+                            `limit` - o limite de notas fiscais da licença foi atingido; novas notas não são emitidas.
+                          enum: [no_init, failure, proc_fail, proc_stuck, limit]
+                        status:
+                          type: number
+                          description: Código HTTP devolvido pela instituição na falha; `0` quando a falha não foi uma resposta HTTP.
+                        description:
+                          type: string
+                          description: Detalhe do problema, em inglês, como registrado pelo serviço ou devolvido pela instituição.
+                  alarm_total:
+                    type: number
+                    description: Quantidade de itens em `alarm_list`.
+                  bank_total:
+                    type: number
+                    description: Formas de pagamento não excluídas.
+                  bank_enabled:
+                    type: number
+                    description: Formas de pagamento ativas.
+                  issuer_total:
+                    type: number
+                    description: Emissores de nota fiscal cadastrados.
+                  issuer_enabled:
+                    type: number
+                    description: Emissores ativos e com integração.
+          example:
+            success: true
+            data:
+              core_uptime: 345600
+              now_ts: 1781788800
+              proc:
+                invoice_generation:
+                  req: 4
+                  rep: 4
+                  ok: 4
+                  fail: 0
+                  req_ts: 1781746200
+                  rep_ts: 1781746260
+                  fail_ts: 0
+                  ack_ts: 0
+                  fail_str: ''
+                obs_sweep:
+                  req: 1152
+                  rep: 1152
+                  ok: 1152
+                  fail: 0
+                  req_ts: 1781788500
+                  rep_ts: 1781788501
+                  fail_ts: 0
+                  ack_ts: 0
+                  fail_str: ''
+                notice_sweep:
+                  req: 5760
+                  rep: 5760
+                  ok: 5758
+                  fail: 2
+                  req_ts: 1781788740
+                  rep_ts: 1781788741
+                  fail_ts: 1781700000
+                  ack_ts: 1781710000
+                  fail_str: ''
+              alarm_list:
+                - kind: bank
+                  type: 756
+                  ref_pk: 3
+                  src: bank_api
+                  code: failure
+                  status: 401
+                  description: Unauthorized - invalid client credentials
+              alarm_total: 1
+              bank_total: 4
+              bank_enabled: 3
+              issuer_total: 1
+              issuer_enabled: 1
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

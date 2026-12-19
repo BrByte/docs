@@ -1,0 +1,174 @@
+post:
+  tags:
+    - Auth Zone
+  summary: Assinar (DNSSEC)
+  description: |
+    Assina a zona autoritativa com DNSSEC, usando uma chave ZSK e uma chave KSK.
+    A assinatura roda em segundo plano: a resposta de sucesso só confirma que o trabalho foi enfileirado.
+    O resultado da assinatura não volta na resposta; ele só aparece no log do daemon.
+
+    Quando a assinatura termina com sucesso, os registros da zona são substituídos pelo conteúdo assinado (incluindo RRSIG, NSEC/NSEC3 e, com `key_add`, DNSKEY), o arquivo da zona é regravado e a zona é recarregada no Unbound.
+
+    A zona precisa existir, não pode ser secundária (ligada a um HUB) e não pode estar com outra assinatura em andamento.
+    Enquanto a assinatura estiver em andamento, `sign` e `transfer` nesta zona retornam `Zone Signing`.
+
+    Sem `key_renew`, o daemon tenta carregar as chaves já existentes da zona; se não houver chaves válidas, gera chaves novas.
+    Com `key_renew`, sempre gera chaves novas.
+
+    `tm_inception` e `tm_expiration` são opcionais e usam o formato `AAAA-MM-DD HH:MM:SS` (exemplo `2026-10-25 14:30:00`), interpretado no fuso horário local do servidor.
+    O ano precisa ser 1970 ou posterior.
+    Quando omitidos ou vazios, a ldns usa seus padrões para o início e a expiração das assinaturas.
+
+    Algoritmos aceitos em `zsk_alg` / `ksk_alg` (valores da ldns) e o tamanho de chave exigido em `zsk_bits` / `ksk_bits` para cada um:
+
+    | Código | Algoritmo | Bits aceitos |
+    | ------ | --------- | ------------ |
+    | 1 | RSAMD5 | 512 a 4096 |
+    | 3 | DSA | 512 a 1024 |
+    | 5 | RSASHA1 | 512 a 4096 |
+    | 6 | DSA_NSEC3 | 512 a 1024 |
+    | 7 | RSASHA1_NSEC3 | 512 a 4096 |
+    | 8 | RSASHA256 | 512 a 4096 |
+    | 10 | RSASHA512 | 512 a 4096 |
+    | 13 | ECDSAP256SHA256 | ignorado |
+    | 14 | ECDSAP384SHA384 | ignorado |
+    | 157 | HMACMD5 | 1 a 512 |
+    | 158 | HMACSHA1 | 1 a 160 |
+    | 159 | HMACSHA256 | 1 a 256 |
+    | 162 | HMACSHA224 | 1 a 224 |
+    | 164 | HMACSHA384 | 1 a 384 |
+    | 165 | HMACSHA512 | 1 a 512 |
+
+    Qualquer outro código (incluindo 0, 12 GOST e 15/16 EdDSA) é recusado com `Invalid algorithm.`.
+    Os códigos HMAC passam pela validação, mas são algoritmos de TSIG e não de DNSSEC.
+    Erros de tamanho de chave são devolvidos com `id` `zsk_alg` / `ksk_alg`, e não `zsk_bits` / `ksk_bits`.
+
+    Quando omitidos, os padrões são: `zsk_alg` 8 (RSASHA256) com `zsk_bits` 1024, e `ksk_alg` 8 com `ksk_bits` 2048.
+    Atenção: enviar um campo numérico vazio equivale a enviar `0`.
+    `zsk_alg` / `ksk_alg` vazio é recusado como algoritmo inválido, e `zsk_bits` / `ksk_bits` vazio ou `0` passa na validação, mas o valor `0` é repassado para a geração da chave.
+    Para usar os padrões, omita o campo.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_auth/sign`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name
+          properties:
+            zone_name:
+              type: string
+              minLength: 1
+              maxLength: 511
+              description: Nome da zona a assinar. O ponto final é opcional.
+              example: example.com.
+            tm_inception:
+              type: string
+              pattern: '^[0-9]{4}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01]) ([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$'
+              description: Início da validade das assinaturas, no formato `AAAA-MM-DD HH:MM:SS` (hora local do servidor). Opcional.
+              example: "2026-10-25 00:00:00"
+            tm_expiration:
+              type: string
+              pattern: '^[0-9]{4}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01]) ([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$'
+              description: Fim da validade das assinaturas, no formato `AAAA-MM-DD HH:MM:SS` (hora local do servidor). Opcional.
+              example: "2026-11-25 00:00:00"
+            zsk_alg:
+              type: integer
+              minimum: 0
+              maximum: 255
+              description: Algoritmo da ZSK, conforme a tabela acima. Padrão 8 (RSASHA256).
+              example: 8
+            zsk_bits:
+              type: integer
+              minimum: 0
+              maximum: 4096
+              description: Tamanho da ZSK em bits, dentro da faixa do algoritmo. Padrão 1024.
+              example: 1024
+            ksk_alg:
+              type: integer
+              minimum: 0
+              maximum: 255
+              description: Algoritmo da KSK, conforme a tabela acima. Padrão 8 (RSASHA256).
+              example: 8
+            ksk_bits:
+              type: integer
+              minimum: 0
+              maximum: 4096
+              description: Tamanho da KSK em bits, dentro da faixa do algoritmo. Padrão 2048.
+              example: 2048
+            unixtime_serial:
+              type: boolean
+              description: Troca o serial do SOA pelo horário atual em segundos desde 1970 (unixtime). Padrão falso.
+              example: false
+            use_nsec3:
+              type: boolean
+              description: Usa NSEC3 (flag opt-out, 1 iteração) em vez de NSEC. Padrão falso.
+              example: false
+            key_add:
+              type: boolean
+              description: Adiciona os registros DNSKEY das chaves na zona. Padrão falso.
+              example: true
+            key_renew:
+              type: boolean
+              description: Gera chaves novas em vez de reaproveitar as chaves existentes da zona. Padrão falso.
+              example: false
+  responses:
+    200:
+      description: Assinatura enfileirada
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            nao_encontrada:
+              summary: Zona não encontrada
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Not found
+                code: 3
+            secundaria:
+              summary: Zona secundária
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Secondary Zone
+                code: 3
+            assinando:
+              summary: Assinatura em andamento
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Zone Signing
+                code: 3
+            data:
+              summary: Data em formato inválido
+              value:
+                success: false
+                errors:
+                  - id: tm_inception
+                    msg: Invalid DateTime
+                code: 3
+            bits:
+              summary: Tamanho de chave fora da faixa do algoritmo
+              value:
+                success: false
+                errors:
+                  - id: ksk_alg
+                    msg: For RSA, the key size must be between 512 and 4096 bits.
+                code: 3

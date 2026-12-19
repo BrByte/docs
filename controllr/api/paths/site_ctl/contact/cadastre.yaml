@@ -1,0 +1,116 @@
+post:
+  tags:
+    - Site - Público
+  operationId: siteCtlContactCadastre
+  summary: Enviar mensagem pelo formulário de contato do site
+  description: |
+    Registra uma mensagem do formulário "Fale conosco" do site, sem login.
+    A mensagem entra com a situação Novo e aparece como não lida para os operadores em `/site_ctl/contact/list`.
+    O envio exige o captcha do site: `contacts_cap` é o texto que o visitante digitou e `contacts_capHash` é o hash do desafio exibido, gerado no navegador pelo componente de captcha do site (jQuery Real Person).
+    O texto do captcha é comparado sem diferenciar maiúsculas de minúsculas.
+    O mesmo captcha não é aceito duas vezes seguidas, mesmo vindo de visitantes diferentes e mesmo quando o envio anterior foi recusado por outro campo: gere um novo desafio a cada tentativa.
+    O formato do e-mail e do telefone não é conferido, só o tamanho.
+    Devolve em `results[0]` o identificador da mensagem e o e-mail informado.
+
+    **Acesso:** pública, sem login.
+  security: []
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            contacts_name:
+              type: string
+              minLength: 5
+              maxLength: 150
+              description: Nome do visitante.
+              example: Cliente Exemplo
+            contacts_mail:
+              type: string
+              minLength: 10
+              maxLength: 150
+              description: E-mail para resposta.
+              example: cliente@example.com
+            contacts_phone:
+              type: string
+              minLength: 8
+              maxLength: 150
+              description: Telefone para retorno.
+              example: (11) 90000-0000
+            contacts_subject:
+              type: string
+              minLength: 10
+              maxLength: 150
+              description: Assunto da mensagem.
+              example: Dúvida sobre os planos
+            contacts_message:
+              type: string
+              minLength: 10
+              maxLength: 512
+              description: Texto da mensagem.
+              example: Gostaria de saber se há cobertura no meu bairro.
+            contacts_cap:
+              type: string
+              minLength: 2
+              maxLength: 10
+              description: Texto do captcha digitado pelo visitante.
+              example: KXRTW
+            contacts_capHash:
+              type: number
+              description: Hash do desafio de captcha exibido, como o componente de captcha do site o entrega.
+              example: -1416567012
+          required:
+            - contacts_name
+            - contacts_mail
+            - contacts_phone
+            - contacts_subject
+            - contacts_message
+            - contacts_cap
+            - contacts_capHash
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contacts_pk:
+                      type: number
+                      description: Identificador da mensagem.
+                    contacts_mail:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - contacts_pk: 381
+                contacts_mail: cliente@example.com
+    '400':
+      description: Parâmetros inválidos ou captcha recusado
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: contacts_cap
+                msg: Invalid Captcha
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

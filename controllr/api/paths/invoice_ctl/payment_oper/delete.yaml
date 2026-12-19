@@ -1,0 +1,99 @@
+post:
+  tags:
+    - Operações de Pagamento
+  operationId: invoiceCtlPaymentOperDelete
+  summary: Excluir operações de pagamento
+  description: |
+    Exclui operações de pagamento.
+    A operação fica marcada como excluída e continua em `/invoice_ctl/payment_oper/list` na área administrativa.
+    Uma operação já registrada na instituição (registrada, com baixa, atualização ou consulta aguardando ou com erro) passa a cancelamento aguardando, e o sistema pede o cancelamento do boleto, PIX ou link à instituição em seguida.
+    Uma operação que ainda não tinha sido enviada volta a aguardar liberação; uma com erro no registro continua assim.
+    Operações já excluídas são ignoradas.
+
+    Devolve em `results` as operações excluídas, com a nova situação.
+    Uma operação já paga não pode ser excluída: incluí-la faz a chamada inteira responder `success: false` e nenhuma operação da lista é excluída.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/payment_oper/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            oper_pk:
+              type: string
+              description: Operações a excluir, separadas por vírgula.
+              example: 501,502
+          required:
+            - oper_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantas operações foram excluídas.
+              results:
+                type: array
+                description: As operações excluídas, com os mesmos campos de `/invoice_ctl/payment_oper/list` na área administrativa, sem os dados da forma de pagamento, da carteira, da fatura e do cliente.
+                items:
+                  type: object
+                  properties:
+                    oper_pk:
+                      type: number
+                    oper_type:
+                      type: number
+                    oper_code:
+                      type: number
+                    oper_state_sched:
+                      type: number
+                      description: '`4` quando o cancelamento na instituição foi pedido, `0` quando a operação ainda não tinha sido enviada, `3` quando estava com erro no registro.'
+                    oper_deleted:
+                      type: boolean
+                      description: Sempre verdadeiro.
+                    oper_date_del:
+                      type: string
+                      description: Exclusão, `AAAA-MM-DD HH:MM:SS`.
+                    oper_amount_doc:
+                      type: string
+                    bank_account_pk:
+                      type: number
+                    invoice_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - oper_pk: 501
+                oper_type: 7
+                oper_code: 2313
+                oper_state_sched: 4
+                oper_deleted: true
+                oper_date_del: '2026-07-01 10:00:00'
+                oper_amount_doc: '99.90'
+                bank_account_pk: 9
+                invoice_pk: 1201
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: oper_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

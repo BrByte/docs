@@ -1,0 +1,390 @@
+post:
+  tags:
+    - Monitoramento do NAS
+  operationId: aaaCtlNasRegList
+  summary: Listar clientes registrados nos rádios dos NAS
+  description: |
+    Lista os clientes registrados nas interfaces sem fio dos NAS, com sinal, CCQ, distância e tráfego, como estavam na última coleta que o Controllr fez em cada equipamento.
+    Os dados não vêm do cadastro: refletem o estado do NAS no momento da última leitura.
+    Sem `nas_pk`, junta numa só lista os registros de todos os NAS; com `nas_pk`, só os daquele NAS.
+    Um `nas_pk` que não existe devolve a lista vazia, sem erro.
+
+    Não aceita [where](#where) nem filtros: só a busca `search_term` e `search_value`, que vale quando os dois são enviados.
+    A busca é parcial e não diferencia maiúsculas de minúsculas.
+    Atenção ao prefixo: `search_term` usa `registration_`, não `reg_` como os campos da resposta.
+    Um `search_term` que não começa com `registration_` devolve a lista vazia; um que começa com `registration_` mas não está na lista aceita não filtra nada.
+    Sem `sort`, a lista é ordenada pelo nome do NAS; sem `dir`, a ordem é decrescente.
+    `reg_uptime` e `reg_signal_strength_str` ordenam pelo texto, não pelo valor numérico.
+    Sem `limit`, ou com 0, vêm todos.
+
+    `total` é a quantidade de registros depois da busca, antes da paginação.
+    `info` resume os NAS percorridos: o nome do último, quantos foram, quantos registros eles têm ao todo, sem a busca, e a soma das taxas de tráfego dos registros deles.
+    Cada registro traz os acumulados (`reg_stats_*`) e as taxas da última coleta (`reg_rates_*`), por segundo, de bytes, pacotes e quadros de rádio.
+    `reg_distance` vem em metros e nunca abaixo de 300.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/nas_reg/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            nas_pk:
+              type: number
+              description: NAS cujos registros listar. Ausente, 0 ou negativo, lista os de todos os NAS.
+              example: 1
+            search_term:
+              type: string
+              enum:
+                - registration_macaddr
+                - registration_last_ip
+                - registration_radioname
+                - registration_device
+              description: |
+                Campo em que procurar `search_value`.
+                `registration_macaddr` - MAC do rádio do cliente.
+                `registration_last_ip` - último IP visto do cliente.
+                `registration_radioname` - nome do rádio do cliente.
+                `registration_device` - nome do NAS.
+              example: registration_radioname
+            search_value:
+              type: string
+              description: Texto procurado, em qualquer parte do campo escolhido em `search_term`.
+              example: cliente
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              enum:
+                - device_name
+                - device_pk
+                - device_ip
+                - reg_index
+                - reg_id
+                - reg_framing_mode
+                - reg_fw_version
+                - reg_uptime
+                - reg_last_ip
+                - reg_last_activity
+                - reg_interface
+                - reg_radioname
+                - reg_macaddr
+                - reg_signal_strength_str
+                - reg_signal_to_noise
+                - reg_signal_strength_rx
+                - reg_signal_strength_tx
+                - reg_signal_rate_rx
+                - reg_signal_rate_tx
+                - reg_ccq_tx
+                - reg_ccq_rx
+                - reg_p_throughput
+                - reg_distance
+                - reg_stats_packet_tx
+                - reg_stats_packet_rx
+                - reg_stats_byte_tx
+                - reg_stats_byte_rx
+                - reg_stats_frame_hw_tx
+                - reg_stats_frame_hw_rx
+                - reg_stats_frame_hw_bytes_tx
+                - reg_stats_frame_hw_bytes_rx
+                - reg_stats_frame_tx
+                - reg_stats_frame_rx
+                - reg_stats_frame_tx_timeout
+                - reg_stats_frame_bytes_tx
+                - reg_stats_frame_bytes_rx
+                - reg_rates_packet_tx
+                - reg_rates_packet_rx
+                - reg_rates_byte_tx
+                - reg_rates_byte_rx
+                - reg_rates_frame_hw_tx
+                - reg_rates_frame_hw_rx
+                - reg_rates_frame_hw_bytes_tx
+                - reg_rates_frame_hw_bytes_rx
+                - reg_rates_frame_tx
+                - reg_rates_frame_rx
+                - reg_rates_frame_tx_timeout
+                - reg_rates_frame_bytes_tx
+                - reg_rates_frame_bytes_rx
+                - reg_flags_bridge
+                - reg_flags_wds
+                - reg_flags_ap
+                - reg_flags_nstreme
+                - reg_flags_compression
+                - reg_flags_wmm
+                - reg_flags_management_protection
+              description: Campo da resposta pelo qual ordenar.
+              example: reg_signal_strength_rx
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Registros que atendem à busca, antes da paginação.
+              info:
+                type: object
+                description: Resumo dos NAS percorridos.
+                properties:
+                  nas_name:
+                    type: string
+                    description: Nome do último NAS percorrido; com `nas_pk`, o nome dele. Vazio quando nenhum NAS foi percorrido.
+                  nas_count:
+                    type: number
+                    description: Quantidade de NAS percorridos.
+                  total:
+                    type: number
+                    description: Registros desses NAS, sem a busca.
+                  byte_rx:
+                    type: number
+                    description: Soma das taxas de recepção dos registros desses NAS, em bytes por segundo.
+                  byte_tx:
+                    type: number
+                    description: Soma das taxas de transmissão, em bytes por segundo.
+                  packet_rx:
+                    type: number
+                    description: Soma das taxas de recepção, em pacotes por segundo.
+                  packet_tx:
+                    type: number
+                    description: Soma das taxas de transmissão, em pacotes por segundo.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    device_name:
+                      type: string
+                      description: Nome do NAS.
+                    device_pk:
+                      type: number
+                      description: Identificador do NAS (`nas_pk`).
+                    device_host:
+                      type: string
+                      description: Endereço pelo qual o Controllr acessa o NAS.
+                    auth_pk:
+                      type: number
+                      description: Sempre 0 neste endpoint.
+                    reg_index:
+                      type: number
+                      description: Número do registro no NAS.
+                    reg_id:
+                      type: string
+                      description: Identificador do registro no NAS; é o `info_id` de [Consultar o tráfego de um registro de rádio](#post-/aaa_ctl/nas_reg/traffic).
+                    reg_framing_mode:
+                      type: string
+                    reg_fw_version:
+                      type: string
+                      description: Versão do sistema do rádio do cliente.
+                    reg_uptime:
+                      type: string
+                      description: Tempo registrado, como o NAS informa.
+                    reg_last_ip:
+                      type: string
+                      description: Último IP visto do cliente.
+                    reg_last_activity:
+                      type: string
+                      description: Tempo desde a última atividade, como o NAS informa.
+                    reg_interface:
+                      type: string
+                      description: Interface sem fio do NAS em que o cliente está registrado.
+                    reg_radioname:
+                      type: string
+                      description: Nome do rádio do cliente.
+                    reg_macaddr:
+                      type: string
+                      description: MAC do rádio do cliente.
+                    reg_signal_strength_str:
+                      type: string
+                      description: Sinal, como o NAS informa.
+                    reg_signal_to_noise:
+                      type: number
+                      description: Relação sinal-ruído, em dB.
+                    reg_signal_strength_rx:
+                      type: number
+                      description: Sinal recebido, em dBm.
+                    reg_signal_strength_tx:
+                      type: number
+                      description: Sinal transmitido, em dBm.
+                    reg_signal_rate_rx:
+                      type: number
+                      description: Taxa de recepção do enlace, em Mbps.
+                    reg_signal_rate_tx:
+                      type: number
+                      description: Taxa de transmissão do enlace, em Mbps.
+                    reg_ccq_tx:
+                      type: number
+                      description: CCQ de transmissão, em porcentagem.
+                    reg_ccq_rx:
+                      type: number
+                      description: CCQ de recepção, em porcentagem.
+                    reg_p_throughput:
+                      type: number
+                      description: Vazão estimada pelo NAS.
+                    reg_distance:
+                      type: number
+                      description: Distância estimada, em metros; nunca abaixo de 300.
+                    reg_stats_packet_tx:
+                      type: number
+                    reg_stats_packet_rx:
+                      type: number
+                    reg_stats_byte_tx:
+                      type: number
+                    reg_stats_byte_rx:
+                      type: number
+                    reg_stats_frame_hw_tx:
+                      type: number
+                    reg_stats_frame_hw_rx:
+                      type: number
+                    reg_stats_frame_hw_bytes_tx:
+                      type: number
+                    reg_stats_frame_hw_bytes_rx:
+                      type: number
+                    reg_stats_frame_tx:
+                      type: number
+                    reg_stats_frame_rx:
+                      type: number
+                    reg_stats_frame_tx_timeout:
+                      type: number
+                    reg_stats_frame_bytes_tx:
+                      type: number
+                    reg_stats_frame_bytes_rx:
+                      type: number
+                    reg_rates_packet_tx:
+                      type: number
+                      description: Pacotes por segundo.
+                    reg_rates_packet_rx:
+                      type: number
+                      description: Pacotes por segundo.
+                    reg_rates_byte_tx:
+                      type: number
+                      description: Bytes por segundo.
+                    reg_rates_byte_rx:
+                      type: number
+                      description: Bytes por segundo.
+                    reg_rates_frame_hw_tx:
+                      type: number
+                    reg_rates_frame_hw_rx:
+                      type: number
+                    reg_rates_frame_hw_bytes_tx:
+                      type: number
+                    reg_rates_frame_hw_bytes_rx:
+                      type: number
+                    reg_rates_frame_tx:
+                      type: number
+                    reg_rates_frame_rx:
+                      type: number
+                    reg_rates_frame_tx_timeout:
+                      type: number
+                    reg_rates_frame_bytes_tx:
+                      type: number
+                    reg_rates_frame_bytes_rx:
+                      type: number
+                    reg_flags_bridge:
+                      type: boolean
+                    reg_flags_wds:
+                      type: boolean
+                    reg_flags_ap:
+                      type: boolean
+                    reg_flags_nstreme:
+                      type: boolean
+                    reg_flags_compression:
+                      type: boolean
+                    reg_flags_wmm:
+                      type: boolean
+                    reg_flags_management_protection:
+                      type: boolean
+          example:
+            success: true
+            total: 1
+            info:
+              nas_name: NAS Exemplo
+              nas_count: 1
+              total: 1
+              byte_rx: 12500.0
+              byte_tx: 98000.0
+              packet_rx: 30.0
+              packet_tx: 85.0
+            results:
+              - device_name: NAS Exemplo
+                device_pk: 1
+                device_host: 192.0.2.1
+                auth_pk: 0
+                reg_index: 2
+                reg_id: '*2'
+                reg_framing_mode: best-fit
+                reg_fw_version: 6.49.10
+                reg_uptime: 5d2h3m1s
+                reg_last_ip: 100.64.0.40
+                reg_last_activity: 0.010s
+                reg_interface: wlan1
+                reg_radioname: CPE Cliente Exemplo
+                reg_macaddr: '00:00:5E:00:53:04'
+                reg_signal_strength_str: -62dBm@HT20-7
+                reg_signal_to_noise: 42
+                reg_signal_strength_rx: -62
+                reg_signal_strength_tx: -60
+                reg_signal_rate_rx: 65.0
+                reg_signal_rate_tx: 72.2
+                reg_ccq_tx: 92
+                reg_ccq_rx: 88
+                reg_p_throughput: 45000
+                reg_distance: 900
+                reg_stats_packet_tx: 9800120
+                reg_stats_packet_rx: 4300450
+                reg_stats_byte_tx: 12884901888
+                reg_stats_byte_rx: 1610612736
+                reg_stats_frame_hw_tx: 9900000
+                reg_stats_frame_hw_rx: 4350000
+                reg_stats_frame_hw_bytes_tx: 12900000000
+                reg_stats_frame_hw_bytes_rx: 1620000000
+                reg_stats_frame_tx: 9850000
+                reg_stats_frame_rx: 4320000
+                reg_stats_frame_tx_timeout: 0
+                reg_stats_frame_bytes_tx: 12890000000
+                reg_stats_frame_bytes_rx: 1615000000
+                reg_rates_packet_tx: 85.0
+                reg_rates_packet_rx: 30.0
+                reg_rates_byte_tx: 98000.0
+                reg_rates_byte_rx: 12500.0
+                reg_rates_frame_hw_tx: 86.0
+                reg_rates_frame_hw_rx: 31.0
+                reg_rates_frame_hw_bytes_tx: 98500.0
+                reg_rates_frame_hw_bytes_rx: 12600.0
+                reg_rates_frame_tx: 85.0
+                reg_rates_frame_rx: 30.0
+                reg_rates_frame_tx_timeout: 0.0
+                reg_rates_frame_bytes_tx: 98100.0
+                reg_rates_frame_bytes_rx: 12550.0
+                reg_flags_bridge: false
+                reg_flags_wds: false
+                reg_flags_ap: false
+                reg_flags_nstreme: false
+                reg_flags_compression: false
+                reg_flags_wmm: true
+                reg_flags_management_protection: false
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

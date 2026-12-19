@@ -1,0 +1,76 @@
+post:
+  tags:
+    - Área do Cliente
+  operationId: aaaCtlNotificationListPage
+  summary: Ler a tela de mensagem de um aviso de cobrança
+  description: |
+    Devolve o HTML de uma das telas de mensagem dos estágios de cobrança, para a área do cliente mostrar junto do aviso.
+    São as mesmas telas que o provedor edita com `/aaa_ctl/msg_pages/save`; a área do cliente usa as `-client`, conforme a situação do aviso.
+    Envie em `page_name` um dos nomes da lista; qualquer outro nome é recusado.
+    A resposta não é JSON: vem com HTTP 202 e `Content-Type: text/plain`, e o corpo é o HTML da tela.
+    Quando a tela ainda não existe no servidor, responde 400 com `Failed loading file`.
+
+    **Acesso:** área do cliente; permissão `aaa_ctl/notification/list_page`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            page_name:
+              type: string
+              enum:
+                - brb-alert-main
+                - brb-alert-client
+                - brb-pendency-main
+                - brb-pendency-client
+                - brb-block-main
+                - brb-block-client
+                - brb-cancel-main
+                - brb-cancel-client
+              description: |
+                Tela a ler.
+                `brb-alert-client` - aviso de alerta (contrato alertado).
+                `brb-pendency-client` - aviso de pendência, com a velocidade reduzida.
+                `brb-block-client` - aviso de bloqueio.
+                `brb-cancel-client` - aviso de cancelamento.
+                As versões `-main` são as páginas para onde a navegação é redirecionada.
+              example: brb-pendency-client
+          required:
+            - page_name
+  responses:
+    '202':
+      description: HTML da tela
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: |
+            <!DOCTYPE html><html lang="pt"><head><title>Mensagem ao Cliente</title></head><body><h2>Aviso de Redução de Velocidade</h2></body></html>
+    '400':
+      description: Tela desconhecida ou ainda não gravada
+      content:
+        application/json:
+          examples:
+            nome_invalido:
+              summary: Nome fora da lista
+              value:
+                success: false
+                errors:
+                  - id: page_name
+                    msg: Invalid File [0]
+                code: 4
+            sem_arquivo:
+              summary: Tela ainda não gravada no servidor
+              value:
+                success: false
+                code: 3
+                message: Failed loading file
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

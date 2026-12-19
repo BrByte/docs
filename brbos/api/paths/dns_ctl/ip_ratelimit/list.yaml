@@ -1,0 +1,104 @@
+post:
+  tags:
+    - DNS Status
+  summary: Listar
+  description: |
+    Obtem a lista de IPs acompanhados pelo limite de consultas por IP (`ip-ratelimit`) do Unbound.
+    A lista é lida de forma assíncrona: o daemon só consulta o Unbound enquanto houver chamadas a este endpoint nos últimos 10 segundos.
+    Por isso a primeira chamada após um período sem uso pode retornar a lista vazia ou desatualizada.
+
+    Por padrão, o Unbound lista apenas os IPs que excederam o limite.
+    Envie `toggle_ip_ratelimit_all=1` para passar a listar todos os IPs, ou `0` para voltar ao padrão.
+    Essa escolha é global no daemon (vale para todos os usuários) e permanece até ser alterada; o estado atual vem em `ip_ratelimit_all`.
+
+    Campos aceitos em `sort`: `limit_ip_addr`, `limit_qps_current`.
+    Campos aceitos em `search_term`: `limit_ip_addr` (parte do endereço).
+    Qualquer outro valor em `search_term` retorna a lista vazia.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/ip_ratelimit/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            toggle_ip_ratelimit_all:
+              type: integer
+              enum: [0, 1]
+              description: |
+                `1` lista todos os IPs, `0` lista apenas os que excederam o limite.
+                Outros valores são ignorados.
+              example: 1
+            search_term:
+              type: string
+              enum: [limit_ip_addr]
+              description: Campo para busca.
+              example: limit_ip_addr
+            search_value:
+              type: string
+              description: Valor de busca.
+              example: "192.168."
+            start:
+              type: number
+              example: 0
+            limit:
+              type: number
+              example: 15
+            sort:
+              type: string
+              enum: [limit_ip_addr, limit_qps_current]
+              example: limit_qps_current
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              example: DESC
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+                description: Quantidade de IPs após o filtro.
+              ip_ratelimit_all:
+                type: boolean
+                description: Indica se a lista inclui todos os IPs ou apenas os que excederam o limite.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    limit_ip_addr:
+                      type: string
+                      description: Endereço IP do cliente.
+                    limit_qps_current:
+                      type: integer
+                      description: Consultas por segundo atuais do IP.
+                    limit_qps_limit:
+                      type: integer
+                      description: Limite de consultas por segundo aplicado ao IP.
+          example:
+            success: true
+            total: 1
+            ip_ratelimit_all: false
+            results:
+              - limit_ip_addr: 192.168.10.25
+                limit_qps_current: 1320
+                limit_qps_limit: 1000
+    400:
+      description: Falha na operação
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: Application Failure

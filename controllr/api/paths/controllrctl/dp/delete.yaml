@@ -1,0 +1,128 @@
+post:
+  tags:
+    - Ponto de Distribuição
+  summary: Excluir ponto de distribuição
+  description: |
+    Marca um ponto de distribuição como excluído; ele deixa de aparecer nas listagens.
+    As CPEs ligadas ao ponto continuam apontando para ele: a exclusão não verifica nem desfaz esses vínculos.
+    Devolve o ponto, com todos os campos e `dp_deleted` verdadeiro, em `results[0]`; quando `dp_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/dp/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            dp_pk:
+              type: number
+              description: Ponto de distribuição a excluir.
+              example: 16
+          required:
+            - dp_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    dp_pk:
+                      type: number
+                    dp_deleted:
+                      type: boolean
+                      description: Sempre verdadeiro.
+                    dp_status:
+                      type: number
+                    dp_type:
+                      type: number
+                    dp_color:
+                      type: string
+                    dp_limit:
+                      type: number
+                    dp_name:
+                      type: string
+                    dp_desc:
+                      type:
+                        - string
+                        - 'null'
+                    dp_id:
+                      type:
+                        - string
+                        - 'null'
+                    dp_code:
+                      type:
+                        - string
+                        - 'null'
+                    dp_num:
+                      type:
+                        - string
+                        - 'null'
+                    dp_lat:
+                      type:
+                        - number
+                        - 'null'
+                    dp_lng:
+                      type:
+                        - number
+                        - 'null'
+                    ds_pk:
+                      type:
+                        - number
+                        - 'null'
+                    dp_date_add:
+                      type: string
+                    dp_date_edt:
+                      type: string
+                    dp_date_del:
+                      type: string
+                      description: Exclusão, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - dp_pk: 16
+                dp_deleted: true
+                dp_status: 1
+                dp_type: 4
+                dp_color: '#FF0007'
+                dp_limit: 16
+                dp_name: CTO 11
+                dp_desc: Rua Exemplo, esquina
+                dp_id: CTO-11
+                dp_code: '122'
+                dp_num: '21'
+                dp_lat: -23.5505
+                dp_lng: -46.6333
+                ds_pk: 1
+                dp_date_add: '2026-03-10 09:15:00'
+                dp_date_edt: '2026-04-02 11:02:45'
+                dp_date_del: '2026-05-20 16:00:12'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: dp_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

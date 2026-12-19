@@ -1,0 +1,110 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxTplDelete
+  summary: Excluir layout de impressão de nota fiscal
+  description: |
+    Apaga definitivamente um layout de impressão.
+    Um layout em uso por um emissor ou por uma nota não pode ser apagado: a resposta é HTTP 400 com `code` 3 e `message` `23503`.
+    Para tirar de uso um layout que já foi usado, desative-o com `tpl_active` falso.
+    Devolve o layout apagado em `results[0]`; um `tpl_pk` inexistente devolve `results` vazio e `total` 0.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax_tpl/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tpl_pk:
+              type: number
+              description: Layout a apagar.
+              example: 63
+          required:
+            - tpl_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tpl_pk:
+                      type: number
+                      description: Identificador do layout.
+                    tpl_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome.
+                    tpl_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição.
+                    tpl_model:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Modelo de nota a que o layout se destina.
+                        `21` - NFSC.
+                        `22` - NFST.
+                        `51` - NFS-e.
+                        `55` - NF-e.
+                        `62` - NFCom.
+                        `99` - Fatura.
+                    tpl_active:
+                      type:
+                        - boolean
+                        - 'null'
+                      description: Se o layout está ativo.
+                    tpl_text:
+                      type:
+                        - string
+                        - 'null'
+                      description: HTML da impressão sem a fatura.
+                    tpl_invoice:
+                      type:
+                        - string
+                        - 'null'
+                      description: HTML da impressão com a fatura.
+          example:
+            success: true
+            total: 1
+            results:
+              - tpl_pk: 63
+                tpl_name: NFCom - Com QR Code
+                tpl_desc: Layout da NFCom com QR Code
+                tpl_model: 62
+                tpl_active: false
+                tpl_text: '<html><body><h1>{ISP_NAME}</h1><p>Nota {NF_NUM} - {CLI_NAME_FULL}</p>{NF_SERV_TABLE}<p>Total: {NF_TOTAL_VAL}</p></body></html>'
+                tpl_invoice: <html><body><h1>{ISP_NAME}</h1><p>Nota {NF_NUM} - {CLI_NAME_FULL}</p>{NF_SERV_TABLE}<p>{FAT_BARCODE}</p></body></html>
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tpl_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,172 @@
+post:
+  tags:
+    - Telefone
+  summary: Alterar telefone de cliente
+  description: |
+    Altera um telefone de cliente.
+    Só os campos enviados mudam; o cliente dono do telefone não pode ser trocado.
+    O número é gravado só com os dígitos e não pode repetir outro telefone do mesmo cliente: a repetição responde `success: false` com `code` 3.
+    A data da última alteração é sempre atualizada.
+    Devolve o telefone alterado em `results[0]`; quando `phone_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/phone/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            phone_pk:
+              type: number
+              description: Telefone a alterar.
+              example: 2211
+            phone_identification:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Identificação do telefone.
+              example: Celular
+            phone_number:
+              type: string
+              minLength: 4
+              maxLength: 128
+              description: Número com DDD; pode ter máscara.
+              example: (67) 99999-0000
+            phone_operator:
+              type: string
+              minLength: 1
+              maxLength: 256
+              description: Operadora.
+              example: Claro
+            phone_type:
+              type: number
+              description: |
+                Usos do telefone, somados; `15` são todos.
+                `1` - SMS de marketing.
+                `2` - SMS de faturas e cobranças.
+                `4` - telefone de marketing.
+                `8` - telefone de faturas e cobranças.
+              example: 10
+            phone_sva:
+              type: number
+              minimum: 0
+              maximum: 2
+              description: '`1` envia o telefone às integrações de serviços adicionais (SVA), `0` não.'
+              example: 1
+            phone_status:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                `0` - desativado.
+                `1` - ativado.
+                `2` - removido pelo cliente.
+              example: 1
+            phone_valid:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: '`1` validado, `0` não validado.'
+              example: 1
+            phone_code:
+              type: string
+              maxLength: 16
+              description: Código de validação do telefone.
+              example: ''
+          required:
+            - phone_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O telefone alterado, com os mesmos campos de `/controllrctl/phone/create`.
+                items:
+                  type: object
+                  properties:
+                    phone_pk:
+                      type: number
+                    phone_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    phone_identification:
+                      type: string
+                    phone_number:
+                      type: string
+                    phone_type:
+                      type: number
+                    phone_status:
+                      type: number
+                    client_pk:
+                      type: number
+                    phone_date_cad:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    phone_operator:
+                      type:
+                        - string
+                        - 'null'
+                      description: Operadora.
+                    phone_sva:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`1` quando o telefone é enviado às integrações de serviços adicionais (SVA).'
+                    phone_valid:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`1` quando o telefone foi validado.'
+                    phone_code:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código de validação.
+          example:
+            success: true
+            total: 1
+            results:
+              - phone_pk: 2211
+                phone_date_cad: '2026-02-01 10:00:00'
+                phone_date_edt: '2026-03-05 16:20:11'
+                phone_identification: Celular
+                phone_number: '67999990000'
+                phone_operator: Claro
+                phone_type: 10
+                phone_sva: 1
+                phone_status: 1
+                phone_valid: 1
+                phone_code: ''
+                client_pk: 1042
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: phone_status
+                msg: Value must be less than or equal to|2
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,93 @@
+post:
+  tags:
+    - Categorias de Contas
+  operationId: invoiceCtlBillCategoryList
+  summary: Listar categorias de contas a pagar
+  description: |
+    Lista as categorias usadas para classificar as contas a pagar, como Energia, Água ou Link.
+    Categorias excluídas não aparecem.
+    Filtre com [where](#where) sobre os campos da resposta, por exemplo `category_active` igual a 1 para só as ativas, e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bill_category/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"category_active","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: category_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de categorias que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    category_pk:
+                      type: number
+                      description: Identificador da categoria.
+                    category_name:
+                      type: string
+                      description: Nome da categoria.
+                    category_color:
+                      type: string
+                      description: Cor da categoria no painel, como `#FF2B00`.
+                    category_active:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        `1` - ativa.
+                        `0` - inativa.
+                    category_deleted:
+                      type: boolean
+                      description: Sempre falso nesta lista.
+          example:
+            success: true
+            total: 1
+            results:
+              - category_pk: 3
+                category_name: Energia
+                category_color: '#FF2B00'
+                category_active: 1
+                category_deleted: false
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,302 @@
+post:
+  tags:
+    - Produtos
+  summary: Cadastrar produto
+  description: |
+    Cadastra um produto do estoque, um material contado por quantidade, como conectores, cabos ou ferramentas; equipamentos com número de série são cadastrados como equipamentos.
+    Só `product_name` é obrigatório.
+    A quantidade em estoque começa em 0 e não é informada aqui: ela muda com os lançamentos de entrada e saída no estoque e com as vendas.
+    Valores numéricos negativos são ignorados sem erro, e o campo fica com o valor padrão.
+    Não há verificação de nome repetido.
+    Devolve o produto criado, com todos os campos, em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_product/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            product_name:
+              type: string
+              minLength: 3
+              maxLength: 150
+              description: Nome do produto.
+              example: Conector RJ45
+            product_description:
+              type: string
+              minLength: 3
+              maxLength: 250
+              description: Descrição livre.
+              example: Conector RJ45 categoria 6
+            product_color:
+              type: string
+              minLength: 1
+              maxLength: 32
+              description: Cor de destaque no painel, como `#000000`. Ausente vale `#000000`.
+              example: '#000000'
+            product_barcode:
+              type: string
+              minLength: 1
+              maxLength: 250
+              description: Código de barras.
+              example: '7890000000017'
+            product_batch:
+              type: string
+              maxLength: 32
+              description: Lote.
+              example: L2026-04
+            product_nf:
+              type: string
+              maxLength: 32
+              description: Número da nota fiscal de compra.
+              example: '12345'
+            product_nf_serie:
+              type: string
+              maxLength: 32
+              description: Série da nota fiscal de compra.
+              example: '1'
+            product_amount_sale:
+              type: number
+              minimum: 0
+              description: Preço de venda, em reais, com duas casas decimais; é o valor sugerido ao lançar o produto numa venda.
+              example: 1.50
+            product_amount_paid:
+              type: number
+              minimum: 0
+              description: Custo de compra, em reais, com duas casas decimais.
+              example: 0.60
+            product_unit:
+              type: number
+              minimum: 0
+              maximum: 60
+              description: |
+                Unidade de medida. Ausente vale `0`.
+                `0` - AMPOLA.
+                `1` - BALDE.
+                `2` - BANDEJ.
+                `3` - BARRA.
+                `4` - BISNAG.
+                `5` - BLOCO.
+                `6` - BOBINA.
+                `7` - BOMB.
+                `8` - CAPS.
+                `9` - CART.
+                `10` - CENTO.
+                `11` - CJ.
+                `12` - CM.
+                `13` - CM2.
+                `14` - CX.
+                `15` - CX2.
+                `16` - CX3.
+                `17` - CX5.
+                `18` - CX10.
+                `19` - CX15.
+                `20` - CX20.
+                `21` - CX25.
+                `22` - CX50.
+                `23` - CX100.
+                `24` - DISP.
+                `25` - DUZIA.
+                `26` - EMBAL.
+                `27` - FARDO.
+                `28` - FOLHA.
+                `29` - FRASCO.
+                `30` - GALAO.
+                `31` - GF.
+                `32` - GRAMAS.
+                `33` - JOGO.
+                `34` - KG.
+                `35` - KIT.
+                `36` - LATA.
+                `37` - LITRO.
+                `38` - M.
+                `39` - M2.
+                `40` - M3.
+                `41` - MILHEI.
+                `42` - ML.
+                `43` - MWH.
+                `44` - PACOTE.
+                `45` - PALETE.
+                `46` - PARES.
+                `47` - PC.
+                `48` - POTE.
+                `49` - K.
+                `50` - RESMA.
+                `51` - ROLO.
+                `52` - SACO.
+                `53` - SACOLA.
+                `54` - TAMBOR.
+                `55` - TANQUE.
+                `56` - TON.
+                `57` - TUBO.
+                `58` - UNID.
+                `59` - VASIL.
+                `60` - VIDRO.
+              example: 58
+            product_condition:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Condição. Ausente vale `0`.
+                `0` - Novo.
+                `1` - Usado.
+                `2` - Recondicionado.
+              example: 0
+            product_min_alert:
+              type: number
+              minimum: 0
+              description: Quantidade mínima desejada em estoque, número inteiro.
+              example: 100
+            product_active:
+              type: boolean
+              description: Se o produto está ativo; só os ativos podem ser escolhidos na lista para seleção. Ausente vale verdadeiro.
+              example: true
+            category_pk:
+              type: number
+              description: Categoria de estoque do produto.
+              example: 5
+            suppliers_pk:
+              type: number
+              description: Fornecedor do produto.
+              example: 7
+          required:
+            - product_name
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    product_pk:
+                      type: number
+                      description: Identificador do produto.
+                    product_name:
+                      type:
+                        - string
+                        - 'null'
+                    product_description:
+                      type:
+                        - string
+                        - 'null'
+                    product_color:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cor de destaque no painel, como `#000000`.
+                    product_amount_sale:
+                      type: string
+                      description: Preço de venda, número decimal em texto.
+                    product_amount_paid:
+                      type: string
+                      description: Custo de compra, número decimal em texto.
+                    product_qnt:
+                      type: string
+                      description: Quantidade em estoque somando todos os almoxarifados, número decimal em texto; pode ser negativa.
+                    product_unit:
+                      type: number
+                      description: Unidade de medida, de 0 a 60; veja `product_unit` em Cadastrar produto.
+                    product_condition:
+                      type: number
+                      description: |
+                        Condição.
+                        `0` - Novo.
+                        `1` - Usado.
+                        `2` - Recondicionado.
+                    product_min_alert:
+                      type: string
+                      description: Quantidade mínima desejada em estoque, número decimal em texto.
+                    product_active:
+                      type: boolean
+                      description: Se o produto está ativo; só os ativos aparecem na lista para seleção.
+                    product_barcode:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código de barras.
+                    product_batch:
+                      type:
+                        - string
+                        - 'null'
+                      description: Lote.
+                    product_nf:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número da nota fiscal de compra.
+                    product_nf_serie:
+                      type:
+                        - string
+                        - 'null'
+                      description: Série da nota fiscal de compra.
+                    product_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    product_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    suppliers_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fornecedor.
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Categoria de estoque.
+          example:
+            success: true
+            total: 1
+            results:
+              - product_pk: 31
+                product_name: Conector RJ45
+                product_description: Conector RJ45 categoria 6
+                product_color: '#000000'
+                product_amount_sale: '1.50'
+                product_amount_paid: '0.60'
+                product_qnt: '0'
+                product_unit: 58
+                product_condition: 0
+                product_min_alert: '100'
+                product_active: true
+                product_barcode: '7890000000017'
+                product_batch: L2026-04
+                product_nf: '12345'
+                product_nf_serie: '1'
+                product_date_add: '2026-05-04 09:12:30'
+                product_date_edt: '2026-05-04 09:12:30'
+                suppliers_pk: 7
+                category_pk: 5
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: product_name
+                msg: Invalid Value Size|2|Min:3
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

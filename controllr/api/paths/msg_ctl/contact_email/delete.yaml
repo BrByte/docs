@@ -1,0 +1,89 @@
+post:
+  tags:
+    - Contatos - E-mails
+  operationId: msgCtlContactEmailDelete
+  summary: Excluir e-mail de contato
+  description: |
+    Exclui um e-mail de contato.
+    Devolve o e-mail excluído em `results[0]`, com os campos de `/msg_ctl/contact_email/list`; quando `email_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            email_pk:
+              type: number
+              minimum: 1
+              description: E-mail de contato a excluir.
+              example: 3
+          required:
+            - email_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    email_pk:
+                      type: number
+                    email_date_cad:
+                      type: string
+                    email_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                    email_desc:
+                      type: string
+                    email_address:
+                      type: string
+                    email_type:
+                      type:
+                        - number
+                        - 'null'
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - email_pk: 3
+                email_date_cad: '2026-02-10 11:20:00'
+                email_date_edt: null
+                email_desc: E-mail do plantão
+                email_address: operador@example.com
+                email_type: 1
+                user_pk: 2
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: email_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

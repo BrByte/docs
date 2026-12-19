@@ -1,0 +1,53 @@
+post:
+  tags:
+    - Mensageria - Conversas
+  operationId: msgCtlMessengerContactReport
+  summary: Contar contatos por situação de atendimento
+  description: |
+    Conta os contatos da mensageria por quem cuida da conversa, os números do cabeçalho do painel de conversas.
+    Não recebe parâmetros.
+    A contagem dos contatos aguardando, sem operador e sem atendimento automático, vem em `total` no nível de cima da resposta e não aparece em `results[0]`.
+    `results[0]` traz os contatos em atendimento automático (`total_auto`), os que estão com um operador (`total_human`) e o total de contatos (`total`).
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_contact/report`.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de contatos aguardando, sem operador e sem atendimento automático.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    total_auto:
+                      type: number
+                      description: Contatos em atendimento automático, sem operador.
+                    total_human:
+                      type: number
+                      description: Contatos com um operador.
+                    total:
+                      type: number
+                      description: Todos os contatos.
+          example:
+            success: true
+            total: 4
+            results:
+              - total_auto: 7
+                total_human: 3
+                total: 14
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

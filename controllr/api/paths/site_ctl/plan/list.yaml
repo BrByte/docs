@@ -1,0 +1,190 @@
+post:
+  tags:
+    - Site - Público
+  operationId: siteCtlPlanList
+  summary: Listar planos publicados no site
+  description: |
+    Lista os planos que o provedor publica no site, com o nome, a descrição e o valor de divulgação.
+    Só vêm planos não excluídos e marcados para aparecer no site.
+    As velocidades `plan_download_ctt` e `plan_upload_ctt` só vêm quando o plano está configurado para mostrá-las (`plan_show_speed`); senão vêm nulas.
+    O filtro aceita só os campos `offices_pk`, `plan_amount`, `plan_tx_nominal` (velocidade de download, em Kbps), `plan_business`, `plan_residential`, `plan_rural`, `plan_hs_cable`, `plan_hs_fiber`, `plan_hs_radio`, `plan_hs_featured`, `plan_hs_promotional` e `plan_hs_show_turbo_time`; qualquer outro responde 400.
+    Os nomes do filtro são os do cadastro do plano, não os da resposta: para os planos de fibra filtre `plan_hs_fiber`, que volta como `plan_hotsite_fiber`.
+    Pagine com `start` e `limit`: o máximo é 200 por chamada, e sem `limit` vêm até 200.
+
+    **Acesso:** pública, sem login.
+  security: []
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"plan_hs_fiber","oper":5,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              maximum: 200
+              description: Quantidade máxima de registros. Ausente, zero ou acima de 200 vale 200.
+              example: 20
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: plan_amount
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de planos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    plan_pk:
+                      type: number
+                    plan_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do plano no site.
+                    plan_description:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição curta no site.
+                    plan_detail:
+                      type:
+                        - string
+                        - 'null'
+                      description: Detalhes do plano no site.
+                    plan_show_speed:
+                      type: boolean
+                      description: Se o site mostra as velocidades.
+                    plan_download_ctt:
+                      type:
+                        - number
+                        - 'null'
+                      description: Velocidade de download contratada, em Kbps; nula quando `plan_show_speed` é falso.
+                    plan_upload_ctt:
+                      type:
+                        - number
+                        - 'null'
+                      description: Velocidade de upload contratada, em Kbps; nula quando `plan_show_speed` é falso.
+                    plan_amount:
+                      type: string
+                      description: Valor mensal do plano.
+                    plan_featured:
+                      type: boolean
+                      description: Se o plano é destaque no site.
+                    plan_promotional:
+                      type: boolean
+                      description: Se o plano é promocional.
+                    plan_turbo_active:
+                      type: boolean
+                      description: Se o plano tem turbo.
+                    plan_show_turbo_time:
+                      type: boolean
+                      description: Se o site mostra os horários do turbo.
+                    plan_show_turbo_speed:
+                      type: boolean
+                      description: Se o site mostra a velocidade do turbo.
+                    plan_turbo_ontimes:
+                      type:
+                        - string
+                        - 'null'
+                      description: |
+                        Horários do turbo, separados por `;`, cada um como `dia,início,fim`; nulo quando não há horário.
+                        Dia: `0` domingo a `6` sábado, `7` segunda a sexta, `8` todos os dias.
+                    plan_type_business:
+                      type: boolean
+                      description: Plano empresarial.
+                    plan_type_residential:
+                      type: boolean
+                      description: Plano residencial.
+                    plan_type_rural:
+                      type: boolean
+                      description: Plano rural.
+                    plan_hotsite_cable:
+                      type: boolean
+                      description: Divulgado como cabo.
+                    plan_hotsite_radio:
+                      type: boolean
+                      description: Divulgado como rádio.
+                    plan_hotsite_fiber:
+                      type: boolean
+                      description: Divulgado como fibra.
+                    office_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório do plano; nulo quando o plano não tem escritório.
+                    office_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificação do escritório.
+          example:
+            success: true
+            total: 1
+            results:
+              - plan_pk: 12
+                plan_name: Fibra 500 Mega
+                plan_description: Internet de fibra para sua casa
+                plan_detail: Instalação grátis e Wi-Fi incluso
+                plan_show_speed: true
+                plan_download_ctt: 512000
+                plan_upload_ctt: 256000
+                plan_amount: '99.90'
+                plan_featured: true
+                plan_promotional: false
+                plan_turbo_active: false
+                plan_show_turbo_time: false
+                plan_show_turbo_speed: false
+                plan_turbo_ontimes: null
+                plan_type_business: false
+                plan_type_residential: true
+                plan_type_rural: false
+                plan_hotsite_cable: false
+                plan_hotsite_radio: false
+                plan_hotsite_fiber: true
+                office_pk: 1
+                office_identification: Matriz
+    '400':
+      description: Filtro com um campo não aceito
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: where
+                msg: Field not allowed|plan_cost
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

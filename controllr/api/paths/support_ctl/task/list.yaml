@@ -1,0 +1,215 @@
+post:
+  tags:
+    - Tarefas do Suporte
+  operationId: supportCtlTaskList
+  summary: Listar tarefas de ordem de serviço
+  description: |
+    Lista as tarefas, os tipos de ordem de serviço (OS) que o provedor executa, como instalação, troca de equipamento ou suporte técnico.
+    Filtre com [where](#where) sobre os campos da tarefa e pagine com `start` e `limit`.
+
+    Na área administrativa a lista traz todas as tarefas, ativas ou não, com todos os campos, o nome do modelo de impressão e contadores das ordens de serviço feitas com cada tarefa.
+    Os contadores desconsideram operações excluídas e não respeitam o escritório nem a restrição do operador.
+    As regras de execução (`task_step_desc`, `task_undo_desc`, `task_finish_*` e `task_address_loc`) usam `0` desativado, `1` habilitado e `2` obrigatório; o significado de cada uma está em `/support_ctl/task/create`.
+
+    Na área do cliente a lista traz só as tarefas ativas e marcadas como visíveis para o cliente, com o identificador, o nome e a descrição.
+
+    **Acesso:** área administrativa e área do cliente; permissão `support_ctl/task/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"task_active","oper":5,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: task_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de tarefas que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    task_pk:
+                      type: number
+                      description: Identificador da tarefa.
+                    task_name:
+                      type: string
+                    task_desc:
+                      type: string
+                    task_color:
+                      type: string
+                      description: Cor de destaque no painel, como `#0000F0`. Só na área administrativa.
+                    task_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`. Só na área administrativa.
+                    task_date_last:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`. Só na área administrativa.
+                    task_deleted:
+                      type: boolean
+                      description: Sempre falso; a exclusão de tarefa é definitiva. Só na área administrativa.
+                    task_active:
+                      type: boolean
+                      description: Se a tarefa está ativa. Só na área administrativa.
+                    task_client_active:
+                      type: boolean
+                      description: Se a tarefa aparece para o cliente na área do cliente. Só na área administrativa.
+                    task_ivr_active:
+                      type: boolean
+                      description: Marca de disponibilidade no atendimento por URA. Só na área administrativa.
+                    task_step_desc:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: Descrição ao registrar o atendimento e ao iniciar a OS. `0` desativado, `1` habilitado, `2` obrigatório. Só na área administrativa.
+                    task_undo_desc:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: Descrição ao desfazer um passo da OS. `0` desativado, `1` habilitado, `2` obrigatório. Só na área administrativa.
+                    task_finish_desc:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: Descrição ao finalizar a OS. `0` desativado, `1` habilitado, `2` obrigatório. Só na área administrativa.
+                    task_finish_sign:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: Assinatura do cliente para finalizar a OS. `0` desativado, `1` habilitado, `2` obrigatório. Só na área administrativa.
+                    task_finish_annex:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: Anexo para finalizar a OS. `0` desativado, `1` habilitado, `2` obrigatório. Só na área administrativa.
+                    task_finish_loc:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: Localização para finalizar a OS. `0` desativado, `1` habilitado, `2` obrigatório. Só na área administrativa.
+                    task_finish_obs:
+                      type: number
+                      description: Reservado; a API não altera este valor. Só na área administrativa.
+                    task_address_loc:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: Atualização das coordenadas do endereço com a localização da OS. `0` não atualiza, `1` só quando o endereço não tem coordenadas, `2` sempre. Só na área administrativa.
+                    task_amount:
+                      type: string
+                      description: Valor sugerido para a OS. Só na área administrativa.
+                    task_priority:
+                      type: number
+                      description: Prioridade sugerida para a OS, de 0 a 10. Só na área administrativa.
+                    task_sla:
+                      type: number
+                      description: Prazo de atendimento sugerido para a OS, em minutos; 0 é sem prazo. Só na área administrativa.
+                    task_book_extra:
+                      type: number
+                      enum: [0, 1]
+                      description: '`1` permite lançar na OS materiais fora da lista de materiais da tarefa; `0` não permite. Só na área administrativa.'
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Serviço de cobrança de OS associado à tarefa. Só na área administrativa.
+                    tpl_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Modelo de impressão da OS. Só na área administrativa.
+                    tpl_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do modelo de impressão. Só na área administrativa.
+                    count_total:
+                      type: number
+                      description: Operações ligadas à tarefa, somando as ordens de serviço e os eventos delas. Só na área administrativa.
+                    count_msg:
+                      type: number
+                      description: Mensagens ligadas à tarefa. Só na área administrativa.
+                    count_os_total:
+                      type: number
+                      description: Ordens de serviço criadas com a tarefa. Só na área administrativa.
+                    count_os_open:
+                      type: number
+                      description: Ordens de serviço nem fechadas nem canceladas. Só na área administrativa.
+                    count_os_close:
+                      type: number
+                      description: Ordens de serviço fechadas. Só na área administrativa.
+                    count_os_cancel:
+                      type: number
+                      description: Ordens de serviço canceladas. Só na área administrativa.
+                    count_update:
+                      type: number
+                      description: Alterações registradas nas ordens de serviço da tarefa. Só na área administrativa.
+          example:
+            success: true
+            total: 1
+            results:
+              - task_pk: 22
+                task_name: 2.2 Instalação Fibra
+                task_desc: Instalação de internet por fibra
+                task_color: '#00F000'
+                task_date_cad: '2026-01-10 09:00:00'
+                task_date_last: '2026-02-20 16:45:10'
+                task_deleted: false
+                task_active: true
+                task_client_active: false
+                task_ivr_active: true
+                task_step_desc: 1
+                task_undo_desc: 2
+                task_finish_desc: 2
+                task_finish_sign: 2
+                task_finish_annex: 1
+                task_finish_loc: 2
+                task_finish_obs: 0
+                task_address_loc: 1
+                task_amount: '150.00'
+                task_priority: 5
+                task_sla: 2880
+                task_book_extra: 0
+                plan_pk: 14
+                tpl_pk: 2
+                tpl_name: Instalação
+                count_total: 46
+                count_msg: 0
+                count_os_total: 9
+                count_os_open: 2
+                count_os_close: 6
+                count_os_cancel: 1
+                count_update: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,135 @@
+post:
+  tags:
+    - Cobranças Observação
+  operationId: invoiceCtlObservationCreate
+  summary: Colocar fatura em observação
+  description: |
+    Coloca uma fatura vencida em observação, a liberação em confiança que o painel chama de pagamento em observação.
+    Enquanto a observação está ativa e dentro do prazo, a fatura deixa de contar para o bloqueio automático do contrato.
+    O prazo vem de `obs_release_type`: `0` usa a data e hora de `obs_date_end`, que passa a ser obrigatória; `1` soma `obs_period` dias ao momento da chamada, e `obs_period` passa a ser obrigatório.
+    A observação fica registrada com o operador da sessão.
+
+    Depois de gravar, o sistema reavalia na hora a situação do contrato da fatura: com a fatura em observação, um contrato bloqueado ou pendente pode voltar a ativo.
+    A mesma reavaliação expira as observações vencidas de todos os contratos.
+    A resposta é o resultado dessa reavaliação, não a observação: `obs_pk` e `invoice_pk` identificam a observação criada, `aux_key` traz o contrato reavaliado e `aux_value` a mudança de situação no formato `anterior|nova`, vazio quando nada mudou.
+    `aux_key` vem vazio quando o contrato não está sob controle automático de bloqueio.
+
+    Uma fatura só pode ter uma observação ativa: criar a segunda enquanto a primeira está ativa responde `success: false` com o erro de duplicidade.
+    O contrato gravado é sempre o da fatura; o `contract_pk` enviado é ignorado.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/observation/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_pk:
+              type: number
+              description: Fatura a colocar em observação.
+              example: 619
+            contract_pk:
+              type: number
+              description: Contrato da fatura. Obrigatório, mas o valor é substituído pelo contrato da própria fatura.
+              example: 23
+            obs_text:
+              type: string
+              minLength: 2
+              maxLength: 512
+              description: Motivo da observação, como o relato do cliente.
+              example: Cliente informou que já pagou e pediu a liberação do acesso.
+            obs_release_type:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Como o prazo da observação é definido.
+                `0` - data de expiração, em `obs_date_end`.
+                `1` - período em dias, em `obs_period`.
+              example: 1
+            obs_date_end:
+              type: string
+              description: Fim da observação, `AAAA-MM-DD HH:MM:SS`. Obrigatório quando `obs_release_type` é 0.
+              example: '2026-07-13 19:44:00'
+            obs_period:
+              type: number
+              description: Duração da observação em dias, contada a partir da chamada. Obrigatório quando `obs_release_type` é 1.
+              example: 2
+            obs_status:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Situação inicial.
+                `0` - ativa.
+                `1` - desativada.
+              example: 0
+          required:
+            - invoice_pk
+            - contract_pk
+            - obs_text
+            - obs_release_type
+            - obs_status
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    obs_pk:
+                      type: number
+                      description: Observação criada.
+                    invoice_pk:
+                      type: number
+                      description: Fatura da observação.
+                    aux_key:
+                      type: string
+                      description: Contrato reavaliado; vazio quando o contrato não está sob controle automático de bloqueio.
+                    aux_value:
+                      type: string
+                      description: |
+                        Mudança de situação do contrato, `anterior|nova`, ou vazio quando não mudou.
+                        `1` - Ativado.
+                        `2` - Alertado.
+                        `3` - Pendente.
+                        `4` - Bloqueado.
+                        `5` - Cancelado.
+          example:
+            success: true
+            total: 1
+            results:
+              - obs_pk: 24
+                invoice_pk: 619
+                aux_key: '23'
+                aux_value: '4|1'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: obs_period
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

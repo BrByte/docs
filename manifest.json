@@ -1,0 +1,17 @@
+{
+    "default": "controllr/api/openapi.yaml",
+    "specs": [
+        {
+            "title": "ISP Controllr",
+            "url": "controllr/api/openapi.yaml",
+            "description": "ISP Controllr API Specification",
+            "enabled": true
+        },
+        {
+            "title": "BrbOS",
+            "url": "brbos/api/openapi.yaml",
+            "description": "BrbOS API Specification",
+            "enabled": true
+        }
+    ]
+}

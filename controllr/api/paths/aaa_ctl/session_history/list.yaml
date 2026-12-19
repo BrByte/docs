@@ -1,0 +1,296 @@
+post:
+  tags:
+    - Histórico de Sessões
+  operationId: aaaCtlSessionHistoryList
+  summary: Listar o histórico de sessões
+  description: |
+    Lista as sessões de acesso já encerradas, de todos os clientes e NAS: quem conectou, por qual NAS, com que IP, por quanto tempo, quanto trafegou e por que caiu.
+    Filtre com [where](#where) sobre os campos da resposta, exceto `time_offline` e `last_account`, que são calculados; para o histórico de uma CPE, filtre por `cpe_pk`.
+    Um `where` malformado é ignorado e a lista vem sem filtro.
+    Pagine com `start` e `limit`; sem `limit`, vêm todas as sessões do filtro.
+
+    Cada sessão traz `time_offline`, os segundos desde o encerramento, e `last_account`, os segundos desde a última atualização de consumo recebida do NAS; os dois vêm como texto.
+    Os bytes e pacotes são contados do ponto de vista do NAS: `session_rx_*` é o que o cliente enviou (upload) e `session_tx_*` o que recebeu (download).
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/session_history/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"cpe_pk","oper":5,"value":25}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: session_date_close
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de sessões que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    session_key:
+                      type: string
+                      description: Identificador da sessão.
+                    session_date_add:
+                      type: string
+                      description: Registro da sessão no Controllr, `AAAA-MM-DD HH:MM:SS`.
+                    session_date_start:
+                      type: string
+                      description: Início da sessão, `AAAA-MM-DD HH:MM:SS`.
+                    session_date_last:
+                      type: string
+                      description: Última atualização de consumo recebida do NAS, `AAAA-MM-DD HH:MM:SS`.
+                    session_date_close:
+                      type:
+                        - string
+                        - 'null'
+                      description: Encerramento da sessão, `AAAA-MM-DD HH:MM:SS`.
+                    session_state:
+                      type: number
+                    session_auth_type:
+                      type: number
+                    session_service_type:
+                      type: number
+                      description: Tipo de serviço RADIUS (Service-Type), como `2` para Framed.
+                    session_framed_proto:
+                      type: number
+                      description: Protocolo RADIUS (Framed-Protocol), como `1` para PPP.
+                    session_nas_port:
+                      type: number
+                      description: Porta no NAS (NAS-Port).
+                    session_nas_port_type:
+                      type: number
+                      description: Tipo de porta RADIUS (NAS-Port-Type), como `15` para Ethernet.
+                    session_nas_port_id:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificação da porta no NAS, como a interface PPPoE.
+                    session_nas_identifier:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome com que o NAS se identifica.
+                    session_nas_ip:
+                      type:
+                        - string
+                        - 'null'
+                      description: IP do NAS.
+                    session_authentic:
+                      type: number
+                      description: Quem autenticou (Acct-Authentic) - `1` RADIUS, `2` o próprio NAS.
+                    session_ev_ts:
+                      type: number
+                      description: Horário do último evento informado pelo NAS, em segundos desde 1970 (Unix).
+                    session_acct_time:
+                      type: number
+                      description: Duração da sessão, em segundos.
+                    session_acct_interval:
+                      type: number
+                      description: Intervalo entre atualizações de consumo, em segundos.
+                    session_acct_delay:
+                      type: number
+                      description: Atraso informado pelo NAS no envio do consumo, em segundos.
+                    session_terminate_cause:
+                      type: number
+                      description: |
+                        Motivo do encerramento (Acct-Terminate-Cause).
+                        `0` - não informado.
+                        `1` - pedido do usuário.
+                        `2` - perda de portadora.
+                        `3` - perda de serviço.
+                        `4` - tempo ocioso esgotado.
+                        `5` - tempo de sessão esgotado.
+                        `6` - derrubada pelo administrador.
+                        `7` - reinício pelo administrador.
+                        `8` - erro na porta.
+                        `9` - erro no NAS.
+                        `10` - pedido do NAS.
+                        `11` - reinício do NAS.
+                        `12` a `18` - porta desnecessária, preemptada ou suspensa, serviço indisponível, retorno de chamada, erro do usuário e pedido do host.
+                    session_username:
+                      type: string
+                      description: Login usado na conexão.
+                    session_group:
+                      type:
+                        - string
+                        - 'null'
+                    session_realm:
+                      type:
+                        - string
+                        - 'null'
+                    session_id:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificador da sessão no NAS (Acct-Session-Id).
+                    session_v4_ip:
+                      type:
+                        - string
+                        - 'null'
+                      description: IPv4 entregue.
+                    session_v6_px:
+                      type:
+                        - string
+                        - 'null'
+                      description: Prefixo IPv6 da conexão.
+                    session_v6_pd:
+                      type:
+                        - string
+                        - 'null'
+                      description: Prefixo IPv6 delegado.
+                    session_v4_ip_status:
+                      type: number
+                    session_v6_px_status:
+                      type: number
+                    session_v6_pd_status:
+                      type: number
+                    session_mac:
+                      type:
+                        - string
+                        - 'null'
+                      description: MAC do equipamento do cliente.
+                    session_mac_status:
+                      type: number
+                    session_calledid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificação chamada (Called-Station-Id), em geral o serviço ou a interface do NAS.
+                    session_callingid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificação de quem chama (Calling-Station-Id), em geral o MAC do cliente.
+                    session_rx_byte:
+                      type:
+                        - number
+                        - 'null'
+                      description: Bytes enviados pelo cliente (upload).
+                    session_tx_byte:
+                      type:
+                        - number
+                        - 'null'
+                      description: Bytes recebidos pelo cliente (download).
+                    session_rx_pkt:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pacotes enviados pelo cliente.
+                    session_tx_pkt:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pacotes recebidos pelo cliente.
+                    cpe_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: CPE do cliente; nulo quando a sessão não era de uma CPE.
+                    staff_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Funcionário da sessão, quando o login foi de um funcionário e não de uma CPE.
+                    nas_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: NAS da sessão; nulo quando o NAS foi excluído.
+                    time_offline:
+                      type:
+                        - string
+                        - 'null'
+                      description: Segundos desde o encerramento, em texto.
+                    last_account:
+                      type:
+                        - string
+                        - 'null'
+                      description: Segundos desde a última atualização de consumo, em texto.
+          example:
+            success: true
+            total: 1
+            results:
+              - session_key: 3f9a1c0d5b7e4a2f8c6d0e1b2a3c4d5e
+                session_date_add: '2026-03-09 08:00:12'
+                session_date_start: '2026-03-09 08:00:12'
+                session_date_last: '2026-03-10 13:55:12'
+                session_date_close: '2026-03-10 14:02:40'
+                session_state: 0
+                session_auth_type: 3
+                session_service_type: 2
+                session_framed_proto: 1
+                session_nas_port: 15728652
+                session_nas_port_type: 15
+                session_nas_port_id: vlan100-clientes
+                session_nas_identifier: NAS Exemplo
+                session_nas_ip: 192.0.2.1
+                session_authentic: 1
+                session_ev_ts: 1773162160
+                session_acct_time: 108148
+                session_acct_interval: 300
+                session_acct_delay: 0
+                session_terminate_cause: 2
+                session_username: cliente.exemplo
+                session_group: null
+                session_realm: null
+                session_id: '81a00012'
+                session_v4_ip: 100.64.0.30
+                session_v6_px: null
+                session_v6_pd: null
+                session_v4_ip_status: 0
+                session_v6_px_status: 0
+                session_v6_pd_status: 0
+                session_mac: '00:00:5E:00:53:03'
+                session_mac_status: 0
+                session_calledid: pppoe-clientes
+                session_callingid: '00:00:5E:00:53:03'
+                session_rx_byte: 1073741824
+                session_tx_byte: 8589934592
+                session_rx_pkt: 1200450
+                session_tx_pkt: 6300120
+                cpe_pk: 25
+                staff_pk: null
+                nas_pk: 1
+                time_offline: '3600'
+                last_account: '4048'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

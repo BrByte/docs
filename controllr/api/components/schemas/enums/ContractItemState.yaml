@@ -1,0 +1,30 @@
+type: number
+enum:
+  - 1
+  - 2
+  - 3
+  - 4
+  - 5
+  - 6
+  - 7
+  - 8
+  - 9
+  - 10
+  - 11
+  - 12
+description: >
+  Significado:
+  `0` - Nenhum
+  `1` - Aguardando Criação
+  `2` - Criação OK
+  `3` - Falha na Criação
+  `4` - Aguardando Atualização
+  `5` - Atualização OK
+  `6` - Falha na Atualização
+  `7` - Aguardando desabilitação
+  `8` - Desabilitação OK
+  `9` - Falha na desabilitação
+  `10` - Aguardando Remoção
+  `11` - Remoção OK
+  `12` - Falha na Remoção
+example: 1

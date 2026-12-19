@@ -1,0 +1,148 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxTplUpdate
+  summary: Alterar layout de impressão de nota fiscal
+  description: |
+    Altera um layout de impressão; só os campos enviados mudam.
+    Envie pelo menos um campo além de `tpl_pk`: sem nenhum, a resposta é HTTP 400 com `code` 3 e `message` `42601`.
+    A mudança vale para as próximas impressões das notas dos emissores que usam o layout, inclusive notas já emitidas.
+    O nome aceita até 128 caracteres, mas acima de 100 a gravação falha com HTTP 400, `code` 3 e `message` `22001`.
+    Devolve o layout alterado em `results[0]`; um `tpl_pk` inexistente devolve `results` vazio e `total` 0.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax_tpl/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tpl_pk:
+              type: number
+              description: Layout a alterar.
+              example: 63
+            tpl_name:
+              type: string
+              minLength: 1
+              maxLength: 100
+              description: Nome do layout.
+              example: NFCom - Com QR Code
+            tpl_desc:
+              type: string
+              minLength: 4
+              maxLength: 256
+              description: Descrição.
+              example: Layout da NFCom com QR Code
+            tpl_model:
+              type: number
+              minimum: 0
+              maximum: 99
+              description: |
+                Modelo de nota a que o layout se destina, de 0 a 99.
+                `21` - NFSC.
+                `22` - NFST.
+                `51` - NFS-e.
+                `55` - NF-e.
+                `62` - NFCom.
+                `99` - Fatura.
+              example: 62
+            tpl_active:
+              type: boolean
+              description: Se o layout está ativo.
+              example: false
+            tpl_text:
+              type: string
+              description: HTML da impressão da nota (DANFE ou espelho) sem a fatura; os marcadores entre chaves, como `{CLI_NAME_FULL}`, `{NF_NUM}`, `{NF_TOTAL_VAL}` e `{NF_SERV_TABLE}`, são trocados pelos dados da nota.
+              example: '<html><body><h1>{ISP_NAME}</h1><p>Nota {NF_NUM} - {CLI_NAME_FULL}</p>{NF_SERV_TABLE}<p>Total: {NF_TOTAL_VAL}</p></body></html>'
+            tpl_invoice:
+              type: string
+              description: HTML da impressão da nota junto com a fatura, com os mesmos marcadores e também `{FAT_BARCODE}` e `{FAT_PIX}`.
+              example: <html><body><h1>{ISP_NAME}</h1><p>Nota {NF_NUM} - {CLI_NAME_FULL}</p>{NF_SERV_TABLE}<p>{FAT_BARCODE}</p></body></html>
+          required:
+            - tpl_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tpl_pk:
+                      type: number
+                      description: Identificador do layout.
+                    tpl_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome.
+                    tpl_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição.
+                    tpl_model:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Modelo de nota a que o layout se destina.
+                        `21` - NFSC.
+                        `22` - NFST.
+                        `51` - NFS-e.
+                        `55` - NF-e.
+                        `62` - NFCom.
+                        `99` - Fatura.
+                    tpl_active:
+                      type:
+                        - boolean
+                        - 'null'
+                      description: Se o layout está ativo.
+                    tpl_text:
+                      type:
+                        - string
+                        - 'null'
+                      description: HTML da impressão sem a fatura.
+                    tpl_invoice:
+                      type:
+                        - string
+                        - 'null'
+                      description: HTML da impressão com a fatura.
+          example:
+            success: true
+            total: 1
+            results:
+              - tpl_pk: 63
+                tpl_name: NFCom - Com QR Code
+                tpl_desc: Layout da NFCom com QR Code
+                tpl_model: 62
+                tpl_active: false
+                tpl_text: '<html><body><h1>{ISP_NAME}</h1><p>Nota {NF_NUM} - {CLI_NAME_FULL}</p>{NF_SERV_TABLE}<p>Total: {NF_TOTAL_VAL}</p></body></html>'
+                tpl_invoice: <html><body><h1>{ISP_NAME}</h1><p>Nota {NF_NUM} - {CLI_NAME_FULL}</p>{NF_SERV_TABLE}<p>{FAT_BARCODE}</p></body></html>
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tpl_model
+                msg: Value must be less than or equal to|99
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

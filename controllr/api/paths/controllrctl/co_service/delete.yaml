@@ -1,0 +1,81 @@
+post:
+  tags:
+    - Serviços
+  operationId: controllrctlCoServiceDelete
+  summary: Excluir serviço
+  description: |
+    Exclui um serviço do catálogo de forma definitiva; não há como recuperá-lo.
+    Os itens de contrato, os itens de combo e os itens de fatura que usavam o serviço continuam existindo, mas perdem a ligação com ele.
+    A exclusão é recusada com erro quando o serviço está em uso numa conexão ou num registro DICI.
+    A integração do serviço, quando houver, deixa de ser executada.
+    Devolve o serviço excluído em `results[0]`, com todos os campos do cadastro; um `plan_pk` inexistente devolve `results` vazio e `total` 0.
+    Atenção: este endpoint também exclui planos de Internet, que não aparecem em `/controllrctl/co_service/list`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/co_service/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            plan_pk:
+              type: number
+              description: Serviço a excluir.
+              example: 12
+          required:
+            - plan_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O serviço excluído, com os mesmos campos devolvidos por `/controllrctl/co_service/create`; abaixo os principais.
+                items:
+                  type: object
+                  properties:
+                    plan_pk:
+                      type: number
+                    plan_name:
+                      type: string
+                    plan_tag:
+                      type: string
+                    plan_amount:
+                      type: string
+                    plan_item_type:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - plan_pk: 12
+                plan_name: Aluguel de roteador
+                plan_tag: aluguel_roteador
+                plan_amount: '15.00'
+                plan_item_type: 5
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: plan_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

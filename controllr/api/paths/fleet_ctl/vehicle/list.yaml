@@ -1,0 +1,246 @@
+post:
+  tags:
+    - Veículo
+  operationId: fleetCtlVehicleList
+  summary: Listar veículos
+  description: |
+    Lista os veículos da frota, em qualquer situação, com o modelo, o fabricante, o fornecedor, o escritório e o operador que está com cada um.
+    Filtre com [where](#where) e pagine com `start` e `limit`; sem parâmetros devolve todos os veículos.
+    `offices_pk` e `manufacturer_pk` aparecem em mais de uma origem: no filtro escreva `fleet_vehicle.offices_pk` e `fleet_vehicle_model.manufacturer_pk`, senão a chamada responde `success: false` com a mensagem `42702`.
+    A lista não é restrita aos escritórios do operador.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/vehicle/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"vehicle_status","oper":5,"value":1},{"field":"AND"},{"field":"fleet_vehicle.offices_pk","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: vehicle_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de veículos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    vehicle_pk:
+                      type: number
+                      description: Identificador do veículo.
+                    vehicle_status:
+                      type: number
+                      enum: [0, 1, 2, 3, 4, 5]
+                      description: |
+                        Situação.
+                        `0` - Ocupado, em uso por um operador.
+                        `1` - Disponível.
+                        `2` - Em manutenção.
+                        `3` - Danificado.
+                        `4` - Furtado.
+                        `5` - Fora de operação.
+                    vehicle_name:
+                      type: string
+                    vehicle_desc:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observação.
+                    vehicle_color:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_odometer:
+                      type:
+                        - number
+                        - 'null'
+                      description: Última leitura do odômetro, em quilômetros.
+                    vehicle_value:
+                      type: string
+                      description: Valor do veículo, em texto decimal.
+                    vehicle_year:
+                      type: number
+                      description: Ano de fabricação; 0 quando não informado.
+                    vehicle_model_year:
+                      type: number
+                      description: Ano do modelo; 0 quando não informado.
+                    vehicle_fuel:
+                      type:
+                        - number
+                        - 'null'
+                      description: Combustível, com os códigos de `/fleet_ctl/vehicle/create`.
+                    vehicle_license_plate:
+                      type: string
+                      description: Placa.
+                    vehicle_frame:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número do chassi.
+                    vehicle_doc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Renavam.
+                    vehicle_alienated:
+                      type: boolean
+                      description: Se o veículo está alienado (financiado).
+                    vehicle_date_buy:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data de compra, `AAAA-MM-DD`.
+                    vehicle_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    vehicle_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório do veículo.
+                    model_pk:
+                      type:
+                        - number
+                        - 'null'
+                    suppliers_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fornecedor de quem o veículo foi comprado.
+                    alienated_suppliers_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fornecedor credor da alienação.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que está com o veículo.
+                    model_name:
+                      type:
+                        - string
+                        - 'null'
+                    model_model:
+                      type:
+                        - string
+                        - 'null'
+                      description: Versão do modelo.
+                    model_potency:
+                      type:
+                        - string
+                        - 'null'
+                      description: Potência do motor, em texto decimal.
+                    manufacturer_pk:
+                      type:
+                        - number
+                        - 'null'
+                    manufacturer_name:
+                      type:
+                        - string
+                        - 'null'
+                    suppliers_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do fornecedor de quem o veículo foi comprado.
+                    user_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do operador que está com o veículo.
+                    user_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Login do operador que está com o veículo.
+                    offices_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificação do escritório.
+          example:
+            success: true
+            total: 1
+            results:
+              - vehicle_pk: 12
+                vehicle_status: 0
+                vehicle_name: Strada 01
+                vehicle_desc: Veículo da equipe de instalação
+                vehicle_obs: ''
+                vehicle_color: Branco
+                vehicle_odometer: 13200
+                vehicle_value: '98500.50'
+                vehicle_year: 2025
+                vehicle_model_year: 2026
+                vehicle_fuel: 9
+                vehicle_license_plate: ABC1D23
+                vehicle_frame: 9BD000000T0000000
+                vehicle_doc: '00000000000'
+                vehicle_alienated: false
+                vehicle_date_buy: '2026-02-10'
+                vehicle_date_add: '2026-02-10 09:12:44'
+                vehicle_date_edt: '2026-06-03 07:45:10'
+                offices_pk: 1
+                model_pk: 2
+                suppliers_pk: 3
+                alienated_suppliers_pk: null
+                user_pk: 7
+                model_name: Strada
+                model_model: Freedom 1.3
+                model_potency: '1.3'
+                manufacturer_pk: 3
+                manufacturer_name: Fiat
+                suppliers_name: Concessionária Exemplo
+                user_name: Operador
+                user_username: operador
+                offices_identification: Matriz
+    default:
+      description: Erro, como um filtro com campo ambíguo
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'

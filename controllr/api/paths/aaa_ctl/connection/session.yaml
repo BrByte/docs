@@ -1,0 +1,138 @@
+post:
+  tags:
+    - Área do Cliente
+  operationId: aaaCtlConnectionSession
+  summary: Listar as sessões ativas do cliente
+  description: |
+    Lista as sessões de internet em andamento das conexões do cliente logado, com o endereço IP, o MAC e o tráfego até a última atualização do concentrador.
+    Só entram as conexões que o provedor deixou visíveis ao cliente e com o consumo liberado (`cpe_client_show_usage` em `/aaa_ctl/connection/list`).
+    Filtre com [where](#where) sobre qualquer campo da resposta, como `cpe_pk`, e pagine com `start` e `limit`.
+
+    **Acesso:** área do cliente; permissão `aaa_ctl/connection/session`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"cpe_pk","oper":5,"value":1201}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 15
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: session_date_add
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de sessões que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    session_id:
+                      type:
+                        - string
+                        - 'null'
+                      description: Acct-Session-Id RADIUS dado pelo concentrador.
+                    session_key:
+                      type: string
+                      description: Identificador da sessão no Controllr.
+                    session_date_add:
+                      type: string
+                      description: Registro da sessão, `AAAA-MM-DD HH:MM:SS`.
+                    session_date_last:
+                      type: string
+                      description: Última atualização recebida do concentrador, `AAAA-MM-DD HH:MM:SS`.
+                    session_acct_time:
+                      type: number
+                      description: Duração até a última atualização, em segundos.
+                    session_mac:
+                      type:
+                        - string
+                        - 'null'
+                      description: MAC do equipamento.
+                    session_callingid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Calling-Station-Id RADIUS, normalmente o MAC do equipamento.
+                    session_rx_byte:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tráfego de upload até a última atualização, em bytes.
+                    session_tx_byte:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tráfego de download até a última atualização, em bytes.
+                    session_v4_ip:
+                      type:
+                        - string
+                        - 'null'
+                      description: IPv4 da sessão.
+                    session_v6_pd:
+                      type:
+                        - string
+                        - 'null'
+                      description: Prefixo IPv6 delegado da sessão.
+                    session_v6_px:
+                      type:
+                        - string
+                        - 'null'
+                      description: Prefixo IPv6 da sessão.
+                    cpe_pk:
+                      type: number
+                      description: Conexão da sessão; veja `/aaa_ctl/connection/list`.
+          example:
+            success: true
+            total: 1
+            results:
+              - session_id: 81a0f3c2
+                session_key: 3b5d5c3712955042212316173ccf37be
+                session_date_add: '2026-01-17 06:42:10'
+                session_date_last: '2026-01-17 09:15:03'
+                session_acct_time: 9173
+                session_mac: 'AA:BB:CC:DD:EE:FF'
+                session_callingid: 'AA:BB:CC:DD:EE:FF'
+                session_rx_byte: 312345678
+                session_tx_byte: 2123456789
+                session_v4_ip: 100.64.4.31
+                session_v6_pd: null
+                session_v6_px: null
+                cpe_pk: 1201
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

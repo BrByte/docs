@@ -1,0 +1,240 @@
+post:
+  tags:
+    - Plano
+  operationId: aaaCtlPlanListMem
+  summary: Listar planos de acesso em uso na autenticação
+  description: |
+    Lista os planos de internet carregados no serviço de autenticação, com as velocidades e o estado do turbo e do limite de consumo em uso agora.
+    São os planos não excluídos, inclusive os desabilitados; não há filtro por escritório.
+    Sem nenhum filtro, devolve todos.
+    Os filtros `flags_is_new`, `flags_is_enabled`, `flags_in_use`, `plan_limit_active`, `plan_turbo_active`, `plan_turbo_running` e `plan_active` recebem `0` ou `1`; omitido, o filtro não é aplicado.
+    A busca por texto usa `search_term` com `search_value`, e só vale quando os dois são enviados.
+    `plan_pk` compara o número exato; `plan_name` e `plan_tag` procuram o texto em qualquer parte, sem diferenciar maiúsculas de minúsculas.
+    Outro campo que comece com `plan_` não filtra; um campo com outro prefixo não devolve nada.
+    `plan_mk_rate_limit` é o limite de velocidade no formato do Mikrotik: só `upload/download` quando o plano não tem burst nem velocidade garantida, e `upload/download burst limiar tempo prioridade garantida` quando tem; vazio quando as duas velocidades são 0.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/plan/list_mem`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            flags_is_new:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: Planos recém-carregados (`1`) ou não (`0`).
+              example: 0
+            flags_is_enabled:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: Planos habilitados no serviço (`1`) ou não (`0`).
+              example: 1
+            flags_in_use:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: Planos em uso (`1`) ou não (`0`).
+              example: 1
+            plan_active:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: Planos habilitados (`1`) ou desabilitados (`0`) no cadastro.
+              example: 1
+            plan_limit_active:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: Planos com limite de consumo ativo (`1`) ou não (`0`).
+              example: 0
+            plan_turbo_active:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: Planos com turbo configurado (`1`) ou não (`0`).
+              example: 1
+            plan_turbo_running:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: Planos com o turbo valendo agora (`1`) ou não (`0`).
+              example: 1
+            search_term:
+              type: string
+              enum:
+                - plan_pk
+                - plan_name
+                - plan_tag
+              description: Campo da busca por texto; exige `search_value`.
+              example: plan_name
+            search_value:
+              type: string
+              description: Texto ou número procurado em `search_term`.
+              example: fibra
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar; padrão `plan_pk`.
+              enum:
+                - plan_pk
+                - plan_name
+                - plan_tag
+                - plan_rx_speed
+                - plan_tx_speed
+                - plan_rx_nominal
+                - plan_tx_nominal
+                - plan_rx_min
+                - plan_tx_min
+                - plan_rx_reduced
+                - plan_tx_reduced
+                - plan_priority
+              example: plan_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de planos que atendem aos filtros, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    plan_pk:
+                      type: number
+                    plan_name:
+                      type: string
+                    plan_tag:
+                      type: string
+                    plan_mk_rate_limit:
+                      type: string
+                      description: Limite de velocidade no formato do Mikrotik.
+                    plan_rx_nominal:
+                      type: number
+                      description: Velocidade nominal de upload, em kbps.
+                    plan_tx_nominal:
+                      type: number
+                      description: Velocidade nominal de download, em kbps.
+                    plan_rx_speed:
+                      type: number
+                      description: Velocidade limite de upload, em kbps.
+                    plan_tx_speed:
+                      type: number
+                      description: Velocidade limite de download, em kbps.
+                    plan_rx_min:
+                      type: number
+                    plan_tx_min:
+                      type: number
+                    plan_rx_burst:
+                      type: number
+                    plan_tx_burst:
+                      type: number
+                    plan_rx_burst_th:
+                      type: number
+                    plan_tx_burst_th:
+                      type: number
+                    plan_rx_burst_time:
+                      type: number
+                    plan_tx_burst_time:
+                      type: number
+                    plan_priority:
+                      type: number
+                    plan_rx_huawei_cbs:
+                      type: number
+                    plan_tx_huawei_cbs:
+                      type: number
+                    plan_rx_reduced:
+                      type: number
+                    plan_tx_reduced:
+                      type: number
+                    plan_limit_active:
+                      type: boolean
+                    plan_limit_info:
+                      type: string
+                      description: Regras do limite de consumo, como em `/aaa_ctl/plan/create`.
+                    plan_turbo_active:
+                      type: boolean
+                    plan_turbo_ontimes:
+                      type: string
+                      description: Horários do turbo, como em `/aaa_ctl/plan/create`.
+                    plan_turbo_running:
+                      type: boolean
+                      description: Se algum horário do turbo está valendo agora.
+                    flags_in_use:
+                      type: boolean
+                    flags_is_new:
+                      type: boolean
+                    flags_is_enabled:
+                      type: boolean
+          example:
+            success: true
+            total: 1
+            results:
+              - plan_pk: 8
+                plan_name: 100MB Fibra
+                plan_tag: 100mb-fibra
+                plan_mk_rate_limit: 51200k/102400k
+                plan_rx_nominal: 50000
+                plan_tx_nominal: 100000
+                plan_rx_speed: 51200
+                plan_tx_speed: 102400
+                plan_rx_min: 0
+                plan_tx_min: 0
+                plan_rx_burst: 0
+                plan_tx_burst: 0
+                plan_rx_burst_th: 0
+                plan_tx_burst_th: 0
+                plan_rx_burst_time: 0
+                plan_tx_burst_time: 0
+                plan_priority: 8
+                plan_rx_huawei_cbs: 0
+                plan_tx_huawei_cbs: 0
+                plan_rx_reduced: 1024
+                plan_tx_reduced: 1024
+                plan_limit_active: false
+                plan_limit_info: ''
+                plan_turbo_active: true
+                plan_turbo_ontimes: 8,00:00:00,06:00:00,102400,204800
+                plan_turbo_running: false
+                flags_in_use: true
+                flags_is_new: false
+                flags_is_enabled: true
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

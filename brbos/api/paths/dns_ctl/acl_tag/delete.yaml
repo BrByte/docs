@@ -1,0 +1,60 @@
+post:
+  tags:
+    - DNS ACL Tag
+  summary: Deletar
+  description: |
+    Remove a associação de tags de uma rede.
+    A busca compara o texto do `acl_tag_cidr` exatamente (diferenciando maiúsculas), sem interpretar o endereço.
+    Informe o CIDR como retornado em `acl_tag/list` (ex.: `192.168.1.0/24`).
+    As tags continuam cadastradas na lista global de tags.
+    Salva a configuração de ACL e agenda o recarregamento do Unbound.
+
+    Um CIDR que não corresponde a nenhuma associação retorna `Action Failed!` (código 4).
+
+    **Acesso:** área administrativa; permissão `dns_ctl/acl_tag/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - acl_tag_cidr
+          properties:
+            acl_tag_cidr:
+              type: string
+              minLength: 1
+              description: CIDR da associação a remover, como retornado em `acl_tag/list`.
+              example: 192.168.1.0/24
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    400:
+      description: Erro de validação ou associação não encontrada
+      content:
+        application/json:
+          examples:
+            validacao:
+              summary: acl_tag_cidr ausente
+              value:
+                success: false
+                errors:
+                  - id: acl_tag_cidr
+                    msg: Required Field
+                code: 3
+            nao_encontrada:
+              summary: Associação não encontrada
+              value:
+                success: false
+                code: 4
+                message: Action Failed!

@@ -1,0 +1,121 @@
+post:
+  tags:
+    - Template de Estoque
+  operationId: controllrctlStockTplCreate
+  summary: Cadastrar modelo de impressão de estoque
+  description: |
+    Cadastra um modelo de impressão de estoque, o HTML de uma etiqueta usado por `/controllrctl/stock_equipment/print` para imprimir os equipamentos.
+    Em `tpl_text` escreva o HTML de uma etiqueta; na impressão cada marcador é trocado pelo dado do equipamento, e um dado vazio vira texto vazio:
+    `{EQUIP_ID}` - identificador do equipamento.
+    `{EQUIP_NAME}` - nome do equipamento.
+    `{EQUIP_NUMBER}` - número de patrimônio.
+    `{EQUIP_BATCH}` - lote.
+    `{EQUIP_BUY_AMOUNT}` - valor de compra.
+    `{EQUIP_RENT_AMOUNT}` - valor de aluguel.
+    `{EQUIP_OBS}` - observação.
+    `{EQUIP_BUY_DATE}` - data de compra.
+    `{EQUIP_INSTALL_DATE}` - data de instalação.
+    `{EQUIP_ADD_DATE}`, `{EQUIP_EDT_DATE}`, `{EQUIP_LAST_DATE}` e `{EQUIP_DEL_DATE}` - datas de cadastro, de alteração, da última movimentação e de exclusão.
+    `{CATEG_ID}` e `{CATEG_NAME}` - identificador e nome da categoria.
+    `{MODEL_ID}`, `{MODEL_NAME}` e `{MODEL_AMOUNT}` - identificador, nome e valor do modelo.
+    `{OFFIC_ID}`, `{OFFIC_IDENT}` e `{OFFIC_NAME}` - identificador, identificação e nome do escritório do equipamento.
+    `{DAY}`, `{MONTH}`, `{MONTH_FULL}` e `{YEAR}` - dia, mês, mês por extenso e ano da impressão.
+    Sem `tpl_active`, o modelo fica ativo.
+    Devolve o modelo cadastrado em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_tpl/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tpl_name:
+              type: string
+              minLength: 1
+              maxLength: 127
+              description: Nome do modelo, exibido na escolha do modelo ao imprimir.
+              example: Etiqueta 50x30
+            tpl_desc:
+              type: string
+              maxLength: 255
+              description: Descrição.
+              example: Etiqueta para roteadores e ONUs
+            tpl_text:
+              type: string
+              description: HTML de uma etiqueta, com os marcadores listados acima; sem limite de tamanho.
+              example: '<div><b>{EQUIP_NAME}</b><br>Patrimônio {EQUIP_NUMBER}<br>{OFFIC_NAME}</div>'
+            tpl_active:
+              type: boolean
+              description: Se o modelo está ativo. Ausente, fica ativo.
+              example: true
+          required:
+            - tpl_name
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tpl_pk:
+                      type: number
+                      description: Identificador do modelo.
+                    tpl_name:
+                      type: string
+                    tpl_desc:
+                      type:
+                        - string
+                        - 'null'
+                    tpl_text:
+                      type:
+                        - string
+                        - 'null'
+                      description: HTML da etiqueta.
+                    tpl_active:
+                      type: boolean
+                    tpl_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    tpl_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - tpl_pk: 3
+                tpl_date_cad: '2026-03-10 09:15:00'
+                tpl_date_edt: '2026-03-10 09:15:00'
+                tpl_active: true
+                tpl_name: Etiqueta 50x30
+                tpl_desc: Etiqueta para roteadores e ONUs
+                tpl_text: '<div><b>{EQUIP_NAME}</b><br>Patrimônio {EQUIP_NUMBER}<br>{OFFIC_NAME}</div>'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tpl_name
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

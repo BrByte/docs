@@ -1,0 +1,471 @@
+post:
+  tags:
+    - Cobranças
+  operationId: invoiceCtlInvoiceChangeDiscount
+  summary: Alterar o desconto da fatura
+  description: |
+    Altera o desconto de uma fatura de um destes dois jeitos, escolhido pelos campos enviados.
+
+    Desconto até o vencimento: envie `invoice_discount_due_amount`.
+    O valor passa a ser o desconto concedido a quem paga até o vencimento e não muda o valor da fatura.
+    Um desconto igual ou maior que o valor da fatura é gravado como 0.
+    Devolve a fatura alterada em `results[0]`, com todos os campos de `/invoice_ctl/invoice/list` que vêm da fatura, e `return_value` 1; quando `invoice_pk` não existe, `results` vem vazio.
+
+    Desconto nos itens: envie `invoice_discount_format` e `invoice_discount_value`, sem `invoice_discount_due_amount`.
+    O desconto é gravado nos itens da fatura, menos nos itens de desconto e de multa/juros, e o valor da fatura é recalculado.
+    O desconto anterior dos itens é substituído, não somado.
+    É recusado quando a fatura já foi paga, já foi criada num gateway ou já entrou numa remessa aceita ou emitida; esses erros respondem 400 com o motivo em `message`.
+    Uma fatura inexistente responde 200 com `success` falso e o motivo em `message`.
+    Devolve `invoice_pk` e `return_value` 1 em `results[0]`.
+
+    Quando os dois jeitos vêm na mesma chamada, vale o desconto até o vencimento.
+    Sem nenhum dos dois, a chamada é recusada com o erro `discount`.
+    Uma fatura já registrada no banco ou gateway não aceita a alteração e responde 400 com `Released invoice cant be changed`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice/change_discount`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_pk:
+              type: number
+              description: Fatura a alterar.
+              example: 1201
+            invoice_discount_due_amount:
+              type: number
+              description: Desconto para pagamento até o vencimento, em reais, com ponto decimal.
+              example: 10
+            invoice_discount_format:
+              type: number
+              enum:
+                - 1
+                - 2
+                - 3
+              description: |
+                Como aplicar `invoice_discount_value` nos itens.
+                `1` - o valor inteiro em cada item.
+                `2` - o valor rateado entre os itens, proporcional ao valor de cada um.
+                `3` - porcentagem sobre o valor de cada item.
+              example: 2
+            invoice_discount_value:
+              type: number
+              description: Valor do desconto, em reais ou em % conforme `invoice_discount_format`.
+              example: 15
+          required:
+            - invoice_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    return_value:
+                      type: number
+                      description: '`1` quando o desconto foi aplicado.'
+                    invoice_pk:
+                      type: number
+                      description: Identificador da fatura.
+                    invoice_valid:
+                      type: boolean
+                      description: Verdadeiro depois que a fatura foi liberada.
+                    invoice_deleted:
+                      type: boolean
+                      description: Se a fatura foi excluída.
+                    invoice_proportional:
+                      type: boolean
+                      description: Se a fatura cobra um período proporcional.
+                    invoice_parcel:
+                      type: boolean
+                      description: Se a fatura é uma parcela.
+                    invoice_op_code:
+                      type: number
+                      description: Código da última operação registrada na fatura, usado no histórico.
+                    invoice_type:
+                      type: number
+                      description: |
+                        Tipo.
+                        `0` - Contratual.
+                        `1` - Avulsa.
+                        `2` - Suporte.
+                        `3` - Venda.
+                    invoice_schedule_status:
+                      type: number
+                      description: |
+                        Situação do registro no banco ou gateway.
+                        `0` - sem registro.
+                        `1` - registro aguardando.
+                        `2` - registrada.
+                        `3` - erro no registro.
+                        `4` - cancelamento aguardando.
+                        `5` - cancelada.
+                        `6` - erro no cancelamento.
+                        `7` - baixa aguardando.
+                        `8` - paga.
+                        `9` - erro na baixa.
+                        `10` - atualização aguardando.
+                        `11` - erro na atualização.
+                        `12` - consulta aguardando.
+                        `13` - erro na consulta.
+                    invoice_remittance_status:
+                      type: number
+                      description: |
+                        Situação na remessa ao banco.
+                        `0` - não emitida.
+                        `1` - emitida.
+                        `2` - aceita.
+                        `3` - recusada.
+                    invoice_due_payment_limit:
+                      type: number
+                      description: Dias depois do vencimento até a baixa do título no banco.
+                    invoice_document_number:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número do documento.
+                    invoice_nosso_num:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nosso número; nulo enquanto a fatura não foi liberada.
+                    invoice_nossonum_billet:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nosso número como impresso no boleto.
+                    invoice_agency_recipient:
+                      type:
+                        - string
+                        - 'null'
+                      description: Agência e código do beneficiário impressos no boleto.
+                    invoice_wallet:
+                      type:
+                        - string
+                        - 'null'
+                      description: Carteira do boleto.
+                    invoice_amount_document:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor da fatura, a soma dos itens.
+                    invoice_amount_paid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor pago; nulo enquanto a fatura não foi paga.
+                    invoice_payment_type:
+                      type: number
+                      description: |
+                        Como a fatura foi paga.
+                        `0` - não paga.
+                        `1` - baixa manual.
+                        `2` - API do gateway.
+                        `3` - retorno bancário.
+                        `4` - reservado.
+                        `5` - API genérica.
+                    invoice_payment_method:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Meio de pagamento.
+                        `1` - dinheiro.
+                        `2` - banco/boleto.
+                        `3` - cartão.
+                        `4` - cheque.
+                        `5` - gateway (checkout).
+                        `6` - depósito/transferência.
+                        `7` - Pix.
+                    invoice_payment_cmc7:
+                      type:
+                        - string
+                        - 'null'
+                      description: CMC7 do cheque usado no pagamento.
+                    invoice_date_due:
+                      type: string
+                      description: Vencimento, `AAAA-MM-DD`.
+                    invoice_date_document:
+                      type: string
+                      description: Emissão, `AAAA-MM-DD HH:MM:SS`.
+                    invoice_date_credit:
+                      type:
+                        - string
+                        - 'null'
+                      description: Pagamento, `AAAA-MM-DD HH:MM:SS`; nulo enquanto em aberto.
+                    invoice_mail_date:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último envio por e-mail.
+                    invoice_msg_date:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último envio por mensagem.
+                    invoice_remittance_date_emission:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quando a fatura entrou numa remessa.
+                    invoice_nf_date_emitted:
+                      type:
+                        - string
+                        - 'null'
+                      description: Emissão da nota fiscal.
+                    invoice_amount_nf:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor dos itens que entram na nota fiscal.
+                    invoice_nf_number:
+                      type: string
+                      description: Número da nota fiscal; `0` sem nota.
+                    invoice_nf_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observação da nota fiscal.
+                    invoice_rate_fine:
+                      type:
+                        - string
+                        - 'null'
+                      description: Multa por atraso, em %.
+                    invoice_rate_interest:
+                      type:
+                        - string
+                        - 'null'
+                      description: Juros por dia de atraso, em %.
+                    invoice_discount_due_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Desconto para pagamento até o vencimento.
+                    invoice_msg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observação registrada na baixa.
+                    invoice_gn_key:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificador da cobrança no gateway ou na API do banco.
+                    invoice_gn_link:
+                      type:
+                        - string
+                        - 'null'
+                      description: Link da cobrança no gateway.
+                    invoice_gn_link2:
+                      type:
+                        - string
+                        - 'null'
+                      description: Segundo link do gateway, como o do PDF.
+                    invoice_gn_carne_lote:
+                      type:
+                        - string
+                        - 'null'
+                      description: Lote do carnê no gateway.
+                    invoice_gn_error:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código do último erro do banco ou gateway.
+                    invoice_gn_error_description:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição do último erro do banco ou gateway.
+                    invoice_gn_carne_parcel:
+                      type: number
+                      description: Parcela do carnê no gateway.
+                    invoice_gn_charge_id:
+                      type:
+                        - number
+                        - 'null'
+                      description: Identificador numérico da cobrança no gateway.
+                    invoice_client_view:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quando o cliente viu a fatura na área do cliente.
+                    invoice_client_show:
+                      type: boolean
+                      description: Se a fatura aparece na área do cliente.
+                    invoice_client_print:
+                      type: boolean
+                      description: Se a área do cliente oferece a impressão.
+                    invoice_system_change:
+                      type: boolean
+                      description: Marca de alteração feita pelo próprio sistema.
+                    invoice_barcode:
+                      type:
+                        - string
+                        - 'null'
+                      description: Linha digitável do boleto.
+                    invoice_qrcode:
+                      type:
+                        - string
+                        - 'null'
+                      description: Pix copia e cola.
+                    invoice_qrcode_image:
+                      type:
+                        - string
+                        - 'null'
+                      description: Imagem do QR Code Pix.
+                    invoice_reason:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sem uso.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Cliente.
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Contrato; nulo numa fatura avulsa sem contrato.
+                    carnet_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Carnê da fatura.
+                    bank_account_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Forma de pagamento (conta bancária ou gateway) da fatura.
+                    bank_payment_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Forma de pagamento em que o pagamento foi recebido; nula enquanto em aberto.
+              code:
+                type: number
+                description: '`3` quando o desconto nos itens foi recusado por uma fatura inexistente.'
+              state:
+                type: string
+              message:
+                type: string
+              info:
+                type: string
+          examples:
+            desconto_ate_o_vencimento:
+              summary: Desconto até o vencimento
+              value:
+                success: true
+                total: 1
+                results:
+                  - invoice_pk: 1201
+                    invoice_valid: false
+                    invoice_deleted: false
+                    invoice_proportional: false
+                    invoice_parcel: false
+                    invoice_op_code: 2099
+                    invoice_type: 0
+                    invoice_schedule_status: 0
+                    invoice_remittance_status: 0
+                    invoice_due_payment_limit: 0
+                    invoice_document_number: null
+                    invoice_nosso_num: null
+                    invoice_nossonum_billet: null
+                    invoice_agency_recipient: null
+                    invoice_wallet: null
+                    invoice_amount_document: '99.90'
+                    invoice_amount_paid: null
+                    invoice_payment_type: 0
+                    invoice_payment_method: 7
+                    invoice_payment_cmc7: null
+                    invoice_date_due: '2026-07-10'
+                    invoice_date_document: '2026-06-25 08:00:00'
+                    invoice_date_credit: null
+                    invoice_mail_date: '2026-06-25 08:00:05'
+                    invoice_msg_date: null
+                    invoice_remittance_date_emission: null
+                    invoice_nf_date_emitted: null
+                    invoice_amount_nf: '99.90'
+                    invoice_nf_number: '0'
+                    invoice_nf_obs: ''
+                    invoice_rate_fine: '2'
+                    invoice_rate_interest: '0.033'
+                    invoice_discount_due_amount: '10.00'
+                    invoice_msg: null
+                    invoice_gn_key: null
+                    invoice_gn_link: null
+                    invoice_gn_link2: null
+                    invoice_gn_carne_lote: null
+                    invoice_gn_error: null
+                    invoice_gn_error_description: null
+                    invoice_gn_carne_parcel: 0
+                    invoice_gn_charge_id: null
+                    invoice_client_view: null
+                    invoice_client_show: true
+                    invoice_client_print: true
+                    invoice_system_change: false
+                    invoice_barcode: null
+                    invoice_qrcode: null
+                    invoice_qrcode_image: null
+                    invoice_reason: ''
+                    client_pk: 5
+                    contract_pk: 10
+                    carnet_pk: null
+                    bank_account_pk: 4
+                    bank_payment_pk: null
+                    return_value: 1
+            desconto_nos_itens:
+              summary: Desconto nos itens
+              value:
+                success: true
+                total: 1
+                results:
+                  - return_value: 1
+                    invoice_pk: 1201
+            fatura_inexistente:
+              summary: Fatura inexistente, no desconto nos itens
+              value:
+                success: false
+                code: 3
+                state: '20000'
+                message: Invoice not found
+                info: Internal Failure
+    '400':
+      description: Parâmetros inválidos ou fatura que não aceita a alteração
+      content:
+        application/json:
+          examples:
+            sem_desconto:
+              summary: Nenhum dos dois jeitos enviado
+              value:
+                success: false
+                errors:
+                  - id: discount
+                    msg: Invalid Discount
+                code: 4
+            fatura_paga:
+              summary: Fatura já paga, no desconto nos itens
+              value:
+                success: false
+                code: 3
+                message: Invoice was paid
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

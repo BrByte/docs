@@ -1,0 +1,70 @@
+post:
+  tags:
+    - Site do Provedor
+  operationId: siteCtlSlideDelete
+  summary: Excluir slide do site
+  description: |
+    Exclui definitivamente um slide do carrossel do site do provedor.
+    Só exclui slides: o identificador de uma página ou de uma notícia não exclui nada.
+    A imagem do slide continua no site.
+    Devolve o identificador e o título do slide excluído em `results[0]`; quando `post_pk` não é de um slide, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `site_ctl/slide/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            post_pk:
+              type: number
+              minimum: 1
+              description: Slide a excluir.
+              example: 44
+          required:
+            - post_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    post_pk:
+                      type: number
+                    post_title:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - post_pk: 44
+                post_title: Fibra de 500 Mega
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: post_pk
+                msg: Value must be greater than|1
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

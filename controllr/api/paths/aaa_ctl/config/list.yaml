@@ -1,0 +1,40 @@
+post:
+  tags:
+    - Configuração AAA
+  operationId: aaaCtlConfigList
+  summary: Consultar a chave do servidor AAA
+  description: |
+    Devolve a configuração em uso pelo serviço AAA; hoje, só a chave do servidor.
+    A chave do servidor é a credencial que o RouterOS usa para baixar a configuração e o backup gerados para ele e que o serviço de mitigação de DDoS usa para enviar avisos a `/aaa_ctl/alert/notify`.
+    Vem vazia enquanto não for definida em `/aaa_ctl/config/set_data`.
+    Não recebe parâmetros.
+    A resposta traz a chave em `data`, não em `results`.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/config/list`.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              data:
+                type: object
+                properties:
+                  server_key:
+                    type: string
+                    description: Chave do servidor em uso; vazia quando não definida.
+          example:
+            success: true
+            data:
+              server_key: 4f2c9a1be7d34f0a
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

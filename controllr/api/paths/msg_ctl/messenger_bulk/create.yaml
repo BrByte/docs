@@ -1,0 +1,221 @@
+post:
+  tags:
+    - Mensageria - Campanhas
+  operationId: msgCtlMessengerBulkCreate
+  summary: Cadastrar campanha de mensagens
+  description: |
+    Cadastra uma campanha de mensagens: o texto, o canal que envia e quando as mensagens podem sair.
+    O texto aceita as variáveis dos modelos de mensagem, como `{CLI_NAME}`, trocadas pelos dados de cada cliente quando as mensagens da campanha são geradas.
+    A campanha não gera mensagens sozinha: elas entram pelos envios que a escolhem, como os avisos automáticos do perfil e da categoria de cliente ou o envio de faturas por mensagem.
+    Com `bulk_type` 1, num canal WhatsApp, cada mensagem vai como um modelo aprovado pela Meta, e `bulk_body` precisa ser o objeto `template` em JSON.
+    Devolve a campanha criada em `results[0]`, com as datas de início e fim também em segundos desde 1970, como texto (`bulk_date_start_ts`, `bulk_date_expire_ts`).
+
+    A campanha passa a valer no envio na hora.
+    As mensagens pendentes saem só enquanto a campanha está habilitada, dentro do período entre `bulk_date_start` e `bulk_date_expire` e dentro da agenda `bulk_ontimes`; campanhas de prioridade maior saem primeiro.
+    Uma mensagem ainda não enviada depois de `bulk_send_expire` minutos da sua criação é cancelada.
+    Os erros de validação respondem 400 com `code` 3.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_bulk/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            api_pk:
+              type: number
+              minimum: 1
+              description: Canal de mensagens que envia a campanha; veja `/msg_ctl/messenger_api/list_combo`.
+              example: 3
+            bulk_name:
+              type: string
+              minLength: 5
+              maxLength: 128
+              description: Nome da campanha.
+              example: Aviso de manutenção
+            bulk_body:
+              type: string
+              minLength: 5
+              description: |
+                Texto da campanha, sem limite de tamanho; aceita as variáveis dos modelos de mensagem, como `{CLI_NAME}`.
+                Com `bulk_type` 1, é o objeto `template` da API do WhatsApp em JSON, com o nome e o idioma do modelo aprovado pela Meta.
+              example: 'Olá {CLI_NAME}, haverá manutenção na rede no dia 20.'
+            bulk_type:
+              type: number
+              enum: [0, 1]
+              description: |
+                Formato da mensagem. Ausente vale `0`.
+                `0` - texto.
+                `1` - modelo do WhatsApp: num canal WhatsApp, `bulk_body` vai como o objeto `template` da mensagem, o único formato que a Meta entrega fora da janela de 24 horas da conversa.
+              example: 0
+            bulk_status:
+              type: boolean
+              description: Se a campanha está habilitada. Aceita `true`/`false` ou `1`/`0`. Ausente, a campanha nasce habilitada.
+              example: true
+            bulk_prio:
+              type: number
+              minimum: 0
+              maximum: 32767
+              description: Prioridade; as mensagens das campanhas de prioridade maior saem primeiro. Ausente vale 1.
+              example: 1
+            bulk_date_start:
+              type: string
+              description: Início do período de envio, `AAAA-MM-DD HH:MM:SS`. Ausente ou vazio, sem limite.
+              example: '2026-03-15 08:00:00'
+            bulk_date_expire:
+              type: string
+              description: Fim do período de envio, `AAAA-MM-DD HH:MM:SS`, posterior a `bulk_date_start`. Ausente ou vazio, sem limite.
+              example: '2026-03-31 23:59:59'
+            bulk_send_expire:
+              type: number
+              minimum: 0
+              description: Validade de cada mensagem, em minutos desde a sua criação; vencida antes de sair, a mensagem é cancelada. 0 é sem validade.
+              example: 1440
+            bulk_ontimes:
+              type: string
+              maxLength: 128
+              description: |
+                Agenda de envio: faixas separadas por `;`, cada uma `dia,início,fim` com horários `HH:MM:SS` e início antes do fim. Vazia, envia a qualquer hora.
+                O dia é um código:
+                `0` a `6` - domingo a sábado.
+                `7` - segunda a sexta.
+                `8` - todos os dias.
+                `9` - feriado.
+                O servidor aceita até 300 caracteres na validação, mas acima de 128 a gravação falha.
+              example: '7,08:00:00,18:00:00;6,08:00:00,12:00:00'
+          required:
+            - api_pk
+            - bulk_name
+            - bulk_body
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    bulk_pk:
+                      type: number
+                      description: Identificador da campanha.
+                    bulk_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    bulk_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última alteração; nulo se nunca alterada.
+                    bulk_date_start:
+                      type:
+                        - string
+                        - 'null'
+                      description: Início do período de envio, `AAAA-MM-DD HH:MM:SS`; nulo sem início.
+                    bulk_date_expire:
+                      type:
+                        - string
+                        - 'null'
+                      description: Fim do período de envio; nulo sem fim.
+                    bulk_ontimes:
+                      type: string
+                      description: Agenda de envio; veja `bulk_ontimes` em `/msg_ctl/messenger_bulk/create`.
+                    bulk_send_expire:
+                      type: number
+                      description: Validade de cada mensagem, em minutos; 0 é sem validade.
+                    bulk_send_type:
+                      type: number
+                      description: Sem uso.
+                    bulk_type:
+                      type: number
+                      description: '`0` texto, `1` modelo do WhatsApp.'
+                    bulk_status:
+                      type: number
+                      description: '`1` habilitada, `0` desabilitada.'
+                    bulk_prio:
+                      type: number
+                      description: Prioridade; maior sai primeiro.
+                    bulk_name:
+                      type: string
+                    bulk_subject:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sem uso nesta API.
+                    bulk_lang:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sem uso nesta API.
+                    bulk_params:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sem uso nesta API.
+                    bulk_body:
+                      type: string
+                      description: Texto da campanha, com as variáveis.
+                    api_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Canal da campanha; nulo quando o canal foi excluído.
+                    bulk_date_start_ts:
+                      type:
+                        - string
+                        - 'null'
+                      description: '`bulk_date_start` em segundos desde 1970, como texto; nulo sem início.'
+                    bulk_date_expire_ts:
+                      type:
+                        - string
+                        - 'null'
+                      description: '`bulk_date_expire` em segundos desde 1970, como texto; nulo sem fim.'
+          example:
+            success: true
+            total: 1
+            results:
+              - bulk_pk: 1003
+                bulk_date_add: '2026-03-02 09:15:00'
+                bulk_date_edt: null
+                bulk_date_start: '2026-03-15 08:00:00'
+                bulk_date_expire: '2026-03-31 23:59:59'
+                bulk_ontimes: '7,08:00:00,18:00:00;6,08:00:00,12:00:00'
+                bulk_send_expire: 1440
+                bulk_send_type: 31
+                bulk_type: 0
+                bulk_status: 1
+                bulk_prio: 1
+                bulk_name: Aviso de manutenção
+                bulk_subject: null
+                bulk_lang: null
+                bulk_params: null
+                bulk_body: 'Olá {CLI_NAME}, haverá manutenção na rede no dia 20.'
+                api_pk: 3
+                bulk_date_start_ts: '1773572400'
+                bulk_date_expire_ts: '1774983599'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: bulk_date_expire
+                msg: value must be greater than start
+            code: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

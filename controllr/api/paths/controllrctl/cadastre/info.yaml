@@ -1,0 +1,123 @@
+post:
+  tags:
+    - Área do Cliente
+  operationId: controllrctlCadastreInfo
+  summary: Consultar o cadastro do cliente logado
+  description: |
+    Devolve o cadastro do cliente logado, com os telefones e os e-mails reunidos cada um em um texto separado por vírgula.
+    Sempre devolve só o próprio cliente da sessão, em `results[0]`.
+    Não recebe parâmetros.
+    A resposta traz todos os campos do cadastro, inclusive alguns de uso interno do provedor, como as observações do operador; use só os campos descritos aqui.
+
+    **Acesso:** área do cliente; permissão `controllrctl/cadastre/info`.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    client_pk:
+                      type: number
+                      description: Identificador do cliente.
+                    client_name:
+                      type: string
+                      description: Nome.
+                    client_lastname:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sobrenome.
+                    client_complete_name:
+                      type: string
+                      description: Nome completo.
+                    client_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Usuário de acesso à área do cliente.
+                    client_type:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        `0` - pessoa física.
+                        `1` - pessoa jurídica.
+                    client_status:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: |
+                        `0` - ativo.
+                        `1` - desativado.
+                        `2` - interessado.
+                    client_doc1:
+                      type:
+                        - string
+                        - 'null'
+                      description: CPF ou CNPJ.
+                    client_doc2:
+                      type:
+                        - string
+                        - 'null'
+                      description: RG ou inscrição estadual.
+                    client_doc3:
+                      type:
+                        - string
+                        - 'null'
+                      description: Documento adicional.
+                    client_date_birth:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nascimento ou fundação, `AAAA-MM-DD`.
+                    client_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    client_date_last:
+                      type: string
+                      description: Última alteração do cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    client_phones:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefones do cliente separados por `, `; nulo quando não há.
+                    client_mail:
+                      type:
+                        - string
+                        - 'null'
+                      description: E-mails do cliente separados por `, `; nulo quando não há.
+          example:
+            success: true
+            total: 1
+            results:
+              - client_pk: 35
+                client_name: Cliente
+                client_lastname: Exemplo
+                client_complete_name: Cliente Exemplo
+                client_username: cliente.exemplo
+                client_type: 0
+                client_status: 0
+                client_doc1: '00000000000'
+                client_doc2: '0000000'
+                client_doc3: null
+                client_date_birth: '1985-04-22'
+                client_date_cad: '2026-01-14 10:22:31'
+                client_date_last: '2026-03-02 08:15:00'
+                client_phones: (67) 99999-0000, (67) 3333-0000
+                client_mail: cliente@example.com
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

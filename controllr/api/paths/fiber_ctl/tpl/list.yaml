@@ -1,0 +1,114 @@
+post:
+  tags:
+    - Templates de ONU
+  operationId: fiberCtlTplList
+  summary: Listar templates de ONU
+  description: |
+    Lista os templates de ONU: os roteiros de comandos que o Controllr envia à OLT para configurar a WAN, o acesso web, o Wi-Fi, o nome ou a reinicialização de uma ONU.
+    Cada OLT indica qual template usar para cada tipo de configuração, nos campos `olt_tpl_*` de `/fiber_ctl/olt/create`.
+    Cada template vem com o roteiro completo em `tpl_cmds`.
+    Filtre com [where](#where) sobre qualquer campo da resposta e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/tpl/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"tpl_type","oper":5,"value":0},{"field":"AND"},{"field":"tpl_vendor","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: tpl_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de templates que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tpl_pk:
+                      type: number
+                      description: Identificador do template.
+                    tpl_name:
+                      type: string
+                    tpl_vendor:
+                      type: number
+                      description: Fabricante a que o template se destina, com os códigos de `olt_vendor`.
+                    tpl_type:
+                      type: number
+                      enum: [0, 1, 2, 3, 4]
+                      description: |
+                        Tipo.
+                        `0` - WAN.
+                        `1` - acesso web.
+                        `2` - Wi-Fi.
+                        `3` - reinicialização.
+                        `4` - troca de nome.
+                    tpl_cmds:
+                      type: string
+                      description: Roteiro de comandos, uma linha por comando.
+                    tpl_enabled:
+                      type: boolean
+                      description: Marca de ativo do cadastro.
+                    tpl_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    tpl_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - tpl_pk: 11
+                tpl_name: FIBERHOME WAN BRIDGE
+                tpl_vendor: 1
+                tpl_type: 0
+                tpl_cmds: |
+                  # FIBERHOME WAN BRIDGE
+                  cd lan
+                  set wancfg sl {ONU_SLOT} {ONU_PORT} {ONU_ID} ind 1 mode inter ty b {ONU_VLAN} 0 nat dis qos dis dsp null entries 4 fe1 fe2 fe3 fe4
+                  apply wancfg sl {ONU_SLOT} {ONU_PORT} {ONU_ID}
+                  cd ..
+                tpl_enabled: true
+                tpl_date_add: '2026-02-03 10:00:00'
+                tpl_date_edt: '2026-02-03 10:00:00'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,70 @@
+post:
+  tags:
+    - Site do Provedor
+  operationId: siteCtlMenuDelete
+  summary: Excluir item do menu do site
+  description: |
+    Exclui um item do menu do site.
+    Os subitens diretos não são excluídos: passam para o primeiro nível do menu, com os subitens deles junto.
+    Devolve em `results[0]` o identificador e o título do item excluído; quando `menu_pk` não existe, nada é excluído, `results` vem vazio e `total` é 0.
+    O menu publicado no site é atualizado logo após a resposta.
+
+    **Acesso:** área administrativa; permissão `site_ctl/menu/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            menu_pk:
+              type: number
+              minimum: 1
+              description: Item a excluir.
+              example: 14
+          required:
+            - menu_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    menu_pk:
+                      type: number
+                    menu_title:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - menu_pk: 14
+                menu_title: Planos
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: menu_pk
+                msg: Value must be greater than|1
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

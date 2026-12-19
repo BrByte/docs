@@ -1,0 +1,163 @@
+post:
+  tags:
+    - Configuração do Suporte
+  operationId: supportCtlConfigCreateSet
+  summary: Salvar a configuração do suporte
+  description: |
+    Salva a configuração do suporte: o que o operador pode anexar e o que o cliente pode ver e fazer na área do cliente.
+    Todos os campos são opcionais e só os enviados são alterados; os demais continuam como estavam, inclusive cada um dos quatro `client_vs_*`.
+    Para ler a configuração atual use `/support_ctl/config/get_data`.
+    `client_create_limit_qtd` e `client_create_limit_time` passam a ser obrigatórios quando `client_create_type` é verdadeiro.
+    Um valor fora da faixa recusa a requisição inteira com 400, sem salvar nada.
+    Responde `{"success":true}` assim que aceita os valores; eles passam a valer um instante depois, quando a gravação termina.
+
+    **Acesso:** área administrativa; permissão `support_ctl/config/set_data`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            general_annex_type:
+              type: number
+              enum: [0, 1, 2, 3, 4]
+              description: |
+                Que arquivos o operador pode anexar em `/support_ctl/annex/upload`.
+                `0` - nenhum; anexos desativados.
+                `1` - só fotos.
+                `2` - só vídeos.
+                `3` - fotos e vídeos.
+                `4` - qualquer arquivo.
+              example: 4
+            general_show_type:
+              type: number
+              enum: [0, 1, 2]
+              description: |
+                Modo de exibição do suporte para os operadores, guardado para as interfaces; a API não o aplica.
+                `0` - desativado.
+                `1` - padrão, como ticket.
+                `2` - conversa.
+              example: 1
+            general_interact_type:
+              type: boolean
+              description: Interação dos operadores, guardada para as interfaces; a API não a aplica.
+              example: true
+            general_loc_type:
+              type: number
+              enum: [0, 1]
+              description: |
+                Envio de localização pelos operadores, guardado para as interfaces; a API não o aplica.
+                `0` - não permite.
+                `1` - permite.
+              example: 1
+            client_show_type:
+              type: number
+              enum: [0, 1, 2]
+              description: |
+                Como o cliente consulta os tickets na área do cliente.
+                `0` - não consulta; `/support_ctl/ticket/list` responde com erro de permissão.
+                `1` - padrão, como lista de tickets.
+                `2` - como conversa.
+              example: 1
+            client_interact_type:
+              type: number
+              enum: [0, 1]
+              description: |
+                Se o cliente pode responder tickets pela área do cliente, com mensagens e anexos.
+                `0` - não pode; `/support_ctl/op/create` e `/support_ctl/annex/upload` respondem com erro de permissão.
+                `1` - pode.
+              example: 1
+            client_annex_type:
+              type: number
+              enum: [0, 1, 2, 3, 4]
+              description: |
+                Que arquivos o cliente pode anexar.
+                `0` - nenhum; anexos desativados para o cliente.
+                `1` - só fotos.
+                `2` - só vídeos.
+                `3` - fotos e vídeos.
+                `4` - qualquer arquivo.
+              example: 3
+            client_annex_limit_size:
+              type: number
+              minimum: 0
+              description: Tamanho máximo de cada anexo do cliente, em bytes; 0 é sem limite.
+              example: 5242880
+            client_annex_limit_qtd:
+              type: number
+              minimum: 0
+              description: Quantidade máxima de anexos do cliente. É guardada e devolvida, mas a API não a aplica.
+              example: 0
+            client_loc_type:
+              type: number
+              enum: [0, 1]
+              description: |
+                Se o cliente pode enviar a sua localização num ticket.
+                `0` - não pode; `/support_ctl/op/create` com `op_code` 2 responde com erro de permissão.
+                `1` - pode.
+              example: 1
+            client_create_type:
+              type: boolean
+              description: Se o cliente pode abrir tickets pela área do cliente. Falso faz `/support_ctl/ticket/create` responder com erro de permissão.
+              example: true
+            client_create_limit_qtd:
+              type: number
+              minimum: 0
+              description: |
+                Quantos tickets o cliente pode abrir dentro de `client_create_limit_time` horas; 0 é sem limite.
+                É só um aviso: aparece em `ticket_create_enabled` de `/support_ctl/info/dashboard` e a abertura não é bloqueada.
+                Obrigatório quando `client_create_type` é verdadeiro.
+              example: 3
+            client_create_limit_time:
+              type: number
+              minimum: 0
+              description: |
+                Janela, em horas, do limite `client_create_limit_qtd`; 0 é sem limite.
+                Obrigatório quando `client_create_type` é verdadeiro.
+              example: 24
+            client_vs_msg:
+              type: boolean
+              description: Se o cliente vê as mensagens, anexos e localizações do ticket na linha do tempo.
+              example: true
+            client_vs_os:
+              type: boolean
+              description: Se o cliente vê as ordens de serviço e as suas etapas na linha do tempo.
+              example: true
+            client_vs_invoice:
+              type: boolean
+              description: Se o cliente vê os custos na linha do tempo.
+              example: false
+            client_vs_op:
+              type: boolean
+              description: Se o cliente vê as mudanças no ticket na linha do tempo, como situação, prioridade e responsável.
+              example: false
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: client_create_limit_qtd
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,141 @@
+post:
+  tags:
+    - Usuário do Depósito
+  summary: Vincular operador a depósito
+  description: |
+    Vincula um operador a um depósito e define o que ele pode fazer ali.
+    O vínculo ativo faz o depósito aparecer para o operador em `/controllrctl/stock_storage/list_combo` e, para um operador restrito aos seus depósitos, é o que libera as movimentações nesse depósito.
+    Em cada movimentação de um operador restrito são conferidas as permissões do vínculo: entrada, retirada, lançamento com data anterior a hoje (retroativo) e retirada que deixa o saldo do depósito negativo.
+    Ao incluir um item de venda, todo operador fora do grupo de acesso Root precisa de um vínculo ativo com o depósito e da permissão de venda, mesmo sem ser restrito aos seus depósitos.
+    As permissões que não forem enviadas ficam desligadas.
+    Um operador só pode ter um vínculo com cada depósito: repetir o par responde HTTP 200 com `success` falso e `code` 3.
+    Um operador ou depósito inexistente responde HTTP 400 com `code` 3.
+    Não envie `storage_user_in_negative`: o campo é aceito na validação, mas faz a chamada falhar.
+    Devolve o vínculo cadastrado em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_storage_user/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            user_pk:
+              type: number
+              description: Operador a vincular.
+              example: 12
+            storage_pk:
+              type: number
+              description: Depósito, de `/controllrctl/stock_storage/list`.
+              example: 4
+            storage_user_active:
+              type: boolean
+              description: Se o vínculo está ativo; um vínculo inativo não libera nada.
+              example: true
+            storage_user_in:
+              type: boolean
+              description: Permite lançar entradas no depósito. Ausente, não permite.
+              example: true
+            storage_user_withdraw:
+              type: boolean
+              description: Permite lançar retiradas no depósito. Ausente, não permite.
+              example: true
+            storage_user_sale:
+              type: boolean
+              description: Permite incluir itens de venda com produtos do depósito. Ausente, não permite.
+              example: false
+            storage_user_negative:
+              type: boolean
+              description: Permite uma retirada que deixa o saldo do produto no depósito negativo. Ausente, não permite.
+              example: false
+            storage_user_retroactive:
+              type: boolean
+              description: Permite lançar movimentações com data anterior a hoje. Ausente, não permite.
+              example: false
+          required:
+            - user_pk
+            - storage_pk
+            - storage_user_active
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    storage_user_pk:
+                      type: number
+                      description: Identificador do vínculo.
+                    storage_user_active:
+                      type: boolean
+                    storage_user_in:
+                      type: boolean
+                      description: Permissão de entrada.
+                    storage_user_withdraw:
+                      type: boolean
+                      description: Permissão de retirada.
+                    storage_user_sale:
+                      type: boolean
+                      description: Permissão de venda.
+                    storage_user_negative:
+                      type: boolean
+                      description: Permissão de deixar o saldo negativo.
+                    storage_user_retroactive:
+                      type: boolean
+                      description: Permissão de lançamento retroativo.
+                    storage_pk:
+                      type: number
+                      description: Depósito.
+                    user_pk:
+                      type: number
+                      description: Operador.
+          example:
+            success: true
+            total: 1
+            results:
+              - storage_user_pk: 9
+                storage_user_active: true
+                storage_user_in: true
+                storage_user_withdraw: true
+                storage_user_sale: false
+                storage_user_negative: false
+                storage_user_retroactive: false
+                storage_pk: 4
+                user_pk: 12
+    '400':
+      description: Parâmetros inválidos, ou operador ou depósito inexistente
+      content:
+        application/json:
+          examples:
+            validacao:
+              summary: storage_user_active ausente
+              value:
+                success: false
+                errors:
+                  - id: storage_user_active
+                    msg: Required Field
+                code: 4
+            inexistente:
+              summary: Operador ou depósito inexistente
+              value:
+                success: false
+                code: 3
+                message: '23503'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

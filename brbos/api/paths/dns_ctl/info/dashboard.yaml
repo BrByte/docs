@@ -1,0 +1,305 @@
+post:
+  tags:
+    - DNS Status
+  summary: Painel
+  description: |
+    Retorna os dados do painel do servidor DNS: estado geral, flags de licença, contadores atuais do Unbound e taxas por segundo.
+    A resposta não segue o formato de lista: os dados vêm dentro do objeto `data`.
+    Não recebe parâmetros.
+
+    Estrutura de `data`:
+
+    - Campos gerais: `time_up`, `thread_count`, `cache_sz`, `update_sec`, `interfaces_count`, `outgoing_count`.
+    - `flags`: recursos desabilitados pela licença.
+    - `current`: contadores acumulados do Unbound (soma de todas as threads), agrupados em `num`, `requestlist`, `unwanted`, `mem`, `msg`, `rrset`, `infra`, `key`, `recursion` e `rpz`.
+    - `rate`: taxas por segundo calculadas entre as duas últimas coletas, em `num` e `requestlist`.
+
+    Os contadores vêm da última coleta de estatísticas feita pelo daemon; `update_sec` indica há quantos segundos ela ocorreu.
+    O objeto `current.num` contém a chave `queries_ip_ratelimited` duas vezes, com o mesmo valor.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/info/dashboard`.
+  parameters: []
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              data:
+                type: object
+                properties:
+                  time_up:
+                    type: integer
+                    description: Tempo de atividade do Unbound em segundos (`-1` quando indisponível).
+                  thread_count:
+                    type: integer
+                    description: Quantidade de threads do Unbound.
+                  cache_sz:
+                    type: integer
+                    description: Quantidade de registros na última leitura do cache feita pelo daemon (ver `cache/list`).
+                  update_sec:
+                    type: integer
+                    description: Segundos desde a última coleta de estatísticas; `0` se nunca houve coleta.
+                  interfaces_count:
+                    type: integer
+                    description: Quantidade de interfaces de escuta; `-1` se não configurado.
+                  outgoing_count:
+                    type: integer
+                    description: Quantidade de interfaces de saída; `-1` se não configurado.
+                  flags:
+                    type: object
+                    properties:
+                      ip_ratelimit_disabled:
+                        type: boolean
+                      zone_local_disabled:
+                        type: boolean
+                      zone_auth_disabled:
+                        type: boolean
+                      zone_rpz_disabled:
+                        type: boolean
+                      cache_disabled:
+                        type: boolean
+                  current:
+                    type: object
+                    properties:
+                      num:
+                        type: object
+                        description: Contadores de consultas.
+                        properties:
+                          queries:
+                            type: integer
+                          cachehits:
+                            type: integer
+                          cachemiss:
+                            type: integer
+                          prefetch:
+                            type: integer
+                          zero_ttl:
+                            type: integer
+                          recursivereplies:
+                            type: integer
+                          queries_ip_ratelimited:
+                            type: integer
+                          query_dnscrypt_crypted:
+                            type: integer
+                          query_dnscrypt_replay:
+                            type: integer
+                          query_subnet:
+                            type: integer
+                      requestlist:
+                        type: object
+                        description: Lista de requisições recursivas pendentes.
+                        properties:
+                          avg:
+                            type: integer
+                          max:
+                            type: integer
+                          overwritten:
+                            type: integer
+                          exceeded:
+                            type: integer
+                          current_all:
+                            type: integer
+                          current_user:
+                            type: integer
+                      unwanted:
+                        type: object
+                        properties:
+                          queries:
+                            type: integer
+                          replies:
+                            type: integer
+                      mem:
+                        type: object
+                        description: Memória usada em bytes.
+                        properties:
+                          cache_rrset:
+                            type: integer
+                          cache_message:
+                            type: integer
+                          cache_iterator:
+                            type: integer
+                            description: Memória do módulo iterator.
+                          cache_validator:
+                            type: integer
+                            description: Memória do módulo validator.
+                          cache_respip:
+                            type: integer
+                            description: Memória do módulo respip.
+                      msg:
+                        type: object
+                        properties:
+                          cache_count:
+                            type: integer
+                      rrset:
+                        type: object
+                        properties:
+                          cache_count:
+                            type: integer
+                      infra:
+                        type: object
+                        properties:
+                          cache_count:
+                            type: integer
+                      key:
+                        type: object
+                        properties:
+                          cache_count:
+                            type: integer
+                      recursion:
+                        type: object
+                        properties:
+                          time_avg:
+                            type: number
+                            description: Tempo médio de recursão em segundos.
+                          time_median:
+                            type: integer
+                            description: Mediana do tempo de recursão (truncada para inteiro).
+                      rpz:
+                        type: object
+                        description: Respostas por ação RPZ.
+                        properties:
+                          nxdomain:
+                            type: integer
+                          nodata:
+                            type: integer
+                          passthru:
+                            type: integer
+                          drop:
+                            type: integer
+                          tcp_only:
+                            type: integer
+                          invalid:
+                            type: integer
+                          local_data:
+                            type: integer
+                          disabled:
+                            type: integer
+                          no_override:
+                            type: integer
+                          cname_override:
+                            type: integer
+                  rate:
+                    type: object
+                    description: Taxas por segundo entre as duas últimas coletas.
+                    properties:
+                      num:
+                        type: object
+                        properties:
+                          queries:
+                            type: number
+                          cachehits:
+                            type: number
+                          cachemiss:
+                            type: number
+                          prefetch:
+                            type: number
+                          zero_ttl:
+                            type: number
+                          recursivereplies:
+                            type: number
+                          queries_ip_ratelimited:
+                            type: number
+                          query_dnscrypt_crypted:
+                            type: number
+                          query_dnscrypt_replay:
+                            type: number
+                          query_subnet:
+                            type: number
+                      requestlist:
+                        type: object
+                        properties:
+                          avg:
+                            type: number
+                          max:
+                            type: number
+                          overwritten:
+                            type: number
+                          exceeded:
+                            type: number
+          example:
+            success: true
+            data:
+              time_up: 86400
+              thread_count: 4
+              cache_sz: 15230
+              update_sec: 3
+              interfaces_count: 1
+              outgoing_count: 0
+              flags:
+                ip_ratelimit_disabled: false
+                zone_local_disabled: false
+                zone_auth_disabled: false
+                zone_rpz_disabled: false
+                cache_disabled: false
+              current:
+                num:
+                  queries: 1250000
+                  cachehits: 1100000
+                  cachemiss: 150000
+                  prefetch: 8000
+                  zero_ttl: 0
+                  recursivereplies: 150000
+                  queries_ip_ratelimited: 0
+                  query_dnscrypt_crypted: 0
+                  query_dnscrypt_replay: 0
+                  query_subnet: 0
+                requestlist:
+                  avg: 2
+                  max: 40
+                  overwritten: 0
+                  exceeded: 0
+                  current_all: 3
+                  current_user: 3
+                unwanted:
+                  queries: 0
+                  replies: 12
+                mem:
+                  cache_rrset: 52428800
+                  cache_message: 26214400
+                  cache_iterator: 16748
+                  cache_validator: 81200
+                  cache_respip: 0
+                msg:
+                  cache_count: 20000
+                rrset:
+                  cache_count: 35000
+                infra:
+                  cache_count: 900
+                key:
+                  cache_count: 120
+                recursion:
+                  time_avg: 0.085
+                  time_median: 0
+                rpz:
+                  nxdomain: 340
+                  nodata: 0
+                  passthru: 0
+                  drop: 0
+                  tcp_only: 0
+                  invalid: 0
+                  local_data: 0
+                  disabled: 0
+                  no_override: 0
+                  cname_override: 0
+              rate:
+                num:
+                  queries: 145.0
+                  cachehits: 128.0
+                  cachemiss: 17.0
+                  prefetch: 1.0
+                  zero_ttl: 0
+                  recursivereplies: 17.0
+                  queries_ip_ratelimited: 0
+                  query_dnscrypt_crypted: 0
+                  query_dnscrypt_replay: 0
+                  query_subnet: 0
+                requestlist:
+                  avg: 0
+                  max: 0
+                  overwritten: 0
+                  exceeded: 0

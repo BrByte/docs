@@ -1,0 +1,129 @@
+post:
+  tags:
+    - ASN do CPE
+  operationId: aaaCtlAsnupList
+  summary: Listar ASNs de upstream das CPEs
+  description: |
+    Lista os ASNs de upstream registrados para as CPEs, cada um com o login da CPE.
+    Um ASN de upstream é um sistema autônomo de trânsito pelo qual a rede de um cliente com sessão BGP se conecta à internet; o registro é só informativo.
+    Filtre com [where](#where) sobre qualquer campo da resposta e pagine com `start` e `limit`.
+    A permissão deste endpoint não vem cadastrada na instalação padrão.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/asnup/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"asnup_number","oper":5,"value":64500}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 15
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: asnup_number
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de registros que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    asnup_pk:
+                      type: number
+                      description: Identificador do registro.
+                    asnup_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    asnup_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`; nulo enquanto nunca alterado.
+                    asnup_date_last:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última vez que o ASN foi informado, `AAAA-MM-DD HH:MM:SS`.
+                    asnup_number:
+                      type: number
+                      description: Número do sistema autônomo.
+                    asnup_name:
+                      type:
+                        - string
+                        - 'null'
+                    asnup_desc:
+                      type:
+                        - string
+                        - 'null'
+                    asnup_obs:
+                      type:
+                        - string
+                        - 'null'
+                    asnup_status:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        `0` - desativado.
+                        `1` - ativado.
+                    cpe_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: CPE do cliente com sessão BGP; nulo quando desvinculado.
+                    cpe_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Login da CPE.
+          example:
+            success: true
+            total: 1
+            results:
+              - asnup_pk: 7
+                asnup_date_add: '2026-01-10 09:12:00'
+                asnup_date_edt: null
+                asnup_date_last: '2026-01-10 09:12:00'
+                asnup_number: 64500
+                asnup_name: Transito Exemplo
+                asnup_desc: Operadora de trânsito
+                asnup_obs: ''
+                asnup_status: 1
+                cpe_pk: 1201
+                cpe_username: cliente.exemplo
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

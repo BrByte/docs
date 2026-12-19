@@ -1,0 +1,98 @@
+post:
+  tags:
+    - Contatos - Grupos
+  operationId: msgCtlContactGroupUpdate
+  summary: Alterar grupo de contatos
+  description: |
+    Altera o nome e a descrição de um grupo de contatos.
+    Os dois campos são obrigatórios, mesmo o que não muda.
+    A data da última alteração é sempre atualizada.
+    Devolve o grupo alterado em `results[0]`; quando `group_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            group_pk:
+              type: number
+              minimum: 1
+              description: Grupo a alterar.
+              example: 1
+            group_name:
+              type: string
+              minLength: 4
+              maxLength: 128
+              description: Nome do grupo.
+              example: Equipe de suporte N2
+            group_desc:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Descrição do grupo.
+              example: Operadores do segundo nível de suporte
+          required:
+            - group_pk
+            - group_name
+            - group_desc
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    group_pk:
+                      type: number
+                    group_date_cad:
+                      type: string
+                    group_date_edt:
+                      type: string
+                    group_enabled:
+                      type:
+                        - boolean
+                        - 'null'
+                    group_name:
+                      type: string
+                    group_desc:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - group_pk: 1
+                group_date_cad: '2026-02-10 11:25:00'
+                group_date_edt: '2026-03-04 17:10:02'
+                group_enabled: null
+                group_name: Equipe de suporte N2
+                group_desc: Operadores do segundo nível de suporte
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: group_desc
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

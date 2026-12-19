@@ -1,0 +1,208 @@
+post:
+  tags:
+    - DNS Configuração
+  summary: Obter configuração
+  description: |
+    Retorna a configuração atual do servidor DNS (Unbound).
+    A resposta não segue o formato de lista: os campos vêm dentro do objeto `data`.
+
+    Os campos de flag (`so_reuse_port`, `do_ip4`, `do_ip6`, `prefer_ip4`, `prefer_ip6`, `do_udp`, `do_tcp`, `dns64_module`, `root_hints`, `prefetch`, `prefetch_key`, `auto_trust_anchor_file`) vêm como inteiros `0`/`1`.
+    Os campos `*_disabled`, `qname_minimisation` e `qname_minimisation_strict` vêm como booleanos.
+    Os campos `*_sb` seguem a tabela de unidades descrita em `config/set_data`.
+
+    Os campos `*_disabled` indicam recursos desabilitados pela licença e não podem ser alterados por `config/set_data`.
+    Atenção: `zone_auth_disabled` e `zone_rpz_disabled` repetem o valor de `zone_local_disabled`; use `info/dashboard` para os valores corretos.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/config/get_data`.
+  parameters: []
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              data:
+                type: object
+                properties:
+                  num_threads:
+                    type: integer
+                  interfaces:
+                    type: array
+                    items:
+                      type: string
+                    description: Endereços onde o Unbound escuta.
+                  outgoing_interface:
+                    type: array
+                    items:
+                      type: string
+                    description: Endereços de saída para consultas recursivas.
+                  outgoing_range:
+                    type: integer
+                  outgoing_port_permit:
+                    type: string
+                  outgoing_port_avoid:
+                    type: string
+                  outgoing_num_tcp:
+                    type: integer
+                  incoming_num_tcp:
+                    type: integer
+                  edns_buffer_sz:
+                    type: integer
+                  max_udp_sz:
+                    type: integer
+                  msg_buffer_sz:
+                    type: integer
+                  msg_cache_sz:
+                    type: integer
+                  msg_cache_sb:
+                    type: integer
+                  msg_cache_slabs:
+                    type: integer
+                  num_queries_thrd:
+                    type: integer
+                  jostle_timeout:
+                    type: integer
+                  delay_close:
+                    type: integer
+                  so_rcvbuf:
+                    type: integer
+                  so_sndbuf:
+                    type: integer
+                  rrset_cache_sz:
+                    type: integer
+                  rrset_cache_sb:
+                    type: integer
+                  rrset_cache_slabs:
+                    type: integer
+                  cache_max_ttl:
+                    type: integer
+                  cache_min_ttl:
+                    type: integer
+                  infra_host_ttl:
+                    type: integer
+                  infra_cache_slabs:
+                    type: integer
+                  infra_cache_numhosts:
+                    type: integer
+                  infra_cache_min_rtt:
+                    type: integer
+                  so_reuse_port:
+                    type: integer
+                  do_ip4:
+                    type: integer
+                  do_ip6:
+                    type: integer
+                  prefer_ip4:
+                    type: integer
+                  prefer_ip6:
+                    type: integer
+                  do_udp:
+                    type: integer
+                  do_tcp:
+                    type: integer
+                  dns64_module:
+                    type: integer
+                  dns64_prefix:
+                    type: string
+                  root_hints:
+                    type: integer
+                  prefetch:
+                    type: integer
+                  prefetch_key:
+                    type: integer
+                  auto_trust_anchor_file:
+                    type: integer
+                  ip_ratelimit:
+                    type: integer
+                  ip_ratelimit_sz:
+                    type: integer
+                  ip_ratelimit_sb:
+                    type: integer
+                  ip_ratelimit_slabs:
+                    type: integer
+                  ip_ratelimit_factor:
+                    type: integer
+                  ip_ratelimit_disabled:
+                    type: boolean
+                  zone_local_disabled:
+                    type: boolean
+                  zone_auth_disabled:
+                    type: boolean
+                  zone_rpz_disabled:
+                    type: boolean
+                  cache_disabled:
+                    type: boolean
+                  qname_minimisation:
+                    type: boolean
+                  qname_minimisation_strict:
+                    type: boolean
+          example:
+            success: true
+            data:
+              num_threads: 4
+              interfaces:
+                - 0.0.0.0
+                - "::"
+              outgoing_interface: []
+              outgoing_range: 8192
+              outgoing_port_permit: 10000-40000
+              outgoing_port_avoid: 0-10000
+              outgoing_num_tcp: 10
+              incoming_num_tcp: 10
+              edns_buffer_sz: 4096
+              max_udp_sz: 4096
+              msg_buffer_sz: 65552
+              msg_cache_sz: 409
+              msg_cache_sb: 2
+              msg_cache_slabs: 16
+              num_queries_thrd: 4096
+              jostle_timeout: 200
+              delay_close: 0
+              so_rcvbuf: 0
+              so_sndbuf: 0
+              rrset_cache_sz: 819
+              rrset_cache_sb: 2
+              rrset_cache_slabs: 16
+              cache_max_ttl: 21600
+              cache_min_ttl: 0
+              infra_host_ttl: 900
+              infra_cache_slabs: 16
+              infra_cache_numhosts: 1000000
+              infra_cache_min_rtt: 50
+              so_reuse_port: 0
+              do_ip4: 1
+              do_ip6: 1
+              prefer_ip4: 0
+              prefer_ip6: 0
+              do_udp: 1
+              do_tcp: 1
+              dns64_module: 0
+              dns64_prefix: ""
+              root_hints: 0
+              prefetch: 1
+              prefetch_key: 1
+              auto_trust_anchor_file: 0
+              ip_ratelimit: 0
+              ip_ratelimit_sz: 4
+              ip_ratelimit_sb: 2
+              ip_ratelimit_slabs: 16
+              ip_ratelimit_factor: 0
+              ip_ratelimit_disabled: false
+              zone_local_disabled: false
+              zone_auth_disabled: false
+              zone_rpz_disabled: false
+              cache_disabled: false
+              qname_minimisation: true
+              qname_minimisation_strict: true
+    400:
+      description: Falha na operação
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: Application Failure

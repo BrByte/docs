@@ -1,0 +1,130 @@
+post:
+  tags:
+    - Site do Provedor
+  operationId: siteCtlSlideList
+  summary: Listar slides do site
+  description: |
+    Lista os slides do carrossel da página inicial do site do provedor, ativos ou não.
+    Filtre com [where](#where) sobre qualquer campo da resposta e pagine com `start` e `limit`; sem `limit`, devolve todos.
+    Para abrir um slide, filtre por `post_pk`.
+    No slide, `post_url` é a chave que ordena o carrossel e `post_desc` é a configuração de animação.
+
+    **Acesso:** área administrativa; permissão `site_ctl/slide/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"post_active","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: post_url
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de slides que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    post_pk:
+                      type: number
+                    post_date:
+                      type: string
+                      description: Data de cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    post_template:
+                      type:
+                        - string
+                        - 'null'
+                    post_url:
+                      type: string
+                      description: Chave do slide; o carrossel exibe os slides em ordem decrescente dela.
+                    post_title:
+                      type: string
+                    post_content:
+                      type: string
+                      description: Conteúdo em HTML.
+                    post_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Configuração de animação do slide.
+                    post_lang:
+                      type: number
+                      description: Código de idioma, de 0 a 2.
+                    post_active:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        Exibição no carrossel.
+                        `1` - ativo.
+                        `0` - inativo.
+                    post_type:
+                      type: number
+                      description: Sempre `2`, slide.
+                    post_img:
+                      type:
+                        - string
+                        - 'null'
+                      description: Caminho da imagem do slide.
+                    post_tags:
+                      type: string
+                      description: Etiquetas no formato `{etiqueta1,etiqueta2}`.
+                    post_feature:
+                      type: boolean
+                      description: Marca de destaque; o carrossel não usa.
+          example:
+            success: true
+            total: 1
+            results:
+              - post_pk: 44
+                post_date: '2026-06-03 10:05:00'
+                post_template: ''
+                post_url: '010'
+                post_title: Fibra de 500 Mega
+                post_content: <h2>Fibra de 500 Mega</h2><p>Assine já</p>
+                post_desc: 'ls-slide|slidedirection: right; slidedelay: 7800; duration: 10000;'
+                post_lang: 0
+                post_active: 1
+                post_type: 2
+                post_img: /public/assets/uploaddir/images/slide-fibra.png
+                post_tags: '{home}'
+                post_feature: false
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

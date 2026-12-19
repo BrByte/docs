@@ -1,0 +1,98 @@
+post:
+  tags:
+    - Feriados
+  summary: Alterar feriado
+  description: |
+    Altera o nome, a abrangência, o dia ou o mês de um feriado; só os campos enviados mudam.
+    Envie pelo menos um deles, senão responde 400 com `Nothing to update` em `holidays_pk`.
+    Um nome enviado vazio apaga o nome; acima de 50 caracteres é recusado com `success: false` e a mensagem `22001`.
+    Não há como desfazer aqui a marca de excluído de um feriado.
+    Devolve o feriado alterado em `results[0]`; um `holidays_pk` inexistente devolve `results` vazio e `total` 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/holidays/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            holidays_pk:
+              type: number
+              description: Feriado a alterar.
+              example: 9
+            holidays_name:
+              type: string
+              maxLength: 50
+              description: Nome do feriado.
+              example: Aniversário da Cidade
+            holidays_type:
+              type: number
+              enum:
+                - 1
+                - 2
+                - 3
+              description: |
+                Abrangência.
+                `1` - Feriado Nacional.
+                `2` - Feriado Estadual.
+                `3` - Feriado Municipal.
+              example: 3
+            holidays_day:
+              type: number
+              minimum: 1
+              maximum: 31
+              description: Dia do mês.
+              example: 26
+            holidays_month:
+              type: number
+              minimum: 1
+              maximum: 12
+              description: Mês, de 1 (janeiro) a 12 (dezembro).
+              example: 8
+          required:
+            - holidays_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O feriado alterado, com os campos de `/controllrctl/holidays/list`.
+                items:
+                  type: object
+          example:
+            success: true
+            total: 1
+            results:
+              - holidays_pk: 9
+                holidays_name: Aniversário da Cidade
+                holidays_type: 3
+                holidays_day: 26
+                holidays_month: 8
+                holidays_deleted: false
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: holidays_month
+                msg: Value must be less than or equal to|12
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

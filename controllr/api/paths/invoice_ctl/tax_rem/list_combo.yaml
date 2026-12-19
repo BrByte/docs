@@ -1,0 +1,112 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxRemListCombo
+  summary: Listar remessas de notas fiscais para seleção
+  description: |
+    Lista as remessas com poucos campos, para preencher seletores.
+    Ao contrário da listagem completa, traz também as remessas excluídas; filtre por `tax_rem_deleted` para escondê-las.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax_rem/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"tax_rem_deleted","oper":5,"value":false}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: tax_rem_ref_year
+            dir:
+              type: string
+              enum: [ASC, DESC]
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de remessas que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tax_rem_pk:
+                      type: number
+                      description: Identificador da remessa.
+                    tax_rem_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição.
+                    tax_rem_ref_month:
+                      type: number
+                      description: Mês de referência.
+                    tax_rem_ref_year:
+                      type: number
+                      description: Ano de referência.
+                    tax_rem_status:
+                      type: number
+                      description: Situação da remessa, como na listagem.
+                    tax_rem_nf_model:
+                      type: number
+                      description: Modelo das notas, como na listagem.
+                    tax_issuer_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do emissor.
+                    tax_issuer_color:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cor do emissor.
+                    tax_issuer_tag:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sigla do emissor.
+          example:
+            success: true
+            total: 1
+            results:
+              - tax_rem_pk: 318
+                tax_rem_desc: NFCom - Março/2026
+                tax_rem_ref_month: 3
+                tax_rem_ref_year: 2026
+                tax_rem_status: 2
+                tax_rem_nf_model: 62
+                tax_issuer_name: NFCom - Matriz
+                tax_issuer_color: '#26935D'
+                tax_issuer_tag: NFCOM
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

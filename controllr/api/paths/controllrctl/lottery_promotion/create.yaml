@@ -1,0 +1,202 @@
+post:
+  tags:
+    - Loteria Promoção
+  summary: Cadastrar promoção
+  description: |
+    Cadastra uma promoção de sorteio, à qual os cupons dos clientes são depois vinculados.
+    As datas seguem a ordem início, fim e sorteio: um fim anterior ao início ou um sorteio anterior ao fim é recusado com `success` falso, `code` 3 e o erro no campo da data em `errors`.
+    Sem `promotion_status` a promoção nasce Válida, e sem `promotion_type`, do tipo Loteria Federal.
+    Devolve a promoção criada em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/lottery_promotion/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            promotion_name:
+              type: string
+              minLength: 2
+              maxLength: 192
+              description: Nome da promoção.
+              example: Sorteio de Aniversário
+            promotion_desc:
+              type: string
+              minLength: 2
+              description: Descrição, exibida ao cliente.
+              example: Promoção válida para clientes com contrato ativo.
+            promotion_rule:
+              type: string
+              minLength: 2
+              description: Regulamento.
+              example: Um cupom a cada fatura paga até o vencimento.
+            promotion_prize:
+              type: string
+              minLength: 2
+              maxLength: 192
+              description: Prêmio.
+              example: Uma TV de 50 polegadas
+            promotion_date_start:
+              type: string
+              description: Início da promoção, `AAAA-MM-DD HH:MM:SS`.
+              example: '2026-01-01 00:00:00'
+            promotion_date_end:
+              type: string
+              description: Fim da promoção, `AAAA-MM-DD HH:MM:SS`; não pode ser anterior ao início.
+              example: '2026-05-31 23:59:59'
+            promotion_date_draw:
+              type: string
+              description: Data do sorteio, `AAAA-MM-DD HH:MM:SS`; não pode ser anterior ao fim.
+              example: '2026-06-10 20:00:00'
+            promotion_active:
+              type: boolean
+              description: Se a promoção está ativa; só promoções ativas aparecem na área do cliente.
+              example: true
+            promotion_status:
+              type: number
+              enum: [0, 1, 2, 3]
+              description: |
+                Situação; ausente, Válida.
+                `0` - Inválida.
+                `1` - Válida.
+                `2` - Sorteada.
+                `3` - Premiada.
+              example: 1
+            promotion_type:
+              type: number
+              enum: [0, 1]
+              description: |
+                Tipo de sorteio; ausente, Loteria Federal.
+                `0` - Loteria Federal.
+                `1` - Rifa.
+              example: 0
+            promotion_draw_number:
+              type: number
+              minimum: 0
+              description: Número do cupom sorteado; normalmente informado depois, na alteração.
+              example: 0
+            promotion_raffle_value:
+              type: number
+              minimum: 0
+              description: Valor da rifa, com duas casas decimais; usado quando o tipo é Rifa.
+              example: 5.0
+          required:
+            - promotion_name
+            - promotion_desc
+            - promotion_rule
+            - promotion_prize
+            - promotion_date_start
+            - promotion_date_end
+            - promotion_date_draw
+            - promotion_active
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    promotion_pk:
+                      type: number
+                      description: Identificador da promoção.
+                    promotion_name:
+                      type: string
+                    promotion_rule:
+                      type: string
+                    promotion_desc:
+                      type: string
+                    promotion_prize:
+                      type: string
+                    promotion_status:
+                      type: number
+                      enum: [0, 1, 2, 3]
+                      description: |
+                        `0` - Inválida.
+                        `1` - Válida.
+                        `2` - Sorteada.
+                        `3` - Premiada.
+                    promotion_active:
+                      type: boolean
+                    promotion_type:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        `0` - Loteria Federal.
+                        `1` - Rifa.
+                    promotion_raffle_value:
+                      type: string
+                      description: Valor da rifa, como texto decimal.
+                    promotion_draw_number:
+                      type:
+                        - number
+                        - 'null'
+                      description: Número do cupom sorteado.
+                    promotion_date_start:
+                      type: string
+                      description: '`AAAA-MM-DD HH:MM:SS`.'
+                    promotion_date_end:
+                      type: string
+                      description: '`AAAA-MM-DD HH:MM:SS`.'
+                    promotion_date_draw:
+                      type: string
+                      description: '`AAAA-MM-DD HH:MM:SS`.'
+                    promotion_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    promotion_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - promotion_pk: 4
+                promotion_name: Sorteio de Aniversário
+                promotion_rule: Um cupom a cada fatura paga até o vencimento.
+                promotion_desc: Promoção válida para clientes com contrato ativo.
+                promotion_prize: Uma TV de 50 polegadas
+                promotion_status: 1
+                promotion_active: true
+                promotion_type: 0
+                promotion_raffle_value: '0.00'
+                promotion_draw_number: 0
+                promotion_date_start: '2026-01-01 00:00:00'
+                promotion_date_end: '2026-05-31 23:59:59'
+                promotion_date_draw: '2026-06-10 20:00:00'
+                promotion_date_cad: '2026-01-02 09:12:40'
+                promotion_date_edt: '2026-01-02 09:12:40'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: promotion_date_draw
+                msg: Invalid DateTime
+            code: 4
+    default:
+      description: Datas fora de ordem
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Internal Failure
+            errors:
+              - id: promotion_date_draw
+                msg: End date must be smaller than draw date.

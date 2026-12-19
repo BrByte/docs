@@ -1,0 +1,146 @@
+post:
+  tags:
+    - Usuários da Forma de Pagamento
+  operationId: invoiceCtlBankUserList
+  summary: Listar as permissões de operadores nas formas de pagamento
+  description: |
+    Lista as permissões dos operadores nas formas de pagamento, com o nome e a situação de cada operador e os dados principais da forma de pagamento.
+    Inclui permissões suspensas e permissões em formas de pagamento inativas ou excluídas; filtre por `bank_user_active` ou `bank_account_active` se precisar.
+    A lista não é restrita pelas filiais do operador que consulta.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bank_user/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"bank_account_pk","oper":5,"value":46}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: user_username
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de permissões que atendem ao filtro, sem considerar `start` e `limit`.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    bank_user_pk:
+                      type: number
+                      description: Chave da permissão.
+                    bank_user_method:
+                      type: number
+                      description: Sem uso; sempre `0`.
+                    bank_user_active:
+                      type: boolean
+                    bank_user_flow_in:
+                      type: boolean
+                    bank_user_flow_out:
+                      type: boolean
+                    bank_user_flow_retroactive:
+                      type: boolean
+                    bank_user_invoice_launch:
+                      type: boolean
+                    bank_user_invoice_method:
+                      type: number
+                    bank_user_invoice_discount:
+                      type: boolean
+                    bank_user_invoice_retroactive:
+                      type: boolean
+                    bank_account_pk:
+                      type: number
+                      description: Forma de pagamento.
+                    user_pk:
+                      type: number
+                      description: Operador.
+                    bank_account_code:
+                      type: string
+                      description: Código da instituição da forma de pagamento.
+                    bank_account_identification:
+                      type: string
+                      description: Nome da forma de pagamento.
+                    bank_account_active:
+                      type: number
+                      description: '`1` forma de pagamento ativa, `0` inativa.'
+                    bank_manual_pay:
+                      type: boolean
+                      description: Se a forma de pagamento aceita baixa manual; sem isso a permissão de baixa não tem efeito.
+                    bank_add_cashflow:
+                      type: number
+                      description: Lançamento no caixa dos pagamentos recebidos, como no cadastro da forma de pagamento.
+                    bank_account_gateway:
+                      type: boolean
+                      description: Se a forma de pagamento é um gateway.
+                    user_username:
+                      type: string
+                      description: Login do operador.
+                    user_active:
+                      type: boolean
+                      description: Se o operador está ativo.
+                    role_pk:
+                      type: number
+                      description: Perfil de acesso do operador.
+          example:
+            success: true
+            total: 1
+            results:
+              - bank_user_pk: 12
+                bank_user_method: 0
+                bank_user_active: true
+                bank_user_flow_in: true
+                bank_user_flow_out: false
+                bank_user_flow_retroactive: false
+                bank_user_invoice_launch: true
+                bank_user_invoice_method: 138
+                bank_user_invoice_discount: false
+                bank_user_invoice_retroactive: false
+                bank_account_pk: 46
+                user_pk: 7
+                bank_account_code: '0'
+                bank_account_identification: Caixa da loja
+                bank_account_active: 1
+                bank_manual_pay: true
+                bank_add_cashflow: 1
+                bank_account_gateway: false
+                user_username: atendente.loja
+                user_active: true
+                role_pk: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

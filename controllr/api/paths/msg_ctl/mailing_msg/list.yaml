@@ -1,0 +1,229 @@
+post:
+  tags:
+    - E-mail Marketing - Mensagens
+  operationId: msgCtlMailingMsgList
+  summary: Listar mensagens de e-mail
+  description: |
+    Lista as mensagens de e-mail, cada uma com o destinatário, o assunto e o corpo já preenchidos para o cliente, a situação do envio e os nomes da conta e da campanha.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+    No filtro, os identificadores da conta e da campanha precisam do prefixo da mensagem: `mailing_msg.api_pk` e `mailing_msg.bulk_pk`; sem o prefixo a consulta falha por ambiguidade.
+    Os demais campos, como `msg_status`, `msg_to_ref` e `msg_date_add`, vão sem prefixo.
+    `msg_info` traz a resposta do servidor de e-mail no último envio, como o motivo de uma falha, ou `Expired` para a mensagem cancelada por vencer a validade da campanha.
+    Um filtro que não pode ser interpretado responde 400.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/mailing_msg/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"mailing_msg.bulk_pk","oper":1,"value":2},{"field":"AND"},{"field":"msg_status","oper":1,"value":3}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: msg_date_add
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de mensagens que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    msg_pk:
+                      type: number
+                      description: Identificador da mensagem.
+                    msg_date_add:
+                      type: string
+                      description: Criação, `AAAA-MM-DD HH:MM:SS`; a validade da campanha conta a partir dela.
+                    msg_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                    msg_date_proc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último processamento pelo envio (enviada, falhou ou cancelada), `AAAA-MM-DD HH:MM:SS`.
+                    msg_type:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        `0` - texto simples.
+                        `1` - HTML.
+                    msg_status:
+                      type: number
+                      enum: [0, 1, 2, 3, 4, 5]
+                      description: |
+                        Situação.
+                        `0` - Nenhuma: fora da fila de envio.
+                        `1` - Pendente: aguardando envio.
+                        `2` - Enviada.
+                        `3` - Falhou.
+                        `4` - Lida.
+                        `5` - Cancelada.
+                    msg_prio:
+                      type: number
+                    msg_expire:
+                      type: number
+                      description: Validade em minutos copiada da campanha quando a mensagem foi gerada.
+                    msg_code:
+                      type:
+                        - number
+                        - 'null'
+                      description: Código informado pela rotina que gerou a mensagem.
+                    msg_from_ref:
+                      type:
+                        - string
+                        - 'null'
+                    msg_from_name:
+                      type:
+                        - string
+                        - 'null'
+                    msg_to_ref:
+                      type: string
+                      description: Endereço de e-mail do destinatário.
+                    msg_to_name:
+                      type: string
+                      description: Nome do destinatário.
+                    msg_subject:
+                      type:
+                        - string
+                        - 'null'
+                      description: Assunto, com as variáveis já trocadas.
+                    msg_body:
+                      type:
+                        - string
+                        - 'null'
+                      description: Corpo, com as variáveis já trocadas.
+                    msg_info:
+                      type:
+                        - string
+                        - 'null'
+                      description: Resposta do servidor de e-mail no último envio, ou o motivo do cancelamento.
+                    api_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Conta de envio de e-mail.
+                    bulk_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Campanha.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Cliente destinatário, quando a mensagem foi gerada para um cliente.
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                    cpe_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Autenticação (login) relacionada.
+                    carnet_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Carnê enviado.
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fatura enviada.
+                    tax_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Nota fiscal enviada.
+                    api_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome da conta de envio.
+                    bulk_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome da campanha.
+          example:
+            success: true
+            total: 1
+            results:
+              - msg_pk: 52811
+                msg_date_add: '2026-03-16 07:00:02'
+                msg_date_edt: null
+                msg_date_proc: '2026-03-16 08:00:14'
+                msg_type: 1
+                msg_status: 2
+                msg_prio: 0
+                msg_expire: 1440
+                msg_code: 0
+                msg_from_ref: null
+                msg_from_name: null
+                msg_to_ref: cliente@example.com
+                msg_to_name: Cliente Exemplo
+                msg_subject: Envio automático de boleto
+                msg_body: '<div>Olá Cliente Exemplo, segue o boleto da sua fatura.</div>'
+                msg_info: '250 Ok'
+                api_pk: 1
+                bulk_pk: 2
+                client_pk: 5
+                contract_pk: 10
+                cpe_pk: null
+                carnet_pk: null
+                invoice_pk: 4410
+                tax_pk: null
+                api_name: smtp-mailing
+                bulk_name: Envio de Cobranças
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: where
+                msg: Malformed filter
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

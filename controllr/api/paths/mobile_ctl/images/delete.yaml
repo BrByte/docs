@@ -1,0 +1,61 @@
+post:
+  tags:
+    - Aplicativo Mobile
+  operationId: mobileCtlImagesDelete
+  summary: Excluir imagem do aplicativo
+  description: |
+    Remove uma das três imagens de identidade visual do aplicativo do cliente: o logotipo, a tela de abertura ou o fundo.
+    Responde `success: true` também quando a imagem já não existia.
+    Um `image_type` fora de 0, 1 e 2 responde 400 com o erro `Delete fail` em `file_path`.
+
+    **Acesso:** área administrativa; permissão `mobile_ctl/images/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            image_type:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Imagem a remover.
+                `0` - logotipo.
+                `1` - tela de abertura (splash).
+                `2` - fundo.
+              example: 1
+          required:
+            - image_type
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: file_path
+                msg: Delete fail
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

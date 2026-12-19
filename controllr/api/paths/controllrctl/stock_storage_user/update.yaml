@@ -1,0 +1,105 @@
+post:
+  tags:
+    - Usuário do Depósito
+  summary: Alterar vínculo de operador ao depósito
+  description: |
+    Altera as permissões de um vínculo entre operador e depósito, ativa ou desativa o vínculo, ou troca o operador ou o depósito dele.
+    Só os campos enviados mudam; envie ao menos um além de `storage_user_pk`, porque só com ele a resposta é HTTP 400 com `code` 3.
+    `user_pk` ou `storage_pk` com valor negativo são ignorados; um operador ou depósito inexistente responde HTTP 400 com `code` 3, e um par operador e depósito que já tem vínculo responde HTTP 200 com `success` falso e `code` 3.
+    As novas permissões valem a partir da próxima movimentação.
+    Devolve o vínculo alterado em `results[0]`; quando `storage_user_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_storage_user/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            storage_user_pk:
+              type: number
+              description: Vínculo a alterar.
+              example: 9
+            user_pk:
+              type: number
+              description: Novo operador do vínculo.
+              example: 12
+            storage_pk:
+              type: number
+              description: Novo depósito do vínculo.
+              example: 4
+            storage_user_active:
+              type: boolean
+              description: Se o vínculo está ativo; um vínculo inativo não libera nada.
+              example: true
+            storage_user_in:
+              type: boolean
+              description: Permite lançar entradas no depósito.
+              example: true
+            storage_user_withdraw:
+              type: boolean
+              description: Permite lançar retiradas no depósito.
+              example: true
+            storage_user_sale:
+              type: boolean
+              description: Permite incluir itens de venda com produtos do depósito.
+              example: true
+            storage_user_negative:
+              type: boolean
+              description: Permite uma retirada que deixa o saldo do produto no depósito negativo.
+              example: false
+            storage_user_retroactive:
+              type: boolean
+              description: Permite lançar movimentações com data anterior a hoje.
+              example: true
+          required:
+            - storage_user_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando o vínculo foi alterado, 0 quando `storage_user_pk` não existe.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: O vínculo, com os mesmos campos da resposta de `/controllrctl/stock_storage_user/create`.
+          example:
+            success: true
+            total: 1
+            results:
+              - storage_user_pk: 9
+                storage_user_active: true
+                storage_user_in: true
+                storage_user_withdraw: true
+                storage_user_sale: true
+                storage_user_negative: false
+                storage_user_retroactive: true
+                storage_pk: 4
+                user_pk: 12
+    '400':
+      description: Parâmetros inválidos, ou operador ou depósito inexistente
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: storage_user_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

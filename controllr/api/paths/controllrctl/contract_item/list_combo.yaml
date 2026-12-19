@@ -1,0 +1,111 @@
+post:
+  tags:
+    - Itens do Contrato
+  summary: Listar itens de contrato para seleção
+  description: |
+    Lista os itens de contrato não excluídos de forma resumida, para preencher campos de seleção.
+    Filtre com [where](#where) sobre os campos da resposta, por exemplo pelo contrato, e pagine com `start` e `limit`.
+    Devolve só o identificador, o tipo, a situação, a sincronização, a descrição, o item relacionado e o contrato de cada item.
+    Um `where` inválido é ignorado e a lista vem sem esse filtro.
+
+    **Acesso:** área administrativa; permissão `controllrctl/contract_item/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"contract_pk","oper":5,"value":49}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: contract_item_description
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de itens que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contract_item_pk:
+                      type: number
+                    contract_item_type:
+                      type: number
+                      description: |
+                        Tipo do item.
+                        `2` - Cobrança.
+                        `3` - Desconto.
+                        `4` - Integração.
+                        `5` - Equipamento.
+                    contract_item_status:
+                      type: number
+                      description: '`1` ativo, `0` desativado.'
+                    contract_item_state:
+                      type: number
+                      description: Sincronização com o serviço integrado; veja `/controllrctl/contract_item/list`.
+                    contract_item_description:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_ref_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Item relacionado, quando houver.
+                    contract_pk:
+                      type: number
+          example:
+            success: true
+            total: 2
+            results:
+              - contract_item_pk: 46
+                contract_item_type: 2
+                contract_item_status: 1
+                contract_item_state: 2
+                contract_item_description: Taxa de instalação
+                contract_item_ref_pk: null
+                contract_pk: 49
+              - contract_item_pk: 50
+                contract_item_type: 4
+                contract_item_status: 1
+                contract_item_state: 2
+                contract_item_description: TV por assinatura
+                contract_item_ref_pk: null
+                contract_pk: 49
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

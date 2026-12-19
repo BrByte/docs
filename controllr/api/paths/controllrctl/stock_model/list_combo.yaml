@@ -1,0 +1,107 @@
+post:
+  tags:
+    - Modelos
+  summary: Listar modelos de equipamento para seleção
+  description: |
+    Lista de forma resumida os modelos de equipamento do estoque, com o nome do fabricante, para preencher campos de seleção.
+    Todos os modelos entram: o modelo não tem situação de ativo nem exclusão lógica.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+    Um `where` inválido é ignorado e a lista vem sem esse filtro.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_model/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"model_name","oper":10,"value":"%Roteador%"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: model_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de modelos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    model_pk:
+                      type: number
+                      description: Identificador do modelo.
+                    model_name:
+                      type:
+                        - string
+                        - 'null'
+                    model_amount:
+                      type: string
+                      description: Valor de referência, número decimal em texto.
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Categoria de estoque.
+                    suppliers_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fornecedor.
+                    vendor_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fabricante.
+                    vendor_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do fabricante.
+          example:
+            success: true
+            total: 1
+            results:
+              - model_pk: 14
+                model_name: Roteador Wi-Fi AC1200
+                model_amount: '180.00'
+                category_pk: 3
+                suppliers_pk: 7
+                vendor_pk: 2
+                vendor_name: Fabricante Exemplo
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

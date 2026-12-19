@@ -1,0 +1,140 @@
+post:
+  tags:
+    - Suporte Técnico
+  operationId: supportCtlTicketUpdate
+  summary: Atualizar ticket
+  description: |
+    Altera dados de um ticket; o que pode ser alterado depende da área.
+
+    Na área administrativa grava os campos enviados e mantém os ausentes.
+    A alteração é direta: não gera operação na linha do tempo, não muda a data da última movimentação e não confere a existência do operador em `staff_pk`.
+    Para mudar prioridade ou contrato deixando registro na linha do tempo, use `/support_ctl/ticket/change_priority` e `/support_ctl/ticket/change_contract`; a situação só muda por `/support_ctl/ticket/change_status`.
+    `ticket_done` marca o ticket como concluído, o que o tira do contador de tickets em aberto; a situação não muda com isso.
+    `ticket_deleted` verdadeiro exclui o ticket e as operações dele; falso é ignorado, então para restaurar use `/support_ctl/ticket/delete`.
+    `contract_pk` e `staff_pk` só são gravados quando maiores que 0, então não há como desvincular por aqui; o contrato não é conferido contra o cliente do ticket.
+    Sem nenhum campo além de `ticket_pk`, responde 400 com `Nothing to update`.
+    Devolve em `results[0]` o `ticket_pk`, o `ticket_protocol`, o `client_pk` e o `contract_pk`.
+    Um ticket inexistente, ou fora do alcance de um operador restrito, não é alterado e a resposta vem com `total` 0 e `results` vazio.
+    Um operador restrito só altera tickets que abriu ou nos quais tem alguma operação; a restrição por escritório não se aplica a esta ação.
+
+    Na área do cliente marca o ticket como lido pelo cliente; só `ticket_pk` é lido e os demais campos são ignorados.
+    Devolve `ticket_pk`, `ticket_protocol` e `client_pk` quando o ticket passou a lido.
+    Quando o ticket já estava lido, não existe ou não é do cliente, a resposta vem com `total` 0 e `results` vazio.
+
+    **Acesso:** área administrativa e área do cliente; permissão `support_ctl/ticket/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            ticket_pk:
+              type: number
+              description: Identificador do ticket.
+              example: 107
+            contract_pk:
+              type: number
+              description: Novo contrato do ticket. Só na área administrativa; 0 é ignorado.
+              example: 58
+            staff_pk:
+              type: number
+              description: Operador responsável pelo ticket. Só na área administrativa; 0 é ignorado.
+              example: 4
+            ticket_priority:
+              type: number
+              minimum: 0
+              maximum: 10
+              description: Prioridade, de 0 a 10. Só na área administrativa.
+              example: 5
+            ticket_sla:
+              type: number
+              minimum: 0
+              description: Prazo de atendimento em minutos; 0 é sem prazo. Só na área administrativa.
+              example: 2880
+            ticket_title:
+              type: string
+              maxLength: 255
+              description: Título. Só na área administrativa.
+              example: Sem conexão
+            ticket_desc:
+              type: string
+              maxLength: 2048
+              description: Descrição. Só na área administrativa.
+              example: A conexão caiu ontem à noite e não voltou.
+            ticket_obs:
+              type: string
+              maxLength: 2048
+              description: Observação interna, que o cliente não vê. Só na área administrativa.
+              example: Já foi feita a reinicialização remota do equipamento.
+            ticket_done:
+              type: boolean
+              description: |
+                Só na área administrativa.
+                Verdadeiro marca o ticket como concluído; falso desfaz a marcação.
+                Aceita `true`/`false`, `1`/`0` ou `on`/`off`.
+              example: true
+            ticket_deleted:
+              type: boolean
+              description: |
+                Só na área administrativa.
+                Verdadeiro exclui o ticket e as operações dele; falso é ignorado.
+              example: false
+          required:
+            - ticket_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando o ticket foi alterado, 0 quando nada foi alterado.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    ticket_pk:
+                      type: number
+                    ticket_protocol:
+                      type: string
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área administrativa.
+          example:
+            success: true
+            total: 1
+            results:
+              - client_pk: 48
+                contract_pk: 58
+                ticket_pk: 107
+                ticket_protocol: '202603100000001'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: ticket_pk
+                msg: Nothing to update
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

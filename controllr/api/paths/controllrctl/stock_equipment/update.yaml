@@ -1,0 +1,194 @@
+post:
+  tags:
+    - Equipamentos
+  summary: Alterar equipamento
+  description: |
+    Altera o cadastro de um equipamento.
+    `equipment_name` e `equipment_state` são sempre obrigatórios: envie os valores atuais quando não quiser mudá-los.
+    `category_pk`, `model_pk`, `suppliers_pk` e `offices_pk` são sempre regravados: o campo que não for enviado fica vazio, então envie os valores atuais para mantê-los.
+    Os demais campos só mudam quando enviados, e a data da última alteração é sempre atualizada.
+    Um equipamento em comodato num contrato, ou ligado a uma CPE, não pode voltar para a situação Em estoque: a resposta é HTTP 200 com `success` falso, `code` 3 e o motivo em `errors`, como `Lend|120|Assigned` em `equipment_state`; desvincule antes com `/controllrctl/stock_equipment/unlink`.
+    O MAC segue as regras de `/controllrctl/stock_equipment/create`, e `equipment_gen_nf` também não deve ser enviado.
+    Devolve o equipamento alterado em `results[0]`; quando `equipment_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_equipment/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            equipment_pk:
+              type: number
+              description: Equipamento a alterar.
+              example: 310
+            equipment_name:
+              type: string
+              minLength: 3
+              maxLength: 150
+              description: Nome do equipamento.
+              example: ONU Huawei EG8145V5
+            equipment_state:
+              type: number
+              enum: [0, 1, 2, 3, 4, 5]
+              description: |
+                Situação.
+                `0` - Em estoque.
+                `1` - Instalado.
+                `2` - Roubado.
+                `3` - Danificado.
+                `4` - Recuperar.
+                `5` - Outro.
+              example: 3
+            equipment_mac:
+              type: string
+              description: MAC no formato `AA:BB:CC:DD:EE:FF`; único entre os equipamentos não excluídos.
+              example: 'E0:CC:7A:00:00:01'
+            equipment_sn:
+              type: string
+              maxLength: 32
+              description: Número de série.
+              example: '4857544300000001'
+            equipment_number:
+              type: string
+              maxLength: 32
+              description: Número de patrimônio.
+              example: PAT-0001
+            equipment_batch:
+              type: string
+              maxLength: 32
+              description: Lote.
+              example: L2026-03
+            equipment_nf:
+              type: string
+              maxLength: 32
+              description: Número da nota fiscal de compra.
+              example: '1204'
+            equipment_nf_serie:
+              type: string
+              maxLength: 32
+              description: Série da nota fiscal de compra.
+              example: '1'
+            equipment_buy_amount:
+              type: number
+              minimum: 0
+              description: Valor de compra.
+              example: 189.9
+            equipment_rent_amount:
+              type: number
+              minimum: 0
+              description: Valor de aluguel cobrado no contrato.
+              example: 10
+            equipment_observation:
+              type: string
+              maxLength: 250
+              description: Observação.
+              example: Porta LAN 1 queimada
+            equipment_date_buy:
+              type: string
+              description: Data da compra, `AAAA-MM-DD`.
+              example: '2026-03-02'
+            category_pk:
+              type: number
+              description: Categoria de estoque; omitida, o equipamento fica sem categoria.
+              example: 1
+            model_pk:
+              type: number
+              description: Modelo; omitido, o equipamento fica sem modelo.
+              example: 4
+            suppliers_pk:
+              type: number
+              description: Fornecedor; omitido, o equipamento fica sem fornecedor.
+              example: 2
+            offices_pk:
+              type: number
+              description: Escritório; omitido, o equipamento fica sem escritório e aparece para todos os operadores.
+              example: 1
+            equipment_client_show:
+              type: boolean
+              description: Se o equipamento aparece para o cliente na área do cliente.
+              example: false
+            equipment_gen_nf:
+              type: boolean
+              description: Não envie; qualquer valor faz a gravação falhar.
+          required:
+            - equipment_pk
+            - equipment_name
+            - equipment_state
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando o equipamento foi alterado, 0 quando `equipment_pk` não existe.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: O equipamento, com os mesmos campos da resposta de `/controllrctl/stock_equipment/create`.
+          example:
+            success: true
+            total: 1
+            results:
+              - equipment_pk: 310
+                equipment_name: ONU Huawei EG8145V5
+                equipment_mac: 'E0:CC:7A:00:00:01'
+                equipment_sn: '4857544300000001'
+                equipment_number: PAT-0001
+                equipment_batch: L2026-03
+                equipment_nf: '1204'
+                equipment_nf_serie: '1'
+                equipment_status: 0
+                equipment_state: 3
+                equipment_bydiscover: 0
+                equipment_buy_amount: '189.90'
+                equipment_rent_amount: '10.00'
+                equipment_observation: Porta LAN 1 queimada
+                equipment_date_buy: '2026-03-02 00:00:00'
+                equipment_date_install: null
+                equipment_date_add: '2026-03-10 09:15:00'
+                equipment_date_edt: '2026-03-12 16:40:00'
+                equipment_date_last: '2026-03-10 09:15:00'
+                equipment_date_del: null
+                equipment_gen_nf: 0
+                equipment_client_show: false
+                equipment_deleted: false
+                plan_pk: null
+                category_pk: 1
+                model_pk: 4
+                suppliers_pk: 2
+                contract_pk: null
+                last_contract_pk: null
+                cpe_pk: null
+                offices_pk: 1
+    '400':
+      description: Parâmetros inválidos, ou vínculo inexistente
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: equipment_state
+                msg: Required Field
+            code: 4
+    default:
+      description: Equipamento em comodato ou ligado a uma CPE, ou MAC repetido
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Internal Failure
+            errors:
+              - id: equipment_state
+                msg: Lend|120|Assigned

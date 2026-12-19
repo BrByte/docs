@@ -1,0 +1,103 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxGenerate
+  summary: Transmitir notas fiscais ou consultar a situação delas
+  description: |
+    Pede ao serviço de notas que transmita as notas fiscais à autoridade fiscal ou ao emissor, ou que consulte a situação delas lá.
+    Vale para emissores que transmitem por API (NF-e, NFCom, NFS-e Nacional, NFS-e de São Paulo e de Viamão, Focus NFS-e, Diginota API e Nubefact); notas de emissores por arquivo não devem ser enviadas aqui.
+    O que é pedido depende da situação de cada nota:
+    - Nota ainda não enviada (`0`) ou com falha na criação (`3`): passa para `1` (criação aguardando) e o serviço envia a nota para autorização, logo depois e fora desta chamada. É assim que se reenvia uma nota corrigida por `/invoice_ctl/tax/update` e que se envia a NFCom substituta, que nasce sem envio.
+    - Qualquer outra situação: passa para `10` (consulta aguardando) e o serviço consulta a nota na autoridade fiscal ou no emissor, atualizando a situação, o protocolo, a chave e os links.
+    Os erros do último envio são apagados.
+    O resultado aparece em seguida em `/invoice_ctl/tax/list`.
+
+    Uma nota alterada há menos de 5 minutos, inclusive uma nota recém-emitida, recém-corrigida ou recém-devolvida pelo serviço, é ignorada sem erro e não aparece em `results`; espere e chame de novo.
+    Uma nota que o serviço está processando agora é recusada com o erro `This tax [N] is busy`, e nada é alterado.
+    Uma nota que já entrou em uma remessa é recusada com o erro `Remittance already generated`, e nenhuma nota da lista é alterada; a nota substituída é recusada com `Already replaced`.
+    Devolve em `results` as notas alteradas, com todos os campos, como em `/invoice_ctl/tax/list` (sem os dados do emissor, da remessa e da fatura).
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax/generate`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tax_pk:
+              type: string
+              description: Notas a transmitir ou consultar, como em `/invoice_ctl/tax/list`; um PK ou vários separados por vírgula, sem espaços.
+              example: 27841,27842
+          required:
+            - tax_pk
+  responses:
+    '200':
+      description: |
+        OK.
+        Nota em remessa ou substituída responde `success: false` com `code: 3` e o erro em `errors`.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de notas alteradas.
+              results:
+                type: array
+                description: As notas alteradas, com todos os campos; os principais estão abaixo.
+                items:
+                  type: object
+                  properties:
+                    tax_pk:
+                      type: number
+                    tax_number:
+                      type:
+                        - number
+                        - 'null'
+                    tax_model:
+                      type: number
+                    tax_status:
+                      type: number
+                      description: '`1` quando a nota será enviada para autorização; `10` quando será consultada.'
+                    tax_error:
+                      type: string
+                      description: Sempre vazio.
+                    tax_date_update:
+                      type: string
+                    tax_issuer_pk:
+                      type: number
+                    invoice_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - tax_pk: 27841
+                tax_number: 1042
+                tax_model: 62
+                tax_status: 1
+                tax_error: ''
+                tax_date_update: '2026-03-01 09:15:00'
+                tax_issuer_pk: 3
+                invoice_pk: 1201
+    '400':
+      description: Parâmetro ausente ou inválido, ou nota em processamento.
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tax_pk
+                msg: This tax [27841] is busy
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

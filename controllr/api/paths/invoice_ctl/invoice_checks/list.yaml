@@ -1,0 +1,147 @@
+post:
+  tags:
+    - Cheques
+  operationId: invoiceCtlInvoiceChecksList
+  summary: Listar cheques
+  description: |
+    Lista os cheques cadastrados, emitidos e recebidos.
+    Cada cheque traz o código CMC7 e os dados bancários extraídos dele, o valor, a descrição, as datas de emissão e de compensação, o tipo e a situação.
+    Filtre com [where](#where) sobre qualquer campo da resposta e pagine com `start` e `limit`.
+    Um filtro com JSON malformado é ignorado e a lista vem sem filtro.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice_checks/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"invoice_checks_status","oper":7,"value":false},{"field":"AND"},{"field":"invoice_checks_date_credit","oper":3,"value":"2026-12-31"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: invoice_checks_date_credit
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de cheques que atendem ao filtro, sem considerar `start` e `limit`.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    invoice_checks_pk:
+                      type: number
+                      description: Identificador do cheque.
+                    invoice_checks_cmc7:
+                      type: string
+                      description: Código CMC7 do cheque, de até 30 caracteres.
+                    invoice_checks_amount:
+                      type: string
+                      description: Valor do cheque, como texto decimal.
+                    invoice_checks_descr:
+                      type: string
+                      description: Descrição.
+                    invoice_checks_date_issue:
+                      type: string
+                      description: Data de emissão, `AAAA-MM-DD`.
+                    invoice_checks_date_credit:
+                      type: string
+                      description: Data de compensação (crédito), `AAAA-MM-DD`.
+                    invoice_checks_paid:
+                      type: boolean
+                      description: Marca de pago; a API não altera este campo.
+                    invoice_checks_deleted:
+                      type: boolean
+                      description: Marca de excluído; a API não altera este campo, a exclusão remove o cheque.
+                    invoice_checks_status:
+                      type: boolean
+                      description: '`true` compensado, `false` pendente.'
+                    invoice_checks_issued:
+                      type: boolean
+                      description: '`true` cheque emitido pelo provedor, `false` cheque recebido.'
+                    invoice_checks_bank_cod:
+                      type: string
+                      description: Código do banco, os 3 primeiros caracteres do CMC7.
+                    invoice_checks_ag:
+                      type: string
+                      description: Agência, caracteres 4 a 7 do CMC7.
+                    invoice_checks_dgt2:
+                      type: string
+                      description: Dígito verificador do primeiro bloco, caractere 8 do CMC7.
+                    invoice_checks_comp:
+                      type: string
+                      description: Código de compensação, caracteres 9 a 11 do CMC7.
+                    invoice_checks_nro_ch:
+                      type: string
+                      description: Número do cheque, caracteres 12 a 17 do CMC7.
+                    invoice_checks_item:
+                      type: string
+                      description: Tipificação, caractere 18 do CMC7.
+                    invoice_checks_dgt1:
+                      type: string
+                      description: Dígito verificador do segundo bloco, caractere 19 do CMC7.
+                    invoice_checks_nro_cc:
+                      type: string
+                      description: Número da conta, caracteres 20 a 29 do CMC7.
+                    invoice_checks_dgt3:
+                      type: string
+                      description: Dígito verificador do terceiro bloco, caractere 30 do CMC7.
+          example:
+            success: true
+            total: 1
+            results:
+              - invoice_checks_pk: 18
+                invoice_checks_cmc7: '237000110000000012000000000013'
+                invoice_checks_amount: '350.000000'
+                invoice_checks_descr: Mensalidade de novembro
+                invoice_checks_date_issue: '2026-11-05'
+                invoice_checks_date_credit: '2026-11-20'
+                invoice_checks_paid: false
+                invoice_checks_deleted: false
+                invoice_checks_status: false
+                invoice_checks_issued: false
+                invoice_checks_bank_cod: '237'
+                invoice_checks_ag: '0001'
+                invoice_checks_dgt2: '1'
+                invoice_checks_comp: '000'
+                invoice_checks_nro_ch: '000001'
+                invoice_checks_item: '2'
+                invoice_checks_dgt1: '0'
+                invoice_checks_nro_cc: '0000000000'
+                invoice_checks_dgt3: '1'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

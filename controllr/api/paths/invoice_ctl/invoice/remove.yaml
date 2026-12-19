@@ -1,0 +1,94 @@
+post:
+  tags:
+    - Cobranças
+  operationId: invoiceCtlInvoiceRemove
+  summary: Excluir faturas
+  description: |
+    Exclui uma ou mais faturas em aberto.
+    A fatura não é apagada: fica marcada como excluída, sai das listas que filtram excluídas e pode ser recuperada com `/invoice_ctl/invoice/recover`.
+
+    Ao excluir:
+    o registro da fatura na instituição é cancelado: uma fatura já enviada a uma instituição com integração por API entra na fila de cancelamento, e as operações de pagamento da fatura são canceladas;
+    custos e ordens de serviço do suporte e vendas do estoque cobrados na fatura deixam de apontar para ela e voltam a ficar pendentes de cobrança;
+    a situação do contrato é reavaliada, o que pode desbloquear um contrato que estava bloqueado por essa fatura.
+
+    Uma fatura paga não pode ser excluída (`Invoice|Was Paid|<número>`), nem uma fatura com nota fiscal emitida e não excluída (`Tax Processed`); uma fatura inexistente responde `Invoice|Not Found|<número>`.
+    A operação é tudo ou nada: com qualquer um desses erros nenhuma fatura da lista é excluída.
+    Uma fatura que já estava excluída é aceita sem mudança.
+    Devolve uma linha por fatura, com `return_value` 1.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice/remove`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_pk:
+              type: string
+              minLength: 1
+              description: Faturas a excluir, números separados por vírgula, sem espaços.
+              example: 2678,2676,2675
+          required:
+            - invoice_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de faturas processadas.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    return_value:
+                      type: string
+                      description: '`1` - fatura excluída ou que já estava excluída.'
+                    invoice_pk:
+                      type: string
+                      description: Número da fatura.
+          example:
+            success: true
+            total: 3
+            results:
+              - return_value: '1'
+                invoice_pk: '2678'
+              - return_value: '1'
+                invoice_pk: '2676'
+              - return_value: '1'
+                invoice_pk: '2675'
+    '400':
+      description: Parâmetros inválidos, ou uma das faturas não pode ser excluída
+      content:
+        application/json:
+          examples:
+            parametro:
+              summary: Lista inválida
+              value:
+                success: false
+                errors:
+                  - id: invoice_pk
+                    msg: Invalid|4
+                code: 4
+            paga:
+              summary: Fatura paga
+              value:
+                success: false
+                code: 3
+                message: Invoice|Was Paid|2676
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

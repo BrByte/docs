@@ -1,0 +1,272 @@
+post:
+  tags:
+    - Itens do Combo
+  operationId: controllrctlComboItemCreate
+  summary: Adicionar item ao combo
+  description: |
+    Adiciona um item a um combo de serviço: um serviço com o valor, o desconto e as opções que o item de contrato recebe quando o combo é aplicado.
+    `item_type` precisa ser o tipo do serviço de `plan_pk`; um tipo diferente, ou ausente, é recusado.
+    O item precisa respeitar os limites do serviço: o valor líquido (valor menos desconto mais acréscimos) entre o mínimo e o máximo do serviço, e não mais itens do mesmo serviço no combo do que o serviço permite.
+    Envie os valores positivos; num desconto (`item_type` 3) o valor é gravado negativo.
+    Num item de Internet o valor usado é o do plano, e `item_amount` é ignorado no valor líquido.
+    Uma recusa por tipo ou por limite do serviço responde HTTP 200 com `success` falso, o campo em `errors[0].id` e o motivo em `errors[0].msg`, como `Type Item Denied`, `Limit Min`, `Limit Max` ou `Contract Limit`.
+    Quando `plan_pk` não existe, nada é gravado e a resposta vem com `results` vazio e `total` 0.
+    Um `combo_pk` que não existe responde 400.
+    Devolve o item criado em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/combo_item/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            combo_pk:
+              type: number
+              description: Combo que recebe o item.
+              example: 3
+            plan_pk:
+              type: number
+              description: Serviço do item; um plano de Internet para item de Internet.
+              example: 12
+            item_type:
+              type: number
+              enum: [1, 2, 3, 4, 5, 14]
+              description: |
+                Tipo do item; precisa ser o tipo do serviço. Envie sempre: ausente, o item é recusado.
+                `1` - Internet.
+                `2` - Cobrança.
+                `3` - Desconto.
+                `4` - Integração.
+                `5` - Equipamento.
+                `14` - Prefixo.
+              example: 5
+            item_desc:
+              type: string
+              minLength: 3
+              maxLength: 128
+              description: Descrição que o item de contrato recebe.
+              example: Comodato de roteador wireless
+            item_tag:
+              type: string
+              maxLength: 32
+              description: Etiqueta que o item de contrato recebe; pode ser vazia.
+              example: ROTEADOR
+            item_aux:
+              type: string
+              minLength: 3
+              maxLength: 32
+              description: Campo livre; não é copiado para o contrato.
+              example: obs
+            item_status:
+              type: number
+              minimum: 0
+              description: |
+                Situação que o item de contrato recebe. Ausente vale `1`.
+                `1` - ativo.
+                `0` - inativo.
+              example: 1
+            item_state:
+              type: number
+              minimum: 0
+              description: Estado guardado no item do combo; não é copiado para o contrato. Ausente vale `1`.
+              example: 1
+            item_process:
+              type: number
+              minimum: 0
+              description: Guardado no item do combo; não é copiado para o contrato. Ausente vale `0`.
+              example: 0
+            item_amount:
+              type: number
+              minimum: 0
+              description: Valor do item, positivo.
+              example: 15
+            item_discount:
+              type: number
+              minimum: 0
+              description: Desconto sobre o valor.
+              example: 0
+            item_others:
+              type: number
+              minimum: 0
+              description: Acréscimos sobre o valor.
+              example: 0
+            item_gen_nf:
+              type: number
+              enum: [0, 21, 22, 51, 55, 62, 99]
+              description: |
+                Modelo fiscal do item.
+                `0` - nenhum.
+                `21` - NFSC (Internet).
+                `22` - NFST (telefonia).
+                `51` - NFSe (ISS).
+                `55` - NFe (produto).
+                `62` - NFCom (Internet).
+                `99` - Fatura (débito).
+              example: 21
+            item_free:
+              type: boolean
+              description: Item gratuito; ausente, falso.
+              example: false
+            item_client_show:
+              type: boolean
+              description: Se o cliente vê o item; ausente, verdadeiro.
+              example: true
+            item_enabled:
+              type: boolean
+              description: Se o item entra quando o combo é aplicado; ausente, verdadeiro.
+              example: true
+          required:
+            - combo_pk
+            - plan_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O item criado, com os campos de `/controllrctl/combo_item/list` exceto `plan_name` e `item_total`.
+                items:
+                  type: object
+                  properties:
+                    item_pk:
+                      type: number
+                      description: Identificador do item criado.
+                    combo_pk:
+                      type: number
+                    plan_pk:
+                      type: number
+                    item_type:
+                      type: number
+                    item_status:
+                      type: number
+                    item_state:
+                      type: number
+                    item_process:
+                      type: number
+                    item_amount:
+                      type: string
+                      description: Valor, como texto decimal; negativo nos descontos.
+                    item_discount:
+                      type: string
+                    item_others:
+                      type: string
+                    item_gen_nf:
+                      type: number
+                    item_desc:
+                      type:
+                        - string
+                        - 'null'
+                    item_name:
+                      type:
+                        - string
+                        - 'null'
+                    item_tag:
+                      type:
+                        - string
+                        - 'null'
+                    item_aux:
+                      type:
+                        - string
+                        - 'null'
+                    item_enabled:
+                      type: boolean
+                    item_free:
+                      type: boolean
+                    item_client_show:
+                      type: boolean
+                    item_date_cad:
+                      type: string
+                    item_date_edt:
+                      type: string
+              code:
+                type: number
+                description: Presente quando `success` é falso; `3` é uma recusa do banco de dados.
+              state:
+                type: string
+                description: Código SQLSTATE da recusa, como `20000` (regra de negócio) ou `23505` (registro duplicado).
+              message:
+                type: string
+                description: Motivo da recusa; `Internal Failure` quando o motivo está em `errors`.
+              errors:
+                type: array
+                description: Campos recusados, cada um com `id` e `msg`.
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    msg:
+                      type: string
+          examples:
+            criado:
+              summary: Item criado
+              value:
+                success: true
+                total: 1
+                results:
+                  - item_pk: 8
+                    combo_pk: 3
+                    plan_pk: 12
+                    item_type: 5
+                    item_status: 1
+                    item_state: 1
+                    item_process: 0
+                    item_amount: '15.00'
+                    item_discount: '0.00'
+                    item_others: '0.00'
+                    item_gen_nf: 21
+                    item_desc: Comodato de roteador wireless
+                    item_name: null
+                    item_tag: ROTEADOR
+                    item_aux: null
+                    item_enabled: true
+                    item_free: false
+                    item_client_show: true
+                    item_date_cad: '2026-01-15 10:23:10'
+                    item_date_edt: '2026-01-15 10:23:10'
+            recusado:
+              summary: Tipo diferente do serviço
+              value:
+                success: false
+                code: 3
+                state: '20000'
+                message: Internal Failure
+                errors:
+                  - id: plan_pk
+                    msg: Type Item Denied, 5->2, <NULL>
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          examples:
+            invalido:
+              summary: Parâmetro ausente
+              value:
+                success: false
+                errors:
+                  - id: plan_pk
+                    msg: Required Field
+                code: 4
+            combo:
+              summary: Combo inexistente
+              value:
+                success: false
+                code: 3
+                message: '23503'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

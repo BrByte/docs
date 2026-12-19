@@ -1,0 +1,93 @@
+get:
+  tags:
+    - Remessa Bancária
+  operationId: invoiceCtlRemittanceExport
+  summary: Gerar arquivo de remessa
+  description: |
+    Gera o arquivo de remessa CNAB de uma forma de pagamento por boleto e o devolve para download, para o provedor enviar ao banco.
+    Os parâmetros vêm no caminho, não no corpo: `GET /invoice_ctl/remittance/export/bank/{bank_pk}/type/{occurrence_type}/{especs_type}/{especs_pks}`.
+    Com `especs_type` igual a `oper`, os itens são operações de pagamento; com qualquer outro valor, como `ivc`, são faturas.
+    Entram no arquivo só as operações dessa forma de pagamento que já têm nosso número, ou as faturas que já têm nosso número.
+    Bancos aceitos: 001, 033, 047, 085, 104, 237, 341, 422, 637, 748 e 756.
+
+    A resposta não é JSON: é o arquivo, com HTTP 202, tipo `application/octet-stream` e o nome no cabeçalho `Content-disposition`.
+    Cada geração avança o número sequencial de remessa da forma de pagamento.
+    Com operações, o arquivo fica guardado e aparece em `/invoice_ctl/payment_rem/list`, e as operações ficam marcadas com a remessa gerada.
+    Com faturas e ocorrência `1`, as faturas passam a remessa gerada, exceto as que o banco já aceitou; o arquivo não fica guardado.
+
+    `bank_pk` ou `occurrence_type` ausentes ou menores que 1, lista vazia ou um item não numérico respondem 404 sem corpo.
+    Uma recusa da geração, como banco não aceito, ocorrência inválida ou nenhuma operação válida, responde em JSON com `success: false`, `code` 3 e o motivo em `message` ou em `errors`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/remittance/export`.
+  parameters:
+    - name: bank_pk
+      in: path
+      required: true
+      description: Forma de pagamento da remessa.
+      schema:
+        type: number
+        minimum: 1
+      example: 4
+    - name: occurrence_type
+      in: path
+      required: true
+      description: |
+        Ocorrência CNAB da remessa.
+        `1` - registro de boleto.
+        `2` - pedido de baixa.
+        `6` - alteração de vencimento.
+        `31` - alteração de dados, como o cancelamento de desconto.
+        Com operações de pagamento só esses quatro são aceitos.
+      schema:
+        type: number
+        enum:
+          - 1
+          - 2
+          - 6
+          - 31
+      example: 1
+    - name: especs_type
+      in: path
+      required: true
+      description: |
+        Origem dos itens.
+        `oper` - operações de pagamento.
+        `ivc` - faturas; qualquer valor diferente de `oper` também é tratado como faturas.
+      schema:
+        type: string
+        enum:
+          - ivc
+          - oper
+      example: oper
+    - name: especs_pks
+      in: path
+      required: true
+      description: Operações de pagamento ou faturas, conforme `especs_type`, separadas por vírgula.
+      schema:
+        type: string
+      example: 501,502
+  responses:
+    '202':
+      description: O arquivo de remessa CNAB.
+      content:
+        application/octet-stream:
+          schema:
+            type: string
+            format: binary
+    '200':
+      description: Geração recusada
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Bank Code|Invalid
+    '404':
+      description: Parâmetro ausente ou inválido, ou nenhuma linha gerada; sem corpo.
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

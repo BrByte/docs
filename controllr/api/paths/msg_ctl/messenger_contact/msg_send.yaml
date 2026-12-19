@@ -1,0 +1,268 @@
+post:
+  tags:
+    - Mensageria - Conversas
+  operationId: msgCtlMessengerContactMsgSend
+  summary: Enviar mensagem ao contato
+  description: |
+    Envia uma mensagem de texto do operador logado ao contato, pelo canal do contato.
+    A mensagem entra no ticket mais recente do contato, que precisa existir e não estar fechado.
+    Enviar uma mensagem não assume a conversa: para o atendimento automático deixar de responder, assuma-a com `/msg_ctl/messenger_contact/grab`.
+    No WhatsApp só é possível responder dentro de 24 horas da última mensagem do contato; fora dessa janela a mensagem é recusada.
+    A mensagem fica pendente e é enviada em seguida; a situação da entrega aparece depois em `/msg_ctl/messenger_contact/msg_list`.
+    Devolve a mensagem criada em `results[0]`, com os mesmos campos da mensagem em `/msg_ctl/messenger_contact/msg_list`, exceto os do operador, da campanha, do ticket e `msg_react_mine`.
+    Uma recusa responde `success: false` com o motivo em `errors[0].msg`:
+    `Messenger|Contact|Not Found` - o contato não existe.
+    `Messenger|Ticket|Closed` - o contato não tem ticket ou o mais recente está fechado.
+    `Messenger|Channel|Missing` - o contato não tem canal.
+    `Messenger|Message|Empty` - o texto só tem espaços.
+    `WhatsApp|Window|Closed` - a janela de 24 horas do WhatsApp está fechada.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_contact/msg_send`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            contact_pk:
+              type: number
+              minimum: 1
+              description: Contato que recebe a mensagem.
+              example: 41
+            msg_body:
+              type: string
+              minLength: 1
+              maxLength: 4096
+              description: Texto da mensagem.
+              example: Olá, já verificamos sua conexão. Pode testar novamente?
+          required:
+            - contact_pk
+            - msg_body
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    msg_pk:
+                      type: number
+                      description: Identificador da mensagem criada.
+                    msg_date_add:
+                      type: string
+                      description: '`AAAA-MM-DD HH:MM:SS`.'
+                    msg_type:
+                      type: number
+                      description: Sempre `0`, texto.
+                    msg_status:
+                      type: number
+                      description: Sempre `1`, pendente.
+                    msg_origin:
+                      type: number
+                      description: Sempre `2`, operador.
+                    msg_to_ref:
+                      type: string
+                      description: Endereço do contato no canal.
+                    msg_body:
+                      type: string
+                    api_pk:
+                      type: number
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que enviou.
+                    ticket_pk:
+                      type: number
+                      description: Ticket em que a mensagem entrou.
+                    contact_pk:
+                      type: number
+                    msg_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    msg_date_proc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quando a mensagem foi processada para envio, `AAAA-MM-DD HH:MM:SS`.
+                    msg_prio:
+                      type: number
+                      description: Prioridade na fila de envio.
+                    msg_code:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        `0` - texto.
+                        `1` - arquivo, em `msg_file`.
+                        `2` - localização.
+                    msg_expire:
+                      type: number
+                    msg_ref:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificador da mensagem no canal, como o do WhatsApp.
+                    msg_to_name:
+                      type:
+                        - string
+                        - 'null'
+                    msg_info:
+                      type:
+                        - string
+                        - 'null'
+                      description: Informação adicional do canal, como o motivo de uma falha de envio.
+                    msg_file:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do arquivo guardado.
+                    msg_reactions:
+                      type:
+                        - string
+                        - 'null'
+                      description: |
+                        Reações, no formato `{entrada1,entrada2}`, uma por pessoa.
+                        `c<ticket_pk>:<código>` é a reação do contato e `u<user_pk>:<código>` a de um operador.
+                        O emoji vem como os códigos Unicode em hexadecimal, unidos por `-`, como `1F44D` ou `2764-FE0F`.
+                    msg_ref_id:
+                      type:
+                        - string
+                        - 'null'
+                    msg_pos_lat:
+                      type:
+                        - string
+                        - 'null'
+                      description: Latitude, quando `msg_type` é 40.
+                    msg_pos_lng:
+                      type:
+                        - string
+                        - 'null'
+                    msg_pos_accuracy:
+                      type:
+                        - string
+                        - 'null'
+                    msg_pos_dir:
+                      type:
+                        - string
+                        - 'null'
+                    msg_pos_alt:
+                      type:
+                        - string
+                        - 'null'
+                    msg_pos_spd:
+                      type:
+                        - string
+                        - 'null'
+                    bulk_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Campanha, quando a mensagem veio de uma.
+                    op_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operação do ticket ligada à mensagem.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Cliente identificado pelo número; nulo quando não foi possível identificar um único cliente.
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                    cpe_pk:
+                      type:
+                        - number
+                        - 'null'
+                    carnet_pk:
+                      type:
+                        - number
+                        - 'null'
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fatura de que a mensagem trata, em mensagens de cobrança.
+                    tax_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - msg_pk: 9121
+                msg_date_add: '2026-05-12 14:25:40'
+                msg_date_edt: null
+                msg_date_proc: null
+                msg_type: 0
+                msg_status: 1
+                msg_prio: 0
+                msg_code: null
+                msg_expire: 0
+                msg_origin: 2
+                msg_ref: null
+                msg_to_ref: '5511900000000'
+                msg_to_name: null
+                msg_body: Olá, já verificamos sua conexão. Pode testar novamente?
+                msg_info: null
+                msg_file: null
+                msg_reactions: null
+                msg_ref_id: null
+                msg_pos_lat: null
+                msg_pos_lng: null
+                msg_pos_accuracy: null
+                msg_pos_dir: null
+                msg_pos_alt: null
+                msg_pos_spd: null
+                api_pk: 2
+                bulk_pk: null
+                user_pk: 2
+                ticket_pk: 107
+                contact_pk: 41
+                op_pk: null
+                client_pk: null
+                contract_pk: null
+                cpe_pk: null
+                carnet_pk: null
+                invoice_pk: null
+                tax_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: msg_body
+                msg: Required Field
+            code: 4
+    default:
+      description: Mensagem recusada ou erro inesperado
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Internal Failure
+            errors:
+              - id: msg_body
+                msg: WhatsApp|Window|Closed

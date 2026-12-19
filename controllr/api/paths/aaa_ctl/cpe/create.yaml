@@ -1,0 +1,408 @@
+post:
+  tags:
+    - CPE
+  operationId: aaaCtlCpeCreate
+  summary: Cadastrar CPE
+  description: |
+    Cadastra uma CPE, o acesso de um contrato à internet, com plano, forma de autenticação, endereços e equipamentos.
+    O cliente informado precisa ser o titular do contrato.
+    `cpe_username` é obrigatório para Hotspot, PPPoE e BGP; `cpe_password` e `cpe_password1` são obrigatórios e iguais para Hotspot e PPPoE.
+    `cpe_v4_ip`, `cpe_v6_px`, `cpe_v6_pd` e `cpe_mac` são obrigatórios quando o modo correspondente (`cpe_v4_ip_status`, `cpe_v6_px_status`, `cpe_v6_pd_status`, `cpe_mac_status`) é `1` (fixo).
+    Com `prov_pk`, usuário, senha, circuit ID e interface são conferidos com as expressões do provisionamento; o erro traz a expressão esperada, como `Provision|^[a-z0-9]+$`.
+    Os campos booleanos omitidos ficam com o padrão: `cpe_client_show`, `cpe_client_show_usage` e `cpe_client_show_contract` sim, `cpe_free` e `cpe_lending` não.
+    Usuário repetido em outra CPE não excluída, IPv4, MAC ou circuit ID fixo repetido em outra CPE ativa, e porta do ponto de distribuição acima do limite ou já ocupada são recusados com `success: false` e a mensagem do motivo, como `Duplicate username 'cliente' (cpe_pk = 12)`.
+    Ao cadastrar, o contrato passa para a situação Ativado.
+    Devolve a CPE criada em `results[0]`, com todos os campos do cadastro e também os campos do contrato.
+    A CPE passa a valer para a autenticação assim que é criada.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/cpe/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            client_pk:
+              type: number
+              description: Cliente titular do contrato.
+              example: 120
+            contract_pk:
+              type: number
+              description: Contrato ao qual a CPE pertence.
+              example: 340
+            plan_pk:
+              type: number
+              description: Plano de acesso.
+              minimum: 1
+              example: 5
+            cpe_auth_type:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+                - 3
+                - 4
+                - 5
+              description: |
+                Forma de autenticação.
+                `0` - DHCP.
+                `1` - IP x MAC.
+                `2` - Hotspot.
+                `3` - PPPoE.
+                `4` - IPoE.
+                `5` - BGP.
+              example: 3
+            cpe_status:
+              type: number
+              description: |
+                Situação da CPE.
+                `1` - ativa (qualquer valor maior que 0).
+                `0` - desativada.
+                Omitido, a CPE fica desativada.
+              example: 1
+            cpe_username:
+              type: string
+              maxLength: 128
+              description: Usuário da autenticação. Obrigatório para Hotspot, PPPoE e BGP e único entre as CPEs não excluídas.
+              example: cliente.exemplo
+            cpe_password:
+              type: string
+              maxLength: 128
+              description: Senha da autenticação. Obrigatória para Hotspot e PPPoE.
+              example: senha-exemplo
+            cpe_password1:
+              type: string
+              maxLength: 128
+              description: Confirmação da senha; precisa ser igual a `cpe_password`.
+              example: senha-exemplo
+            nas_pk:
+              type: number
+              description: NAS (concentrador) da CPE. Vazio ou `0` deixa sem NAS.
+              example: 2
+            prov_pk:
+              type: number
+              description: Provisionamento cujas regras validam usuário, senha, circuit ID e interface. Vazio ou `0` deixa sem provisionamento.
+              example: 1
+            attributes_pk:
+              type: number
+              description: Conjunto de atributos RADIUS aplicado à CPE.
+              example: 3
+            address_pk:
+              type: number
+              description: Endereço de instalação.
+              example: 410
+            dp_pk:
+              type: number
+              description: Ponto de distribuição. Vazio ou `0` deixa sem ponto de distribuição.
+              example: 7
+            cpe_dp_port:
+              type: number
+              minimum: 0
+              description: Porta usada no ponto de distribuição; não pode passar do limite do ponto nem estar ocupada por outra CPE.
+              example: 4
+            pool_v4_pk:
+              type: number
+              description: Pool de endereços IPv4. Vazio ou `0` deixa sem pool.
+              example: 1
+            cpe_v4_ip_status:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Modo do endereço IPv4.
+                `0` - dinâmico.
+                `1` - fixo, informado em `cpe_v4_ip`.
+                `2` - automático.
+              example: 0
+            cpe_v4_ip:
+              type: string
+              maxLength: 64
+              description: Endereço IPv4 fixo. Obrigatório quando `cpe_v4_ip_status` é `1`.
+              example: 100.64.0.10
+            pool_v6_px_pk:
+              type: number
+              description: Pool do prefixo IPv6 da conexão. Vazio ou `0` deixa sem pool.
+              example: 2
+            cpe_v6_px_status:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Modo do prefixo IPv6 da conexão.
+                `0` - dinâmico.
+                `1` - fixo, informado em `cpe_v6_px`.
+                `2` - automático.
+              example: 0
+            cpe_v6_px:
+              type: string
+              maxLength: 64
+              description: Prefixo IPv6 fixo da conexão, em notação CIDR. Obrigatório quando `cpe_v6_px_status` é `1`.
+              example: 2001:db8:0:10::/64
+            pool_v6_pd_pk:
+              type: number
+              description: Pool do prefixo IPv6 delegado. Vazio ou `0` deixa sem pool.
+              example: 3
+            cpe_v6_pd_status:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Modo do prefixo IPv6 delegado.
+                `0` - dinâmico.
+                `1` - fixo, informado em `cpe_v6_pd`.
+                `2` - automático.
+              example: 0
+            cpe_v6_pd:
+              type: string
+              maxLength: 64
+              description: Prefixo IPv6 delegado fixo, em notação CIDR. Obrigatório quando `cpe_v6_pd_status` é `1`.
+              example: 2001:db8:100::/56
+            cpe_mac_status:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Modo do endereço MAC.
+                `0` - dinâmico.
+                `1` - fixo, informado em `cpe_mac`.
+                `2` - automático.
+              example: 2
+            cpe_mac:
+              type: string
+              maxLength: 17
+              description: Endereço MAC fixo, como `AA:BB:CC:DD:EE:FF`. Obrigatório quando `cpe_mac_status` é `1`.
+              example: AA:BB:CC:00:00:01
+            cpe_circuit_id:
+              type: string
+              maxLength: 128
+              description: Identificador do circuito (circuit ID) recebido do equipamento de acesso.
+              example: olt1/0/1/5
+            cpe_nas_interface:
+              type: string
+              maxLength: 128
+              description: Interface do NAS por onde a CPE conecta.
+              example: vlan100
+            cpe_free:
+              type: boolean
+              description: Se a CPE é cortesia (sem cobrança). Omitido, não.
+              example: false
+            cpe_lending:
+              type: boolean
+              description: Se o equipamento está em comodato. Omitido, não.
+              example: true
+            cpe_discount:
+              type: number
+              description: Valor de desconto da CPE, em reais.
+              example: 0
+            cpe_others:
+              type: number
+              description: Valor adicional da CPE, em reais.
+              example: 0
+            cpe_client_show:
+              type: boolean
+              description: Se o cliente vê as informações da CPE na área do cliente. Omitido, sim.
+              example: true
+            cpe_client_show_usage:
+              type: boolean
+              description: Se o cliente vê o consumo da CPE na área do cliente. Omitido, sim.
+              example: true
+            cpe_client_show_contract:
+              type: boolean
+              description: Se o cliente vê o contrato da CPE na área do cliente. Omitido, sim.
+              example: true
+            cpe_access_login:
+              type: string
+              maxLength: 128
+              description: Login de acesso ao equipamento do cliente.
+              example: admin
+            cpe_access_password:
+              type: string
+              maxLength: 128
+              description: Senha de acesso ao equipamento do cliente.
+              example: senha-equipamento
+            cpe_access_port:
+              type: string
+              maxLength: 128
+              description: Porta de acesso ao equipamento do cliente.
+              example: '8080'
+            cpe_wifi_encryption_type:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+                - 3
+              description: |
+                Criptografia do Wi-Fi.
+                `0` - nenhuma.
+                `1` - WEP.
+                `2` - WPA.
+                `3` - EAP.
+              example: 2
+            cpe_wifi_encryption_password:
+              type: string
+              maxLength: 128
+              description: Senha do Wi-Fi.
+              example: senha-wifi
+            cpe_service_type:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Área do atendimento, para o relatório DICI da Anatel.
+                `0` - urbana.
+                `1` - rural.
+              example: 0
+            cpe_transmission_type:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+                - 3
+                - 4
+              description: |
+                Meio de transmissão, para o relatório DICI.
+                `0` - cabo coaxial.
+                `1` - cabo metálico.
+                `2` - rádio.
+                `3` - satélite.
+                `4` - fibra.
+              example: 4
+            cpe_product_type:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+                - 3
+              description: |
+                Tipo de produto, para o relatório DICI.
+                `0` - internet.
+                `1` - linha dedicada.
+                `2` - M2M.
+                `3` - outros.
+              example: 0
+            cpe_technology_type:
+              type: number
+              minimum: 0
+              maximum: 33
+              description: |
+                Tecnologia de acesso, para o relatório DICI. Omitido, `12` (FTTH).
+                `0` ADSL1, `1` ADSL2, `2` AMPS, `3` ATM, `4` Cable Modem, `5` CDMA IS-95, `6` CDMA2000, `7` DTH, `8` EDGE, `9` Ethernet.
+                `10` FR, `11` FTTB, `12` FTTH, `13` FWA, `14` GPRS, `15` GSM, `16` HDSL, `17` HFC, `18` HSDPA, `19` HSPA.
+                `20` HSPA+, `21` HSPAP, `22` HSUPA, `23` LTE, `24` MMDS, `25` NR, `26` OFDMA TDD, `27` PLC, `28` TDMA, `29` VDSL.
+                `30` VSAT, `31` WCDMA, `32` Wi-Fi, `33` WiMAX.
+              example: 12
+            cpe_obs:
+              type: string
+              maxLength: 256
+              description: Observação livre.
+              example: Instalação no segundo andar.
+            cpe_kv:
+              type: string
+              description: Dados adicionais livres, em texto, guardados com a CPE.
+              example: '{"onu_serial":"ABCD00000001"}'
+          required:
+            - client_pk
+            - contract_pk
+            - plan_pk
+            - cpe_auth_type
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: A CPE criada, com todos os campos do cadastro (os mesmos de `Listar CPEs`) e os campos do contrato.
+                items:
+                  type: object
+                  properties:
+                    cpe_pk:
+                      type: number
+                      description: Identificador da CPE criada.
+                    cpe_status:
+                      type: number
+                    cpe_auth_type:
+                      type: number
+                    cpe_username:
+                      type: string
+                    cpe_password:
+                      type: string
+                    plan_pk:
+                      type: number
+                    nas_pk:
+                      type: number
+                    contract_pk:
+                      type: number
+                    client_pk:
+                      type: number
+                    contract_number:
+                      type: number
+                    contract_status:
+                      type: number
+                    cpe_date_add:
+                      type: string
+                      description: Data do cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    cpe_v4_ip_status:
+                      type: number
+                      description: |
+                        `0` - dinâmico.
+                        `1` - fixo.
+                        `2` - automático.
+                    cpe_mac_status:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - cpe_pk: 812
+                cpe_status: 1
+                cpe_auth_type: 3
+                cpe_username: cliente.exemplo
+                cpe_password: senha-exemplo
+                cpe_v4_ip_status: 0
+                cpe_mac_status: 2
+                plan_pk: 5
+                nas_pk: 2
+                contract_pk: 340
+                client_pk: 120
+                contract_number: 1021
+                contract_status: 1
+                cpe_date_add: '2026-03-10 14:22:05'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: cpe_password
+                msg: Passwords do not match
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

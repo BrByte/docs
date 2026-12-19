@@ -1,0 +1,75 @@
+post:
+  tags:
+    - CPE
+  operationId: aaaCtlCpeSendMail
+  summary: Enviar e-mail aos clientes das CPEs
+  description: |
+    Enfileira um e-mail para o cliente de cada CPE informada, usando um disparo em massa de e-mail já cadastrado como modelo.
+    Os e-mails não saem na hora: entram na fila de envio e são enviados depois pelo serviço de mensagens.
+    Recebem o e-mail os endereços ativos e não vazios do cliente marcados como "E-mail - Marketing"; um cliente com mais de um endereço, ou com mais de uma CPE na lista, recebe mais de um e-mail.
+    `cpe_pk` aceita várias CPEs separadas por vírgula; um valor que não é número recusa o pedido inteiro.
+    Devolve em `results[0].return_value` a quantidade de e-mails enfileirados.
+    Um disparo inexistente responde `success: false` com `Bulk|Invalid|<bulk_pk>` em `bulk_pk`.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/cpe/send_mail`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bulk_pk:
+              type: number
+              description: Disparo em massa de e-mail usado como modelo da mensagem.
+              example: 12
+            cpe_pk:
+              type: string
+              minLength: 1
+              description: Identificadores das CPEs, separados por vírgula e sem espaços.
+              example: 812,813
+          required:
+            - bulk_pk
+            - cpe_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    return_value:
+                      type: number
+                      description: Quantidade de e-mails enfileirados.
+          example:
+            success: true
+            total: 1
+            results:
+              - return_value: 2
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: cpe_pk
+                msg: Invalid ID [abc]
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

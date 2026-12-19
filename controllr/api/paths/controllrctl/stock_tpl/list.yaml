@@ -1,0 +1,99 @@
+post:
+  tags:
+    - Template de Estoque
+  operationId: controllrctlStockTplList
+  summary: Listar modelos de impressão de estoque
+  description: |
+    Lista os modelos de impressão de estoque, ativos e inativos, com o HTML de cada um.
+    Filtre com [where](#where) sobre qualquer campo da resposta e pagine com `start` e `limit`.
+    Os marcadores aceitos em `tpl_text` estão em `/controllrctl/stock_tpl/create`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_tpl/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"tpl_active","oper":5,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: tpl_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de modelos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tpl_pk:
+                      type: number
+                      description: Identificador do modelo.
+                    tpl_name:
+                      type: string
+                    tpl_desc:
+                      type:
+                        - string
+                        - 'null'
+                    tpl_text:
+                      type:
+                        - string
+                        - 'null'
+                      description: HTML da etiqueta.
+                    tpl_active:
+                      type: boolean
+                    tpl_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    tpl_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - tpl_pk: 3
+                tpl_date_cad: '2026-03-10 09:15:00'
+                tpl_date_edt: '2026-04-02 14:30:00'
+                tpl_active: true
+                tpl_name: Etiqueta 50x30
+                tpl_desc: Etiqueta para roteadores e ONUs
+                tpl_text: '<div><b>{EQUIP_NAME}</b><br>{MODEL_NAME} - {EQUIP_NUMBER}</div>'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

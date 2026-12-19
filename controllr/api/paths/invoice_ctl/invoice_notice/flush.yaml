@@ -1,0 +1,199 @@
+post:
+  tags:
+    - Notificações de Gateway
+  operationId: invoiceCtlInvoiceNoticeFlush
+  summary: Apagar notificações antigas dos gateways de pagamento
+  description: |
+    Apaga definitivamente as notificações recebidas até `flush_date` que atendem ao filtro [where](#where).
+    Use o filtro para apagar só as já processadas, como no exemplo; sem ele, notificações que ainda aguardam processamento também são apagadas e não baixam mais as faturas.
+    Devolve em `results` cada notificação apagada, com os campos próprios de `/invoice_ctl/invoice_notice/list`.
+
+    Atenção: sem `where`, ou com um `where` malformado, a data é ignorada e todas as notificações são apagadas; a resposta vem com `results` vazio e `total` 0.
+    O `where` é combinado com a data por um E simples, sem parênteses: uma condição com OU apaga as notificações que a atendem em qualquer data.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice_notice/flush`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            flush_date:
+              type: string
+              description: Data e hora limite, `AAAA-MM-DD HH:MM:SS`; apaga as notificações recebidas até ela.
+              example: '2026-06-30 23:59:59'
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where). Não é recusado quando falta, mas sem ele todas as notificações são apagadas.'
+              example: '[{"field":"notice_date_check","oper":8,"value":null}]'
+          required:
+            - flush_date
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de notificações apagadas; 0 quando o `where` faltou, mesmo tendo apagado todas.
+              results:
+                type: array
+                description: As notificações apagadas, com os campos próprios de `/invoice_ctl/invoice_notice/list`.
+                items:
+                  type: object
+                  properties:
+                    notice_pk:
+                      type: number
+                    notice_token:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificador da cobrança ou do evento no banco ou gateway, usado na conferência.
+                    notice_id:
+                      type:
+                        - number
+                        - 'null'
+                      description: Identificador numérico da notificação no banco ou gateway, quando ele envia um.
+                    notice_date_create:
+                      type: string
+                      description: Recebimento, `AAAA-MM-DD HH:MM:SS`.
+                    notice_date_check:
+                      type:
+                        - string
+                        - 'null'
+                      description: Processamento, `AAAA-MM-DD HH:MM:SS`; nulo enquanto aguarda processamento.
+                    notice_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Resultado do processamento.
+                        `0` - sem resultado (aguardando, reprocessamento pedido ou ignorada).
+                        `1` - sucesso.
+                        `2` - erro; o motivo está em `notice_error`.
+                    notice_code:
+                      type: number
+                      enum: [0, 1, 2, 3, 4]
+                      description: |
+                        O que a notificação informa sobre a cobrança.
+                        `0` - Criada.
+                        `1` - Paga.
+                        `2` - Cancelada.
+                        `3` - Removida.
+                        `4` - Múltipla.
+                    notice_type:
+                      type:
+                        - string
+                        - 'null'
+                      description: Tipo do evento como o banco ou gateway o informou, como `PAYMENT_RECEIVED` ou `pix`.
+                    notice_custom_id:
+                      type:
+                        - number
+                        - 'null'
+                    notice_carnet_id:
+                      type:
+                        - number
+                        - 'null'
+                      description: Carnê informado pelo banco ou gateway.
+                    notice_charge_id:
+                      type:
+                        - number
+                        - 'null'
+                      description: Cobrança informada pelo banco ou gateway.
+                    notice_value:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor informado, como texto decimal.
+                    notice_check:
+                      type: number
+                      enum: [0, 1]
+                      description: '`1` quando a notificação foi conferida junto ao banco ou gateway.'
+                    notice_key:
+                      type:
+                        - string
+                        - 'null'
+                      description: Chave secundária informada, como o nosso número ou o identificador fim a fim do Pix.
+                    bank_account_code:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código da instituição da forma de pagamento, como `asaas` ou `galaxpay`.
+                    notice_error:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo da falha no processamento.
+                    bank_account_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Forma de pagamento que recebeu a notificação.
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fatura ligada à notificação; nulo enquanto não identificada.
+                    notice_reply:
+                      type:
+                        - string
+                        - 'null'
+                      description: Resposta do banco ou gateway na conferência.
+                    notice_header:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cabeçalhos HTTP da notificação recebida.
+                    notice_body:
+                      type:
+                        - string
+                        - 'null'
+                      description: Corpo da notificação recebida, como chegou.
+          example:
+            success: true
+            total: 1
+            results:
+              - notice_pk: 812
+                notice_token: pay_000000000001
+                notice_id: null
+                notice_date_create: '2026-03-10 09:15:02'
+                notice_date_check: '2026-03-10 09:15:05'
+                notice_status: 1
+                notice_code: 1
+                notice_type: PAYMENT_RECEIVED
+                notice_custom_id: null
+                notice_carnet_id: null
+                notice_charge_id: 18044
+                notice_value: '89.90'
+                notice_check: 1
+                notice_key: null
+                bank_account_code: asaas
+                notice_error: null
+                bank_account_pk: 3
+                invoice_pk: 18044
+                notice_reply: '{"id":"pay_000000000001","status":"RECEIVED"}'
+                notice_header: 'Content-Type: application/json'
+                notice_body: '{"event":"PAYMENT_RECEIVED","payment":{"id":"pay_000000000001"}}'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: flush_date
+                msg: Invalid DateTime
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,210 @@
+post:
+  tags:
+    - Contrato
+  operationId: controllrctlContractSvcList
+  summary: Listar os serviços dos contratos do cliente logado
+  description: |
+    Lista os itens dos contratos do cliente logado: acessos de internet, cobranças, descontos, integrações, equipamentos e os demais.
+    Só vêm itens não excluídos e visíveis ao cliente, de contratos não excluídos e visíveis ao cliente.
+    Filtre com [where](#where) sobre os campos da resposta, por exemplo `contract_pk` para um contrato, e pagine com `start` e `limit`.
+    Num acesso de internet o nome e o valor são os do plano, e `item_pk` é 0; o acesso é identificado por `cpe_pk`.
+
+    **Acesso:** área do cliente; permissão `controllrctl/contract/svclist`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"contract_pk","oper":5,"value":55}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: item_type
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de itens que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    item_pk:
+                      type: number
+                      description: Identificador do item do contrato; 0 num acesso de internet.
+                    item_status:
+                      type: number
+                      description: '`1` ativo, `0` desativado.'
+                    item_state:
+                      type: number
+                      description: Num acesso de internet, quantas sessões estão abertas; nos demais, o estado da sincronização com o parceiro da integração.
+                    item_process:
+                      type: number
+                    item_type:
+                      type: number
+                      enum: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+                      description: |
+                        Tipo do item.
+                        `1` - Internet.
+                        `2` - Cobrança.
+                        `3` - Desconto.
+                        `4` - Integração.
+                        `5` - Equipamento.
+                        `6` - Ordem de serviço.
+                        `7` - Suporte.
+                        `8` - Multa/Juros.
+                        `9` - Desconto do sistema.
+                        `10` - Valor excedente.
+                        `11` - Valor inferior.
+                        `12` - Outros.
+                        `13` - Produto.
+                        `14` - Prefixo.
+                    item_gen_nf:
+                      type: number
+                      description: Se o item entra na nota fiscal.
+                    item_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição do item; num acesso de internet, o nome do plano.
+                    item_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor mensal; num acesso de internet, o valor do plano.
+                    item_discount:
+                      type:
+                        - string
+                        - 'null'
+                    item_others:
+                      type:
+                        - string
+                        - 'null'
+                      description: Outros valores somados ao item.
+                    item_client_show:
+                      type: boolean
+                      description: Sempre verdadeiro aqui.
+                    item_free:
+                      type: boolean
+                      description: Se o item é cortesia.
+                    item_deleted:
+                      type: boolean
+                      description: Sempre falso aqui.
+                    item_rent:
+                      type: boolean
+                      description: Se o equipamento é alugado.
+                    contract_pk:
+                      type: number
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                    cpe_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Acesso de internet do item.
+                    equipment_pk:
+                      type:
+                        - number
+                        - 'null'
+                    selection_id:
+                      type: number
+                    plan_name:
+                      type:
+                        - string
+                        - 'null'
+                    plan_tag:
+                      type:
+                        - string
+                        - 'null'
+                    plan_sub_type:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 2
+            results:
+              - item_pk: 0
+                item_status: 1
+                item_state: 1
+                item_process: 1
+                item_type: 1
+                item_gen_nf: 1
+                item_name: Plano 300 Mega
+                item_amount: '99.90'
+                item_discount: '0'
+                item_others: '0'
+                item_client_show: true
+                item_free: false
+                item_deleted: false
+                item_rent: false
+                contract_pk: 55
+                plan_pk: 7
+                cpe_pk: 331
+                equipment_pk: 0
+                selection_id: 331
+                plan_name: Plano 300 Mega
+                plan_tag: ''
+                plan_sub_type: 0
+              - item_pk: 4502
+                item_status: 1
+                item_state: 0
+                item_process: 0
+                item_type: 5
+                item_gen_nf: 0
+                item_name: ONU
+                item_amount: '0.00'
+                item_discount: '0.00'
+                item_others: '0.00'
+                item_client_show: true
+                item_free: false
+                item_deleted: false
+                item_rent: true
+                contract_pk: 55
+                plan_pk: null
+                cpe_pk: 331
+                equipment_pk: 18
+                selection_id: 18
+                plan_name: null
+                plan_tag: null
+                plan_sub_type: null
+    default:
+      description: Erro
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: Internal Failure

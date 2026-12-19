@@ -1,0 +1,69 @@
+post:
+  tags:
+    - Site do Provedor
+  operationId: siteCtlContactDelete
+  summary: Excluir mensagem do formulário de contato do site
+  description: |
+    Exclui uma mensagem do formulário de contato do site.
+    A exclusão é definitiva: a mensagem some de `/site_ctl/contact/list` e não pode ser recuperada.
+    Devolve em `results[0]` o identificador e o nome de quem enviou a mensagem excluída; quando `contacts_pk` não existe, nada é excluído, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `site_ctl/contact/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            contacts_pk:
+              type: number
+              minimum: 1
+              description: Mensagem a excluir.
+              example: 381
+          required:
+            - contacts_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contacts_pk:
+                      type: number
+                    contacts_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - contacts_pk: 381
+                contacts_name: Cliente Exemplo
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: contacts_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

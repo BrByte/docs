@@ -1,0 +1,124 @@
+post:
+  tags:
+    - Assinatura de Contrato
+  operationId: controllrctlSignUploadDoc
+  summary: Enviar documento para a assinatura do contrato
+  description: |
+    Anexa ao cliente um documento pedido para a assinatura do contrato, como a foto de um documento de identidade.
+    Não exige login: envie o token do link de assinatura (`sign_data` ou `sd`) e o `sign_delta` devolvido por `/controllrctl/sign/contract_check` com a conferência, já decodificado.
+    Envie como `multipart/form-data`, com o arquivo no campo `file`; o nome do arquivo, de 1 a 128 caracteres, precisa terminar em `.jpg` ou `.jpeg`, em letras minúsculas.
+    `tag` é a etiqueta do documento, uma das listadas em `profile_sign_docs` pela consulta do contrato; depois do envio ela aparece em `sign_docs`.
+    O arquivo é guardado com o nome `<contract_pk>_<tag>.<extensão>`, e o envio fica registrado nas anotações do cliente.
+    Enviar de novo a mesma etiqueta para o mesmo contrato responde 400 com a mensagem `Upload annex fail` no campo `file`.
+    Devolve a anotação criada em `results[0]`, sem o identificador dela: por um defeito, o identificador vem em `total`, que nesta resposta não é uma contagem.
+    Em qualquer erro o arquivo enviado é descartado.
+
+    **Acesso:** área do cliente.
+  security: []
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          properties:
+            file:
+              type: string
+              format: binary
+              description: Imagem JPEG do documento, até 1 GB. O nome, de 1 a 128 caracteres, termina em `.jpg` ou `.jpeg`.
+            sign_data:
+              type: string
+              minLength: 1
+              description: Token do link de assinatura. Obrigatório quando `sd` não é enviado.
+              example: QkFTRTY0LVRPS0VOLURFLUVYRU1QTE8=
+            sd:
+              type: string
+              minLength: 1
+              description: Nome curto de `sign_data`; quando enviado, `sign_data` não é lido.
+              example: QkFTRTY0LVRPS0VOLURFLUVYRU1QTE8=
+            sign_delta:
+              type: string
+              minLength: 1
+              description: O `sign_delta` devolvido por `/controllrctl/sign/contract_check`, decodificado da URL.
+              example: ZGVsdGEtZGUtZXhlbXBsbw==
+            tag:
+              type: string
+              minLength: 1
+              maxLength: 250
+              description: Etiqueta do documento, como as de `profile_sign_docs`. A API aceita até 512 caracteres, mas acima de 250 o envio falha.
+              example: doc_frente
+          required:
+            - file
+            - sign_delta
+            - tag
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: O identificador da anotação criada, não uma contagem.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: A anotação registrada no cliente.
+                  properties:
+                    annotation_text:
+                      type: string
+                      description: Nome com que o arquivo foi guardado.
+                    annotation_subject:
+                      type: number
+                      description: Sempre `5`, documento de assinatura.
+                    annotation_date_cad:
+                      type: string
+                      description: '`AAAA-MM-DD HH:MM:SS`.'
+                    user_pk:
+                      type: 'null'
+                    user_username:
+                      type: 'null'
+                    annotation_deleted:
+                      type: number
+                    client_pk:
+                      type: number
+                    contract_pk:
+                      type: number
+                    annotation_obs:
+                      type: string
+                      description: A etiqueta enviada em `tag`.
+          example:
+            success: true
+            total: 4472
+            results:
+              - annotation_text: 130_doc_frente.jpg
+                annotation_subject: 5
+                annotation_date_cad: '2026-03-01 10:20:04'
+                user_pk: null
+                user_username: null
+                annotation_deleted: 0
+                client_pk: 1042
+                contract_pk: 130
+                annotation_obs: doc_frente
+    '400':
+      description: Token inválido, arquivo recusado ou parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: file_name
+                msg: Invalid File [pdf]
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,165 @@
+post:
+  tags:
+    - Templates de NAS
+  operationId: aaaCtlNasTplExecute
+  summary: Executar template de comandos no NAS
+  description: |
+    Monta o texto de um template de comandos com os parâmetros de um NAS, de uma CPE e de um plano e, se pedido, envia os comandos ao equipamento do NAS.
+    **Com `tpl_run` verdadeiro, os comandos rodam no equipamento real.**
+    Sem `tpl_run`, ou com ele falso, nada é enviado: o texto montado volta em `data.body`, para conferir antes.
+    O corpo do template é livre, então quem tem esta permissão pode rodar qualquer comando no equipamento.
+    Usa o template gravado; o corpo não pode ser enviado na requisição.
+    O NAS e o plano vêm de `nas_pk` e `plan_pk` ou, na falta deles, da CPE de `cpe_pk`.
+    `nas_pk` só é obrigatório sem `cpe_pk`.
+    A situação do template (`tpl_enabled`) não é conferida.
+    A resposta tem HTTP 200 mesmo quando o template tem erro: `success` diz se o texto foi montado sem erro, e `data` mostra onde parou.
+    O envio é assíncrono: `command` identifica o comando posto na fila da conexão de gerência, e a resposta não traz o retorno do equipamento.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/nas_tpl/execute`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tpl_pk:
+              type: number
+              minimum: 0
+              description: Template a montar.
+              example: 1001
+            cpe_pk:
+              type: number
+              minimum: 0
+              description: CPE cujos parâmetros entram em `{{cpe.*}}`; também fornece o NAS e o plano quando eles não são informados.
+              example: 25
+            plan_pk:
+              type: number
+              minimum: 0
+              description: Plano cujos parâmetros entram em `{{plan.*}}`; tem prioridade sobre o plano da CPE.
+              example: 7
+            nas_pk:
+              type: number
+              minimum: 0
+              description: NAS cujos parâmetros entram em `{{nas.*}}` e que recebe os comandos; tem prioridade sobre o NAS da CPE. Obrigatório sem `cpe_pk`.
+              example: 3
+            tpl_run:
+              type: boolean
+              description: Envia os comandos ao equipamento quando o texto é montado sem erro. Ausente ou falso, só monta.
+              example: false
+          required:
+            - tpl_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - success
+              - data
+              - command
+            properties:
+              success:
+                type: boolean
+                description: Se o texto foi montado sem erro.
+              data:
+                type: object
+                description: Resultado da montagem.
+                properties:
+                  code:
+                    type: number
+                    description: |
+                      Resultado da montagem; `0` é sucesso e os negativos são erros.
+                      `-12` - marcação sem valor: a chave em `key` não existe nos parâmetros.
+                      `-11` - trecho incluído não encontrado.
+                      `-10` - item não encontrado.
+                      `-7` - bloco aberto sem fechamento.
+                      `-6` - blocos aninhados demais.
+                      `-4` - marcação longa demais.
+                      `-3` - marcação vazia.
+                      `-2` - fim inesperado do template.
+                      Os demais negativos indicam erro interno da montagem.
+                  line:
+                    type: number
+                    description: Linha do template onde a montagem parou, quando há erro.
+                  col:
+                    type: number
+                    description: Coluna do template onde a montagem parou, quando há erro.
+                  run:
+                    type: boolean
+                    description: Se o envio foi pedido (`tpl_run`).
+                  key:
+                    type: string
+                    description: Marcação envolvida no erro; vazia sem erro.
+                  body:
+                    type: string
+                    description: Texto montado, até onde a montagem chegou.
+              command:
+                type: object
+                description: Comando posto na fila da conexão de gerência; os dois campos vêm `-1` quando nada foi enviado.
+                properties:
+                  slot_id:
+                    type: number
+                    description: Identificador do comando na fila de envio.
+                  step_id:
+                    type: number
+                    description: Etapa do comando na fila de envio.
+          examples:
+            previa:
+              summary: Prévia sem envio
+              value:
+                success: true
+                data:
+                  code: 0
+                  line: 0
+                  col: 0
+                  run: false
+                  key: ''
+                  body: "/ppp secret disable [find name=\"cliente.exemplo\"]\n"
+                command:
+                  slot_id: -1
+                  step_id: -1
+            marcacao:
+              summary: Marcação sem valor
+              value:
+                success: false
+                data:
+                  code: -12
+                  line: 1
+                  col: 33
+                  run: true
+                  key: cpe.cpe_usuario
+                  body: '/ppp secret disable [find name="'
+                command:
+                  slot_id: -1
+                  step_id: -1
+    '400':
+      description: Parâmetro inválido, NAS não encontrado ou template inexistente ou vazio
+      content:
+        application/json:
+          examples:
+            sem_nas:
+              summary: NAS não encontrado
+              value:
+                success: false
+                errors:
+                  - id: nas_pk
+                    msg: Not Found|99
+                code: 3
+            template:
+              summary: Template inexistente
+              value:
+                success: false
+                errors:
+                  - id: tpl_pk
+                    msg: Not Found|1099
+                code: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

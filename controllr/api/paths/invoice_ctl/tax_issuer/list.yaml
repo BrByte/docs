@@ -1,0 +1,311 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxIssuerList
+  summary: Listar emissores de nota fiscal
+  description: |
+    Lista os emissores de nota fiscal cadastrados que não foram excluídos.
+    Um emissor reúne o modelo de nota, a forma de emissão (arquivo, provedor ou SEFAZ), o certificado ou token de acesso, o escritório emissor, a numeração e a emissão automática.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+
+    Cada emissor vem com contadores e somas das suas notas por situação.
+    A resposta traz em texto aberto os tokens do provedor (`tax_issuer_key_1`, `tax_issuer_key_2`, `tax_issuer_key_auth` e `tax_issuer_key_refresh`): trate-a como sigilosa.
+    Somas e valores decimais vêm como texto.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax_issuer/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"tax_issuer_nf_model","oper":5,"value":62}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: tax_issuer_name
+            dir:
+              type: string
+              enum: [ASC, DESC]
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de emissores que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tax_issuer_pk:
+                      type: number
+                      description: Identificador do emissor.
+                    tax_issuer_name:
+                      type: string
+                    tax_issuer_enabled:
+                      type: boolean
+                      description: Habilitado.
+                    tax_issuer_deleted:
+                      type: boolean
+                    tax_issuer_reason:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo informado na exclusão.
+                    tax_issuer_color:
+                      type: string
+                    tax_issuer_desc:
+                      type:
+                        - string
+                        - 'null'
+                    tax_issuer_tag:
+                      type:
+                        - string
+                        - 'null'
+                    tax_issuer_type:
+                      type: number
+                      description: Tipo de emissor, de 0 a 10, como no cadastro.
+                    tax_issuer_nf_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Texto acrescentado à observação das notas.
+                    tax_issuer_nf_model:
+                      type: number
+                      description: 'Modelo das notas: 21, 22, 51, 55, 62 ou 99.'
+                    tax_issuer_nf_count:
+                      type: number
+                      description: Quantidade de notas geradas.
+                    tax_issuer_nf_auto_process_min:
+                      type: number
+                      description: Intervalo da emissão automática, em minutos; 0 desligada.
+                    tax_issuer_nf_auto_serie:
+                      type: number
+                      description: Série das notas geradas.
+                    tax_issuer_nf_iss_held:
+                      type: boolean
+                      description: ISS retido.
+                    tax_issuer_nf_send_itens:
+                      type: boolean
+                    tax_issuer_nf_send_aliquot:
+                      type: boolean
+                    tax_issuer_nf_send_ibscbs:
+                      type: boolean
+                    tax_issuer_nf_sandbox:
+                      type: number
+                      description: '`1` homologação, `0` produção.'
+                    tax_issuer_nf_active:
+                      type: boolean
+                      description: Ativo.
+                    tax_issuer_process_limit:
+                      type: number
+                      description: Limite de dias até o vencimento; 0 sem limite.
+                    tax_issuer_debug:
+                      type: number
+                    tax_issuer_nf_number:
+                      type: number
+                      description: Número da próxima nota.
+                    tax_issuer_nf_ref:
+                      type: number
+                    tax_issuer_key_1:
+                      type:
+                        - string
+                        - 'null'
+                      description: Token de acesso à API do provedor, em texto aberto.
+                    tax_issuer_key_2:
+                      type:
+                        - string
+                        - 'null'
+                      description: Chave 2 (URL da Nubefact), em texto aberto.
+                    tax_issuer_key_auth:
+                      type:
+                        - string
+                        - 'null'
+                      description: Token de sessão obtido do provedor, em texto aberto.
+                    tax_issuer_key_refresh:
+                      type:
+                        - string
+                        - 'null'
+                      description: Token de renovação obtido do provedor, em texto aberto.
+                    tax_issuer_key_expire:
+                      type:
+                        - number
+                        - 'null'
+                      description: Validade do token de sessão.
+                    tax_issuer_key_date:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data do token de sessão, `AAAA-MM-DD HH:MM:SS`.
+                    tax_issuer_auth_err:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último erro de autenticação no provedor.
+                    tax_issuer_auth_msg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última mensagem de autenticação do provedor.
+                    tax_issuer_date_create:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    tax_issuer_date_update:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    ssl_id_1:
+                      type: number
+                      description: Certificado digital.
+                    ssl_id_2:
+                      type: number
+                    tpl_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Layout de impressão.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório emissor.
+                    tax_ref_count:
+                      type: number
+                      description: Notas não excluídas do emissor.
+                    tax_ref_wait_count:
+                      type: number
+                      description: Notas aguardando criação, atualização, cancelamento ou consulta (situações 1, 4, 7 e 10).
+                    tax_ref_ok_count:
+                      type: number
+                      description: Notas criadas, atualizadas ou canceladas com sucesso (situações 2, 5 e 8).
+                    tax_ref_fail_count:
+                      type: number
+                      description: Notas com falha (situações 3, 6, 9 e 11).
+                    tax_ref_deleted_count:
+                      type: number
+                      description: Notas excluídas.
+                    tax_ref_invalidated_count:
+                      type: number
+                      description: Notas na situação 15 (XML aguardando), apesar do nome.
+                    tax_ref_replaced_count:
+                      type: number
+                      description: Notas substituídas (situação 16).
+                    tax_ref_sum:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores das mesmas notas de `tax_ref_count`; nulo quando não há notas.
+                    tax_ref_wait_sum:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores das mesmas notas de `tax_ref_wait_count`; nulo quando não há notas.
+                    tax_ref_ok_sum:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores das mesmas notas de `tax_ref_ok_count`; nulo quando não há notas.
+                    tax_ref_fail_sum:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores das mesmas notas de `tax_ref_fail_count`; nulo quando não há notas.
+                    tax_ref_deleted_sum:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores das mesmas notas de `tax_ref_deleted_count`; nulo quando não há notas.
+                    tax_ref_invalidated_sum:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores das mesmas notas de `tax_ref_invalidated_count`; nulo quando não há notas.
+                    tax_ref_replaced_sum:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores das mesmas notas de `tax_ref_replaced_count`; nulo quando não há notas.
+          example:
+            success: true
+            total: 1
+            results:
+              - tax_issuer_pk: 1001
+                tax_issuer_name: NFCom - Matriz
+                tax_issuer_enabled: true
+                tax_issuer_deleted: false
+                tax_issuer_reason: ''
+                tax_issuer_color: '#26935D'
+                tax_issuer_desc: NFCom - Nota Fiscal de Comunicação
+                tax_issuer_tag: nfcom
+                tax_issuer_type: 6
+                tax_issuer_nf_obs: ''
+                tax_issuer_nf_model: 62
+                tax_issuer_nf_count: 0
+                tax_issuer_nf_auto_process_min: 0
+                tax_issuer_nf_auto_serie: 1
+                tax_issuer_nf_iss_held: false
+                tax_issuer_nf_send_itens: false
+                tax_issuer_nf_send_aliquot: true
+                tax_issuer_nf_send_ibscbs: false
+                tax_issuer_nf_sandbox: 0
+                tax_issuer_nf_active: true
+                tax_issuer_process_limit: 0
+                tax_issuer_debug: 0
+                tax_issuer_nf_number: 1520
+                tax_issuer_nf_ref: 0
+                tax_issuer_key_1: ''
+                tax_issuer_key_2: ''
+                tax_issuer_key_auth: ''
+                tax_issuer_key_refresh: ''
+                tax_issuer_key_expire: null
+                tax_issuer_key_date: null
+                tax_issuer_auth_err: null
+                tax_issuer_auth_msg: null
+                tax_issuer_date_create: '2026-03-02 10:15:00'
+                tax_issuer_date_update: '2026-03-02 10:15:00'
+                ssl_id_1: 3
+                ssl_id_2: 0
+                tpl_pk: 62
+                offices_pk: 1
+                tax_ref_count: 1210
+                tax_ref_wait_count: 4
+                tax_ref_ok_count: 1198
+                tax_ref_fail_count: 8
+                tax_ref_deleted_count: 3
+                tax_ref_invalidated_count: 0
+                tax_ref_replaced_count: 2
+                tax_ref_sum: '120879.00'
+                tax_ref_wait_sum: '399.60'
+                tax_ref_ok_sum: '119680.20'
+                tax_ref_fail_sum: '799.20'
+                tax_ref_deleted_sum: '299.70'
+                tax_ref_invalidated_sum: null
+                tax_ref_replaced_sum: '199.80'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

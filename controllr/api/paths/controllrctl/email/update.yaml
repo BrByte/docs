@@ -1,0 +1,163 @@
+post:
+  tags:
+    - Email
+  operationId: controllrctlEmailUpdate
+  summary: Alterar e-mail de cliente
+  description: |
+    Altera um e-mail de cliente.
+    Só os campos enviados mudam; o cliente dono do e-mail não pode ser trocado.
+    O endereço não pode repetir outro e-mail do mesmo cliente: a repetição responde `success: false` com `code` 3.
+    Devolve o e-mail alterado em `results[0]`; quando `client_email_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/email/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            client_email_pk:
+              type: number
+              description: E-mail a alterar.
+              example: 52
+            client_email_identification:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Identificação do e-mail.
+              example: Financeiro
+            client_email_address:
+              type: string
+              maxLength: 128
+              description: Endereço de e-mail válido.
+              example: cliente@example.com
+            client_email_type:
+              type: number
+              enum:
+                - 1
+                - 2
+                - 3
+              description: |
+                Usos do e-mail, somados.
+                `1` - marketing.
+                `2` - faturas e cobranças.
+                `3` - os dois.
+              example: 2
+            client_email_sva:
+              type: number
+              minimum: 0
+              maximum: 2
+              description: '`1` envia o e-mail às integrações de serviços adicionais (SVA), `0` não.'
+              example: 1
+            client_email_status:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                `0` - desativado.
+                `1` - ativado.
+                `2` - removido pelo cliente.
+              example: 1
+            client_email_valid:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: '`1` validado, `0` não validado.'
+              example: 1
+            client_email_code:
+              type: string
+              maxLength: 16
+              description: Código de validação do e-mail.
+              example: ''
+          required:
+            - client_email_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O e-mail alterado, com os mesmos campos de `/controllrctl/email/create`.
+                items:
+                  type: object
+                  properties:
+                    client_email_pk:
+                      type: number
+                    client_email_identification:
+                      type: string
+                    client_email_address:
+                      type: string
+                    client_email_type:
+                      type: number
+                    client_email_status:
+                      type: number
+                    client_pk:
+                      type: number
+                    client_email_date_cad:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    client_email_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                    client_email_sva:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`1` quando o e-mail é enviado às integrações de serviços adicionais (SVA).'
+                    client_email_valid:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`1` quando o e-mail foi validado.'
+                    client_email_code:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código de validação.
+          example:
+            success: true
+            total: 1
+            results:
+              - client_email_pk: 52
+                client_email_date_cad: '2026-02-01 10:00:00'
+                client_email_date_edt: null
+                client_email_identification: Financeiro
+                client_email_address: cliente@example.com
+                client_email_type: 2
+                client_email_sva: 1
+                client_email_status: 1
+                client_email_valid: 1
+                client_email_code: ''
+                client_pk: 1042
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: client_email_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

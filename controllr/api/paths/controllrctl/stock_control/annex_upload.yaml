@@ -1,0 +1,74 @@
+post:
+  tags:
+    - Controle de Estoque
+  operationId: controllrctlStockControlAnnexUpload
+  summary: Anexar arquivo à movimentação de estoque
+  description: |
+    Guarda um arquivo nos anexos de uma movimentação de estoque, como a nota fiscal de uma compra.
+    Envie como `multipart/form-data`, com o arquivo no campo `file` e `control_pk` no mesmo formulário.
+    O arquivo é guardado com o nome original, de 1 a 128 caracteres, sem barras nem ponto inicial; qualquer tipo de arquivo é aceito.
+    Um nome que a movimentação já tem nos anexos, ou um nome inválido, responde 400 com a mensagem `Upload annex fail`.
+    `control_pk` precisa ser maior que 0; a existência da movimentação não é conferida.
+    Devolve o nome, o MD5 e o tamanho em bytes do arquivo recebido.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_control/annex_upload`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          properties:
+            file:
+              type: string
+              format: binary
+              description: Arquivo a anexar; o nome, de 1 a 128 caracteres, é mantido.
+            control_pk:
+              type: number
+              minimum: 1
+              description: Movimentação que recebe o anexo.
+              example: 196
+          required:
+            - file
+            - control_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              file_name_str:
+                type: string
+                description: Nome do arquivo guardado.
+              file_md5_str:
+                type: string
+                description: MD5 do arquivo recebido.
+              file_size:
+                type: number
+                description: Tamanho em bytes.
+          example:
+            success: true
+            file_name_str: nota-fiscal-1204.pdf
+            file_md5_str: 9e107d9d372bb6826bd81d3542a419d6
+            file_size: 148322
+    '400':
+      description: Parâmetros inválidos, nome repetido ou inválido
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: file
+                msg: Upload annex fail
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

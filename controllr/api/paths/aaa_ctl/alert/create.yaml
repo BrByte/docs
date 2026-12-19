@@ -1,0 +1,174 @@
+post:
+  tags:
+    - Alertas DDoS
+  operationId: aaaCtlAlertCreate
+  summary: Cadastrar alerta de ataque DDoS
+  description: |
+    Cadastra à mão um alerta de ataque DDoS contra um prefixo IP.
+    Os alertas costumam chegar sozinhos pelo aviso do serviço de mitigação, em `/aaa_ctl/alert/notify`; este endpoint serve para o lançamento manual.
+    O início do ataque é sempre o momento do cadastro: não há campo para informá-lo.
+    O alerta não fica ligado a nenhum item de contrato, mesmo quando o prefixo pertence a um contrato, e por isso não aparece na área do cliente.
+    Um campo numérico ausente é gravado como 0.
+    Valores de `alert_peak` e `alert_vol` acima de 2147483647 são gravados errados, truncados para 32 bits.
+    Devolve o alerta cadastrado em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/alert/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            alert_prefix:
+              type: string
+              minLength: 2
+              maxLength: 64
+              description: Prefixo ou endereço IP atacado, como `198.51.100.0/24`.
+              example: 198.51.100.0/24
+            alert_target:
+              type: string
+              minLength: 2
+              maxLength: 64
+              description: Nome do alvo do ataque.
+              example: Provedor Exemplo
+            alert_asn:
+              type: string
+              minLength: 2
+              maxLength: 16
+              description: Sistema autônomo do alvo, como `AS64500`.
+              example: AS64500
+            alert_desc:
+              type: string
+              maxLength: 128
+              description: Descrição do ataque, como os vetores identificados; pode ser vazia.
+              example: Fragmented UDP Flood; ICMP Flood; TCP SYN Flood
+            alert_status:
+              type: number
+              enum: [0, 1, 2]
+              description: |
+                Situação do ataque.
+                `0` - Desconhecida.
+                `1` - Finalizado.
+                `2` - Em andamento.
+              example: 2
+            alert_level:
+              type: number
+              description: Nível do alerta, livre.
+              example: 0
+            alert_time:
+              type: number
+              description: Duração do ataque, em segundos.
+              example: 60
+            alert_peak:
+              type: number
+              description: Pico de tráfego do ataque, em bits por segundo.
+              example: 217055232
+            alert_vol:
+              type: number
+              description: Volume total do ataque, em bytes.
+              example: 1717986918
+          required:
+            - alert_prefix
+            - alert_target
+            - alert_asn
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O alerta cadastrado, com os mesmos campos de `/aaa_ctl/alert/list` sem os do item de contrato.
+                items:
+                  type: object
+                  properties:
+                    alert_pk:
+                      type: number
+                      description: Identificador do alerta.
+                    alert_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    alert_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    alert_date_start:
+                      type: string
+                      description: Início do ataque, `AAAA-MM-DD HH:MM:SS`; o momento do cadastro.
+                    alert_prefix:
+                      type: string
+                    alert_target:
+                      type: string
+                    alert_asn:
+                      type: string
+                    alert_desc:
+                      type:
+                        - string
+                        - 'null'
+                    alert_status:
+                      type: number
+                      description: Situação do ataque, como em `alert_status` do corpo.
+                    alert_type:
+                      type: number
+                      description: Sempre 0.
+                    alert_level:
+                      type: number
+                    alert_time:
+                      type: number
+                      description: Duração, em segundos.
+                    alert_peak:
+                      type: number
+                      description: Pico, em bits por segundo.
+                    alert_vol:
+                      type: number
+                      description: Volume, em bytes.
+                    cpe_pk:
+                      type: 'null'
+                      description: Sempre nulo.
+                    contract_item_pk:
+                      type: 'null'
+                      description: Sempre nulo num alerta cadastrado à mão.
+          example:
+            success: true
+            total: 1
+            results:
+              - alert_pk: 811
+                alert_date_add: '2026-01-17 06:08:31'
+                alert_date_edt: '2026-01-17 06:08:31'
+                alert_date_start: '2026-01-17 06:08:31'
+                alert_prefix: 198.51.100.0/24
+                alert_target: Provedor Exemplo
+                alert_asn: AS64500
+                alert_desc: Fragmented UDP Flood; ICMP Flood; TCP SYN Flood
+                alert_status: 2
+                alert_type: 0
+                alert_level: 0
+                alert_time: 60
+                alert_peak: 217055232
+                alert_vol: 1717986918
+                cpe_pk: null
+                contract_item_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: alert_prefix
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,106 @@
+post:
+  tags:
+    - Atributos RADIUS
+  operationId: aaaCtlAttributesListMem
+  summary: Listar atributos RADIUS em uso pelo servidor
+  description: |
+    Lista os conjuntos de atributos RADIUS como o servidor os está usando, com cada item já interpretado.
+    Serve para conferir o cadastro: um item mal formado ou com valor longo demais não aparece aqui, embora continue no texto de `/aaa_ctl/attributes/list`.
+    Pagine com `start` e `limit`; a ordem é a de carga e não há filtro nem ordenação.
+    Em cada conjunto, `attr` é um objeto com uma chave `attr_0`, `attr_1`, ... por item, na ordem do texto.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/attributes/list_mem`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de conjuntos em uso, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    attributes_pk:
+                      type: number
+                      description: Identificador do conjunto.
+                    attributes_name:
+                      type: string
+                    attr:
+                      type: object
+                      description: Um objeto `attr_N` por item interpretado.
+                      additionalProperties:
+                        type: object
+                        properties:
+                          contract:
+                            type: number
+                            description: Situações do contrato em que o item vale, como soma de potências de 2; 0 vale em todas.
+                          vendor:
+                            type: number
+                            description: Código do fabricante; 0 para atributos padrão.
+                          code:
+                            type: number
+                            description: Número do atributo.
+                          type:
+                            type: number
+                            enum: [1, 2, 3]
+                            description: |
+                              `1` - número.
+                              `2` - texto.
+                              `3` - endereço IPv4.
+                          size:
+                            type: number
+                            description: Tamanho do valor, em caracteres, antes da troca dos marcadores.
+                          attr:
+                            type: string
+                            description: Valor, ainda com os marcadores.
+          example:
+            success: true
+            total: 1
+            results:
+              - attributes_pk: 3
+                attributes_name: Lista de bloqueio MikroTik
+                attr:
+                  attr_0:
+                    contract: 2
+                    vendor: 14988
+                    code: 19
+                    type: 2
+                    size: 14
+                    attr: '{address_list}'
+                  attr_1:
+                    contract: 0
+                    vendor: 0
+                    code: 25
+                    type: 2
+                    size: 10
+                    attr: '{plan_tag}'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,59 @@
+post:
+  tags:
+    - Anexo do Suporte
+  operationId: supportCtlAnnexView
+  summary: Baixar anexo do ticket
+  description: |
+    Devolve o conteúdo de um arquivo anexado a um ticket, não um JSON.
+    O ticket e o arquivo vão no caminho, e não no corpo: `GET /support_ctl/annex/view/<ticket_pk>/<file_name>`, por exemplo `/support_ctl/annex/view/62/9e107d9d372bb6826bd81d3542a419d6.jpg`.
+    `file_name` é o nome guardado, como vem em `op_file` na linha do tempo ou em `/support_ctl/annex/list`.
+    Um `POST` no mesmo caminho, sem o campo `action`, tem o mesmo efeito; sem os dois segmentos a resposta é sempre 404.
+    Um ticket ou arquivo inexistente, ou um ticket fora do alcance de quem pede, responde 404 com uma página HTML curta.
+
+    Na área administrativa o arquivo vem sempre como download, com o nome no cabeçalho `Content-disposition`.
+    O alcance é o do operador: um operador vinculado a escritórios só baixa anexos de tickets de clientes desses escritórios, e um operador restrito só dos tickets que abriu ou nos quais tem alguma operação.
+
+    Na área do cliente só são servidos anexos de tickets do próprio cliente.
+    Imagens, áudio, vídeo, PDF e texto vêm com o tipo do conteúdo, para exibir no navegador; os demais vêm como download, a menos que `f` seja verdadeiro.
+
+    **Acesso:** área administrativa e área do cliente; permissão `support_ctl/annex/view`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            f:
+              type: boolean
+              description: |
+                Só na área do cliente; também aceito na query string.
+                Verdadeiro dispensa o cabeçalho de download para um tipo de arquivo que o navegador não exibe.
+              example: false
+  responses:
+    '200':
+      description: O conteúdo do arquivo.
+      headers:
+        Content-disposition:
+          description: Nome do arquivo para download. Sempre na área administrativa; na área do cliente, só para tipos que o navegador não exibe e sem `f`.
+          schema:
+            type: string
+      content:
+        application/octet-stream:
+          schema:
+            type: string
+            format: binary
+    '404':
+      description: Ticket ou arquivo não encontrado, ou fora do alcance de quem pede.
+      content:
+        text/html:
+          schema:
+            type: string
+          example: Not Found
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

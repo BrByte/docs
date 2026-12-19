@@ -1,0 +1,85 @@
+post:
+  tags:
+    - Escritório
+  operationId: controllrctlOfficeSetmultipleclients
+  summary: Mover clientes para um escritório
+  description: |
+    Vincula uma lista de clientes a um escritório, e com eles todos os contratos desses clientes.
+    Os operadores vinculados a escritórios passam a ver esses clientes só se estiverem vinculados ao novo escritório.
+    Envie os clientes em `especifics_clients_pk`, separados por vírgula e sem espaços; com o campo vazio nada muda.
+    Sem `especifics_clients_pk` a chamada responde 400 com `code` 3.
+    Um item que não é número responde 400 com o erro no campo `especifics_clients_pk_str`.
+    A operação é única: se o escritório não existe e algum cliente tem contrato, nada muda e a resposta é 400 com `code` 3.
+    O endpoint não confere se o escritório foi excluído nem se os clientes existem; clientes inexistentes são ignorados.
+    Devolve `results[0].reference_client_office` com 1.
+
+    **Acesso:** área administrativa; permissão `controllrctl/office/setmultipleclients`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            offices_pk:
+              type: number
+              description: Escritório de destino.
+              example: 2
+            especifics_clients_pk:
+              type: string
+              description: Clientes a mover, separados por vírgula e sem espaços. Vazio, nada muda.
+              example: '104,105,187'
+          required:
+            - offices_pk
+            - especifics_clients_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    reference_client_office:
+                      type: number
+                      description: Sempre 1 quando a operação foi concluída.
+          example:
+            success: true
+            total: 1
+            results:
+              - reference_client_office: 1
+    '400':
+      description: Parâmetros inválidos ou operação recusada pelo banco
+      content:
+        application/json:
+          examples:
+            invalido:
+              summary: Item não numérico
+              value:
+                success: false
+                errors:
+                  - id: especifics_clients_pk_str
+                    msg: Invalid PK [10a]
+                code: 4
+            sem_lista:
+              summary: especifics_clients_pk ausente
+              value:
+                success: false
+                code: 3
+                message: '22P02'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

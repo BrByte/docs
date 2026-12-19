@@ -1,0 +1,322 @@
+post:
+  tags:
+    - Site - Público
+  operationId: siteCtlInterestCadastre
+  summary: Registrar interessado pelo site
+  description: |
+    Registra um interessado, o pedido de contratação feito pelo formulário do site, sem login.
+    O interessado entra com a situação Novo na lista de interessados do painel, ligado ao escritório principal e à origem de lead HOTSITE.
+    O envio exige o captcha do site: `client_cap` é o texto que o visitante digitou e `client_capHash` é o hash do desafio exibido, gerado no navegador pelo componente de captcha do site (jQuery Real Person).
+    O texto do captcha é comparado sem diferenciar maiúsculas de minúsculas.
+    O mesmo captcha não é aceito duas vezes seguidas, mesmo vindo de visitantes diferentes e mesmo quando o envio anterior foi recusado por outro campo: gere um novo desafio a cada tentativa.
+    Envie `client_doc1` só com dígitos: com 14 caracteres o interessado é tratado como pessoa jurídica, com qualquer outro tamanho como pessoa física.
+    Quando `client_doc1` é o documento de um cliente já cadastrado, o interessado é ligado a esse cliente e `client_pk` vem preenchido.
+    Conforme a configuração da origem HOTSITE no painel, o registro também pode cadastrar um cliente novo, o endereço (quando endereço e número são enviados), o telefone e o e-mail, e abrir um ticket de suporte; os identificadores criados vêm na resposta.
+    Não há verificação de duplicidade: cada envio registra um novo interessado.
+    O formato do e-mail, do telefone e do CEP não é conferido, só o tamanho.
+    Devolve o interessado registrado completo em `results[0]`.
+    Quando a origem HOTSITE não existe mais, responde `success` false com a mensagem `Lead|Not Found`; um `client_plan` inexistente também faz o registro falhar.
+
+    **Acesso:** pública, sem login.
+  security: []
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            client_name:
+              type: string
+              minLength: 2
+              maxLength: 250
+              description: Nome do interessado.
+              example: Cliente
+            client_lastname:
+              type: string
+              minLength: 2
+              maxLength: 88
+              description: Sobrenome do interessado.
+              example: Exemplo
+            client_email:
+              type: string
+              minLength: 8
+              maxLength: 190
+              description: E-mail do interessado.
+              example: cliente@example.com
+            client_phone_phone:
+              type: string
+              minLength: 8
+              maxLength: 30
+              description: Telefone do interessado.
+              example: '11900000000'
+            client_doc1:
+              type: string
+              maxLength: 25
+              description: CPF ou CNPJ, só dígitos; 14 caracteres indicam pessoa jurídica.
+              example: '00000000000'
+            client_doc2:
+              type: string
+              maxLength: 25
+              description: RG ou inscrição estadual.
+              example: ''
+            client_observations:
+              type: string
+              maxLength: 255
+              description: Observações do interessado.
+              example: Prefiro contato à tarde.
+            client_addr_zipcode:
+              type: string
+              maxLength: 9
+              description: CEP do endereço de instalação.
+              example: 01000-000
+            client_addr_state:
+              type: string
+              maxLength: 2
+              description: Sigla do estado.
+              example: SP
+            client_addr_siafi:
+              type: number
+              description: Código SIAFI da cidade, como os devolvidos por `/site_ctl/utils/getcities`; 0 ou ausente deixa sem cidade.
+              example: 7107
+            client_addr_neighborhood:
+              type: string
+              maxLength: 100
+              description: Bairro.
+              example: Centro
+            client_addr_address:
+              type: string
+              maxLength: 200
+              description: Logradouro.
+              example: Rua Exemplo
+            client_addr_number:
+              type: string
+              maxLength: 15
+              description: Número do endereço.
+              example: '100'
+            client_plan:
+              type: number
+              description: Plano escolhido, como os devolvidos por `/site_ctl/plan/list`; 0 ou ausente deixa sem plano.
+              example: 12
+            ref_code:
+              type: string
+              maxLength: 32
+              description: Código de referência ou de indicação que acompanha o pedido.
+              example: PROMO2026
+            client_cap:
+              type: string
+              minLength: 2
+              maxLength: 10
+              description: Texto do captcha digitado pelo visitante.
+              example: KXRTW
+            client_capHash:
+              type: number
+              description: Hash do desafio de captcha exibido, como o componente de captcha do site o entrega.
+              example: -1416567012
+          required:
+            - client_name
+            - client_lastname
+            - client_email
+            - client_phone_phone
+            - client_cap
+            - client_capHash
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    interest_pk:
+                      type: number
+                      description: Identificador do interessado.
+                    interest_date_cad:
+                      type: string
+                      description: Data do registro, `AAAA-MM-DD HH:MM:SS`.
+                    interest_date_edt:
+                      type: string
+                      description: Data da última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    interest_date_contact:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sempre nulo no registro.
+                    interest_date_sched:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sempre nulo no registro.
+                    interest_date_convert:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sempre nulo no registro.
+                    interest_status:
+                      type: number
+                      description: Situação; sempre `1`, novo, no registro.
+                    interest_name:
+                      type: string
+                    interest_lastname:
+                      type: string
+                    interest_obs:
+                      type:
+                        - string
+                        - 'null'
+                    interest_type:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        Tipo de pessoa, deduzido do tamanho de `client_doc1`.
+                        `0` - pessoa física.
+                        `1` - pessoa jurídica.
+                    interest_doc1:
+                      type:
+                        - string
+                        - 'null'
+                      description: CPF ou CNPJ; para pessoa jurídica, só letras e dígitos.
+                    interest_doc2:
+                      type:
+                        - string
+                        - 'null'
+                    interest_phone_number:
+                      type: string
+                      description: Telefone; só dígitos quando o registro cadastrou o telefone.
+                    interest_email_addr:
+                      type: string
+                    interest_addr_address:
+                      type:
+                        - string
+                        - 'null'
+                    interest_addr_number:
+                      type:
+                        - string
+                        - 'null'
+                    interest_addr_neighborhood:
+                      type:
+                        - string
+                        - 'null'
+                    interest_addr_state:
+                      type:
+                        - string
+                        - 'null'
+                    interest_addr_province:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sempre nulo no registro pelo site.
+                    interest_addr_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sempre nulo no registro pelo site.
+                    interest_addr_zipcode:
+                      type:
+                        - string
+                        - 'null'
+                    interest_addr_siafi:
+                      type:
+                        - number
+                        - 'null'
+                    interest_ref_code:
+                      type:
+                        - string
+                        - 'null'
+                    lead_pk:
+                      type: number
+                      description: Origem do lead; sempre a origem HOTSITE.
+                    offices_pk:
+                      type: number
+                      description: Escritório; sempre o escritório principal.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Cliente ligado ao interessado, já existente ou criado pelo registro; nulo quando nenhum.
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Plano escolhido.
+                    address_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Endereço cadastrado no cliente pelo registro.
+                    phone_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Telefone cadastrado no cliente pelo registro.
+                    email_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: E-mail cadastrado no cliente pelo registro.
+                    ticket_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Ticket de suporte aberto pelo registro.
+          example:
+            success: true
+            total: 1
+            results:
+              - interest_pk: 340
+                interest_date_cad: '2026-07-03 14:20:05'
+                interest_date_edt: '2026-07-03 14:20:05'
+                interest_date_contact: null
+                interest_date_sched: null
+                interest_date_convert: null
+                interest_status: 1
+                interest_name: Cliente
+                interest_lastname: Exemplo
+                interest_obs: Prefiro contato à tarde.
+                interest_type: 0
+                interest_doc1: '00000000000'
+                interest_doc2: null
+                interest_phone_number: '11900000000'
+                interest_email_addr: cliente@example.com
+                interest_addr_address: Rua Exemplo
+                interest_addr_number: '100'
+                interest_addr_neighborhood: Centro
+                interest_addr_state: SP
+                interest_addr_province: null
+                interest_addr_obs: null
+                interest_addr_zipcode: 01000-000
+                interest_addr_siafi: 7107
+                interest_ref_code: PROMO2026
+                lead_pk: 2
+                offices_pk: 1
+                client_pk: null
+                plan_pk: 12
+                address_pk: null
+                phone_pk: null
+                email_pk: null
+                ticket_pk: null
+    '400':
+      description: Parâmetros inválidos ou captcha recusado
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: client_cap
+                msg: Invalid Captcha
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

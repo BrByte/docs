@@ -1,0 +1,410 @@
+post:
+  tags:
+    - Formas de Pagamento
+  operationId: invoiceCtlBankListMem
+  summary: Listar o estado das integrações das formas de pagamento
+  description: |
+    Lista as formas de pagamento não excluídas com o estado atual da integração de cada uma com a instituição, em vez dos dados de cadastro.
+    Mostra se a integração foi iniciada, se está autenticada e funcionando, as tentativas e o último erro, os endereços de notificação em uso, os webhooks e as estatísticas de requisições.
+    As credenciais não fazem parte da resposta.
+    Os filtros `bank_account_active`, `bank_account_billet` e `bank_account_pix` comparam o valor exato; `bank_account_code` procura o texto dentro do código, sem diferenciar maiúsculas de minúsculas.
+    O par `search_term` e `search_value` aceita `bank_account_pk` (igualdade) e `bank_account_identification` (contém o texto); outro campo iniciado por `bank_account_` é ignorado e qualquer outro campo faz a lista vir vazia.
+    Os dados refletem o momento da consulta e são reiniciados quando o serviço de cobrança reinicia.
+    A lista não é restrita pelas filiais do operador: todas as formas de pagamento aparecem.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bank/list_mem`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bank_account_active:
+              type: number
+              description: 'Filtra pela situação: `1` ativas, `0` inativas.'
+              example: 1
+            bank_account_billet:
+              type: number
+              description: 'Filtra pela emissão de boleto: `1` emitem, `0` não emitem.'
+              example: 1
+            bank_account_pix:
+              type: number
+              description: 'Filtra pela emissão de Pix: `1` emitem, `0` não emitem.'
+              example: 1
+            bank_account_code:
+              type: string
+              minLength: 1
+              maxLength: 256
+              description: Filtra pelo código da instituição; basta conter o texto, sem diferenciar maiúsculas de minúsculas.
+              example: '756'
+            search_term:
+              type: string
+              description: Campo da busca; aceita `bank_account_pk` e `bank_account_identification`.
+              example: bank_account_identification
+            search_value:
+              type: string
+              description: Valor da busca; igualdade para `bank_account_pk`, conteúdo para `bank_account_identification`.
+              example: Sicoob
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: |
+                Campo da resposta pelo qual ordenar.
+                Aceita `bank_account_pk`, `code`, `bank_account_code`, `bank_account_identification`, `bank_url_notify`, `bank_url_callback`, `bank_add_cashflow`, `bank_tariff_discount`, `bank_tariff_amount`, `bank_manual_pay`, `retry_count`, `retry_max`, `wait_retry_count`, `wait_retry_max`, `bank_account_billet`, `bank_account_pix`, `bank_account_active`, `bank_account_sandbox`, `bank_account_debug`, `bank_account_send_invoice_mail`, `is_initialized`, `is_authorized`, `is_working`, `loading_auth` e `last_cmd_ts`.
+              example: bank_account_identification
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de formas de pagamento que atendem aos filtros, sem considerar `start` e `limit`.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    bank_account_pk:
+                      type: number
+                      description: Chave da forma de pagamento.
+                    code:
+                      type: number
+                      description: Código numérico da instituição usado pela integração; para instituições identificadas por nome, um número interno; `0` quando não há integração.
+                    bank_host_notify:
+                      type: string
+                      description: Endereço externo do sistema configurado em `/invoice_ctl/config/change_url`, base das notificações das instituições.
+                    bank_mtls_prod:
+                      type: string
+                      description: Endereço com certificado mútuo (mTLS) para notificações em produção.
+                    bank_mtls_sand:
+                      type: string
+                      description: Endereço com certificado mútuo (mTLS) para notificações em ambiente de testes.
+                    bank_url_notify:
+                      type: string
+                      description: Caminho de notificação desta forma de pagamento, somado ao endereço base, como `/service/sicoob/notification?bank_pk=3`.
+                    bank_url_callback:
+                      type: string
+                      description: Caminho de retorno (callback) desta forma de pagamento.
+                    bank_account_code:
+                      type: string
+                      description: Código da instituição como cadastrado.
+                    bank_account_identification:
+                      type: string
+                      description: Nome dado à forma de pagamento.
+                    bank_account_active:
+                      type: number
+                      description: '`1` ativa, `0` inativa.'
+                    bank_add_cashflow:
+                      type: number
+                      description: Lançamento no caixa dos pagamentos recebidos, como cadastrado.
+                    bank_tariff_discount:
+                      type: boolean
+                      description: Se a tarifa da instituição é descontada do valor recebido.
+                    bank_tariff_amount:
+                      type: number
+                      description: Valor da tarifa da instituição.
+                    bank_manual_pay:
+                      type: boolean
+                      description: Se aceita baixa manual de pagamento.
+                    bank_account_billet:
+                      type: boolean
+                      description: Se emite boleto.
+                    bank_account_pix:
+                      type: boolean
+                      description: Se emite Pix.
+                    bank_account_gateway:
+                      type: boolean
+                      description: Se é um gateway de pagamento.
+                    bank_account_sandbox:
+                      type: boolean
+                      description: Se usa o ambiente de testes da instituição.
+                    bank_account_debug:
+                      type: boolean
+                      description: Se o registro detalhado da comunicação está ligado.
+                    bank_account_checkout:
+                      type: boolean
+                      description: Se oferece página de pagamento (checkout).
+                    bank_account_consult:
+                      type: boolean
+                      description: Se uma consulta de pagamentos na instituição está em andamento.
+                    bank_account_consult_start:
+                      type: number
+                      description: Início do período da consulta em andamento, em segundos desde 1970-01-01 UTC; `0` sem consulta.
+                    bank_account_consult_end:
+                      type: number
+                      description: Fim do período da consulta em andamento, em segundos desde 1970-01-01 UTC; `0` sem consulta.
+                    bank_account_jobs_file_cnt:
+                      type: number
+                      description: Arquivos de retorno em processamento.
+                    bank_account_jobs_req_code:
+                      type: number
+                      description: Código da tarefa agendada em andamento; `0` nenhuma.
+                    bank_account_jobs_thrd_id:
+                      type: number
+                      description: Identificador interno da tarefa em execução; uso de diagnóstico.
+                    bank_account_jobs_timer_id:
+                      type: number
+                      description: Identificador interno do agendamento; uso de diagnóstico.
+                    bank_account_send_invoice_mail:
+                      type: boolean
+                      description: Se a instituição envia a cobrança por e-mail ao cliente.
+                    bank_account_run:
+                      type: number
+                      description: '`1` quando a integração está em execução, `0` parada.'
+                    bank_account_error_code:
+                      type: number
+                      description: Código do último erro; `0` sem erro.
+                    bank_account_error_msg:
+                      type: string
+                      description: Mensagem do último erro.
+                    bank_account_error_desc:
+                      type: string
+                      description: Detalhe do último erro, como devolvido pela instituição.
+                    retry_count:
+                      type: number
+                      description: Tentativas de reconexão já feitas.
+                    retry_max:
+                      type: number
+                      description: Máximo de tentativas de reconexão.
+                    wait_retry_count:
+                      type: number
+                      description: Ciclos de espera já cumpridos antes da próxima tentativa.
+                    wait_retry_max:
+                      type: number
+                      description: Ciclos de espera entre tentativas.
+                    loading_auth:
+                      type: boolean
+                      description: Se uma autenticação na instituição está em andamento.
+                    is_initialized:
+                      type: boolean
+                      description: Se a integração foi iniciada.
+                    is_working:
+                      type: boolean
+                      description: Se a integração está respondendo normalmente.
+                    is_authorized:
+                      type: boolean
+                      description: Se há uma autenticação válida na instituição.
+                    last_cmd_ts:
+                      type: number
+                      description: Instante da última requisição bem sucedida, em segundos desde 1970-01-01 UTC; `0` nunca.
+                    ts_req_delta:
+                      type: number
+                      description: Duração da última requisição, em milissegundos.
+                    ts_init_delta:
+                      type: number
+                      description: Segundos desde que a integração foi iniciada.
+                    ts_auth_delta:
+                      type: number
+                      description: Segundos desde a última autenticação; `-1` sem autenticação.
+                    ts_sql_delta:
+                      type: number
+                      description: Duração da última consulta ao banco de dados feita pela integração.
+                    ts_expire_in:
+                      type: number
+                      description: Validade da autenticação atual, em segundos; `-1` sem autenticação.
+                    webhooks:
+                      type: array
+                      description: |
+                        Os quatro webhooks da forma de pagamento (posições `0` a `3`, como em `webhook_code` de `/invoice_ctl/bank/webhook`), seguidos dos webhooks encontrados na última consulta à instituição.
+                      items:
+                        type: object
+                        properties:
+                          code:
+                            type: number
+                            description: Tipo do webhook, como em `webhook_code`.
+                          id:
+                            type: number
+                            description: Identificador do webhook na instituição.
+                          last:
+                            type: number
+                            description: Instante da última atualização, em segundos desde 1970-01-01 UTC.
+                          status:
+                            type: number
+                            description: Código HTTP da última resposta da instituição.
+                          action:
+                            type: number
+                            description: 'Operação pendente: `0` nenhuma, `1` consultar, `2` cadastrar, `3` remover.'
+                          url:
+                            type: string
+                            description: Endereço cadastrado na instituição.
+                          date_create:
+                            type: string
+                            description: Data de criação informada pela instituição.
+                          date_last:
+                            type: string
+                            description: Hoje repete `date_create`.
+                    stats:
+                      type: array
+                      description: |
+                        Contadores de requisições à instituição, um item por tipo de operação, identificado por `index`.
+                        `0` geral, `1` criar cobrança, `2` cancelar, `3` pagamento, `4` atualizar dados, `5` consultar, `6` aviso, `7` autenticação, `8` consultar webhook, `9` cadastrar webhook, `10` remover webhook.
+                      items:
+                        type: object
+                        properties:
+                          index:
+                            type: number
+                          req_ok:
+                            type: number
+                            description: Requisições enviadas com sucesso.
+                          req_fail:
+                            type: number
+                            description: Requisições que falharam no envio.
+                          res_ok:
+                            type: number
+                            description: Respostas de sucesso.
+                          res_fail:
+                            type: number
+                            description: Respostas de erro.
+                          req_ok_sec:
+                            type: number
+                            description: Segundos desde o último envio com sucesso; `-1` nunca.
+                          req_fail_sec:
+                            type: number
+                            description: Segundos desde a última falha de envio; `-1` nunca.
+                          res_ok_sec:
+                            type: number
+                            description: Segundos desde a última resposta de sucesso; `-1` nunca.
+                          res_fail_sec:
+                            type: number
+                            description: Segundos desde a última resposta de erro; `-1` nunca.
+                          tm_ok_delta:
+                            type: number
+                            description: Duração da última requisição com sucesso, em milissegundos.
+                          tm_ok_min:
+                            type: number
+                            description: Menor duração com sucesso, em milissegundos.
+                          tm_ok_max:
+                            type: number
+                            description: Maior duração com sucesso, em milissegundos.
+                          tm_fail_delta:
+                            type: number
+                            description: Duração da última requisição com erro, em milissegundos.
+                          tm_fail_min:
+                            type: number
+                            description: Menor duração com erro, em milissegundos.
+                          tm_fail_max:
+                            type: number
+                            description: Maior duração com erro, em milissegundos.
+                    client_state:
+                      type: number
+                      description: Presente só quando a integração tem conexão com a instituição; `1` pronta para enviar.
+                    list_size:
+                      type: number
+                      description: Presente só com conexão; requisições na fila.
+                    socket_uptime:
+                      type: number
+                      description: Presente só com conexão; segundos desde que a conexão foi aberta, `-1` sem conexão aberta.
+                    socket_fd:
+                      type: number
+                      description: Presente só com conexão; identificador interno da conexão, `-1` sem conexão.
+                    socket_state:
+                      type: number
+                      description: Presente só com conexão; estado interno da conexão, `-1` sem conexão.
+          example:
+            success: true
+            total: 1
+            results:
+              - bank_account_pk: 3
+                code: 756
+                bank_host_notify: https://cobranca.provedor-exemplo.com.br
+                bank_mtls_prod: https://mtls.provedor-exemplo.com.br
+                bank_mtls_sand: ''
+                bank_url_notify: /service/sicoob/notification?bank_pk=3
+                bank_url_callback: /service/sicoob/callback?bank_pk=3
+                bank_account_code: '756'
+                bank_account_identification: Sicoob - Cobrança
+                bank_account_active: 1
+                bank_add_cashflow: 1
+                bank_tariff_discount: false
+                bank_tariff_amount: 0
+                bank_manual_pay: true
+                bank_account_billet: true
+                bank_account_pix: true
+                bank_account_gateway: false
+                bank_account_sandbox: false
+                bank_account_debug: true
+                bank_account_checkout: false
+                bank_account_consult: false
+                bank_account_consult_start: 0
+                bank_account_consult_end: 0
+                bank_account_jobs_file_cnt: 0
+                bank_account_jobs_req_code: 0
+                bank_account_jobs_thrd_id: 0
+                bank_account_jobs_timer_id: 12
+                bank_account_send_invoice_mail: false
+                bank_account_run: 1
+                bank_account_error_code: 0
+                bank_account_error_msg: ''
+                bank_account_error_desc: ''
+                retry_count: 0
+                retry_max: 5
+                wait_retry_count: 0
+                wait_retry_max: 3
+                loading_auth: false
+                is_initialized: true
+                is_working: true
+                is_authorized: true
+                last_cmd_ts: 1781788800
+                ts_req_delta: 312
+                ts_init_delta: 86400
+                ts_auth_delta: 1200
+                ts_sql_delta: 4
+                ts_expire_in: 3600
+                webhooks:
+                  - code: 0
+                    id: 0
+                    last: 0
+                    status: 0
+                    action: 0
+                    url: ''
+                    date_create: ''
+                    date_last: ''
+                stats:
+                  - index: 0
+                    req_ok: 1520
+                    req_fail: 2
+                    res_ok: 1518
+                    res_fail: 4
+                    req_ok_sec: 35
+                    req_fail_sec: 7200
+                    res_ok_sec: 35
+                    res_fail_sec: 7100
+                    tm_ok_delta: 312
+                    tm_ok_min: 120
+                    tm_ok_max: 2400
+                    tm_fail_delta: 5000
+                    tm_fail_min: 900
+                    tm_fail_max: 30000
+                client_state: 1
+                list_size: 0
+                socket_uptime: 540
+                socket_fd: 27
+                socket_state: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

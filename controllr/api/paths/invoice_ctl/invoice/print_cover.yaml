@@ -1,0 +1,75 @@
+post:
+  tags:
+    - Cobranças
+  operationId: invoiceCtlInvoicePrintCover
+  summary: Imprimir a capa de carnê dos contratos
+  description: |
+    Gera, como página HTML pronta para imprimir, a capa de carnê de um ou mais contratos.
+    Ao contrário das outras impressões, recebe contratos, não faturas: a capa traz os dados do cliente, do contrato e do escritório do contrato, não de uma fatura.
+    O modelo usado é a parte Capa do layout de impressão informado em `layout_pk`, ou do layout do perfil do contrato.
+    O painel abre o endereço numa nova aba com os parâmetros na URL, como `/invoice_ctl/invoice/print_cover?contract_pk=21,22&layout_pk=0`.
+
+    A resposta é `text/html`, com uma capa após a outra.
+    Um contrato sem layout, ou cujo layout não tem capa, sai em branco.
+    Quando nenhum contrato é encontrado a resposta é um redirecionamento `302` para `/client/invoice`.
+    Um parâmetro inválido responde com o erro em JSON; o erro de um contrato inválido vem com `id` `invoice_pk`.
+    Não há filtro por escritório do operador.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice/print_cover`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            contract_pk:
+              type: string
+              minLength: 1
+              description: Contratos, números separados por vírgula.
+              example: 21,22
+            layout_pk:
+              type: number
+              minimum: 0
+              description: Layout de impressão (`/invoice_ctl/invoice_layout/list`); 0 ou ausente usa o layout do perfil do contrato.
+              example: 2
+            sort:
+              type: string
+              description: Campo do contrato pelo qual ordenar as capas.
+              example: contract_pk
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+          required:
+            - contract_pk
+  responses:
+    '200':
+      description: Capas em HTML prontas para impressão.
+      content:
+        text/html:
+          schema:
+            type: string
+          example: '<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />...<body><style>...</style>...</body></html>'
+    '302':
+      description: Nenhum contrato encontrado; redireciona para `/client/invoice`, sem corpo.
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: invoice_pk
+                msg: Invalid Number|abc
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

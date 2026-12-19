@@ -1,0 +1,72 @@
+post:
+  tags:
+    - Configuração do Sistema
+  operationId: controllrctlConfigScriptUpdate
+  summary: Alterar o script de validação do cadastro de cliente
+  description: |
+    Grava o script Lua que valida o cadastro e a alteração de clientes, e liga ou desliga a sua execução.
+    Com o script ligado, cada cadastro ou alteração de cliente no painel executa o script antes de gravar, e a validação padrão de CPF e CNPJ deixa de ser feita.
+    O script recebe os campos do formulário do cliente na tabela global `data`, com os nomes dos campos do formulário, como `client_type` e `client_doc1`.
+    Para recusar o cadastro, o script chama `brb_json_error_add(campo, mensagem)`, e o erro volta ao painel no campo indicado.
+    `is_valid_cpf(texto)` e `is_valid_cnpj(texto)` devolvem verdadeiro quando o documento é válido.
+    Envie `script_key` igual a `form_client_script`; com outro valor o script não é gravado, mas `enable_form_script` é, e a resposta é sucesso.
+    O script é compilado antes de gravar; um erro de sintaxe responde 400 no campo `script`, com a mensagem do Lua.
+    `script_content` vazio ou ausente não apaga o script gravado; para parar de usá-lo envie `enable_form_script` falso.
+    Responde sucesso antes de gravar, por isso uma falha na gravação não aparece na resposta.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            script_key:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Script a gravar; use `form_client_script`.
+              example: form_client_script
+            script_content:
+              type: string
+              description: Código Lua do script, sem limite de tamanho. Vazio ou ausente mantém o script gravado.
+              example: |
+                if data.client_type == 0 and not is_valid_cpf(data.client_doc1 or "") then
+                  brb_json_error_add("client_doc1", "CPF inválido")
+                end
+            enable_form_script:
+              type: boolean
+              description: Liga ou desliga a execução do script; ausente, não muda.
+              example: true
+          required:
+            - script_key
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Parâmetros inválidos ou erro de sintaxe no script
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: script
+                msg: "[string \"if data.client_type == 0 then...\"]:3: 'end' expected near <eof>"
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

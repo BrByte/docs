@@ -1,0 +1,66 @@
+post:
+  tags:
+    - Dia de Pagamento
+  operationId: controllrctlPayDayDelete
+  summary: Excluir dia de vencimento
+  description: |
+    Tira um dia do mês das opções de dia de vencimento; informe o próprio dia, não um identificador.
+    Os contratos que já vencem nesse dia não mudam.
+    Devolve o dia excluído em `results[0]`; um dia que não está na lista devolve `results` vazio e `total` 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/pay_day/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            pay_day:
+              type: number
+              description: Dia do mês a tirar da lista.
+              example: 15
+          required:
+            - pay_day
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    pay_day:
+                      type: number
+                      description: Dia excluído.
+          example:
+            success: true
+            total: 1
+            results:
+              - pay_day: 15
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: pay_day
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

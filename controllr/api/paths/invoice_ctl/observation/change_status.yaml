@@ -1,0 +1,92 @@
+post:
+  tags:
+    - Cobranças Observação
+  operationId: invoiceCtlObservationChangeStatus
+  summary: Ativar ou desativar a observação da fatura
+  description: |
+    Ativa ou desativa uma observação de fatura sem mexer no texto nem no prazo.
+    Desativar faz a fatura voltar a contar para o bloqueio automático; reativar volta a liberá-la, se o prazo ainda não venceu.
+
+    Depois de gravar, o sistema reavalia na hora a situação do contrato da fatura e expira as observações vencidas de todos os contratos.
+    Desativar uma observação pode, portanto, bloquear o contrato na mesma chamada.
+    A resposta é o resultado dessa reavaliação: `obs_pk`, `invoice_pk`, o contrato em `aux_key` e a mudança de situação em `aux_value` (`anterior|nova`, vazio quando nada mudou).
+    Reativar uma observação de uma fatura que já tem outra ativa responde `success: false` com o erro de duplicidade.
+    Quando `obs_pk` não existe, a chamada responde com erro.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/observation/change_status`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            obs_pk:
+              type: number
+              description: Observação a alterar.
+              example: 7
+            obs_new_status:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Nova situação.
+                `0` - ativa.
+                `1` - desativada.
+              example: 1
+          required:
+            - obs_pk
+            - obs_new_status
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    obs_pk:
+                      type: number
+                    invoice_pk:
+                      type: number
+                    aux_key:
+                      type: string
+                      description: Contrato reavaliado; vazio quando o contrato não está sob controle automático de bloqueio.
+                    aux_value:
+                      type: string
+                      description: Mudança de situação do contrato, `anterior|nova`, ou vazio quando não mudou.
+          example:
+            success: true
+            total: 1
+            results:
+              - obs_pk: 7
+                invoice_pk: 619
+                aux_key: '23'
+                aux_value: '1|4'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: obs_new_status
+                msg: Value must be less than or equal to|1
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

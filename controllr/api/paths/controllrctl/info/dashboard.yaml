@@ -1,0 +1,167 @@
+post:
+  tags:
+    - Informações do Sistema
+  operationId: controllrctlInfoDashboard
+  summary: Consultar os indicadores do painel inicial
+  description: |
+    Devolve os indicadores do painel inicial: clientes, logins, faturas e contas do mês, caixa, conexões online e estoque.
+    Os números são recalculados pelo servidor a cada 15 segundos e valem para toda a empresa, sem filtro de escritório; uma consulta logo depois de uma alteração pode ainda trazer o valor anterior.
+    Logo após o serviço iniciar, todos os valores vêm 0 por alguns segundos.
+    Não recebe parâmetros.
+    A resposta não tem `total` nem `results`: os grupos vêm direto no objeto.
+    Valores em dinheiro vêm com duas casas decimais.
+
+    **Acesso:** área administrativa; permissão `controllrctl/info/dashboard`.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              bill:
+                type: object
+                description: Contas a pagar com vencimento no mês corrente.
+                properties:
+                  paid:
+                    type: number
+                    description: Valor das contas pagas, sem os centavos.
+                  notpaid:
+                    type: number
+                    description: Valor das contas em aberto.
+                  total:
+                    type: number
+                    description: Valor de todas as contas do mês.
+              cashflow:
+                type: object
+                description: Lançamentos válidos do caixa.
+                properties:
+                  recipe:
+                    type: number
+                    description: Receitas de todos os tempos.
+                  expense:
+                    type: number
+                    description: Despesas de todos os tempos.
+                  recipe_month:
+                    type: number
+                    description: Receitas do mês corrente.
+                  expense_month:
+                    type: number
+                    description: Despesas do mês corrente.
+              client:
+                type: object
+                properties:
+                  active:
+                    type: number
+                    description: Clientes ativos não excluídos.
+                  inactive:
+                    type: number
+                    description: Clientes desativados não excluídos.
+                  interests:
+                    type: number
+                    description: Interessados em andamento, sem os cancelados e os finalizados com sucesso.
+                  new_interests:
+                    type: number
+                    description: Interessados que não foram alterados desde o cadastro.
+                  deleted:
+                    type: number
+                    description: Clientes excluídos.
+              cpe:
+                type: object
+                description: Logins não excluídos de contratos não excluídos, pela situação do contrato.
+                properties:
+                  active:
+                    type: number
+                    description: Contrato ativo.
+                  inactive:
+                    type: number
+                    description: Contrato desativado.
+                  pending:
+                    type: number
+                    description: Contrato pendente.
+                  blocked:
+                    type: number
+                    description: Contrato bloqueado.
+                  canceled:
+                    type: number
+                    description: Contrato cancelado.
+              support:
+                type: object
+                description: Sempre 0; use `/support_ctl/info/dashboard`.
+                properties:
+                  open:
+                    type: number
+                  close:
+                    type: number
+                  total:
+                    type: number
+              invoice:
+                type: object
+                description: Faturas não excluídas, com vencimento no mês corrente, de clientes ativos.
+                properties:
+                  receive:
+                    type: number
+                    description: Valor das faturas ainda sem crédito.
+                  received:
+                    type: number
+                    description: Valor pago.
+                  total:
+                    type: number
+                    description: Valor de todas as faturas do mês.
+              radius:
+                type: object
+                properties:
+                  online:
+                    type: number
+                    description: Conexões online.
+              product:
+                type: object
+                properties:
+                  alert:
+                    type: number
+                    description: Produtos ativos com a quantidade em estoque no mínimo de alerta ou abaixo.
+          example:
+            success: true
+            bill:
+              paid: 12500.00
+              notpaid: 3200.50
+              total: 15700.50
+            cashflow:
+              recipe: 180000.00
+              expense: 74000.00
+              recipe_month: 15200.00
+              expense_month: 6100.00
+            client:
+              active: 320
+              inactive: 12
+              interests: 45
+              new_interests: 3
+              deleted: 8
+            cpe:
+              active: 310
+              inactive: 9
+              pending: 2
+              blocked: 5
+              canceled: 4
+            support:
+              open: 0
+              close: 0
+              total: 0
+            invoice:
+              receive: 3200.50
+              received: 12500.00
+              total: 15700.50
+            radius:
+              online: 287
+            product:
+              alert: 2
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

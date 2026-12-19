@@ -1,0 +1,85 @@
+post:
+  tags:
+    - Suporte Técnico
+  operationId: supportCtlTicketChangeVisibility
+  summary: Alterar a visibilidade do ticket para o cliente
+  description: |
+    Define se o cliente vê o ticket na área do cliente, em que modo, e se pode responder nele.
+    Os dois campos são obrigatórios e substituem os valores atuais.
+    A troca não gera uma operação na linha do tempo nem atualiza a data da última movimentação.
+    A resposta é sempre `total` 0 com `results` vazio, mesmo quando o ticket não existe ou está fora do alcance de um operador restrito, caso em que nada é alterado.
+    Para conferir o resultado, consulte o ticket em `/support_ctl/ticket/list`.
+    Um operador restrito só altera tickets que abriu ou nos quais tem alguma operação; a restrição por escritório não se aplica a esta ação.
+
+    **Acesso:** área administrativa; permissão `support_ctl/ticket/change_visibility`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            ticket_pk:
+              type: number
+              description: Identificador do ticket.
+              example: 107
+            ticket_client_show:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Como o cliente vê o ticket.
+                `0` - não vê.
+                `1` - vê como ticket.
+                `2` - vê como conversa.
+              example: 1
+            ticket_client_active:
+              type: boolean
+              description: |
+                Se o cliente pode responder no ticket.
+                Aceita `true`/`false`, `1`/`0` ou `on`/`off`.
+              example: true
+          required:
+            - ticket_pk
+            - ticket_client_show
+            - ticket_client_active
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 0.
+              results:
+                type: array
+                description: Sempre vazio.
+                items: {}
+          example:
+            success: true
+            total: 0
+            results: []
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: ticket_client_active
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

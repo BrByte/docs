@@ -1,0 +1,174 @@
+post:
+  tags:
+    - RPZ Zone - Registros
+  summary: Criar
+  description: |
+    Cria um registro em uma zona RPZ.
+    Responde com o registro criado, grava o arquivo da zona e pede ao Unbound para recarregar a zona.
+
+    A zona não aceita edição manual quando tem download configurado (`fetch_url` preenchido em `zone_rpz`): nesse caso a resposta é o erro `Locked`.
+
+    **Identificação do registro (`rec_signature`)**
+
+    Cada registro é identificado por `rec_signature`, devolvido em `zone_rpz_rec/list` e nas respostas de criação e alteração.
+    É o MD5 (32 dígitos hexadecimais minúsculos) da linha `fqdn<TAB>ttl<TAB>classe<TAB>tipo<TAB>valor` do registro.
+    Por isso a assinatura muda sempre que o nome, o TTL, o tipo ou o valor do registro mudam: use a assinatura devolvida pela última resposta.
+
+    **Registro repetido**
+
+    Um registro é considerado igual a outro quando nome, tipo, classe e valor coincidem (o TTL não é comparado, e a comparação diferencia maiúsculas).
+    Se o registro já existe, a resposta é o registro existente, sem criar outro nem alterar o TTL.
+    O código prevê a resposta `Duplicated` (code 4), mas ela depende de uma marca que nunca é definida para registros RPZ, então na prática não ocorre.
+
+    **Nome (`rec_fqdn`)**
+
+    Rótulos com letras, dígitos e `-` (não no início nem no fim do rótulo), opcionalmente começando com `_`, separados por `.`.
+    Em zonas RPZ o nome pode começar com `*` (curinga, ex.: `*.exemplo.com`).
+    O arquivo da zona tem `$ORIGIN` igual ao nome da zona: nomes sem ponto final são relativos à zona (`bad.com` vira `bad.com.rpz.example.`), que é a forma usual de um gatilho RPZ.
+
+    **Tipos aceitos em `rec_type` e formato de `rec_value`**
+
+    `rec_type` é o código numérico IANA do tipo de registro.
+    Só os tipos abaixo são aceitos; qualquer outro código responde `Invalid Type|<código>`.
+
+    | Código | Tipo | Formato de `rec_value` |
+    | ------ | ---- | ---------------------- |
+    | 1 | A | Endereço IPv4. |
+    | 2 | NS | Nome do servidor (FQDN, mesmas regras de `rec_fqdn`). |
+    | 5 | CNAME | Nome de destino (FQDN). Em RPZ: `.` responde NXDOMAIN, `*.` responde NODATA, `rpz-passthru.` libera e `rpz-drop.` descarta a consulta. |
+    | 6 | SOA | `ns email serial refresh retry expire minimo`: exatamente 7 campos separados por espaço; `ns` e `email` FQDN; `serial` de 1 a 4294967295; os demais de 1 a 2147483647. |
+    | 12 | PTR | Nome de destino (FQDN). |
+    | 15 | MX | `prioridade destino`: o texto até o primeiro espaço é a prioridade (não é conferida); o restante deve ser FQDN. |
+    | 16 | TXT | Texto ASCII imprimível; aceita `"`, mas não `'` nem `\`. Ao gravar, o texto é dividido em partes de 255 caracteres. |
+    | 28 | AAAA | Endereço IPv6. |
+    | 33 | SRV | `prioridade peso porta destino`: exatamente 4 campos; prioridade, peso e porta números não negativos; porta de 0 a 65535; destino FQDN. |
+    | 43 | DS | `key-tag algoritmo digest-type digest`: key-tag de 0 a 65535; algoritmo e digest-type de 0 a 255; digest hexadecimal com quantidade par de dígitos (pode vir dividido em vários campos). |
+    | 46 | RRSIG | `tipo-coberto algoritmo labels ttl-original expiracao inicio key-tag assinante assinatura`: tipo-coberto alfanumérico (ex.: `A`, `TYPE65`); algoritmo e labels de 0 a 255; ttl-original de 0 a 4294967295; expiracao e inicio no formato `YYYYMMDDHHmmSS` (14 dígitos) ou em segundos (até 10 dígitos); key-tag de 0 a 65535; assinante FQDN; assinatura em base64 (pode vir dividida). |
+    | 48 | DNSKEY | `flags protocolo algoritmo chave`: flags de 0 a 65535; protocolo obrigatoriamente 3; algoritmo de 0 a 255; chave em base64 (pode vir dividida). |
+    | 50 | NSEC3 | `hash flags iteracoes salt proximo [tipos]`: hash e flags de 0 a 255; iterações de 0 a 65535; salt hexadecimal ou `-`; próximo nome em base32hex (letras, dígitos e `=`); lista opcional de tipos (letras, dígitos e `-`). |
+    | 99 | SPF | Texto ASCII imprimível de no máximo 255 caracteres, sem `'`, `\` e `"`. |
+    | 257 | CAA | `flag tag "valor"`: flag numérico; tag alfanumérica; valor entre aspas duplas com letras, dígitos, espaço e `; : = > ? @ [ \ / . *` (não aceita `-`). |
+
+    Para DS, RRSIG, DNSKEY e NSEC3 o valor também precisa ser ASCII imprimível, sem `'`, `\` e `"`.
+    Nos campos numéricos, sinal negativo é recusado.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_rpz_rec/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name
+            - rec_fqdn
+            - rec_ttl
+            - rec_type
+            - rec_value
+          properties:
+            zone_name:
+              type: string
+              minLength: 1
+              maxLength: 511
+              description: Nome da zona RPZ (com ou sem ponto final, sem diferenciar maiúsculas).
+              example: rpz.example.
+            rec_fqdn:
+              type: string
+              minLength: 1
+              maxLength: 1023
+              description: Nome do registro, conforme as regras acima.
+              example: "*.malware.com"
+            rec_ttl:
+              type: integer
+              minimum: 0
+              maximum: 604800
+              description: TTL do registro em segundos. Com `0` o registro é gravado sem TTL e usa o `$TTL` da zona.
+              example: 0
+            rec_type:
+              type: integer
+              minimum: 1
+              description: Código do tipo do registro, conforme a tabela acima.
+              example: 5
+            rec_value:
+              type: string
+              minLength: 1
+              maxLength: 4095
+              description: Valor do registro, no formato exigido pelo tipo.
+              example: .
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    rec_signature:
+                      type: string
+                      description: Identificador do registro (MD5 em hexadecimal).
+                    rec_fqdn:
+                      type: string
+                    rec_ttl:
+                      type: integer
+                    rec_type:
+                      type: integer
+                    rec_class:
+                      type: integer
+                      description: Classe do registro. Sempre `1` (IN).
+                    rec_value:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - rec_signature: 9b2f4c1d7e8a3b5c6d0e1f2a3b4c5d6e
+                rec_fqdn: "*.malware.com"
+                rec_ttl: 0
+                rec_type: 5
+                rec_class: 1
+                rec_value: .
+    400:
+      description: Erro de validação ou registro repetido
+      content:
+        application/json:
+          examples:
+            validacao:
+              summary: Erro de validação
+              value:
+                success: false
+                errors:
+                  - id: rec_value
+                    msg: Invalid IPv4
+                code: 3
+            zona:
+              summary: Zona inexistente ou com download configurado
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Locked
+                code: 3
+            tipo:
+              summary: Tipo não suportado
+              value:
+                success: false
+                errors:
+                  - id: rec_type
+                    msg: "Invalid Type|44"
+                code: 3
+            repetido:
+              summary: Registro repetido (previsto no código, não ocorre na prática)
+              value:
+                success: false
+                code: 4
+                message: Duplicated

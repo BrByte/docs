@@ -1,0 +1,65 @@
+post:
+  tags:
+    - Configuração do Sistema
+  operationId: controllrctlConfigCronUpdate
+  summary: Alterar o agendamento da verificação de contratos
+  description: |
+    Grava o agendamento da verificação de contratos, a tarefa que confere as faturas vencidas e, conforme o perfil de cada contrato, avisa, alerta ou bloqueia.
+    `cron_content` é um objeto JSON com a lista `jobs`; cada horário é um objeto com:
+    - `type`: sempre `contract_check`;
+    - `time`: o horário, `HH:MM:SS`;
+    - `d_0` a `d_6`: verdadeiro nos dias da semana em que roda, de domingo (`d_0`) a sábado (`d_6`).
+    Um horário com outro `type` ou com `time` fora do formato responde 400 indicando a posição do item, como `Invalid|Time|0`.
+    A lista vazia só é aceita com `cron_nojob` verdadeiro, e então a verificação deixa de rodar.
+    `cron_content` ausente ou que não é JSON responde 400 com `Invalid|JSON|Format`.
+    O novo agendamento substitui o anterior assim que é gravado.
+    Envie no máximo 16 horários: o servidor não recusa mais, mas não os suporta.
+    Responde sucesso antes de gravar, por isso uma falha na gravação não aparece na resposta; confira com `/controllrctl/config/cron_get`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/config/cron_update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            cron_content:
+              type: string
+              description: Agendamento, como texto JSON; veja a descrição.
+              example: '{"jobs":[{"type":"contract_check","time":"08:00:00","d_0":false,"d_1":true,"d_2":true,"d_3":true,"d_4":true,"d_5":true,"d_6":false}]}'
+            cron_nojob:
+              type: boolean
+              description: Verdadeiro aceita a lista `jobs` vazia, o que desliga a verificação de contratos.
+              example: false
+          required:
+            - cron_content
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: cron_content
+                msg: Invalid|Time|0
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

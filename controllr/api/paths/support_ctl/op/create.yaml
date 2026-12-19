@@ -1,0 +1,205 @@
+post:
+  tags:
+    - Op
+  operationId: supportCtlOpCreate
+  summary: Enviar mensagem no ticket
+  description: |
+    Acrescenta uma mensagem ou uma localização à linha do tempo de um ticket.
+    `op_code` diz o conteúdo: `0` texto em `op_desc`, `2` uma posição nos seis campos `op_pos_*`, que passam a ser obrigatórios.
+    Anexos entram por `/support_ctl/annex/upload`; aqui `op_code` 1 é recusado.
+    Devolve a operação criada em `results[0]`.
+
+    Na área administrativa `ticket_pk`, `op_code` e `op_desc` são obrigatórios.
+    Com `op_client_show` verdadeiro a mensagem fica visível para o cliente e, quando o ticket veio de um canal de mensagens, como o WhatsApp, é enviada ao cliente por esse canal.
+    Para uma nota interna envie `op_client_show=false`: sem o campo, a mensagem é tratada como visível e é enviada ao cliente.
+    Um ticket fora do alcance do operador, por escritório ou por ser um operador restrito, é tratado como inexistente e a chamada responde com erro.
+
+    Na área do cliente a mensagem é do cliente logado, sempre visível, e só entra num ticket dele em que ele pode responder (`ticket_client_active`).
+    `op_code` ausente vale `0`; `op_desc` é obrigatório só para texto e aceita até 2048 caracteres; `op_obs` e `op_client_show` são ignorados.
+    Responde com erro de permissão quando o provedor não permite que o cliente responda tickets, ou, para `op_code` 2, não permite que ele envie localização.
+
+    **Acesso:** área administrativa e área do cliente; permissão `support_ctl/op/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            ticket_pk:
+              type: number
+              description: Ticket que recebe a mensagem. Obrigatório na área administrativa.
+              example: 62
+            op_code:
+              type: number
+              description: |
+                Conteúdo da mensagem. Obrigatório na área administrativa; na área do cliente, ausente vale `0`.
+                `0` - texto, em `op_desc`.
+                `2` - localização, nos campos `op_pos_*`.
+              enum:
+                - 0
+                - 2
+              example: 0
+            op_desc:
+              type: string
+              maxLength: 8192
+              description: |
+                Texto da mensagem.
+                Na área administrativa é obrigatório e aceita até 8192 caracteres.
+                Na área do cliente é obrigatório quando `op_code` é 0 e aceita de 1 a 2048 caracteres.
+              example: Equipe a caminho, previsão de 40 minutos.
+            op_obs:
+              type: string
+              maxLength: 2048
+              description: Observação interna, que o cliente não vê. Só na área administrativa.
+              example: Cliente já foi avisado por telefone.
+            op_client_show:
+              type: boolean
+              description: |
+                Só na área administrativa.
+                Verdadeiro torna a mensagem visível para o cliente e a envia pelo canal de mensagens do ticket, quando houver.
+                Falso grava uma nota interna. Ausente vale como verdadeiro.
+              example: true
+            op_pos_lat:
+              type: number
+              description: Latitude, entre -90 e 90. Obrigatória quando `op_code` é 2.
+              example: -23.5505
+            op_pos_lng:
+              type: number
+              description: Longitude, entre -180 e 180. Obrigatória quando `op_code` é 2.
+              example: -46.6333
+            op_pos_accuracy:
+              type: number
+              description: Precisão da posição, em metros. Obrigatória quando `op_code` é 2.
+              example: 12
+            op_pos_dir:
+              type: number
+              description: Direção (azimute) da posição. Obrigatória quando `op_code` é 2.
+              example: 90
+            op_pos_alt:
+              type: number
+              description: Altitude da posição, em metros. Obrigatória quando `op_code` é 2.
+              example: 760
+            op_pos_spd:
+              type: number
+              description: Velocidade registrada na posição. Obrigatória quando `op_code` é 2.
+              example: 0
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    op_pk:
+                      type: number
+                      description: Identificador da operação criada.
+                    ticket_pk:
+                      type: number
+                    op_type:
+                      type: number
+                      description: Sempre `0`, mensagem.
+                    op_code:
+                      type: number
+                      description: '`0` texto ou `2` localização, como enviado.'
+                    op_date_create:
+                      type: string
+                      description: '`AAAA-MM-DD HH:MM:SS`.'
+                    op_date_last:
+                      type: string
+                    op_status:
+                      type: number
+                    op_deleted:
+                      type: boolean
+                    op_desc:
+                      type: string
+                    op_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observação interna; nula na área do cliente.
+                    op_amount:
+                      type: string
+                    op_client_show:
+                      type: boolean
+                      description: Se o cliente vê a mensagem.
+                    op_pos_lat:
+                      type:
+                        - number
+                        - 'null'
+                      description: Preenchido quando `op_code` é 2.
+                    op_pos_lng:
+                      type:
+                        - number
+                        - 'null'
+                    op_pos_accuracy:
+                      type:
+                        - number
+                        - 'null'
+                    op_pos_dir:
+                      type:
+                        - number
+                        - 'null'
+                    op_pos_alt:
+                      type:
+                        - number
+                        - 'null'
+                    op_pos_spd:
+                      type:
+                        - number
+                        - 'null'
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que enviou; nulo quando foi o cliente.
+          example:
+            success: true
+            total: 1
+            results:
+              - op_pk: 2
+                ticket_pk: 62
+                op_type: 0
+                op_code: 0
+                op_date_create: "2025-05-16 11:55:19"
+                op_date_last: "2025-05-16 11:55:19"
+                op_status: 0
+                op_deleted: false
+                op_desc: Equipe a caminho, previsão de 40 minutos.
+                op_obs: null
+                op_amount: "0.0"
+                op_client_show: true
+                op_pos_lat: null
+                op_pos_lng: null
+                op_pos_accuracy: null
+                op_pos_dir: null
+                op_pos_alt: null
+                op_pos_spd: null
+                user_pk: 2
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: op_code
+                msg: Invalid value
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

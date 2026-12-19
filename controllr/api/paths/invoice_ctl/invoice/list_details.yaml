@@ -1,0 +1,124 @@
+post:
+  tags:
+    - Área do Cliente
+  operationId: invoiceCtlInvoiceListDetails
+  summary: Listar os itens das faturas do cliente
+  description: |
+    Lista os itens que compõem as faturas do cliente logado, como o plano, acréscimos e descontos.
+    Entram os itens válidos das faturas do próprio cliente que não foram excluídas, estão visíveis para ele e já foram liberadas ou pagas.
+    Filtre com [where](#where), em geral por `invoice_pk` para ver os itens de uma fatura, ordene com `sort` e `dir` e pagine com `start` e `limit`.
+    A resposta não traz `invoice_pk`: para montar várias faturas, consulte uma de cada vez.
+    O valor do item é `invoice_details_amount` menos `invoice_details_discount` mais `invoice_details_others`.
+
+    **Acesso:** área do cliente; permissão `invoice_ctl/invoice/list_details`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"invoice_pk","oper":5,"value":1201}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: invoice_details_pk
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de itens que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    invoice_details_pk:
+                      type: number
+                      description: Identificador do item.
+                    invoice_details_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição do item, como aparece na fatura.
+                    invoice_details_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor do item; negativo nos descontos.
+                    invoice_details_discount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Desconto aplicado ao item.
+                    invoice_details_others:
+                      type:
+                        - string
+                        - 'null'
+                      description: Outros valores somados ao item.
+                    invoice_details_code:
+                      type: number
+                      description: |
+                        Tipo do item.
+                        `1` - Internet.
+                        `2` - Acréscimo.
+                        `3` - Desconto.
+                        `4` - Integração.
+                        `5` - Equipamento.
+                        `6` - Ordem de serviço.
+                        `7` - Suporte.
+                        `8` - Multa/Juros.
+                        `9` - Desconto do sistema.
+                        `10` - Valor excedente.
+                        `11` - Valor menor.
+                        `12` - Outros.
+                        `13` - Produto.
+          example:
+            success: true
+            total: 2
+            results:
+              - invoice_details_pk: 5512
+                invoice_details_name: Fibra 300MB
+                invoice_details_amount: '99.90'
+                invoice_details_discount: '0'
+                invoice_details_others: '0'
+                invoice_details_code: 1
+              - invoice_details_pk: 5513
+                invoice_details_name: Desconto
+                invoice_details_amount: '-10.00'
+                invoice_details_discount: '0'
+                invoice_details_others: '0'
+                invoice_details_code: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

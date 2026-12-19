@@ -1,0 +1,121 @@
+post:
+  tags:
+    - Webhooks de Pagamento
+  operationId: invoiceCtlPaypalNotification
+  summary: Receber notificação de pagamento do PayPal
+  description: |
+    Recebe as notificações que o PayPal envia sobre faturas do PayPal: eventos de webhook em JSON ou mensagens IPN em formulário.
+    É o endereço cadastrado no PayPal: não é feito para ser chamado por integradores.
+    O endereço público é `/service/paypal/notification?bank_pk=<conta>` no endereço de notificação configurado em `/invoice_ctl/config/change_url`.
+
+    Webhook: JSON com `event_type`, `id` (o evento) e `resource.invoice.id` (a fatura no PayPal), que é obrigatório.
+    IPN: formulário com `payment_status`, `verify_sign` e `invoice`, que é obrigatório.
+    O sistema não verifica a assinatura do webhook nem valida o IPN junto ao PayPal: toda notificação com a fatura do PayPal é registrada.
+
+    Nada é baixado com base no corpo recebido: em alguns segundos o sistema consulta a fatura no PayPal, com as credenciais da conta, e age conforme a resposta.
+    A fatura do sistema é a do número de fatura informado pelo PayPal.
+    Com a situação `PAID` ou `MARKED_AS_PAID`, ela é baixada com o valor pago e a data do pagamento informados pelo PayPal; `MARKED_AS_PAID` não desconta tarifa.
+    Com `CANCELLED`, o registro da cobrança no gateway passa a cancelado; a fatura continua em aberto.
+    A baixa só vale para uma fatura emitida pela mesma conta e ainda sem pagamento; se o valor pago for menor que o da fatura, a diferença é lançada como desconto.
+    Sem `bank_pk`, a notificação é atribuída à primeira conta PayPal carregada; com mais de uma conta PayPal, envie sempre `bank_pk`.
+    Cada notificação e o resultado da consulta aparecem em `/invoice_ctl/invoice_notice/list`.
+
+    Responde 200 com `{"success": true, "total": 0, "results": []}` depois de gravar a notificação.
+    Uma notificação com o mesmo `id` (ou `verify_sign`) de outra ainda não processada não é gravada e recebe 200 com `success: false`.
+    Responde HTTP 400 sem corpo, com a linha de status `400 Bad Request`, quando o corpo está vazio ou não traz a fatura do PayPal.
+
+    **Acesso:** pública, sem login.
+  security: []
+  parameters:
+    - name: bank_pk
+      in: query
+      required: false
+      description: Conta bancária (PayPal) a que a notificação pertence.
+      schema:
+        type: number
+      example: 42
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            event_type:
+              type: string
+              description: Evento do webhook.
+              example: INVOICING.INVOICE.PAID
+            id:
+              type: string
+              description: Identificador do evento.
+              example: WH-0RD12345AB678901C-2DE34567FG890123H
+            resource:
+              type: object
+              properties:
+                invoice:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      description: Identificador da fatura no PayPal; é a fatura consultada.
+                      example: INV2-ABCD-EFGH-IJKL-MNOP
+        example:
+          event_type: INVOICING.INVOICE.PAID
+          id: WH-0RD12345AB678901C-2DE34567FG890123H
+          resource:
+            invoice:
+              id: INV2-ABCD-EFGH-IJKL-MNOP
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            payment_status:
+              type: string
+              description: Situação do pagamento no IPN; fica registrada.
+              example: Completed
+            verify_sign:
+              type: string
+              description: Assinatura do IPN; fica registrada e não é verificada.
+              example: AFcWxV21C7fd0v3bYYYRCpSSRl31A1b2c3d4e5f6
+            invoice:
+              type: string
+              description: Fatura a consultar no PayPal.
+              example: INV2-ABCD-EFGH-IJKL-MNOP
+          required:
+            - invoice
+  responses:
+    '200':
+      description: Notificação gravada; a consulta ao PayPal acontece depois.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+          example:
+            success: true
+            total: 0
+            results: []
+    '400':
+      description: Corpo vazio ou sem a fatura do PayPal (sem corpo, linha de status `400 Bad Request`), ou `bank_pk` de conta inexistente.
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '23503'
+    default:
+      description: Falha de banco de dados.
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 'FAILURE: DataBase Connection'

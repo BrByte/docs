@@ -1,0 +1,164 @@
+post:
+  tags:
+    - Produtos
+  summary: Excluir produto
+  description: |
+    Remove definitivamente um produto do estoque.
+    Junto com o produto são apagados todos os seus lançamentos de entrada e saída no estoque e as reservas dele nas tarefas de suporte.
+    Os itens de venda do produto continuam existindo, sem o produto; depois disso eles não podem mais ser cancelados nem excluídos.
+    A remoção é recusada quando o produto está em alguma venda que já tem fatura ativa, com a mensagem `Already has an invoice`.
+    Para apenas tirar o produto das listas de seleção, altere-o com `product_active` falso.
+    Devolve o produto removido, com todos os campos, em `results[0]`; quando `product_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_product/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            product_pk:
+              type: number
+              description: Produto a remover.
+              example: 31
+          required:
+            - product_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    product_pk:
+                      type: number
+                      description: Identificador do produto.
+                    product_name:
+                      type:
+                        - string
+                        - 'null'
+                    product_description:
+                      type:
+                        - string
+                        - 'null'
+                    product_color:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cor de destaque no painel, como `#000000`.
+                    product_amount_sale:
+                      type: string
+                      description: Preço de venda, número decimal em texto.
+                    product_amount_paid:
+                      type: string
+                      description: Custo de compra, número decimal em texto.
+                    product_qnt:
+                      type: string
+                      description: Quantidade em estoque somando todos os almoxarifados, número decimal em texto; pode ser negativa.
+                    product_unit:
+                      type: number
+                      description: Unidade de medida, de 0 a 60; veja `product_unit` em Cadastrar produto.
+                    product_condition:
+                      type: number
+                      description: |
+                        Condição.
+                        `0` - Novo.
+                        `1` - Usado.
+                        `2` - Recondicionado.
+                    product_min_alert:
+                      type: string
+                      description: Quantidade mínima desejada em estoque, número decimal em texto.
+                    product_active:
+                      type: boolean
+                      description: Se o produto está ativo; só os ativos aparecem na lista para seleção.
+                    product_barcode:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código de barras.
+                    product_batch:
+                      type:
+                        - string
+                        - 'null'
+                      description: Lote.
+                    product_nf:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número da nota fiscal de compra.
+                    product_nf_serie:
+                      type:
+                        - string
+                        - 'null'
+                      description: Série da nota fiscal de compra.
+                    product_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    product_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    suppliers_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fornecedor.
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Categoria de estoque.
+          example:
+            success: true
+            total: 1
+            results:
+              - product_pk: 31
+                product_name: Conector RJ45
+                product_description: Conector RJ45 categoria 6
+                product_color: '#000000'
+                product_amount_sale: '1.50'
+                product_amount_paid: '0.60'
+                product_qnt: '480'
+                product_unit: 58
+                product_condition: 0
+                product_min_alert: '100'
+                product_active: true
+                product_barcode: '7890000000017'
+                product_batch: L2026-04
+                product_nf: '12345'
+                product_nf_serie: '1'
+                product_date_add: '2026-05-04 09:12:30'
+                product_date_edt: '2026-05-04 09:12:30'
+                suppliers_pk: 7
+                category_pk: 5
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: product_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Already has an invoice
+            info: Internal Failure

@@ -1,0 +1,167 @@
+post:
+  tags:
+    - Telefone
+  summary: Cadastrar telefone de cliente
+  description: |
+    Cadastra um telefone num cliente.
+    O número é gravado só com os dígitos; máscaras como parênteses, espaços e hífens são removidas, e o resultado precisa ter até 32 dígitos.
+    `phone_type` diz para que o telefone é usado: os envios de marketing e os de faturas e cobranças só vão para telefones com o uso correspondente e ativados.
+    Sem `phone_sva`, `phone_status` e `phone_valid`, o telefone nasce enviado às integrações, ativado e validado.
+    O mesmo número não pode ser cadastrado duas vezes no mesmo cliente: a repetição responde `success: false` com `code` 3.
+    Devolve o telefone cadastrado em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/phone/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            client_pk:
+              type: number
+              description: Cliente dono do telefone.
+              example: 1042
+            phone_identification:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Identificação do telefone, como "Celular" ou "Comercial".
+              example: Celular
+            phone_number:
+              type: string
+              minLength: 4
+              maxLength: 128
+              description: Número com DDD; pode ter máscara.
+              example: (67) 99999-0000
+            phone_operator:
+              type: string
+              minLength: 1
+              maxLength: 256
+              description: Operadora.
+              example: Vivo
+            phone_type:
+              type: number
+              description: |
+                Usos do telefone, somados; `15` são todos.
+                `1` - SMS de marketing.
+                `2` - SMS de faturas e cobranças.
+                `4` - telefone de marketing.
+                `8` - telefone de faturas e cobranças.
+              example: 15
+            phone_sva:
+              type: number
+              minimum: 0
+              maximum: 2
+              description: '`1` envia o telefone às integrações de serviços adicionais (SVA), `0` não. Sem o campo, `1`.'
+              example: 1
+            phone_status:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Sem o campo, `1`.
+                `0` - desativado.
+                `1` - ativado.
+                `2` - removido pelo cliente.
+              example: 1
+            phone_valid:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: '`1` validado, `0` não validado. Sem o campo, `1`.'
+              example: 1
+            phone_code:
+              type: string
+              maxLength: 16
+              description: Código de validação do telefone.
+              example: ''
+          required:
+            - client_pk
+            - phone_identification
+            - phone_number
+            - phone_operator
+            - phone_type
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    phone_pk:
+                      type: number
+                      description: Identificador do telefone criado.
+                    phone_date_cad:
+                      type: string
+                    phone_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                    phone_identification:
+                      type: string
+                    phone_number:
+                      type: string
+                      description: Número, só com dígitos.
+                    phone_operator:
+                      type: string
+                    phone_type:
+                      type: number
+                    phone_sva:
+                      type: number
+                    phone_status:
+                      type: number
+                    phone_valid:
+                      type: number
+                    phone_code:
+                      type:
+                        - string
+                        - 'null'
+                    client_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - phone_pk: 2211
+                phone_date_cad: '2026-02-01 10:00:00'
+                phone_date_edt: null
+                phone_identification: Celular
+                phone_number: '67999990000'
+                phone_operator: Vivo
+                phone_type: 15
+                phone_sva: 1
+                phone_status: 1
+                phone_valid: 1
+                phone_code: ''
+                client_pk: 1042
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: phone_number
+                msg: Invalid Value Size|3|Min:4
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

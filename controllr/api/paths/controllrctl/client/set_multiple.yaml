@@ -1,0 +1,109 @@
+post:
+  tags:
+    - Cliente
+  operationId: controllrctlClientSetMultiple
+  summary: Alterar vários clientes
+  description: |
+    Aplica as mesmas alterações a vários clientes de uma vez: escritório, categoria, perfil de acesso, situação e data de cadastro.
+    Envie os clientes em `client_pk_arr` e ao menos um entre `offices_pk`, `category_pk`, `client_status` e `client_date_cad`; só `group_pk` não basta, e a chamada responde 400 com `Nothing to Update`.
+    Só os campos enviados mudam, e a data da última alteração é sempre atualizada.
+    `category_pk` precisa ser uma categoria existente: não há como remover a categoria por aqui.
+    Desativar (`client_status=1`) desativa também todos os contratos de cada cliente.
+    Ativar (`client_status=0`) é recusado quando os clientes ativos somados aos que seriam ativados atingem o limite da licença.
+    Devolve em `results` cada cliente alterado, com os mesmos campos da resposta de `/controllrctl/client/create`, inclusive a senha em texto puro; identificadores inexistentes são ignorados.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client/set_multiple`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            client_pk_arr:
+              type: string
+              description: Clientes a alterar, identificadores separados por vírgula.
+              example: 65,66,70
+            offices_pk:
+              type: number
+              minimum: 0
+              description: Novo escritório.
+              example: 2
+            category_pk:
+              type: number
+              minimum: 1
+              description: Nova categoria; precisa existir.
+              example: 3
+            group_pk:
+              type: number
+              minimum: 0
+              description: Novo perfil de acesso na área do cliente; só é aplicado junto com outro campo.
+              example: 1
+            client_status:
+              type: number
+              enum: [0, 1]
+              description: |
+                `0` - Ativo.
+                `1` - Desativado; desativa também os contratos.
+              example: 1
+            client_date_cad:
+              type: string
+              description: Nova data de cadastro, `AAAA-MM-DD`.
+              example: '2026-01-10'
+          required:
+            - client_pk_arr
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de clientes alterados.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: O cadastro completo de cada cliente alterado.
+          example:
+            success: true
+            total: 2
+            results:
+              - client_pk: 65
+                client_status: 0
+                client_complete_name: Cliente Exemplo
+                offices_pk: 2
+                category_pk: 3
+                client_date_last: '2026-03-12 16:40:00'
+              - client_pk: 66
+                client_status: 0
+                client_complete_name: Outro Cliente Exemplo
+                offices_pk: 2
+                category_pk: 3
+                client_date_last: '2026-03-12 16:40:00'
+    '400':
+      description: Parâmetros inválidos ou nada a alterar
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: offices_pk
+                msg: Nothing to Update
+            code: 4
+    default:
+      description: Erro, como o limite da licença
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Number of clients on your license has reached the limit
+            info: Internal Failure

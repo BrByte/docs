@@ -1,0 +1,134 @@
+post:
+  tags:
+    - Usuário de Veículo
+  operationId: fleetCtlVehicleUserList
+  summary: Listar permissões de operadores sobre veículos
+  description: |
+    Lista as permissões de operadores sobre veículos, com o nome e a placa do veículo e o nome e o login do operador.
+    Filtre com [where](#where) e pagine com `start` e `limit`; sem parâmetros devolve todas as permissões.
+    Para as permissões de um veículo filtre por `vehicle_pk`; para as de um operador o campo se escreve `fleet_vehicle_user.user_pk`, porque `user_pk` sozinho responde `success: false` com a mensagem `42702`.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/vehicle_user/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"vehicle_pk","oper":5,"value":12}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: user_username
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de permissões que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    vehicle_user_pk:
+                      type: number
+                      description: Identificador da permissão.
+                    vehicle_user_active:
+                      type: boolean
+                      description: Se a permissão está ativa.
+                    vehicle_user_allow_use:
+                      type: boolean
+                      description: Se o operador pode retirar e devolver o veículo.
+                    vehicle_user_allow_maintenance:
+                      type: boolean
+                      description: Liberação de manutenção; sem efeito na API.
+                    vehicle_user_allow_track:
+                      type: boolean
+                      description: Liberação de rastreamento; sem efeito na API.
+                    vehicle_user_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    vehicle_user_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    vehicle_pk:
+                      type:
+                        - number
+                        - 'null'
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que tem a permissão.
+                    vehicle_name:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_license_plate:
+                      type:
+                        - string
+                        - 'null'
+                      description: Placa.
+                    user_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do operador.
+                    user_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Login do operador.
+          example:
+            success: true
+            total: 1
+            results:
+              - vehicle_user_pk: 5
+                vehicle_user_active: true
+                vehicle_user_allow_use: true
+                vehicle_user_allow_maintenance: false
+                vehicle_user_allow_track: false
+                vehicle_user_date_add: '2026-03-02 10:20:00'
+                vehicle_user_date_edt: '2026-03-02 10:20:00'
+                vehicle_pk: 12
+                user_pk: 7
+                vehicle_name: Strada 01
+                vehicle_license_plate: ABC1D23
+                user_name: Operador
+                user_username: operador
+    default:
+      description: Erro, como um filtro com campo ambíguo
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'

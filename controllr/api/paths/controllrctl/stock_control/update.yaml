@@ -1,0 +1,90 @@
+post:
+  tags:
+    - Controle de Estoque
+  summary: Alterar a descrição da movimentação de estoque
+  description: |
+    Altera a descrição de uma movimentação de estoque; é o único campo que pode mudar.
+    Para corrigir quantidade, produto, depósito ou data, exclua a movimentação e lance outra.
+    A data da última alteração é sempre atualizada, mesmo sem `control_desc`.
+    Devolve a movimentação em `results[0]`; quando `control_pk` não existe, `results` vem vazio e `total` é 0.
+    Uma movimentação já excluída também é alterada, e um operador restrito aos seus depósitos altera movimentações de qualquer depósito.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_control/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            control_pk:
+              type: number
+              description: Movimentação a alterar.
+              example: 196
+            control_desc:
+              type: string
+              minLength: 3
+              maxLength: 250
+              description: Nova descrição.
+              example: Retirada para instalação no cliente
+          required:
+            - control_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando a movimentação foi alterada, 0 quando `control_pk` não existe.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: A movimentação, com os mesmos campos da resposta de `/controllrctl/stock_control/create`.
+          example:
+            success: true
+            total: 1
+            results:
+              - control_pk: 196
+                control_desc: Retirada para instalação no cliente
+                control_annex: null
+                control_user: Operador
+                control_qnt: '5'
+                control_unit: 52
+                control_type: 1
+                control_code: 2
+                control_date: '2026-03-10 14:30:00'
+                control_date_cad: '2026-03-10 14:31:12'
+                control_date_edt: '2026-03-11 09:02:40'
+                control_date_del: null
+                control_deleted: false
+                twin_pk: null
+                product_pk: 12
+                storage_pk: 1
+                sale_pk: null
+                user_pk: 2
+                op_pk: 480
+                financial_payables_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: control_desc
+                msg: Invalid Value Size|2|Min:3
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

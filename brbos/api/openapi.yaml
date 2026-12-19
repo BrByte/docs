@@ -1,0 +1,308 @@
+openapi: 3.1.0
+info:
+  version: "1.0 116"
+  title: API BrbOS
+  license:
+    name: Termos de Uso
+    url: "https://brbos.brbyte.com/about/eula"
+  contact:
+    name: Suporte
+    url: "https://brbos.brbyte.com/"
+    email: "software@brbyte.com"
+  description: |
+    # Introdução
+
+    Bem vindo a documentação API do BrbOS, aqui você irá encontrar informações sobre funcionalidade e parâmetros
+    dos endpoints de nossa API.
+
+    Em seguida temos algumas informações gerais para estar compreendendo melhor nossa documentação.
+
+    # Teste das requisições
+
+    Por aqui é possível realizar teste das requisições em seu servidor, verificando assim se os parâmetros enviados estão corretos.
+    Para isso bastar inserir o IP ou dominío do servidor na parte de [``API Servers``](#servers) e inserir os dados de autenticação em [``Authentication``](#auth).
+
+    Caso esteja utilizando está página em ``HTTPS`` os testes das requisições devem ser feitos à um outro servidor via ``HTTPS também``,
+    por padrão a porta da área administrativa em HTTPS é a ``8443``. O mesmo ocorre para requisições em ``HTTP``, onde a
+    porta padrão do sistema é ``8080`` para a área administrativa, onde deve-se utilizar está página em HTTP.
+
+    <br>
+    <div style="background-color: #515151;padding: 12px 0px 12px 12px;border-left: 5px solid #F90258;">
+      Caso não seja feito desse modo, irá gerar um erro na requisição e no console do seu navegador, Failed to fetch (CORS or Network Issue),
+      e a requisição não será realizada.
+    </div>
+    <br>
+
+    ## Where
+    Com o where podemos fazer filtro dos dados que queremos, por exemplo fazer uma busca por cliente onde o CPF é 123.456.789-09, ou pelo código da cobrança.
+
+    Nem todos os endpoints suportam o paramêtro where, os que que suportam estarão descritos como paramêtro.
+
+    ### Exemplo
+    >  [{\"field\":\"coluna_da_tabela\",\"oper\":10,\"value\":\"valor_que_deseja_buscar\"},{\"field\":\"AND\"},{\"field\":\"coluna_da_tabela\",\"oper\":5,\"value\":0}]
+
+    A seguir temos uma tabela com os códigos da operação que devem ser utilizados no paramêtro "oper"
+
+    | Código| Operação                       |Exemplo
+    | ------| ------------------------------ |-----------------------------------------------------------------------------
+    | 0     | OPER_NONE                      |[ ] NONE
+    | 1     | OPER_LESS_THAN                 |< LESS THAN
+    | 2     | OPER_GREATER_THAN              |> GREATER THAN
+    | 3     | OPER_LESS_THAN_OR_EQUAL_TO     |<= LESS THAN OR EQUAL TO
+    | 4     | OPER_GREATER_THAN_OR_EQUAL_TO  |>= GREATER THAN OR EQUAL TO
+    | 5     | OPER_EQUAL                     |= EQUAL
+    | 6     | OPER_NOT_EQUAL                 |!= NOT EQUAL
+    | 7     | OPER_IS                        |IS (NULL, TRUE)
+    | 8     | OPER_IS_NOT                    |IS NOT (NULL, TRUE)
+    | 9     | OPER_LIKE                      |LIKE (value%)
+    | 10    | OPER_ILIKE                     |ILIKE (%value%)
+    | 11    | OPER_INET_IS_LESS_THAN         |IS LESS THAN inet '192.168.1.5' < inet '192.168.1.6'
+    | 12    | OPER_INET_IS_LESS_THAN_OR_EQUAL|IS LESS THAN OR EQUAL inet '192.168.1.5' <= inet '192.168.1.5'
+    | 13    | OPER_INET_EQUALS               |EQUALS inet '192.168.1.5' = inet '192.168.1.5'
+    | 14    | OPER_INET_IS_GREATER_OR_EQUAL  |IS GREATER OR EQUAL inet '192.168.1.5' >= inet '192.168.1.5'
+    | 15    | OPER_INET_IS_GREATER_THAN      |IS GREATER THAN inet '192.168.1.5' > inet '192.168.1.4'
+    | 16    | OPER_INET_IS_NOT_EQUAL         |IS NOT EQUAL inet '192.168.1.5' <> inet '192.168.1.4'
+    | 17    | OPER_INET_IS_CONT_W            |IS CONTAINED WITHIN inet '192.168.1.5' << inet '192.168.1/24'
+    | 18    | OPER_INET_IS_CONT_W_OR_EQUALS  |IS CONTAINED WITHIN OR EQUALS inet '192.168.1/24' <<= inet '192.168.1/24'
+    | 19    | OPER_INET_CONT                 |CONTAINS inet '192.168.1/24' >> inet '192.168.1.5'
+    | 20    | OPER_INET_CONT_OR_EQUALS       |CONTAINS OR EQUALS inet '192.168.1/24' >>= inet '192.168.1/24'
+    | 21    | OPER_IN                        |IN (0,1,2,3,4,...)
+    | 22    | OPER_CONTAINS                  |CONTAINS ARRAY[1,4,3] @> ARRAY[3,1]
+    | 23    | OPER_CONTAINED                 |IS CONTAINED ARRAY[2,7] <@ ARRAY[1,7,4,2,6]
+    | 24    | OPER_OVERLAP                   |OVERLAP ARRAY[1,4,3] && ARRAY[2,1]
+    | 25    | OPER_BIT_AND                   |bitwise AND B'10001' & B'01101' 00001
+    | 26    | OPER_BIT_OR                    |bitwise OR B'10001' | B'01101' 11101
+    | 27    | OPER_BIT_XOR                   |bitwise XOR B'10001' # B'01101' 11100
+    | 28    | OPER_BIT_NOT                   |bitwise NOT ~ B'10001'  01110
+    | 29    | OPER_BIT_CONCAT                |concatenation B'10001' || B'011'  10001011
+
+servers:
+  - url: "{scheme}://{dominio}:{porta}"
+    description: O seu servidor BrbOS.
+    variables:
+      scheme:
+        enum:
+          - https
+          - http
+        default: http
+      dominio:
+        default: "brbos.exemplo.com.br"
+        description: IP ou domínio do servidor.
+      porta:
+        default: "8080"
+        description: Porta da área administrativa, `8080` em HTTP e `8443` em HTTPS por padrão.
+
+tags:
+  - name: Login
+    description: Descrição do processo de login no sistema
+
+  - name: Zona Local
+    description: Zonas locais do resolvedor (local-zone do Unbound), usadas para responder, interceptar ou bloquear domínios, por exemplo com respostas estáticas, transparentes ou NXDOMAIN.
+
+  - name: Zona Local - Registros
+    description: Registros DNS das zonas locais.
+
+  - name: Auth Zone
+    description: Zona responsável por responder DNS do seu domínio(autoritativo) ou do seu reverso, de forma prática, contando ainda com transferência por protocolo proprietário e assinatura com DNSSEC.
+
+  - name: Auth Zone - Registros
+    description: Registros DNS das zonas autoritativas.
+
+  - name: RPZ Zone
+    description: Zona de Response Policy Zone (RPZ), usada para políticas e bloqueios de resolução DNS.
+
+  - name: RPZ Zone - Registros
+    description: Registros das zonas RPZ.
+
+  - name: DNS View
+    description: Views do resolvedor, que permitem respostas diferentes conforme a origem do cliente.
+
+  - name: DNS ACL View
+    description: Vínculo entre redes (CIDR) e views do resolvedor.
+
+  - name: DNS ACL Tag
+    description: Vínculo entre redes (CIDR) e tags usadas pelas zonas locais.
+
+  - name: DNS Forwarder
+    description: Encaminhadores (forward-zone) do resolvedor DNS.
+
+  - name: DNS ACL
+    description: Controle de acesso DNS por CIDR e tipo de ação.
+
+  - name: DNS Hub
+    description: Conexões com outros servidores BrbOS para replicar ACLs, encaminhadores e zonas.
+
+  - name: DNS Configuração
+    description: Configuração global do resolvedor DNS (Unbound).
+
+  - name: DNS Status
+    description: Painel, servidores raiz, cache e limite de requisições por IP do resolvedor DNS.
+
+components:
+  $ref: components/securitySchemes/Authentication.yaml
+
+security:
+  - AutenticacaoBasica: []
+  - AutenticacaoCookie: []
+
+paths:
+  /login:
+    $ref: paths/login.yaml
+
+  /dns_ctl/zone_local/create:
+    $ref: paths/dns_ctl/zone_local/create.yaml
+  /dns_ctl/zone_local/update:
+    $ref: paths/dns_ctl/zone_local/update.yaml
+  /dns_ctl/zone_local/list:
+    $ref: paths/dns_ctl/zone_local/list.yaml
+  /dns_ctl/zone_local/delete:
+    $ref: paths/dns_ctl/zone_local/delete.yaml
+
+  /dns_ctl/zone_local_rec/list:
+    $ref: paths/dns_ctl/zone_local_rec/list.yaml
+  /dns_ctl/zone_local_rec/create:
+    $ref: paths/dns_ctl/zone_local_rec/create.yaml
+  /dns_ctl/zone_local_rec/update:
+    $ref: paths/dns_ctl/zone_local_rec/update.yaml
+  /dns_ctl/zone_local_rec/generate:
+    $ref: paths/dns_ctl/zone_local_rec/generate.yaml
+  /dns_ctl/zone_local_rec/delete:
+    $ref: paths/dns_ctl/zone_local_rec/delete.yaml
+  /dns_ctl/zone_local_rec/import:
+    $ref: paths/dns_ctl/zone_local_rec/import.yaml
+
+  /dns_ctl/zone_auth/create:
+    $ref: paths/dns_ctl/zone_auth/create.yaml
+  /dns_ctl/zone_auth/update:
+    $ref: paths/dns_ctl/zone_auth/update.yaml
+  /dns_ctl/zone_auth/list:
+    $ref: paths/dns_ctl/zone_auth/list.yaml
+  /dns_ctl/zone_auth/delete:
+    $ref: paths/dns_ctl/zone_auth/delete.yaml
+  /dns_ctl/zone_auth/sign:
+    $ref: paths/dns_ctl/zone_auth/sign.yaml
+  /dns_ctl/zone_auth/transfer:
+    $ref: paths/dns_ctl/zone_auth/transfer.yaml
+  /dns_ctl/zone_auth/convert:
+    $ref: paths/dns_ctl/zone_auth/convert.yaml
+
+  /dns_ctl/zone_auth_rec/list:
+    $ref: paths/dns_ctl/zone_auth_rec/list.yaml
+  /dns_ctl/zone_auth_rec/create:
+    $ref: paths/dns_ctl/zone_auth_rec/create.yaml
+  /dns_ctl/zone_auth_rec/update:
+    $ref: paths/dns_ctl/zone_auth_rec/update.yaml
+  /dns_ctl/zone_auth_rec/generate:
+    $ref: paths/dns_ctl/zone_auth_rec/generate.yaml
+  /dns_ctl/zone_auth_rec/delete:
+    $ref: paths/dns_ctl/zone_auth_rec/delete.yaml
+  /dns_ctl/zone_auth_rec/import:
+    $ref: paths/dns_ctl/zone_auth_rec/import.yaml
+
+  /dns_ctl/zone_rpz/create:
+    $ref: paths/dns_ctl/zone_rpz/create.yaml
+  /dns_ctl/zone_rpz/update:
+    $ref: paths/dns_ctl/zone_rpz/update.yaml
+  /dns_ctl/zone_rpz/list:
+    $ref: paths/dns_ctl/zone_rpz/list.yaml
+  /dns_ctl/zone_rpz/delete:
+    $ref: paths/dns_ctl/zone_rpz/delete.yaml
+
+  /dns_ctl/zone_rpz_rec/list:
+    $ref: paths/dns_ctl/zone_rpz_rec/list.yaml
+  /dns_ctl/zone_rpz_rec/create:
+    $ref: paths/dns_ctl/zone_rpz_rec/create.yaml
+  /dns_ctl/zone_rpz_rec/update:
+    $ref: paths/dns_ctl/zone_rpz_rec/update.yaml
+  /dns_ctl/zone_rpz_rec/generate:
+    $ref: paths/dns_ctl/zone_rpz_rec/generate.yaml
+  /dns_ctl/zone_rpz_rec/delete:
+    $ref: paths/dns_ctl/zone_rpz_rec/delete.yaml
+  /dns_ctl/zone_rpz_rec/import:
+    $ref: paths/dns_ctl/zone_rpz_rec/import.yaml
+
+  /dns_ctl/view/list:
+    $ref: paths/dns_ctl/view/list.yaml
+  /dns_ctl/view/create:
+    $ref: paths/dns_ctl/view/create.yaml
+  /dns_ctl/view/update:
+    $ref: paths/dns_ctl/view/update.yaml
+  /dns_ctl/view/delete:
+    $ref: paths/dns_ctl/view/delete.yaml
+
+  /dns_ctl/acl_view/list:
+    $ref: paths/dns_ctl/acl_view/list.yaml
+  /dns_ctl/acl_view/create:
+    $ref: paths/dns_ctl/acl_view/create.yaml
+  /dns_ctl/acl_view/update:
+    $ref: paths/dns_ctl/acl_view/update.yaml
+  /dns_ctl/acl_view/delete:
+    $ref: paths/dns_ctl/acl_view/delete.yaml
+
+  /dns_ctl/acl_tag/list:
+    $ref: paths/dns_ctl/acl_tag/list.yaml
+  /dns_ctl/acl_tag/create:
+    $ref: paths/dns_ctl/acl_tag/create.yaml
+  /dns_ctl/acl_tag/update:
+    $ref: paths/dns_ctl/acl_tag/update.yaml
+  /dns_ctl/acl_tag/delete:
+    $ref: paths/dns_ctl/acl_tag/delete.yaml
+
+  /dns_ctl/fwd/list:
+    $ref: paths/dns_ctl/fwd/list.yaml
+  /dns_ctl/fwd/create:
+    $ref: paths/dns_ctl/fwd/create.yaml
+  /dns_ctl/fwd/update:
+    $ref: paths/dns_ctl/fwd/update.yaml
+  /dns_ctl/fwd/delete:
+    $ref: paths/dns_ctl/fwd/delete.yaml
+
+  /dns_ctl/acl/create:
+    $ref: paths/dns_ctl/acl/create.yaml
+  /dns_ctl/acl/update:
+    $ref: paths/dns_ctl/acl/update.yaml
+  /dns_ctl/acl/list:
+    $ref: paths/dns_ctl/acl/list.yaml
+  /dns_ctl/acl/delete:
+    $ref: paths/dns_ctl/acl/delete.yaml
+
+  /dns_ctl/hub/list:
+    $ref: paths/dns_ctl/hub/list.yaml
+  /dns_ctl/hub/create:
+    $ref: paths/dns_ctl/hub/create.yaml
+  /dns_ctl/hub/update:
+    $ref: paths/dns_ctl/hub/update.yaml
+  /dns_ctl/hub/delete:
+    $ref: paths/dns_ctl/hub/delete.yaml
+
+  /dns_ctl/config/get_data:
+    $ref: paths/dns_ctl/config/get_data.yaml
+  /dns_ctl/config/set_data:
+    $ref: paths/dns_ctl/config/set_data.yaml
+  /dns_ctl/config/reset:
+    $ref: paths/dns_ctl/config/reset.yaml
+
+  /dns_ctl/info/dashboard:
+    $ref: paths/dns_ctl/info/dashboard.yaml
+
+  /dns_ctl/root_svr/list:
+    $ref: paths/dns_ctl/root_svr/list.yaml
+
+  /dns_ctl/cache/list:
+    $ref: paths/dns_ctl/cache/list.yaml
+  /dns_ctl/cache/flush:
+    $ref: paths/dns_ctl/cache/flush.yaml
+
+  /dns_ctl/ip_ratelimit/list:
+    $ref: paths/dns_ctl/ip_ratelimit/list.yaml
+
+
+
+
+
+
+
+
+
+
+

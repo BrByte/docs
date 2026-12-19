@@ -1,0 +1,77 @@
+post:
+  tags:
+    - Loteria Promoção
+  summary: Excluir promoção
+  description: |
+    Apaga uma promoção de sorteio de forma definitiva, junto com todos os cupons dela.
+    Para tirar a promoção da área do cliente sem perder os cupons, altere `promotion_active` para falso em `/controllrctl/lottery_promotion/update`.
+    Devolve a promoção apagada em `results[0]`; quando `promotion_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/lottery_promotion/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            promotion_pk:
+              type: number
+              description: Promoção a apagar.
+              example: 4
+          required:
+            - promotion_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando a promoção foi apagada, 0 quando `promotion_pk` não existe.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: A promoção apagada, com os mesmos campos da resposta de `/controllrctl/lottery_promotion/create`.
+          example:
+            success: true
+            total: 1
+            results:
+              - promotion_pk: 4
+                promotion_name: Sorteio de Aniversário
+                promotion_rule: Um cupom a cada fatura paga até o vencimento.
+                promotion_desc: Promoção válida para clientes com contrato ativo.
+                promotion_prize: Uma TV de 50 polegadas
+                promotion_status: 1
+                promotion_active: true
+                promotion_type: 0
+                promotion_raffle_value: '0.00'
+                promotion_draw_number: 0
+                promotion_date_start: '2026-01-01 00:00:00'
+                promotion_date_end: '2026-05-31 23:59:59'
+                promotion_date_draw: '2026-06-10 20:00:00'
+                promotion_date_cad: '2026-01-02 09:12:40'
+                promotion_date_edt: '2026-01-02 09:12:40'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: promotion_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

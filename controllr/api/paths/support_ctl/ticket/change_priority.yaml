@@ -1,0 +1,91 @@
+post:
+  tags:
+    - Suporte Técnico
+  operationId: supportCtlTicketChangePriority
+  summary: Alterar a prioridade do ticket
+  description: |
+    Troca a prioridade e o prazo de atendimento (SLA) do ticket e registra a troca como uma operação na linha do tempo, com o operador logado como autor.
+    Envie a nova prioridade em `op_code` e o novo prazo em minutos em `op_sla`.
+    Sem `op_sla` o prazo do ticket passa a 0, que é sem prazo: para manter o prazo atual, reenvie o valor de `ticket_sla` do ticket.
+    Devolve em `results[0]` o `ticket_pk` e o `op_pk` da operação criada.
+    A operação fica visível só para os operadores; o cliente não a vê, mas o ticket passa a constar como não lido para ele e a data da última movimentação é atualizada.
+    Um ticket inexistente, ou fora do alcance de um operador restrito, responde com falha (`success` falso) e a mensagem `SUPPORT ... - Not Found`.
+    Um operador restrito só altera tickets que abriu ou nos quais tem alguma operação; a restrição por escritório não se aplica a esta ação.
+
+    **Acesso:** área administrativa; permissão `support_ctl/ticket/change_priority`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            ticket_pk:
+              type: number
+              description: Identificador do ticket.
+              example: 62
+            op_code:
+              type: number
+              minimum: 0
+              maximum: 10
+              description: Nova prioridade do ticket, de 0 a 10.
+              example: 5
+            op_desc:
+              type: string
+              minLength: 5
+              maxLength: 1024
+              description: Justificativa da troca, exibida na linha do tempo do ticket.
+              example: Prioridade elevada a pedido do cliente.
+            op_sla:
+              type: number
+              minimum: 0
+              description: Novo prazo de atendimento do ticket, em minutos; 0 é sem prazo. Ausente, o prazo passa a 0.
+              example: 240
+          required:
+            - ticket_pk
+            - op_code
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    ticket_pk:
+                      type: number
+                    op_pk:
+                      type: number
+                      description: Identificador da operação que registrou a troca.
+          example:
+            success: true
+            total: 1
+            results:
+              - ticket_pk: 62
+                op_pk: 288
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: op_code
+                msg: Value must be less than or equal to|10
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

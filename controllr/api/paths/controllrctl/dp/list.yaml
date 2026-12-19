@@ -1,0 +1,216 @@
+post:
+  tags:
+    - Ponto de Distribuição
+  summary: Listar pontos de distribuição
+  description: |
+    Lista os pontos de distribuição (CTOs, caixas, painéis) não excluídos, com o setor de cada um e a contagem das CPEs ligadas a ele.
+    Filtre com [where](#where) sobre qualquer campo da resposta e pagine com `start` e `limit`.
+    Com `search_lat` e `search_lng`, cada ponto traz também `distance`, a distância em metros até essa posição, que pode ser usada no filtro e na ordenação para achar os pontos próximos, como faz o mapa do painel.
+    Lista também os pontos desabilitados; para só os habilitados, filtre `dp_status` igual a 1.
+
+    **Acesso:** área administrativa; permissão `controllrctl/dp/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"ds_pk","oper":5,"value":1},{"field":"AND"},{"field":"dp_status","oper":5,"value":1}]'
+            search_lat:
+              type: number
+              description: Latitude de referência para calcular `distance`. Só vale junto com `search_lng`, e nenhum dos dois pode ser 0.
+              example: -23.5505
+            search_lng:
+              type: number
+              description: Longitude de referência para calcular `distance`. Só vale junto com `search_lat`.
+              example: -46.6333
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: dp_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de pontos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    dp_pk:
+                      type: number
+                      description: Identificador do ponto de distribuição.
+                    dp_deleted:
+                      type: boolean
+                      description: Sempre falso.
+                    dp_status:
+                      type: number
+                      description: |
+                        `0` - Desabilitado.
+                        `1` - Habilitado.
+                    dp_type:
+                      type: number
+                      description: |
+                        Tipo.
+                        `0` - Genérico.
+                        `1` - FTTP - Fibra até as instalações.
+                        `2` - FTTB - Fibra até o prédio.
+                        `3` - FTTD - Fibra até a mesa.
+                        `4` - FTTH - Fibra até a casa.
+                        `5` - FTTN - Fibra até o nó.
+                        `6` - FTTC - Fibra até o poste.
+                    dp_color:
+                      type: string
+                      description: Cor no mapa, como `#FF0007`.
+                    dp_limit:
+                      type: number
+                      description: Limite de clientes do ponto.
+                    dp_name:
+                      type: string
+                    dp_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição.
+                    dp_id:
+                      type:
+                        - string
+                        - 'null'
+                      description: ID de livre uso do provedor.
+                    dp_code:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código de livre uso do provedor.
+                    dp_num:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número de livre uso do provedor.
+                    dp_lat:
+                      type:
+                        - number
+                        - 'null'
+                      description: Latitude.
+                    dp_lng:
+                      type:
+                        - number
+                        - 'null'
+                      description: Longitude.
+                    ds_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Setor de distribuição do ponto.
+                    dp_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    dp_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    dp_date_del:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sempre nulo.
+                    distance:
+                      type: number
+                      description: Distância em metros até `search_lat`/`search_lng`. Só vem quando os dois foram enviados.
+                    total_cpe_deleted:
+                      type: number
+                      description: CPEs excluídas que ainda apontam para o ponto.
+                    total_cpe_referenced:
+                      type: number
+                      description: CPEs não excluídas ligadas ao ponto.
+                    total_cpe_disabled:
+                      type: number
+                      description: CPEs não excluídas e desabilitadas.
+                    total_cpe_active:
+                      type: number
+                      description: CPEs não excluídas e habilitadas.
+                    total_cpe_session:
+                      type: number
+                      description: CPEs com sessão ativa, incluindo as excluídas.
+                    ds_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do setor.
+                    ds_color:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cor do setor.
+          example:
+            success: true
+            total: 1
+            results:
+              - dp_pk: 1
+                dp_deleted: false
+                dp_status: 1
+                dp_type: 4
+                dp_color: '#000000'
+                dp_limit: 16
+                dp_name: CTO 11
+                dp_desc: Rua Exemplo, esquina
+                dp_id: CTO-11
+                dp_code: '122'
+                dp_num: '21'
+                dp_lat: -23.5505
+                dp_lng: -46.6333
+                ds_pk: 1
+                dp_date_add: '2026-01-12 10:38:18'
+                dp_date_edt: '2026-02-03 14:39:06'
+                dp_date_del: null
+                total_cpe_deleted: 1
+                total_cpe_referenced: 9
+                total_cpe_disabled: 1
+                total_cpe_active: 8
+                total_cpe_session: 7
+                ds_name: FIBRA 01
+                ds_color: '#000000'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: search_lat
+                msg: Invalid Decimal
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

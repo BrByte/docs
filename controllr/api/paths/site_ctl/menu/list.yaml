@@ -1,0 +1,167 @@
+post:
+  tags:
+    - Site do Provedor
+  operationId: siteCtlMenuList
+  summary: Listar itens do menu do site
+  description: |
+    Lista itens do menu do site; o que se envia e o que volta é diferente em cada área.
+    Na área administrativa devolve a lista plana dos itens, ativos e inativos, com o item pai de cada um em `menu_father_pk`.
+    Na área administrativa filtre com [where](#where) e pagine com `start` e `limit`; sem `limit` vêm todos os itens.
+    Na área administrativa a lista vem sempre em ordem de `menu_pk`: `sort` e `dir` não mudam a ordem.
+    Na área administrativa um `where` que não pode ser interpretado é ignorado e a lista vem sem filtro.
+    Na área pública devolve um ramo do menu para o site desenhar: o item `menu_pk` em `results[0]`, com os subitens em `menu_children`, em qualquer profundidade.
+    Na área pública só aparecem itens ativos; quando o próprio `menu_pk` está inativo, `results` vem vazio.
+    Na área pública `menu_pk` é obrigatório e precisa existir, os subitens vêm ordenados por `menu_order` e, no empate, pelo título, e a resposta não tem `total`.
+    Na área pública, logo depois de uma alteração do menu, uma consulta feita no mesmo instante pode ainda trazer o menu anterior.
+    Na área pública aspas duplas (`"`) ou barra invertida em um título ou link tornam a resposta um JSON inválido.
+
+    **Acesso:** área administrativa e pública, sem login; permissão `site_ctl/menu/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            menu_pk:
+              type: number
+              minimum: 1
+              description: Só na área pública, e obrigatório ali. Item cujo ramo devolver, normalmente o item de primeiro nível que agrupa um dos menus do site.
+              example: 1
+            where:
+              type: string
+              description: 'Só na área administrativa. Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"menu_title","oper":10,"value":"%plano%"}]'
+            start:
+              type: number
+              description: Só na área administrativa. Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Só na área administrativa. Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Só na área administrativa. Campo da resposta pelo qual ordenar; não tem efeito, a ordem é sempre por `menu_pk`.
+              example: menu_title
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Só na área administrativa. Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Só na área administrativa. Total de itens que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    menu_pk:
+                      type: number
+                    menu_title:
+                      type: string
+                    menu_href:
+                      type:
+                        - string
+                        - 'null'
+                      description: Link do item; na área administrativa pode vir nulo.
+                    menu_target:
+                      type: number
+                      description: |
+                        Onde o link abre.
+                        `0` - na mesma aba.
+                        `1` - em uma nova aba.
+                    menu_order:
+                      type: number
+                    menu_active:
+                      type: number
+                      description: '`1` quando o item aparece no site; na área pública é sempre 1.'
+                    menu_father_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área administrativa. Item pai; nulo nos itens de primeiro nível.
+                    menu_children:
+                      type: array
+                      description: Só na área pública. Subitens ativos, com estes mesmos campos.
+                      items:
+                        type: object
+                    menu_total:
+                      type: number
+                      description: Só na área pública. Quantidade de subitens ativos diretos.
+                    leaf:
+                      type: boolean
+                      description: Só na área pública. Presente, e `true`, só quando o item não tem subitens ativos.
+          examples:
+            adm:
+              summary: Na área administrativa
+              value:
+                success: true
+                total: 2
+                results:
+                  - menu_pk: 1
+                    menu_title: Menu principal
+                    menu_href: ''
+                    menu_target: 0
+                    menu_order: 0
+                    menu_active: 1
+                    menu_father_pk: null
+                  - menu_pk: 14
+                    menu_title: Planos
+                    menu_href: /planos
+                    menu_target: 0
+                    menu_order: 1
+                    menu_active: 1
+                    menu_father_pk: 1
+            pub:
+              summary: Na área pública
+              value:
+                success: true
+                results:
+                  - menu_title: Menu principal
+                    menu_href: ''
+                    menu_target: 0
+                    menu_active: 1
+                    menu_order: 0
+                    menu_pk: 1
+                    menu_children:
+                      - menu_title: Planos
+                        menu_href: /planos
+                        menu_target: 0
+                        menu_active: 1
+                        menu_order: 1
+                        menu_pk: 14
+                        menu_children: []
+                        menu_total: 0
+                        leaf: true
+                    menu_total: 1
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: menu_pk
+                msg: Not found!
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

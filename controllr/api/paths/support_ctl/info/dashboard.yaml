@@ -1,0 +1,177 @@
+post:
+  tags:
+    - Dashboard do Suporte
+  operationId: supportCtlInfoDashboard
+  summary: Consultar os contadores do suporte
+  description: |
+    Devolve os contadores de tickets e de ordens de serviço do painel do suporte.
+    A resposta tem forma diferente em cada área.
+
+    Na área administrativa não recebe parâmetros e devolve dois objetos, `ticket` e `os`, fora de `results`.
+    Os números são de todos os tickets e ordens de serviço não excluídos, sem restrição por escritório ou por operador restrito.
+    Eles são recalculados a cada 15 segundos, então podem estar até esse tempo atrasados.
+
+    Na área do cliente devolve em `results[0]` o resumo dos tickets do próprio cliente que estão visíveis para ele (`ticket_client_show` 1 ou 2): quantidade, valor somado, não lidos, em aberto e o mais recente.
+    `where` restringe os tickets considerados, com os campos do ticket; sem nenhum ticket visível, `results` vem vazio.
+    `ticket_create_enabled` diz se o cliente ainda pode abrir tickets: falso quando o provedor não permite a abertura pela área do cliente ou quando o cliente já abriu `client_create_limit_qtd` tickets nas últimas `client_create_limit_time` horas.
+    É só um aviso para o portal ou o aplicativo: `/support_ctl/ticket/create` não o verifica e aceita o ticket mesmo com o limite atingido.
+
+    **Acesso:** área administrativa e área do cliente; permissão `support_ctl/info/dashboard`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where). Só na área do cliente.'
+              example: '[{"field":"ticket_status","oper":6,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0. Só na área do cliente.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros. Só na área do cliente.
+              example: 1
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              ticket:
+                type: object
+                description: Contadores de tickets. Só na área administrativa.
+                properties:
+                  count_total:
+                    type: number
+                    description: Tickets não excluídos.
+                  count_new:
+                    type: number
+                    description: Tickets na situação Novo.
+                  count_open:
+                    type: number
+                    description: Tickets em qualquer situação diferente de Fechado.
+                  count_wait:
+                    type: number
+                    description: Tickets cuja última movimentação o cliente ainda não leu.
+                  count_sla:
+                    type: number
+                    description: Tickets em andamento, fora das situações Novo e Fechado, com o SLA vencido.
+                  sum_total:
+                    type: number
+                    description: Soma dos valores dos tickets.
+                  pk_last:
+                    type: number
+                    description: Maior `ticket_pk`, o do ticket mais recente.
+                  date_create_last:
+                    type: string
+                    description: Abertura do ticket mais recente, `AAAA-MM-DD HH:MM:SS`.
+              os:
+                type: object
+                description: Contadores de ordens de serviço. Só na área administrativa.
+                properties:
+                  count_total:
+                    type: number
+                    description: Ordens de serviço não excluídas.
+                  count_begin:
+                    type: number
+                    description: Ainda não agendadas.
+                  count_wait:
+                    type: number
+                    description: Agendadas e ainda não finalizadas.
+                  count_late:
+                    type: number
+                    description: Com o agendamento já passado e ainda não atendidas.
+                  count_answer:
+                    type: number
+                    description: Atendidas e ainda não iniciadas.
+                  count_start:
+                    type: number
+                    description: Iniciadas e ainda não finalizadas.
+                  count_finish:
+                    type: number
+                    description: Finalizadas e ainda não fechadas.
+                  count_open:
+                    type: number
+                    description: Ainda não fechadas.
+                  count_close:
+                    type: number
+                    description: Fechadas.
+                  count_cancel:
+                    type: number
+                    description: Canceladas.
+                  count_sla:
+                    type: number
+                    description: Ainda não finalizadas e com o SLA vencido.
+              total:
+                type: number
+                description: Só na área do cliente; 1, ou 0 quando o cliente não tem tickets visíveis.
+              results:
+                type: array
+                description: Só na área do cliente.
+                items:
+                  type: object
+                  properties:
+                    client_pk:
+                      type: number
+                    ticket_count_total:
+                      type: number
+                      description: Tickets visíveis para o cliente.
+                    ticket_sum_total:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores desses tickets.
+                    ticket_count_wait:
+                      type: number
+                      description: Tickets com movimentação que o cliente ainda não leu.
+                    ticket_count_open:
+                      type: number
+                      description: Tickets em qualquer situação diferente de Fechado.
+                    ticket_date_create_last:
+                      type: string
+                      description: Abertura do ticket mais recente, `AAAA-MM-DD HH:MM:SS`.
+                    ticket_pk_last:
+                      type: number
+                      description: Ticket mais recente.
+                    ticket_create_enabled:
+                      type: boolean
+                      description: Se o cliente ainda pode abrir tickets pela configuração do provedor. Só um aviso; a abertura não é bloqueada.
+          example:
+            success: true
+            ticket:
+              count_total: 3
+              count_wait: 1
+              count_new: 2
+              count_open: 2
+              count_sla: 0
+              sum_total: 89.9
+              pk_last: 62
+              date_create_last: '2026-03-10 23:52:55'
+            os:
+              count_total: 4
+              count_begin: 1
+              count_answer: 0
+              count_start: 1
+              count_finish: 0
+              count_open: 2
+              count_close: 1
+              count_late: 0
+              count_wait: 1
+              count_cancel: 1
+              count_sla: 0
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

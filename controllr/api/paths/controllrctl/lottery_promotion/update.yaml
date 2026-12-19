@@ -1,0 +1,156 @@
+post:
+  tags:
+    - Loteria Promoção
+  summary: Alterar promoção
+  description: |
+    Altera uma promoção de sorteio e, ao registrar o resultado, atualiza a situação dos cupons.
+    Só os campos enviados mudam, mas `promotion_active` é obrigatório em toda chamada; a data da última alteração é sempre atualizada.
+    As datas continuam na ordem início, fim e sorteio: um fim anterior ao início ou um sorteio anterior ao fim é recusado com `success` falso, `code` 3 e o erro no campo da data em `errors`.
+
+    Para registrar o sorteio, envie `promotion_status` 2 (Sorteada) ou 3 (Premiada) com `promotion_draw_number`; sem número, ou com 0, a alteração é recusada com a mensagem `Invalid number`.
+    Com a situação Sorteada e um número diferente do anterior, o cupom com esse número passa a Sorteado; com a situação Premiada, o cupom com o número passa a Premiado.
+    Cupons Inválidos nunca mudam, e o cupom marcado num sorteio anterior continua Sorteado quando o número muda.
+    Se a promoção estava sem número sorteado (nulo), o primeiro envio da situação Sorteada com o número não marca o cupom; cadastre a promoção com `promotion_draw_number` 0 para evitar isso.
+    Voltar a situação para Válida com o número 0 devolve todos os cupons não Inválidos para Válido.
+
+    Devolve a promoção alterada em `results[0]`; quando `promotion_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/lottery_promotion/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            promotion_pk:
+              type: number
+              description: Promoção a alterar.
+              example: 4
+            promotion_active:
+              type: boolean
+              description: Se a promoção está ativa. Obrigatório mesmo quando não muda.
+              example: true
+            promotion_name:
+              type: string
+              minLength: 2
+              maxLength: 192
+              description: Nome da promoção.
+              example: Sorteio de Aniversário
+            promotion_desc:
+              type: string
+              minLength: 2
+              description: Descrição, exibida ao cliente.
+              example: Promoção válida para clientes com contrato ativo.
+            promotion_rule:
+              type: string
+              minLength: 2
+              description: Regulamento.
+              example: Um cupom a cada fatura paga até o vencimento.
+            promotion_prize:
+              type: string
+              minLength: 2
+              maxLength: 192
+              description: Prêmio.
+              example: Uma TV de 50 polegadas
+            promotion_date_start:
+              type: string
+              description: Início da promoção, `AAAA-MM-DD HH:MM:SS`.
+              example: '2026-01-01 00:00:00'
+            promotion_date_end:
+              type: string
+              description: Fim da promoção, `AAAA-MM-DD HH:MM:SS`.
+              example: '2026-05-31 23:59:59'
+            promotion_date_draw:
+              type: string
+              description: Data do sorteio, `AAAA-MM-DD HH:MM:SS`.
+              example: '2026-06-10 20:00:00'
+            promotion_status:
+              type: number
+              enum: [0, 1, 2, 3]
+              description: |
+                Situação.
+                `0` - Inválida.
+                `1` - Válida.
+                `2` - Sorteada; exige `promotion_draw_number`.
+                `3` - Premiada; exige `promotion_draw_number`.
+              example: 2
+            promotion_type:
+              type: number
+              enum: [0, 1]
+              description: |
+                Tipo de sorteio.
+                `0` - Loteria Federal.
+                `1` - Rifa.
+              example: 0
+            promotion_draw_number:
+              type: number
+              minimum: 0
+              description: Número do cupom sorteado.
+              example: 13
+            promotion_raffle_value:
+              type: number
+              minimum: 0
+              description: Valor da rifa, com duas casas decimais; usado quando o tipo é Rifa.
+              example: 5.0
+          required:
+            - promotion_pk
+            - promotion_active
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando a promoção foi alterada, 0 quando `promotion_pk` não existe.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: A promoção alterada, com os mesmos campos da resposta de `/controllrctl/lottery_promotion/create`.
+          example:
+            success: true
+            total: 1
+            results:
+              - promotion_pk: 4
+                promotion_name: Sorteio de Aniversário
+                promotion_rule: Um cupom a cada fatura paga até o vencimento.
+                promotion_desc: Promoção válida para clientes com contrato ativo.
+                promotion_prize: Uma TV de 50 polegadas
+                promotion_status: 2
+                promotion_active: true
+                promotion_type: 0
+                promotion_raffle_value: '0.00'
+                promotion_draw_number: 13
+                promotion_date_start: '2026-01-01 00:00:00'
+                promotion_date_end: '2026-05-31 23:59:59'
+                promotion_date_draw: '2026-06-10 20:00:00'
+                promotion_date_cad: '2026-01-02 09:12:40'
+                promotion_date_edt: '2026-06-10 20:15:03'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: promotion_active
+                msg: Required Field
+            code: 4
+    default:
+      description: Alteração recusada
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Invalid number
+            info: Internal Failure

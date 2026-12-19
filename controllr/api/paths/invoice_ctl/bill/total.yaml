@@ -1,0 +1,114 @@
+post:
+  tags:
+    - Contas
+  operationId: invoiceCtlBillTotal
+  summary: Totalizar contas a pagar
+  description: |
+    Devolve quantidades e somas das contas a pagar que atendem ao filtro, os totais do rodapé da lista de contas.
+    `where` aceita os mesmos campos de `/invoice_ctl/bill/list`, inclusive o prefixo `suppliers.` para o fornecedor.
+    `total` traz a quantidade de contas; os demais números vêm em `results[0]`.
+    Pago aqui é qualquer situação diferente de Em aberto: contas na situação Atrasado e Pago parcialmente contam como pagas, e Pago parcialmente também conta como pendente.
+    As somas vêm como texto decimal; sem nenhuma conta, as somas e as contagens vêm nulas.
+    Um operador vinculado a escritórios totaliza só as contas desses escritórios.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bill/total`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"financial_payables_date_due","oper":4,"value":"2026-08-01 00:00:00"},{"field":"AND"},{"field":"financial_payables_date_due","oper":1,"value":"2026-09-01 00:00:00"}]'
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de contas que atendem ao filtro.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    count_total:
+                      type:
+                        - number
+                        - 'null'
+                      description: Quantidade de contas.
+                    count_paid:
+                      type:
+                        - number
+                        - 'null'
+                      description: Contas em qualquer situação diferente de Em aberto.
+                    count_debit:
+                      type:
+                        - number
+                        - 'null'
+                      description: Igual a `count_paid`.
+                    count_pending:
+                      type:
+                        - number
+                        - 'null'
+                      description: Contas Em aberto ou Pago parcialmente.
+                    count_late:
+                      type:
+                        - number
+                        - 'null'
+                      description: Contas Em aberto com o vencimento já passado.
+                    sum_total:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor de todas as contas.
+                    sum_paid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor pago das contas em situação diferente de Em aberto.
+                    sum_debit:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor das contas em situação diferente de Em aberto.
+                    sum_pending:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor ainda a pagar das contas Em aberto e Pago parcialmente.
+                    sum_late:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor das contas Em aberto com o vencimento já passado.
+          example:
+            success: true
+            total: 42
+            results:
+              - count_total: 42
+                count_paid: 30
+                count_debit: 30
+                count_pending: 12
+                count_late: 3
+                sum_total: '18450.20'
+                sum_paid: '12890.00'
+                sum_debit: '13020.00'
+                sum_pending: '5430.20'
+                sum_late: '1180.50'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

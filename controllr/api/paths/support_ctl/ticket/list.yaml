@@ -1,0 +1,368 @@
+post:
+  tags:
+    - Suporte Técnico
+  operationId: supportCtlTicketList
+  summary: Listar tickets
+  description: |
+    Lista os tickets que não foram excluídos.
+    Filtre com [where](#where) sobre qualquer campo da resposta e pagine com `start` e `limit`.
+
+    Na área administrativa cada ticket vem com o cliente, o contrato, a categoria, o assunto, o operador que o abriu, o tempo em aberto e se o SLA venceu.
+    Quando o ticket chegou por um canal de mensagens, vêm também o contato e o canal; um ticket aberto no painel traz esses campos nulos.
+    `sla_expired` restringe a lista aos tickets com SLA vencido ou dentro do prazo.
+    Um operador vinculado a escritórios vê só os tickets de clientes desses escritórios.
+    Um operador restrito vê só os tickets que abriu ou nos quais tem alguma operação.
+
+    Na área do cliente a lista traz só os tickets do próprio cliente que estão visíveis para ele (`ticket_client_show` 1 ou 2), com a categoria e o número do contrato.
+    Os campos de cliente, operador, contato e SLA não vêm, e `sla_expired` é ignorado.
+    Responde com erro de permissão quando o provedor desativou a consulta de tickets na área do cliente.
+
+    **Acesso:** área administrativa e área do cliente; permissão `support_ctl/ticket/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"ticket_done","oper":5,"value":0},{"field":"AND"},{"field":"ticket_status","oper":6,"value":1}]'
+            sla_expired:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Só na área administrativa. Ausente, não filtra pelo SLA.
+                `1` - só tickets com o SLA vencido.
+                `0` - só tickets com SLA definido e ainda dentro do prazo.
+                Os dois valores consideram apenas tickets em andamento: fora das situações Novo e Fechado e sem data de fechamento.
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: ticket_pk
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de tickets que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    ticket_pk:
+                      type: number
+                      description: Identificador do ticket.
+                    ticket_protocol:
+                      type: string
+                      description: Protocolo exibido ao cliente.
+                    ticket_title:
+                      type: string
+                    ticket_desc:
+                      type:
+                        - string
+                        - 'null'
+                    ticket_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observação interna.
+                    ticket_date_create:
+                      type: string
+                      description: Abertura, `AAAA-MM-DD HH:MM:SS`.
+                    ticket_date_last:
+                      type: string
+                      description: Última movimentação, `AAAA-MM-DD HH:MM:SS`.
+                    ticket_date_close:
+                      type:
+                        - string
+                        - 'null'
+                      description: Fechamento, `AAAA-MM-DD HH:MM:SS`; nulo enquanto aberto.
+                    ticket_status:
+                      type: number
+                      enum: [0, 1, 2, 3, 4]
+                      description: |
+                        Situação.
+                        `0` - Novo.
+                        `1` - Fechado.
+                        `2` - Com o suporte.
+                        `3` - Com o cliente.
+                        `4` - Aguardando ordem de serviço.
+                    ticket_done:
+                      type: number
+                      description: '`1` quando o ticket foi marcado como concluído, `0` quando não.'
+                    ticket_deleted:
+                      type: boolean
+                    ticket_create_type:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: |
+                        Origem.
+                        `0` - aberto automaticamente, como por um canal de mensagens.
+                        `1` - aberto por um operador.
+                        `2` - aberto pelo cliente na área do cliente.
+                    ticket_priority:
+                      type: number
+                      description: Prioridade, de 0 a 10.
+                    ticket_type:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        `0` - ticket de cliente.
+                        `1` - ticket interno.
+                    ticket_sla:
+                      type: number
+                      description: Prazo de atendimento em minutos; 0 é sem prazo.
+                    ticket_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor total do ticket.
+                    ticket_client_show:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: |
+                        Como o cliente vê o ticket.
+                        `0` - não vê.
+                        `1` - vê como ticket.
+                        `2` - vê como conversa.
+                    ticket_client_active:
+                      type: boolean
+                      description: Se o cliente pode responder no ticket.
+                    ticket_client_view:
+                      type: boolean
+                      description: Se o cliente já leu a última movimentação.
+                    ticket_client_date:
+                      type: string
+                    staff_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador responsável.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que abriu o ticket; nulo quando aberto pelo cliente ou automaticamente.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Cliente; nulo numa conversa com quem ainda não é cliente.
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                    topic_pk:
+                      type:
+                        - number
+                        - 'null'
+                    api_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Canal de mensagens por onde o ticket chegou.
+                    contact_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Contato do canal de mensagens.
+                    ticket_notify:
+                      type: number
+                    ticket_vars:
+                      type:
+                        - string
+                        - 'null'
+                      description: Variáveis do atendimento automático da conversa, como um objeto JSON em texto; nulo quando não há.
+                    category_name:
+                      type: string
+                    category_color:
+                      type: string
+                      description: Só na área administrativa.
+                    category_desc:
+                      type: string
+                      description: Só na área do cliente.
+                    topic_title:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    topic_color:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    contract_number:
+                      type:
+                        - number
+                        - 'null'
+                    client_status:
+                      type: number
+                      description: Só na área administrativa.
+                    client_complete_name:
+                      type: string
+                      description: Só na área administrativa.
+                    client_name:
+                      type: string
+                      description: Só na área administrativa.
+                    client_lastname:
+                      type: string
+                      description: Só na área administrativa.
+                    client_username:
+                      type: string
+                      description: Só na área administrativa.
+                    client_type:
+                      type: number
+                      description: Só na área administrativa.
+                    client_doc1:
+                      type: string
+                      description: Só na área administrativa.
+                    client_doc2:
+                      type: string
+                      description: Só na área administrativa.
+                    address_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Endereço do contrato. Só na área administrativa.
+                    inv_unpaid:
+                      type:
+                        - number
+                        - 'null'
+                      description: Quantidade de custos e ordens de serviço com valor ainda não pagos; nulo quando não há. Só na área administrativa.
+                    user_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Login do operador que abriu o ticket. Só na área administrativa.
+                    user_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    contact_ref:
+                      type:
+                        - string
+                        - 'null'
+                      description: Endereço do contato no canal, como o telefone. Só na área administrativa, quando o ticket veio de um canal de mensagens.
+                    contact_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    contact_alias:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    api_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do canal de mensagens. Só na área administrativa.
+                    api_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área administrativa.
+                    time_open:
+                      type: number
+                      description: Segundos desde a abertura. Só na área administrativa.
+                    sla_expired:
+                      type: boolean
+                      description: Se o SLA venceu. Só na área administrativa.
+          example:
+            success: true
+            total: 1
+            results:
+              - ticket_pk: 107
+                ticket_protocol: '202107020000000'
+                ticket_title: Sem conexão
+                ticket_desc: Cliente relata que a conexão caiu desde ontem.
+                ticket_obs: ''
+                ticket_date_create: '2026-07-02 17:57:53'
+                ticket_date_last: '2026-07-02 18:29:54'
+                ticket_date_close: null
+                ticket_status: 2
+                ticket_done: 0
+                ticket_deleted: false
+                ticket_create_type: 1
+                ticket_priority: 5
+                ticket_type: 0
+                ticket_sla: 2880
+                ticket_amount: null
+                ticket_client_show: 1
+                ticket_client_active: true
+                ticket_client_view: false
+                ticket_client_date: '2026-07-02 17:57:53'
+                staff_pk: null
+                user_pk: 2
+                client_pk: 5
+                contract_pk: 10
+                category_pk: 1
+                topic_pk: null
+                api_pk: null
+                contact_pk: null
+                ticket_notify: 0
+                ticket_vars: null
+                category_name: Suporte Técnico
+                category_color: '#FFF300'
+                topic_title: null
+                topic_color: null
+                contract_number: 10
+                client_status: 0
+                client_complete_name: Cliente Exemplo
+                client_name: Cliente
+                client_lastname: Exemplo
+                client_username: cliente.exemplo
+                client_type: 0
+                client_doc1: '00000000000'
+                client_doc2: ''
+                address_pk: 5
+                inv_unpaid: null
+                user_username: operador
+                user_name: Operador
+                contact_ref: null
+                contact_name: null
+                contact_alias: null
+                api_name: null
+                api_type: null
+                time_open: 1860.5
+                sla_expired: false
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

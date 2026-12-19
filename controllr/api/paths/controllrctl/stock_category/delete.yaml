@@ -1,0 +1,72 @@
+post:
+  tags:
+    - Categoria do Estoque
+  summary: Excluir categoria de estoque
+  description: |
+    Apaga definitivamente uma categoria de estoque.
+    Os modelos e produtos da categoria ficam sem categoria.
+    Uma categoria que ainda tem equipamentos não é apagada: a resposta é HTTP 400 com `code` 3 e `message` `23503`; troque a categoria desses equipamentos antes, por exemplo com `/controllrctl/stock_equipment/multiple_change`.
+    A resposta de sucesso não traz a categoria: `total` é sempre 0 e `results` vem vazio, exista ou não o `category_pk` enviado.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_category/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            category_pk:
+              type: number
+              description: Categoria a apagar.
+              example: 6
+          required:
+            - category_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 0.
+              results:
+                type: array
+                description: Sempre vazio.
+                items:
+                  type: object
+          example:
+            success: true
+            total: 0
+            results: []
+    '400':
+      description: Parâmetros inválidos, ou categoria com equipamentos
+      content:
+        application/json:
+          examples:
+            parametro:
+              summary: Parâmetro ausente
+              value:
+                success: false
+                errors:
+                  - id: category_pk
+                    msg: Required Field
+                code: 4
+            em_uso:
+              summary: Categoria com equipamentos
+              value:
+                success: false
+                code: 3
+                message: '23503'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

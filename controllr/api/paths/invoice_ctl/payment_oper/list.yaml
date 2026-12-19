@@ -1,0 +1,377 @@
+post:
+  tags:
+    - Operações de Pagamento
+  operationId: invoiceCtlPaymentOperList
+  summary: Listar operações de pagamento
+  description: |
+    Lista as operações de pagamento: cada cobrança de uma fatura registrada numa instituição (banco ou gateway), com o boleto, o PIX, o link de pagamento ou o cartão que ela gerou e o que a instituição respondeu.
+
+    Na área administrativa a lista traz todas as operações, inclusive as excluídas, de qualquer fatura e escritório.
+    Filtre com [where](#where) sobre os campos da resposta e pagine com `start` e `limit`.
+    No filtro, a fatura, a forma de pagamento, a carteira e o cliente precisam ser escritos como no exemplo; sem o prefixo a consulta falha por ambiguidade.
+    Cada operação vem com a forma de pagamento, a carteira usada, o cliente e o vencimento, o valor e a situação da fatura.
+
+    Na área do cliente `invoice_pk` é obrigatório e a lista traz só as operações dessa fatura, que precisa ser do cliente logado; a fatura de outro cliente devolve a lista vazia.
+    Só aparecem operações não excluídas, de formas de pagamento por gateway ativas, nas situações registro aguardando, registrada, baixa aguardando, paga e erro na baixa.
+    É por aqui que a área do cliente busca o código de barras, o PIX copia e cola, o QR Code e os links de pagamento depois de `/invoice_ctl/payment_oper/pay`.
+    A resposta traz menos campos, listados no schema como os da área do cliente.
+
+    **Acesso:** área administrativa e área do cliente; permissão `invoice_ctl/payment_oper/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_pk:
+              type: number
+              minimum: 1
+              description: Fatura cujas operações listar. Obrigatório e só lido na área do cliente.
+              example: 1201
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"payment_oper.invoice_pk","oper":5,"value":1201},{"field":"AND"},{"field":"oper_deleted","oper":5,"value":false}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: oper_pk
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de operações que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    oper_pk:
+                      type: number
+                      description: Identificador da operação.
+                    oper_type:
+                      type: number
+                      enum: [2, 3, 5, 7]
+                      description: |
+                        Meio de pagamento.
+                        `2` - boleto.
+                        `3` - cartão.
+                        `5` - link de pagamento (checkout).
+                        `7` - PIX.
+                    oper_code:
+                      type: number
+                      description: Código da última ação aplicada à operação. Só na área administrativa.
+                    oper_state_sched:
+                      type: number
+                      description: |
+                        Situação na instituição.
+                        `0` - sem registro, aguardando liberação.
+                        `1` - registro aguardando.
+                        `2` - registrada.
+                        `3` - erro no registro.
+                        `4` - cancelamento aguardando.
+                        `5` - cancelada.
+                        `6` - erro no cancelamento.
+                        `7` - baixa aguardando.
+                        `8` - paga.
+                        `9` - erro na baixa.
+                        `10` - atualização aguardando.
+                        `11` - erro na atualização.
+                        `12` - consulta aguardando.
+                        `13` - erro na consulta.
+                    oper_state_last:
+                      type: number
+                      description: Situação anterior. Só na área administrativa.
+                    oper_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    oper_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última alteração. Só na área administrativa.
+                    oper_date_del:
+                      type:
+                        - string
+                        - 'null'
+                      description: Exclusão. Só na área administrativa.
+                    oper_date_due:
+                      type:
+                        - string
+                        - 'null'
+                      description: Vencimento enviado à instituição. Só na área administrativa.
+                    oper_date_paid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Pagamento informado pela instituição, `AAAA-MM-DD HH:MM:SS`.
+                    oper_date_emit:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    oper_date_rem:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quando a operação entrou num arquivo de remessa. Só na área administrativa.
+                    oper_rem_type:
+                      type: number
+                      description: Ocorrência da última remessa, como em `/invoice_ctl/remittance/export`. Só na área administrativa.
+                    oper_rem_state:
+                      type: number
+                      description: |
+                        Situação da remessa. Só na área administrativa.
+                        `0` - sem remessa.
+                        `1` - remessa gerada.
+                        Depois do arquivo de retorno, o código da ocorrência informado pelo banco, como `2` entrada confirmada ou `3` entrada rejeitada.
+                    oper_installment:
+                      type: number
+                      description: Parcelas. Só na área administrativa.
+                    oper_amount_doc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor cobrado.
+                    oper_amount_paid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor pago. Só na área administrativa.
+                    oper_amount_discount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    oper_amount_fine:
+                      type:
+                        - string
+                        - 'null'
+                      description: Multa e juros pagos. Só na área administrativa.
+                    oper_amount_fee:
+                      type:
+                        - string
+                        - 'null'
+                      description: Tarifa da instituição. Só na área administrativa.
+                    oper_ref_num:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nosso número ou identificador da cobrança na instituição. Só na área administrativa.
+                    oper_ref_wallet:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    oper_key_1:
+                      type:
+                        - string
+                        - 'null'
+                      description: Chave da cobrança na instituição. Só na área administrativa.
+                    oper_charge_id:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área administrativa.
+                    oper_barcode:
+                      type:
+                        - string
+                        - 'null'
+                      description: Linha digitável do boleto.
+                    oper_qr_code:
+                      type:
+                        - string
+                        - 'null'
+                      description: PIX copia e cola.
+                    oper_qr_img:
+                      type:
+                        - string
+                        - 'null'
+                      description: Imagem do QR Code do PIX.
+                    oper_link_1:
+                      type:
+                        - string
+                        - 'null'
+                      description: Link de pagamento ou do boleto.
+                    oper_link_2:
+                      type:
+                        - string
+                        - 'null'
+                      description: Segundo link, como o PDF do boleto.
+                    oper_return_code:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código da última resposta da instituição.
+                    oper_return_msg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    oper_return_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    oper_error_msg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Erro devolvido pela instituição.
+                    oper_error_desc:
+                      type:
+                        - string
+                        - 'null'
+                    oper_deleted:
+                      type: boolean
+                      description: Só na área administrativa.
+                    bank_account_pk:
+                      type: number
+                      description: Forma de pagamento da operação.
+                    wallet_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Carteira (cartão ou débito salvo) usada.
+                    invoice_pk:
+                      type: number
+                      description: Só na área administrativa.
+                    bank_account_code:
+                      type: string
+                      description: Código da instituição.
+                    bank_account_identification:
+                      type: string
+                      description: Nome da forma de pagamento. Só na área administrativa.
+                    bank_account_gateway:
+                      type: boolean
+                      description: Se a forma de pagamento é um gateway. Só na área administrativa.
+                    wallet_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área administrativa.
+                    wallet_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição da carteira, como o cartão mascarado. Só na área administrativa.
+                    wallet_number:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    client_pk:
+                      type: number
+                      description: Só na área administrativa.
+                    client_complete_name:
+                      type: string
+                      description: Só na área administrativa.
+                    invoice_date_due:
+                      type: string
+                      description: Vencimento da fatura, `AAAA-MM-DD`. Só na área administrativa.
+                    invoice_date_credit:
+                      type:
+                        - string
+                        - 'null'
+                      description: Pagamento da fatura, `AAAA-MM-DD`. Só na área administrativa.
+                    invoice_amount_document:
+                      type: string
+                      description: Valor da fatura. Só na área administrativa.
+                    invoice_schedule_status:
+                      type: number
+                      description: Situação da fatura na instituição, com os mesmos códigos de `oper_state_sched`. Só na área administrativa.
+          example:
+            success: true
+            total: 1
+            results:
+              - oper_pk: 501
+                oper_type: 7
+                oper_code: 10
+                oper_state_sched: 2
+                oper_state_last: 1
+                oper_date_cad: '2026-06-25 08:00:00'
+                oper_date_edt: '2026-06-25 08:00:04'
+                oper_date_del: null
+                oper_date_due: '2026-07-10 00:00:00'
+                oper_date_paid: null
+                oper_date_emit: null
+                oper_date_rem: null
+                oper_rem_type: 0
+                oper_rem_state: 0
+                oper_installment: 1
+                oper_amount_doc: '99.90'
+                oper_amount_paid: null
+                oper_amount_discount: null
+                oper_amount_fine: null
+                oper_amount_fee: null
+                oper_ref_num: '000000000001201'
+                oper_ref_wallet: null
+                oper_key_1: 7f3c2a90b1
+                oper_charge_id: null
+                oper_barcode: null
+                oper_qr_code: 00020126580014br.gov.bcb.pix0136exemplo5204000053039865406099.905802BR
+                oper_qr_img: null
+                oper_link_1: https://pagamento.example.com/c/7f3c2a90b1
+                oper_link_2: null
+                oper_return_code: '200'
+                oper_return_msg: null
+                oper_return_desc: null
+                oper_error_msg: null
+                oper_error_desc: null
+                oper_deleted: false
+                bank_account_pk: 9
+                wallet_pk: null
+                invoice_pk: 1201
+                bank_account_code: '000'
+                bank_account_identification: PIX Gateway
+                bank_account_gateway: true
+                wallet_type: null
+                wallet_desc: null
+                wallet_number: null
+                client_pk: 5
+                client_complete_name: Cliente Exemplo
+                invoice_date_due: '2026-07-10'
+                invoice_date_credit: null
+                invoice_amount_document: '99.90'
+                invoice_schedule_status: 2
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: invoice_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

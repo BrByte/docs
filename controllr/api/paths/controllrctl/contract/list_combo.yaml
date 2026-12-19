@@ -1,0 +1,119 @@
+post:
+  tags:
+    - Contrato
+  summary: Listar contratos para seleção
+  description: |
+    Lista os contratos não excluídos com os poucos campos que uma caixa de seleção precisa: número, valor, cliente, endereço, modelo, vencimento e desconto.
+    Filtre com [where](#where) e pagine com `start` e `limit`; `offices_pk` restringe a um escritório.
+    Os campos `client_pk` e `offices_pk` existem também no cadastro do cliente: escreva-os no `where` com o prefixo, como no exemplo, ou a consulta responde com erro.
+    Um operador vinculado a escritórios vê só os contratos desses escritórios e os contratos sem escritório.
+
+    **Acesso:** área administrativa; permissão `controllrctl/contract/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"contract.client_pk","oper":5,"value":65}]'
+            offices_pk:
+              type: number
+              description: Escritório; só os contratos dele. Ausente ou 0 não filtra.
+              example: 1
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: contract_number
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de contratos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contract_pk:
+                      type: number
+                    contract_number:
+                      type: number
+                    contract_amount:
+                      type: string
+                      description: Valor mensal.
+                    client_pk:
+                      type: number
+                    address_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Endereço do contrato.
+                    contract_layouts_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Modelo de contrato.
+                    contract_pay_discount:
+                      type: string
+                      description: Desconto por pagamento em dia.
+                    contract_pay_day:
+                      type: number
+                      description: Dia de vencimento.
+                    contract_date_activation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Ativação, `AAAA-MM-DD HH:MM:SS`.
+                    client_complete_name:
+                      type: string
+                      description: Nome do cliente.
+          example:
+            success: true
+            total: 1
+            results:
+              - contract_pk: 55
+                contract_number: 1013
+                contract_amount: '99.90'
+                client_pk: 65
+                address_pk: 120
+                contract_layouts_pk: 1
+                contract_pay_discount: '0.00'
+                contract_pay_day: 10
+                contract_date_activation: '2026-03-02 00:00:00'
+                client_complete_name: Cliente Exemplo
+    default:
+      description: Erro, como um campo ambíguo no `where`
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: column reference "client_pk" is ambiguous

@@ -1,0 +1,118 @@
+post:
+  tags:
+    - Mensageria - Fluxos
+  operationId: msgCtlMessengerFlowUpdate
+  summary: Alterar fluxo de atendimento automático
+  description: |
+    Altera um fluxo de atendimento automático.
+    Só os campos enviados mudam; a data da última alteração é sempre atualizada.
+    Devolve o fluxo alterado em `results[0]`; quando `flow_pk` não existe, `results` vem vazio e `total` é 0.
+
+    Os fluxos são recarregados na hora.
+    Desabilitar um fluxo ou tirar `flow_entry` não desliga o fluxo dos canais que já o usam.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_flow/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            flow_pk:
+              type: number
+              minimum: 1
+              description: Fluxo a alterar.
+              example: 4
+            flow_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome do fluxo.
+              example: Atendimento inicial
+            flow_json:
+              type: string
+              minLength: 2
+              description: |
+                O roteiro do atendimento automático, um documento JSON com pelo menos 2 caracteres e sem limite de tamanho; um JSON inválido é recusado com erro.
+                Traz `flow_name`, `entry`, o nó por onde a conversa começa, e `nodes`, os nós por nome.
+                Cada nó tem um `type`: `ask` envia uma pergunta e espera a resposta, com `options`; `text` envia um texto; `router` desvia conforme as variáveis; `tool` executa uma ação, como identificar o cliente pelo documento; `set` grava variáveis; `flow` passa para outro fluxo; `handoff` passa a conversa para a fila de atendimento humano.
+                O roteiro não é conferido contra esse formato ao gravar.
+              example: '{"flow_name":"flow-start","entry":"menu","nodes":{"menu":{"type":"ask","text":"Como podemos ajudar?\n{{OPTIONS}}","options":[{"key":"1","label":"Financeiro","match":[{"type":"exact","values":["1"]}],"next":"to_human"}]},"to_human":{"type":"handoff","queue":1,"text":"Vou te passar para um atendente."}}}'
+            flow_status:
+              type: number
+              enum: [0, 1]
+              description: '`1` habilitado, `0` desabilitado.'
+              example: 1
+            flow_entry:
+              type: boolean
+              description: Se é um fluxo de entrada, que pode ser ligado a um canal. Aceita `true`/`false` ou `1`/`0`.
+              example: true
+          required:
+            - flow_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando o fluxo foi alterado, 0 quando não existe.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    flow_pk:
+                      type: number
+                      description: Identificador do fluxo.
+                    flow_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    flow_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    flow_name:
+                      type: string
+                    flow_status:
+                      type: number
+                      description: '`1` habilitado, `0` desabilitado.'
+                    flow_entry:
+                      type: boolean
+                      description: Se é um fluxo de entrada, que pode ser ligado a um canal.
+                    flow_json:
+                      type: string
+                      description: O roteiro do fluxo, um documento JSON devolvido como texto.
+          example:
+            success: true
+            total: 1
+            results:
+              - flow_pk: 4
+                flow_date_add: '2026-03-02 09:15:00'
+                flow_date_edt: '2026-03-05 14:20:00'
+                flow_name: Atendimento inicial
+                flow_status: 1
+                flow_entry: true
+                flow_json: '{"flow_name":"flow-start","entry":"menu","nodes":{"menu":{"type":"ask","text":"Como podemos ajudar?\n{{OPTIONS}}","options":[{"key":"1","label":"Financeiro","match":[{"type":"exact","values":["1"]}],"next":"to_human"}]},"to_human":{"type":"handoff","queue":1,"text":"Vou te passar para um atendente."}}}'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: flow_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

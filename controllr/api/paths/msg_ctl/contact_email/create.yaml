@@ -1,0 +1,106 @@
+post:
+  tags:
+    - Contatos - E-mails
+  operationId: msgCtlContactEmailCreate
+  summary: Cadastrar e-mail de contato
+  description: |
+    Cadastra um e-mail de contato para um usuário (operador) do sistema.
+    O mesmo endereço não pode se repetir para o mesmo usuário: a repetição responde com o erro `Can't create duplicated entry`.
+    O endereço não é validado como e-mail; só o tamanho é conferido.
+    Devolve o e-mail cadastrado em `results[0]`, com os campos de `/msg_ctl/contact_email/list`.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            email_desc:
+              type: string
+              minLength: 1
+              maxLength: 256
+              description: Descrição do e-mail.
+              example: E-mail do plantão
+            email_address:
+              type: string
+              minLength: 8
+              maxLength: 128
+              description: Endereço de e-mail.
+              example: operador@example.com
+            email_type:
+              type: number
+              minimum: 1
+              description: Tipo, um número livre a partir de 1 definido pelo provedor.
+              example: 1
+            user_pk:
+              type: number
+              minimum: 1
+              description: Usuário (operador) a quem o e-mail pertence.
+              example: 2
+          required:
+            - email_desc
+            - email_address
+            - email_type
+            - user_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    email_pk:
+                      type: number
+                      description: Identificador do e-mail criado.
+                    email_date_cad:
+                      type: string
+                    email_date_edt:
+                      type: 'null'
+                    email_desc:
+                      type: string
+                    email_address:
+                      type: string
+                    email_type:
+                      type: number
+                    user_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - email_pk: 3
+                email_date_cad: '2026-02-10 11:20:00'
+                email_date_edt: null
+                email_desc: E-mail do plantão
+                email_address: operador@example.com
+                email_type: 1
+                user_pk: 2
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: email_address
+                msg: Invalid Value Size|5|Min:8
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

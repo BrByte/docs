@@ -1,0 +1,97 @@
+post:
+  tags:
+    - DNS ACL Tag
+  summary: Listar
+  description: |
+    Obtem uma lista com as tags de ACL (`access-control-tag` do Unbound), que associam uma rede a um conjunto de tags.
+    Sem parâmetros, retorna todas as associações.
+
+    Use `acl_tag_cidr` para buscar uma rede pelo CIDR exato (sem diferenciar maiúsculas).
+    Use `acl_tag_name` para buscar pela lista de tags exata (o texto completo, sem diferenciar maiúsculas).
+    Também é possível filtrar com o par `search_term` / `search_value`.
+
+    Campos aceitos em `sort`: `acl_tag_cidr`, `acl_tag_name`.
+    Campos aceitos em `search_term`: `acl_tag_cidr` e `acl_tag_name` (ambos por parte do texto, sem diferenciar maiúsculas).
+    Qualquer outro valor em `search_term`, com `search_value` preenchido, faz a lista retornar vazia.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/acl_tag/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            acl_tag_cidr:
+              type: string
+              maxLength: 64
+              description: CIDR exato da rede. Valores acima do limite são ignorados.
+              example: 192.168.1.0/24
+            acl_tag_name:
+              type: string
+              maxLength: 512
+              description: Lista de tags exata. Valores acima do limite são ignorados.
+              example: malware ads
+            search_term:
+              type: string
+              enum: [acl_tag_cidr, acl_tag_name]
+              description: Campo para busca.
+              example: acl_tag_name
+            search_value:
+              type: string
+              description: Valor de busca.
+              example: malware
+            start:
+              type: number
+              example: 0
+            limit:
+              type: number
+              example: 15
+            sort:
+              type: string
+              enum: [acl_tag_cidr, acl_tag_name]
+              example: acl_tag_cidr
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              example: ASC
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    acl_tag_cidr:
+                      type: string
+                      description: Rede no formato endereço/máscara.
+                    acl_tag_name:
+                      type: string
+                      description: Tags da rede separadas por espaço.
+          example:
+            success: true
+            total: 1
+            results:
+              - acl_tag_cidr: 192.168.1.0/24
+                acl_tag_name: malware ads
+    400:
+      description: Falha na operação
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: Application Failure

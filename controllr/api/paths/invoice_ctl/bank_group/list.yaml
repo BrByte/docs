@@ -1,0 +1,170 @@
+post:
+  tags:
+    - Grupos da Forma de Pagamento
+  operationId: invoiceCtlBankGroupList
+  summary: Listar os perfis da área do cliente por forma de pagamento
+  description: |
+    Lista as ligações entre formas de pagamento e perfis de acesso da área do cliente.
+    Cada ligação diz quais meios da forma de pagamento (boleto, cartão, Pix e página de pagamento) os clientes daquele perfil podem usar para pagar uma fatura pela área do cliente.
+    Cada item traz também os dados principais da forma de pagamento e o nome do perfil.
+    Ligações de formas de pagamento excluídas não aparecem.
+    A lista não é restrita pelas filiais do operador.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bank_group/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"bank_account_pk","oper":5,"value":35}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: group_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de ligações que atendem ao filtro, sem considerar `start` e `limit`.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    bank_group_pk:
+                      type: number
+                      description: Chave da ligação.
+                    bank_group_date_cad:
+                      type: string
+                      description: Data e hora do cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    bank_group_date_edt:
+                      type: string
+                      description: Data e hora do cadastro; não muda quando a ligação é alterada.
+                    bank_group_status:
+                      type: number
+                      description: '`1` ativa, `0` inativa; uma ligação inativa não libera nada para o perfil.'
+                    bank_group_billet:
+                      type: boolean
+                      description: Libera o boleto para o perfil.
+                    bank_group_card:
+                      type: boolean
+                      description: Libera o cartão para o perfil.
+                    bank_group_pix:
+                      type: boolean
+                      description: Libera o Pix para o perfil.
+                    bank_group_checkout:
+                      type: boolean
+                      description: Libera a página de pagamento (checkout) para o perfil.
+                    bank_account_pk:
+                      type: number
+                      description: Forma de pagamento.
+                    group_pk:
+                      type: number
+                      description: Perfil de acesso da área do cliente.
+                    bank_account_code:
+                      type: string
+                      description: Código da instituição da forma de pagamento.
+                    bank_account_identification:
+                      type: string
+                      description: Nome da forma de pagamento.
+                    bank_account_active:
+                      type: number
+                      description: '`1` forma de pagamento ativa, `0` inativa.'
+                    bank_manual_pay:
+                      type: boolean
+                      description: Se a forma de pagamento aceita baixa manual.
+                    bank_add_cashflow:
+                      type: number
+                      description: Lançamento no caixa dos pagamentos recebidos, como no cadastro da forma de pagamento.
+                    bank_account_gateway:
+                      type: boolean
+                      description: Se a forma de pagamento é um gateway; só gateways aparecem na área do cliente.
+                    bank_account_run:
+                      type: number
+                      description: '`1` integração em execução, `0` parada.'
+                    bank_account_billet:
+                      type: boolean
+                      description: Se a forma de pagamento emite boleto.
+                    bank_account_pix:
+                      type: boolean
+                      description: Se a forma de pagamento emite Pix.
+                    bank_account_card:
+                      type: boolean
+                      description: Se a forma de pagamento aceita cartão.
+                    bank_account_checkout:
+                      type: number
+                      description: Página de pagamento da forma de pagamento; `0` desligada.
+                    group_name:
+                      type: string
+                      description: Nome do perfil de acesso.
+          example:
+            success: true
+            total: 1
+            results:
+              - bank_group_pk: 4
+                bank_group_date_cad: '2026-03-10 14:22:05'
+                bank_group_date_edt: '2026-03-10 14:22:05'
+                bank_group_status: 1
+                bank_group_billet: true
+                bank_group_card: false
+                bank_group_pix: true
+                bank_group_checkout: false
+                bank_account_pk: 35
+                group_pk: 2
+                bank_account_code: safe2pay
+                bank_account_identification: Safe2Pay - Cartão e Pix
+                bank_account_active: 1
+                bank_manual_pay: false
+                bank_add_cashflow: 1
+                bank_account_gateway: true
+                bank_account_run: 1
+                bank_account_billet: true
+                bank_account_pix: true
+                bank_account_card: true
+                bank_account_checkout: 0
+                group_name: Clientes residenciais
+    '400':
+      description: Filtro inválido
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: where
+                msg: Malformed filter
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

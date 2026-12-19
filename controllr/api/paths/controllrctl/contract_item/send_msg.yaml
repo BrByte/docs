@@ -1,0 +1,83 @@
+post:
+  tags:
+    - Itens do Contrato
+  operationId: controllrctlContractItemSendMsg
+  summary: Enviar mensagem aos clientes das integrações
+  description: |
+    Coloca na fila de envio uma mensagem de uma campanha para os clientes dos itens de integração informados.
+    Envie em `contract_item_pk` os itens separados por vírgula, sem espaços.
+    Só contam itens de integração não excluídos de contratos não excluídos; os demais são ignorados.
+    A mensagem vai para os telefones ativos do cliente marcados como Marketing; um cliente sem telefone assim não recebe nada.
+    O texto vem do modelo da campanha, preenchido com os dados do cliente, do contrato, do escritório e do item, como o usuário e a senha no serviço integrado.
+    Devolve em `results[0].return_value` quantas mensagens foram criadas.
+    Uma campanha inexistente responde com `success` falso e `code` 3.
+
+    **Acesso:** área administrativa; permissão `controllrctl/contract_item/send_msg`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bulk_pk:
+              type: number
+              description: Campanha de mensagens, de `/msg_ctl/messenger_bulk/list`.
+              example: 7
+            contract_item_pk:
+              type: string
+              minLength: 1
+              description: Itens de integração cujos clientes recebem, identificadores separados por vírgula.
+              example: 50,51
+          required:
+            - bulk_pk
+            - contract_item_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    return_value:
+                      type: number
+                      description: Quantidade de mensagens colocadas na fila.
+          example:
+            success: true
+            total: 1
+            results:
+              - return_value: 2
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: contract_item_pk
+                msg: Invalid ID [abc]
+            code: 4
+    default:
+      description: Erro, como uma campanha inexistente
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Internal Failure
+            errors:
+              - id: bulk_pk
+                msg: Bulk|Invalid|99

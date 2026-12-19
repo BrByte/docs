@@ -1,0 +1,298 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxUpdate
+  summary: Corrigir nota fiscal antes da emissão
+  description: |
+    Corrige os dados de uma nota fiscal que ainda não foi autorizada: série, numeração, tributação, observação, dados do cliente e endereço gravados na nota, e as datas.
+    Só altera notas na situação `0` (nenhuma, ainda não enviada) ou `3` (criação - falha); para as demais `results` vem vazio e nada muda.
+    Uma nota que já entrou em uma remessa não pode ser alterada: a chamada responde `success: false` com o erro `Remittance already generated`.
+    Não envia nada à autoridade fiscal: depois de corrigir, use `/invoice_ctl/tax/generate` para transmitir a nota de novo.
+    As correções valem só para a nota; o cadastro do cliente e do contrato não muda.
+
+    Campo ausente não é alterado.
+    Nos campos de tributação (`tax_item_code`, `tax_cnae`, `tax_trib_code_*`), em `tax_inf_ad_fisco`, `client_mail`, `client_phone` e `addr_completation`, enviar o campo vazio apaga o valor.
+    Nos demais campos de texto um valor vazio é ignorado.
+    Devolve em `results` a nota alterada com todos os campos, como em `/invoice_ctl/tax/list` (sem os dados do emissor, da remessa e da fatura).
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tax_pk:
+              type: number
+              description: Nota a corrigir, como em `/invoice_ctl/tax/list`.
+              example: 27841
+            tax_serie_unique:
+              type: number
+              minimum: 0
+              maximum: 1
+              description: |
+                Série única.
+                `0` - não; grava a série de `tax_serie`.
+                `1` - sim; grava a série `0` e ignora `tax_serie`.
+              example: 0
+            tax_serie:
+              type: number
+              minimum: 0
+              description: Série da nota. Obrigatória quando `tax_serie_unique` é `0`.
+              example: 1
+            tax_number:
+              type: number
+              minimum: 0
+              description: Número da nota.
+              example: 1042
+            tax_rps_number:
+              type: number
+              minimum: 0
+              description: Número do RPS, nas NFS-e.
+              example: 1042
+            tax_type:
+              type: number
+              minimum: 0
+              description: |
+                Tipo de serviço.
+                `1` - telefonia.
+                `2` - comunicação de dados.
+                `3` - TV por assinatura.
+                `4` - provimento de internet.
+                `5` - multimídia.
+                `6` - outros.
+              example: 4
+            tax_cfop:
+              type: number
+              minimum: 0
+              description: CFOP da nota.
+              example: 5307
+            tax_aliq_iss:
+              type: number
+              minimum: 0
+              description: Alíquota de ISS, em percentual; gravada com duas casas decimais.
+              example: 2.5
+            tax_aliq_pis_pasep:
+              type: number
+              minimum: 0
+              description: Alíquota de PIS/PASEP, em percentual.
+              example: 0.65
+            tax_aliq_cofins:
+              type: number
+              minimum: 0
+              description: Alíquota de COFINS, em percentual.
+              example: 3
+            tax_item_code:
+              type: string
+              maxLength: 16
+              description: Código do item na lista de serviços (NFS-e). Vazio apaga.
+              example: '01.07'
+            tax_trib_code_mun:
+              type: string
+              maxLength: 32
+              description: Código de tributação municipal (NFS-e). Vazio apaga.
+              example: '010701'
+            tax_cnae:
+              type: string
+              maxLength: 16
+              description: CNAE do serviço. Vazio apaga.
+              example: '6110801'
+            tax_trib_code_nat:
+              type: string
+              maxLength: 32
+              description: Código de tributação nacional (NFS-e Nacional). Vazio apaga.
+              example: '010701'
+            tax_trib_code_nbs:
+              type: string
+              maxLength: 32
+              description: Código NBS do serviço. Vazio apaga.
+              example: '115022000'
+            tax_trib_code_contrib:
+              type: string
+              maxLength: 32
+              description: Código de classificação tributária (reforma tributária, IBS e CBS). Vazio apaga.
+              example: '000001'
+            tax_trib_code_op_ind:
+              type: string
+              maxLength: 32
+              description: Código do indicador da operação (reforma tributária). Vazio apaga.
+              example: '100301'
+            tax_inf_ad_fisco:
+              type: string
+              description: Informações adicionais de interesse do fisco. Vazio apaga.
+              example: ''
+            tax_obs:
+              type: string
+              description: Observação impressa na nota. Vazio é ignorado.
+              example: Serviço de internet referente a 02/2026.
+            tax_date_emission:
+              type: string
+              format: date
+              description: Data de emissão, `AAAA-MM-DD`.
+              example: '2026-03-01'
+            tax_date_ref_start:
+              type: string
+              format: date
+              description: Início do período de referência, `AAAA-MM-DD`.
+              example: '2026-02-01'
+            tax_date_ref_end:
+              type: string
+              format: date
+              description: Fim do período de referência, `AAAA-MM-DD`.
+              example: '2026-02-28'
+            client_complete_name:
+              type: string
+              maxLength: 255
+              description: Nome do cliente na nota. Vazio é ignorado.
+              example: Cliente Exemplo
+            client_doc1:
+              type: string
+              maxLength: 32
+              description: CPF ou CNPJ do cliente na nota. Vazio é ignorado.
+              example: '00000000000'
+            client_doc2:
+              type: string
+              maxLength: 32
+              description: RG ou inscrição estadual do cliente na nota. Vazio é ignorado.
+              example: ''
+            client_mail:
+              type: string
+              maxLength: 128
+              description: E-mail do cliente na nota. Vazio apaga.
+              example: cliente@example.com
+            client_phone:
+              type: string
+              maxLength: 32
+              description: Telefone do cliente na nota. Vazio apaga.
+              example: '11900000000'
+            addr_zipcode:
+              type: string
+              maxLength: 15
+              description: CEP. Vazio é ignorado.
+              example: '01000-000'
+            addr_state:
+              type: string
+              maxLength: 128
+              description: Estado (UF). Vazio é ignorado.
+              example: SP
+            addr_province:
+              type: string
+              maxLength: 128
+              description: Cidade. Vazio é ignorado.
+              example: São Paulo
+            addr_ibge:
+              type: number
+              minimum: 0
+              description: Código IBGE do município.
+              example: 3550308
+            addr_siafi:
+              type: number
+              minimum: 0
+              description: Código SIAFI do município.
+              example: 7107
+            addr_neighborhood:
+              type: string
+              maxLength: 128
+              description: Bairro. Vazio é ignorado.
+              example: Centro
+            addr_address:
+              type: string
+              maxLength: 256
+              description: Logradouro. Vazio é ignorado.
+              example: Rua Exemplo
+            addr_number:
+              type: string
+              maxLength: 128
+              description: Número do endereço. Vazio é ignorado.
+              example: '100'
+            addr_completation:
+              type: string
+              description: Complemento do endereço. Vazio apaga.
+              example: Sala 1
+          required:
+            - tax_pk
+            - tax_serie_unique
+  responses:
+    '200':
+      description: |
+        OK.
+        `results` vem vazio quando a nota não existe ou não está na situação `0` ou `3`.
+        Nota em remessa ou substituída responde `success: false` com `code: 3`.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: A nota alterada, com todos os campos; os principais estão abaixo.
+                items:
+                  type: object
+                  properties:
+                    tax_pk:
+                      type: number
+                    tax_number:
+                      type:
+                        - number
+                        - 'null'
+                    tax_serie:
+                      type: number
+                    tax_model:
+                      type: number
+                    tax_status:
+                      type: number
+                      description: Situação da nota, como em `/invoice_ctl/tax/list`.
+                    tax_amount:
+                      type: string
+                    tax_date_emission:
+                      type:
+                        - string
+                        - 'null'
+                    tax_date_update:
+                      type: string
+                    client_complete_name:
+                      type: string
+                    client_doc1:
+                      type: string
+                    tax_issuer_pk:
+                      type: number
+                    invoice_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - tax_pk: 27841
+                tax_number: 1042
+                tax_serie: 1
+                tax_model: 62
+                tax_status: 3
+                tax_amount: '99.90'
+                tax_date_emission: '2026-03-01'
+                tax_date_update: '2026-03-01 09:02:11'
+                client_complete_name: Cliente Exemplo
+                client_doc1: '00000000000'
+                tax_issuer_pk: 3
+                invoice_pk: 1201
+    '400':
+      description: Parâmetro ausente ou inválido.
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tax_serie
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

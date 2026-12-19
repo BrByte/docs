@@ -1,0 +1,93 @@
+post:
+  tags:
+    - Combos de Serviço
+  summary: Excluir combo
+  description: |
+    Exclui um combo de serviço de forma definitiva, junto com todos os seus itens.
+    Os contratos em que o combo já foi aplicado não são alterados.
+    Devolve o combo excluído em `results[0]`; quando `combo_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/combo/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            combo_pk:
+              type: number
+              description: Combo a excluir.
+              example: 3
+          required:
+            - combo_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O combo excluído, com os mesmos campos devolvidos por `/controllrctl/combo/create`.
+                items:
+                  type: object
+                  properties:
+                    combo_pk:
+                      type: number
+                    combo_name:
+                      type: string
+                    combo_desc:
+                      type:
+                        - string
+                        - 'null'
+                    combo_color:
+                      type: string
+                    combo_status:
+                      type: number
+                    combo_invoice:
+                      type: number
+                    combo_contract_check:
+                      type: number
+                    combo_date_cad:
+                      type: string
+                    combo_date_edt:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - combo_pk: 3
+                combo_name: Combo Residencial 300 Mega
+                combo_desc: Internet com roteador em comodato
+                combo_color: '#0078FF'
+                combo_status: 1
+                combo_invoice: 0
+                combo_contract_check: 1
+                combo_date_cad: '2026-01-15 10:20:00'
+                combo_date_edt: '2026-02-01 08:45:12'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: combo_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,71 @@
+post:
+  tags:
+    - Site do Provedor
+  operationId: siteCtlPageDelete
+  summary: Excluir página do site
+  description: |
+    Exclui uma página do site.
+    A exclusão é definitiva e a página sai do site imediatamente.
+    Só exclui páginas: o identificador de uma notícia ou de um slide não exclui nada.
+    Os itens de menu que apontam para o endereço da página não são alterados.
+    Devolve em `results[0]` o identificador e o título da página excluída; quando nada é excluído, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `site_ctl/page/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            post_pk:
+              type: number
+              minimum: 1
+              description: Página a excluir.
+              example: 27
+          required:
+            - post_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    post_pk:
+                      type: number
+                    post_title:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - post_pk: 27
+                post_title: Quem somos
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: post_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

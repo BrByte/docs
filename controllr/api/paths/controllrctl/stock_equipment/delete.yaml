@@ -1,0 +1,102 @@
+post:
+  tags:
+    - Equipamentos
+  summary: Excluir equipamentos
+  description: |
+    Exclui um ou mais equipamentos: eles saem das listas e o MAC fica livre para outro equipamento.
+    Envie em `equipment_pk` um identificador ou vários separados por vírgula, como `310,311`.
+    O equipamento excluído perde o plano, a categoria, o modelo, o fornecedor, a CPE e o escritório.
+    Um equipamento que ainda está num item de contrato não excluído não pode ser excluído: a resposta é HTTP 200 com `success` falso, `code` 3 e `Lend|<item>|Assigned` em `errors`, e nenhum equipamento da lista é excluído.
+    Remova antes o item de equipamento do contrato.
+    Devolve os equipamentos excluídos em `results`; identificadores que não existem são ignorados.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_equipment/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            equipment_pk:
+              type: string
+              description: Equipamento a excluir, ou vários separados por vírgula.
+              example: '310,311'
+          required:
+            - equipment_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de equipamentos excluídos.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: O equipamento, com os mesmos campos da resposta de `/controllrctl/stock_equipment/create`, agora com `equipment_deleted` verdadeiro.
+          example:
+            success: true
+            total: 1
+            results:
+              - equipment_pk: 310
+                equipment_name: ONU Huawei EG8145V5
+                equipment_mac: 'E0:CC:7A:00:00:01'
+                equipment_sn: '4857544300000001'
+                equipment_number: PAT-0001
+                equipment_batch: L2026-03
+                equipment_nf: '1204'
+                equipment_nf_serie: '1'
+                equipment_status: 0
+                equipment_state: 3
+                equipment_bydiscover: 0
+                equipment_buy_amount: '189.90'
+                equipment_rent_amount: '10.00'
+                equipment_observation: Porta LAN 1 queimada
+                equipment_date_buy: '2026-03-02 00:00:00'
+                equipment_date_install: null
+                equipment_date_add: '2026-03-10 09:15:00'
+                equipment_date_edt: '2026-03-12 16:40:00'
+                equipment_date_last: '2026-03-10 09:15:00'
+                equipment_date_del: '2026-03-20 11:00:00'
+                equipment_gen_nf: 0
+                equipment_client_show: false
+                equipment_deleted: true
+                plan_pk: null
+                category_pk: null
+                model_pk: null
+                suppliers_pk: null
+                contract_pk: null
+                last_contract_pk: null
+                cpe_pk: null
+                offices_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: equipment_pk
+                msg: Invalid ID [abc]
+            code: 4
+    default:
+      description: Equipamento ainda em contrato
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Internal Failure
+            errors:
+              - id: contract_pk
+                msg: Lend|812|Assigned

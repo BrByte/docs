@@ -1,0 +1,172 @@
+post:
+  tags:
+    - Fluxo de Caixa
+  operationId: invoiceCtlCashFlowDelete
+  summary: Excluir lançamento do caixa
+  description: |
+    Exclui um lançamento do fluxo de caixa; ele deixa de aparecer nas listas, totais e relatórios.
+    Numa transferência, o lançamento ligado na outra forma de pagamento é excluído junto.
+    Excluir o lançamento do pagamento de uma fatura não desfaz o pagamento: a fatura continua paga.
+    Devolve o lançamento excluído em `results[0]`; quando `financial_cashflow_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/cash_flow/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            financial_cashflow_pk:
+              type: number
+              description: Lançamento a excluir.
+              example: 9313
+          required:
+            - financial_cashflow_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O lançamento excluído, com os mesmos campos de `/invoice_ctl/cash_flow/create_control`.
+                items:
+                  type: object
+                  properties:
+                    financial_cashflow_pk:
+                      type: number
+                    financial_cashflow_deleted:
+                      type: boolean
+                      description: Sempre verdadeiro.
+                    financial_cashflow_date_del:
+                      type: string
+                      description: Exclusão, `AAAA-MM-DD HH:MM:SS`.
+                    twin_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Lançamento ligado, excluído junto.
+                    financial_cashflow_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição.
+                    financial_cashflow_amount:
+                      type: string
+                      description: Valor; o sentido vem de `financial_cashflow_type`.
+                    financial_cashflow_annex:
+                      type:
+                        - string
+                        - 'null'
+                      description: Campo reservado, vem nulo; os anexos estão em `/invoice_ctl/cash_flow/annex_list`.
+                    financial_cashflow_user:
+                      type: string
+                      description: Login do operador que lançou.
+                    financial_cashflow_date:
+                      type: string
+                      description: Data do lançamento, `AAAA-MM-DD HH:MM:SS`.
+                    financial_cashflow_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    financial_cashflow_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                    financial_cashflow_recipe:
+                      type: boolean
+                      description: Campo reservado; vem falso.
+                    financial_cashflow_valid:
+                      type: number
+                      description: Sempre `1`.
+                    financial_cashflow_type:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: |
+                        Sentido.
+                        `0` - Crédito, entrada no caixa.
+                        `1` - Débito, saída do caixa.
+                        `2` - Nenhum; só aparece em lançamentos feitos por `/invoice_ctl/cash_flow/create` com esse valor, que não entram nos totais.
+                    financial_cashflow_code:
+                      type: number
+                      enum: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+                      description: |
+                        Origem.
+                        `0` - Nenhuma.
+                        `1` - Lançamento administrativo.
+                        `2` - Lançamento com controle.
+                        `3` - Transferência administrativa.
+                        `4` - Transferência com controle.
+                        `5` - Conta a pagar, administrativo.
+                        `6` - Conta a pagar, com controle.
+                        `7` - Pagamento de fatura, administrativo.
+                        `8` - Pagamento de fatura, com controle.
+                        `9` - Pagamento de fatura por arquivo de retorno.
+                        `10` - Pagamento de fatura pelo gateway.
+                    financial_payables_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Conta a pagar baixada por este lançamento.
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fatura paga por este lançamento.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório do lançamento.
+                    bank_account_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Forma de pagamento do lançamento.
+          example:
+            success: true
+            total: 1
+            results:
+              - financial_cashflow_pk: 9313
+                financial_cashflow_desc: Troco inicial do caixa
+                financial_cashflow_amount: '150.50'
+                financial_cashflow_annex: null
+                financial_cashflow_user: operador
+                financial_cashflow_date: '2026-08-05 10:00:00'
+                financial_cashflow_date_cad: '2026-08-05 10:00:03'
+                financial_cashflow_date_del: '2026-08-06 09:12:45'
+                financial_cashflow_date_edt: '2026-08-06 09:12:45'
+                financial_cashflow_recipe: false
+                financial_cashflow_valid: 1
+                financial_cashflow_type: 0
+                financial_cashflow_code: 1
+                financial_cashflow_deleted: true
+                financial_payables_pk: null
+                twin_pk: null
+                invoice_pk: null
+                offices_pk: 1
+                bank_account_pk: 36
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: financial_cashflow_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

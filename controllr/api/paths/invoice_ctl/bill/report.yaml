@@ -1,0 +1,165 @@
+post:
+  tags:
+    - Contas
+  operationId: invoiceCtlBillReport
+  summary: Gerar relatório de contas a pagar
+  description: |
+    Gera o relatório de contas a pagar por período: em cada linha, o que venceu e o que foi pago no período.
+    Cada conta entra duas vezes: com o valor da conta na data de vencimento e com o valor pago na data do último pagamento, quando houver.
+    Assim, uma linha soma em `amount_due` as contas que vencem no período e em `amount_paid` os pagamentos feitos nele, mesmo que de contas que venceram em outro período.
+    `load_type` escolhe o período de cada linha e `group_type` acrescenta um agrupamento por categoria, escritório ou fornecedor.
+    `where` atua sobre esses registros, antes do agrupamento, e aceita os campos `date`, `date_due`, `financial_payables_status`, `financial_payables_pk`, `category_pk`, `offices_pk`, `suppliers_pk`, `amount_due` e `amount_paid`.
+    `date` é a data de vencimento no registro do vencimento e a data do pagamento no registro do pagamento: filtrar `date` por um intervalo traz o que venceu e o que foi pago nele.
+    Com `group_type` também valem os campos do agrupamento, como `category_name`.
+    Um filtro por `financial_payables_status` vale para os dois registros da conta, pela situação atual dela.
+    Os valores vêm como texto decimal. Um operador vinculado a escritórios vê só as contas desses escritórios.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bill/report`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            load_type:
+              type: number
+              enum: [0, 1, 2, 3, 4]
+              description: |
+                Período de cada linha. Ausente ou qualquer outro valor vale `1`.
+                `0` - sem período: `date` vem `-`.
+                `1` - dia.
+                `2` - semana, com `date` na segunda-feira.
+                `3` - mês, com `date` no dia 1.
+                `4` - ano, com `date` em 1º de janeiro.
+              example: 3
+            group_type:
+              type: number
+              enum: [0, 1, 2, 3]
+              description: |
+                Agrupamento além do período. Ausente vale `0`.
+                `0` - nenhum.
+                `1` - categoria, com `category_pk`, `category_name` e `category_color`.
+                `2` - escritório, com `offices_pk` e `offices_identification`.
+                `3` - fornecedor, com `suppliers_pk` e `suppliers_name`.
+              example: 1
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"date","oper":4,"value":"2026-01-01"},{"field":"AND"},{"field":"date","oper":3,"value":"2026-12-31"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: date
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de linhas do relatório, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    date:
+                      type: string
+                      description: Início do período, `AAAA-MM-DD`; `-` quando `load_type` é 0.
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só com `group_type` 1.
+                    category_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só com `group_type` 1.
+                    category_color:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só com `group_type` 1.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só com `group_type` 2.
+                    offices_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do escritório. Só com `group_type` 2.
+                    suppliers_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só com `group_type` 3.
+                    suppliers_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só com `group_type` 3.
+                    ids:
+                      type: string
+                      description: Identificadores das contas da linha, separados por vírgula; uma conta que venceu e foi paga no mesmo período aparece duas vezes.
+                    amount_late:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor das contas da linha que estão Em aberto com o vencimento já passado.
+                    amount_due:
+                      type: string
+                      description: Valor das contas que vencem no período.
+                    amount_paid:
+                      type: string
+                      description: Valor pago no período.
+                    count_due:
+                      type: number
+                      description: Quantidade de contas que vencem no período, com valor maior que 0.
+                    count_paid:
+                      type: number
+                      description: Quantidade de contas pagas no período, com valor pago maior que 0.
+          example:
+            success: true
+            total: 1
+            results:
+              - date: '2026-08-01'
+                category_pk: 3
+                category_name: Energia
+                category_color: '#FF2B00'
+                ids: 812,812,815
+                amount_late: null
+                amount_due: '701.50'
+                amount_paid: '350.75'
+                count_due: 2
+                count_paid: 1
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

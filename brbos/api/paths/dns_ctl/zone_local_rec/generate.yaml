@@ -1,0 +1,157 @@
+post:
+  tags:
+    - Zona Local - Registros
+  summary: Gerar
+  description: |
+    Gera em lote um registro para cada endereço IPv4 de um intervalo, em uma zona local.
+    Informe `view_name` quando a zona pertencer a uma view.
+    O intervalo vai de `ip_begin` a `ip_end`, inclusive, com no máximo 256 endereços.
+
+    `rec_fqdn` e `rec_value` são modelos onde cada marcador é trocado por partes do endereço da vez:
+
+    | Marcador | Substituído por | Exemplo para `192.168.10.25` |
+    | -------- | --------------- | ---------------------------- |
+    | `$0` | Endereço completo | `192.168.10.25` |
+    | `$1` | Primeiro octeto | `192` |
+    | `$2` | Segundo octeto | `168` |
+    | `$3` | Terceiro octeto | `10` |
+    | `$4` | Quarto octeto | `25` |
+
+    Um `$` seguido de outro caractere produz apenas esse caractere (`$$` gera `$`); `$5` a `$9` não geram nada.
+    O resultado de cada modelo precisa caber em 127 caracteres.
+
+    Antes de gerar, os modelos são aplicados ao endereço de teste `1.2.3.4` e o resultado é validado com as regras de `zone_local_rec/create` (nome, tipo e formato do valor).
+    Os registros gerados para os endereços reais não são validados de novo.
+    Registros iguais a um já existente (mesmo nome, tipo, classe e valor) não são duplicados.
+
+    O início e o fim do intervalo são comparados como inteiros com sinal: um intervalo que atravessa `128.0.0.0` (ex.: `127.255.255.250` a `128.0.0.5`) é recusado com `Must be great than`, e endereços a partir de `128.0.0.0` aparecem negativos nessa mensagem.
+
+    Depois da validação a resposta é sempre de sucesso, mesmo que algum endereço não gere registro.
+    Salva a configuração e recarrega o Unbound.
+
+    Exemplo de reverso: `rec_fqdn` = `$4.$3.$2.$1.in-addr.arpa.`, `rec_value` = `host-$4.example.com.` e `rec_type` = 12 (PTR) gera `1.0.168.192.in-addr.arpa.` -> `host-1.example.com.` e assim por diante.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_local_rec/generate`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name
+            - rec_fqdn
+            - rec_ttl
+            - rec_type
+            - rec_value
+            - ip_begin
+            - ip_end
+          properties:
+            view_name:
+              type: string
+              maxLength: 32
+              description: View da zona. Vazio ou omitido para zona global.
+              example: ""
+            zone_name:
+              type: string
+              minLength: 1
+              maxLength: 511
+              description: Nome da zona local.
+              example: 168.192.in-addr.arpa.
+            rec_fqdn:
+              type: string
+              minLength: 1
+              maxLength: 1023
+              description: Modelo do nome do registro, com os marcadores da tabela acima.
+              example: $4.$3.$2.$1.in-addr.arpa.
+            rec_ttl:
+              type: integer
+              minimum: 1
+              maximum: 604800
+              description: TTL em segundos dos registros gerados.
+              example: 3600
+            rec_class:
+              type: integer
+              minimum: 1
+              maximum: 1
+              description: Classe dos registros. Só aceita `1` (IN), que também é o padrão.
+              example: 1
+            rec_type:
+              type: integer
+              minimum: 1
+              description: Código do tipo do registro (tabela em `zone_local_rec/create`).
+              example: 12
+            rec_value:
+              type: string
+              minLength: 1
+              maxLength: 4095
+              description: Modelo do valor do registro, com os marcadores da tabela acima.
+              example: host-$4.example.com.
+            ip_begin:
+              type: string
+              format: ipv4
+              description: Primeiro endereço IPv4 do intervalo.
+              example: 192.168.0.1
+            ip_end:
+              type: string
+              format: ipv4
+              description: Último endereço IPv4 do intervalo (inclusive). No máximo 255 endereços depois de `ip_begin`.
+              example: 192.168.0.254
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            intervalo:
+              summary: Intervalo maior que 256 endereços
+              value:
+                success: false
+                errors:
+                  - id: ip_end
+                    msg: Too Big Range [512] - MAX 256
+                code: 3
+            ordem:
+              summary: Fim do intervalo menor que o início
+              value:
+                success: false
+                errors:
+                  - id: ip_end
+                    msg: Must be great than [-1062731775]
+                code: 3
+            ipv4:
+              summary: Endereço inválido
+              value:
+                success: false
+                errors:
+                  - id: ip_begin
+                    msg: Invalid IPV4
+                code: 3
+            zona:
+              summary: Zona inexistente
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Invalid Zone
+                code: 3
+            modelo:
+              summary: Modelo gera valor inválido (rec_value = host_$4.example.com.)
+              value:
+                success: false
+                errors:
+                  - id: rec_value
+                    msg: Invalid PTR [host_4.example.com.]
+                code: 3

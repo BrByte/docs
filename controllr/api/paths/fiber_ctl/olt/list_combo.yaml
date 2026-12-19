@@ -1,0 +1,99 @@
+post:
+  tags:
+    - OLT
+  operationId: fiberCtlOltListCombo
+  summary: Listar OLTs para seleção
+  description: |
+    Lista o identificador, o IP e o nome das OLTs habilitadas, para preencher uma caixa de seleção.
+    Lê o cadastro: as OLTs trazidas de um gerenciador de fibra não aparecem, e as desabilitadas também não.
+    Filtre com [where](#where) sobre os campos do cadastro da OLT, como `olt_name`, `olt_ip`, `olt_vendor` e `offices_pk`, e pagine com `start` e `limit`.
+    `offices_pk` é aceito mas não filtra; para listar as OLTs de um escritório use `where`.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/olt/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"olt_vendor","oper":5,"value":4}]'
+            offices_pk:
+              type: number
+              description: Aceito e validado como número, mas não filtra a lista.
+              example: 1
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: olt_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de OLTs que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    olt_pk:
+                      type: number
+                      description: Identificador da OLT.
+                    olt_ip:
+                      type: string
+                      description: Endereço IP de acesso.
+                    olt_name:
+                      type: string
+          example:
+            success: true
+            total: 2
+            results:
+              - olt_pk: 3
+                olt_ip: 192.168.251.10
+                olt_name: OLT CENTRO
+              - olt_pk: 4
+                olt_ip: 192.168.253.2
+                olt_name: OLT BAIRRO NORTE
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: offices_pk
+                msg: Invalid Number
+            code: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

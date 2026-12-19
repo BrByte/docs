@@ -1,0 +1,794 @@
+post:
+  tags:
+    - Perfil do Contrato
+  summary: Alterar perfil de contrato
+  description: |
+    Altera um perfil de contrato.
+    Só os campos enviados mudam.
+    A regra de dias das etapas (cada etapa ligada com mais dias que as anteriores ligadas) só compara os valores enviados na mesma chamada; responde 400 com `Value must be greater than|N`, onde N é o menor valor aceito.
+    Tornar um perfil padrão tira a marca do anterior; desmarcar o único perfil padrão é recusado com `Must always have a default`.
+    Ao salvar, os contratos do perfil são reavaliados na hora quando o perfil está ativo e com o controle automático ligado: contratos com fatura vencida podem mudar de etapa e receber os avisos e envios configurados.
+    Na mesma reavaliação, os pagamentos informados pelos clientes cujo prazo de liberação já passou são encerrados, em todos os perfis.
+    Devolve o perfil alterado, com todos os campos, em `results[0]`; quando `profile_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/profile/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            profile_pk:
+              type: number
+              description: Perfil a alterar.
+              example: 5
+            profile_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome do perfil.
+              example: Plano Residencial
+            profile_desc:
+              type: string
+              maxLength: 256
+              description: Descrição, até 256 caracteres.
+              example: Contratos residenciais com vencimento mensal
+            profile_color:
+              type: string
+              maxLength: 32
+              description: Cor de destaque no painel, como `#0078FF`.
+              example: '#0078FF'
+            profile_active:
+              type: boolean
+              description: Se o perfil está ativo; o controle automático só age nos contratos de perfis ativos. Omitido, não muda.
+              example: true
+            profile_default:
+              type: boolean
+              description: Se é o perfil padrão. Verdadeiro tira a marca do perfil que era o padrão; falso no único perfil padrão é recusado. Omitido, não muda.
+              example: false
+            profile_sign_docs:
+              type: string
+              maxLength: 512
+              description: |
+                Documentos pedidos ao cliente na assinatura do contrato.
+                Cada documento é o texto exibido, uma quebra de linha e uma etiqueta com só letras sem acento, números, `-` e `_`; os documentos são separados por `;`.
+                Um documento fora desse formato responde 400 no id `profile_sign_docs`; uma etiqueta inválida, no id `tag`.
+                Vazio remove todos.
+              example: "Documento com foto\ndoc_foto;Comprovante de residência\ncomp_residencia"
+            profile_auto_control:
+              type: boolean
+              description: |
+                Liga o controle automático de inadimplência: com faturas vencidas, o contrato passa por alerta, pendência, bloqueio e cancelamento conforme os dias de cada etapa. Omitido, não muda.
+              example: true
+            profile_check_days:
+              type: number
+              description: |
+                Dias da semana em que o controle automático pode mudar a situação dos contratos, como a soma dos valores:
+                `1` domingo, `2` segunda, `4` terça, `8` quarta, `16` quinta, `32` sexta, `64` sábado.
+                Por exemplo, `62` é de segunda a sexta. `0` nunca muda.
+              example: 62
+            profile_check_holiday:
+              type: number
+              minimum: 0
+              description: |
+                Se o controle automático também muda a situação dos contratos em feriados.
+                `0` - Não.
+                `1` - Sim.
+                Aqui só números são aceitos, não `true`/`false`.
+              example: 0
+            profile_alert_days:
+              type: number
+              minimum: 0
+              description: Dias após o vencimento da fatura mais antiga em aberto para o alerta; `0` desliga a etapa.
+              example: 3
+            profile_alert_notice:
+              type: boolean
+              description: Se o cliente recebe o aviso de alerta quando o contrato entra na etapa. Omitido, não muda.
+              example: true
+            profile_alert_mail_pk:
+              type: number
+              minimum: 0
+              description: Modelo de envio em massa de e-mail enviado quando o contrato entra em alerta; `0` ou vazio remove. Omitido, não muda.
+              example: 0
+            profile_alert_msg_pk:
+              type: number
+              minimum: 0
+              description: Modelo de envio em massa de mensagem (SMS ou mensageiro) enviado quando o contrato entra em alerta; `0` ou vazio remove. Omitido, não muda.
+              example: 0
+            profile_pend_days:
+              type: number
+              minimum: 0
+              description: |
+                Dias após o vencimento da fatura mais antiga em aberto para a pendência; `0` desliga a etapa.
+                Quando maior que 0, precisa ser maior que `profile_alert_days`.
+              example: 10
+            profile_pend_notice:
+              type: boolean
+              description: Se o cliente recebe o aviso de pendência quando o contrato entra na etapa. Omitido, não muda.
+              example: true
+            profile_pend_mail_pk:
+              type: number
+              minimum: 0
+              description: Modelo de envio em massa de e-mail enviado quando o contrato entra em pendência; `0` ou vazio remove. Omitido, não muda.
+              example: 0
+            profile_pend_msg_pk:
+              type: number
+              minimum: 0
+              description: Modelo de envio em massa de mensagem (SMS ou mensageiro) enviado quando o contrato entra em pendência; `0` ou vazio remove. Omitido, não muda.
+              example: 0
+            profile_block_days:
+              type: number
+              minimum: 0
+              description: |
+                Dias após o vencimento da fatura mais antiga em aberto para o bloqueio; `0` desliga a etapa.
+                Quando maior que 0, precisa ser maior que `profile_alert_days` e `profile_pend_days`.
+              example: 15
+            profile_block_notice:
+              type: boolean
+              description: Se o cliente recebe o aviso de bloqueio quando o contrato entra na etapa. Omitido, não muda.
+              example: true
+            profile_block_mail_pk:
+              type: number
+              minimum: 0
+              description: Modelo de envio em massa de e-mail enviado quando o contrato entra em bloqueio; `0` ou vazio remove. Omitido, não muda.
+              example: 0
+            profile_block_msg_pk:
+              type: number
+              minimum: 0
+              description: Modelo de envio em massa de mensagem (SMS ou mensageiro) enviado quando o contrato entra em bloqueio; `0` ou vazio remove. Omitido, não muda.
+              example: 0
+            profile_cancel_days:
+              type: number
+              minimum: 0
+              description: |
+                Dias após o vencimento da fatura mais antiga em aberto para o cancelamento; `0` desliga a etapa.
+                Quando maior que 0, precisa ser maior que `profile_alert_days`, `profile_pend_days` e `profile_block_days`.
+              example: 90
+            profile_cancel_notice:
+              type: boolean
+              description: Se o cliente recebe o aviso de cancelamento quando o contrato entra na etapa. Omitido, não muda.
+              example: true
+            profile_cancel_mail_pk:
+              type: number
+              minimum: 0
+              description: Modelo de envio em massa de e-mail enviado quando o contrato entra em cancelamento; `0` ou vazio remove. Omitido, não muda.
+              example: 0
+            profile_cancel_msg_pk:
+              type: number
+              minimum: 0
+              description: Modelo de envio em massa de mensagem (SMS ou mensageiro) enviado quando o contrato entra em cancelamento; `0` ou vazio remove. Omitido, não muda.
+              example: 0
+            profile_gen_first:
+              type: boolean
+              description: Se a primeira cobrança do contrato é gerada. Omitido, não muda.
+              example: true
+            profile_gen_first_discount:
+              type: boolean
+              description: Se a primeira cobrança recebe os descontos do contrato. Omitido, não muda.
+              example: false
+            profile_gen_prop:
+              type: boolean
+              description: Se a primeira fatura é gerada com valor proporcional aos dias de uso. Omitido, não muda.
+              example: true
+            profile_gen_prop_discount:
+              type: boolean
+              description: Se a fatura proporcional recebe os descontos do contrato. Omitido, não muda.
+              example: false
+            profile_gen_day_adv:
+              type: number
+              minimum: 0
+              maximum: 30
+              description: Dias de antecedência ao vencimento para gerar a fatura, de 0 a 30.
+              example: 10
+            profile_gen_min_days:
+              type: number
+              minimum: 0
+              maximum: 30
+              description: Mínimo de dias de uso para gerar a fatura proporcional, de 0 a 30.
+              example: 5
+            profile_rate_fine:
+              type: number
+              description: |
+                Multa por atraso, em %. É gravada com 3 algarismos significativos: 2,567 vira 2,57.
+              example: 2
+            profile_rate_interest:
+              type: number
+              description: Juros por dia de atraso, em %. É gravado com 3 algarismos significativos.
+              example: 0.033
+            invoice_layout_pk:
+              type: number
+              minimum: 1
+              description: Layout de impressão da fatura. Não pode ser removido por aqui.
+              example: 1
+            profile_tax_type:
+              type: number
+              enum:
+                - 1
+                - 2
+                - 3
+                - 4
+                - 5
+                - 6
+              description: |
+                Tipo de serviço da nota fiscal.
+                `1` - Telefonia.
+                `2` - Comunicação de dados.
+                `3` - TV.
+                `4` - Internet.
+                `5` - Multimídia.
+                `6` - Outros.
+              example: 4
+            profile_nf21_gen:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Quando gerar a nota modelo 21 (NFSC). Vazio grava `0`.
+                `0` - Não gera.
+                `1` - Ao liberar a fatura.
+                `2` - No pagamento da fatura.
+              example: 0
+            profile_nf21_issuer_pk:
+              type: number
+              minimum: 0
+              description: Emissor da nota modelo 21. `0` ou vazio remove.
+              example: 1
+            profile_nf22_gen:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Quando gerar a nota modelo 22 (NFST). Vazio grava `0`.
+                `0` - Não gera.
+                `1` - Ao liberar a fatura.
+                `2` - No pagamento da fatura.
+              example: 0
+            profile_nf22_issuer_pk:
+              type: number
+              minimum: 0
+              description: Emissor da nota modelo 22. `0` ou vazio remove.
+              example: 1
+            profile_nf51_gen:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Quando gerar a nota modelo 51 (NFS-e). Vazio grava `0`.
+                `0` - Não gera.
+                `1` - Ao liberar a fatura.
+                `2` - No pagamento da fatura.
+              example: 0
+            profile_nf51_issuer_pk:
+              type: number
+              minimum: 0
+              description: Emissor da nota modelo 51. `0` ou vazio remove.
+              example: 1
+            profile_nf55_gen:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Quando gerar a nota modelo 55 (NF-e). Vazio grava `0`.
+                `0` - Não gera.
+                `1` - Ao liberar a fatura.
+                `2` - No pagamento da fatura.
+              example: 0
+            profile_nf55_issuer_pk:
+              type: number
+              minimum: 0
+              description: Emissor da nota modelo 55. `0` ou vazio remove.
+              example: 1
+            profile_nf62_gen:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Quando gerar a nota modelo 62 (NFCom). Vazio grava `0`.
+                `0` - Não gera.
+                `1` - Ao liberar a fatura.
+                `2` - No pagamento da fatura.
+              example: 0
+            profile_nf62_issuer_pk:
+              type: number
+              minimum: 0
+              description: Emissor da nota modelo 62. `0` ou vazio remove.
+              example: 1
+            profile_nf99_gen:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Quando gerar a nota modelo 99 (fatura). Vazio grava `0`.
+                `0` - Não gera.
+                `1` - Ao liberar a fatura.
+                `2` - No pagamento da fatura.
+              example: 0
+            profile_nf99_issuer_pk:
+              type: number
+              minimum: 0
+              description: Emissor da nota modelo 99. `0` ou vazio remove.
+              example: 1
+            profile_i_create_mail_pk:
+              type: number
+              minimum: 0
+              description: Modelo de envio em massa de e-mail enviado na criação da fatura; `0` ou vazio remove.
+              example: 0
+            profile_i_create_msg_pk:
+              type: number
+              minimum: 0
+              description: Modelo de envio em massa de mensagem enviado na criação da fatura; `0` ou vazio remove.
+              example: 0
+            profile_i_due_mail_pk:
+              type: number
+              minimum: 0
+              description: Modelo de envio em massa de e-mail enviado no dia do vencimento; `0` ou vazio remove.
+              example: 0
+            profile_i_due_msg_pk:
+              type: number
+              minimum: 0
+              description: Modelo de envio em massa de mensagem enviado no dia do vencimento; `0` ou vazio remove.
+              example: 0
+            profile_i_pay_mail_pk:
+              type: number
+              minimum: 0
+              description: Modelo de envio em massa de e-mail enviado no pagamento da fatura; `0` ou vazio remove.
+              example: 0
+            profile_i_pay_msg_pk:
+              type: number
+              minimum: 0
+              description: Modelo de envio em massa de mensagem enviado no pagamento da fatura; `0` ou vazio remove.
+              example: 0
+            profile_i_pre_mail_days:
+              type: number
+              minimum: 0
+              description: Quantos dias antes do vencimento enviar o e-mail de lembrete.
+              example: 3
+            profile_i_pre_mail_pk:
+              type: number
+              minimum: 0
+              description: Modelo de envio em massa de e-mail do lembrete antes do vencimento; `0` ou vazio remove.
+              example: 0
+            profile_i_pre_msg_days:
+              type: number
+              minimum: 0
+              description: Quantos dias antes do vencimento enviar a mensagem de lembrete.
+              example: 3
+            profile_i_pre_msg_pk:
+              type: number
+              minimum: 0
+              description: Modelo de envio em massa de mensagem do lembrete antes do vencimento; `0` ou vazio remove.
+              example: 0
+            profile_obs_release:
+              type: number
+              minimum: 0
+              description: Dias de liberação quando o cliente informa, na área do cliente, que pagou uma fatura vencida; `0` desliga o recurso.
+              example: 3
+            profile_obs_limit:
+              type: number
+              minimum: 0
+              description: Quantos pagamentos informados o cliente pode registrar dentro do período.
+              example: 1
+            profile_obs_period:
+              type: number
+              minimum: 0
+              description: Período, em dias, em que o limite de pagamentos informados é contado.
+              example: 30
+          required:
+            - profile_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    profile_pk:
+                      type: number
+                      description: Identificador do perfil.
+                    profile_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do perfil.
+                    profile_active:
+                      type: boolean
+                      description: Se o perfil está ativo; o controle automático só age nos contratos de perfis ativos.
+                    profile_default:
+                      type: boolean
+                      description: Se é o perfil padrão; sempre há exatamente um.
+                    profile_color:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cor de destaque no painel.
+                    profile_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição.
+                    profile_sign_docs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Documentos pedidos ao cliente na assinatura do contrato, no formato de `profile_sign_docs` do cadastro.
+                    profile_auto_control:
+                      type: boolean
+                      description: Se o controle automático de inadimplência está ligado.
+                    profile_check_days:
+                      type:
+                        - number
+                        - 'null'
+                      description: 'Dias da semana em que o controle automático pode mudar a situação dos contratos, como soma: 1 domingo, 2 segunda, 4 terça, 8 quarta, 16 quinta, 32 sexta, 64 sábado.'
+                    profile_check_holiday:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`1` quando o controle automático também age em feriados; `0` quando não.'
+                    profile_alert_days:
+                      type:
+                        - number
+                        - 'null'
+                      description: Dias após o vencimento para o contrato entrar em alerta; 0 ou negativo desliga a etapa.
+                    profile_alert_notice:
+                      type: boolean
+                      description: Se o aviso de alerta aparece para o cliente.
+                    profile_pend_days:
+                      type:
+                        - number
+                        - 'null'
+                      description: Dias após o vencimento para o contrato entrar em pendência; 0 ou negativo desliga a etapa.
+                    profile_pend_notice:
+                      type: boolean
+                      description: Se o aviso de pendência aparece para o cliente.
+                    profile_block_days:
+                      type:
+                        - number
+                        - 'null'
+                      description: Dias após o vencimento para o contrato ser bloqueado; 0 ou negativo desliga a etapa.
+                    profile_block_notice:
+                      type: boolean
+                      description: Se o aviso de bloqueio aparece para o cliente.
+                    profile_cancel_days:
+                      type:
+                        - number
+                        - 'null'
+                      description: Dias após o vencimento para o contrato ser cancelado; 0 ou negativo desliga a etapa.
+                    profile_cancel_notice:
+                      type: boolean
+                      description: Se o aviso de cancelamento aparece para o cliente.
+                    profile_gen_prop:
+                      type: boolean
+                      description: Se a primeira fatura é gerada com valor proporcional.
+                    profile_gen_prop_discount:
+                      type: boolean
+                      description: Se a fatura proporcional recebe os descontos do contrato.
+                    profile_gen_first:
+                      type: boolean
+                      description: Se a primeira cobrança é gerada.
+                    profile_gen_first_discount:
+                      type: boolean
+                      description: Se a primeira cobrança recebe os descontos do contrato.
+                    profile_gen_day_adv:
+                      type:
+                        - number
+                        - 'null'
+                      description: Dias de antecedência ao vencimento para gerar a fatura.
+                    profile_gen_min_days:
+                      type:
+                        - number
+                        - 'null'
+                      description: Mínimo de dias de uso para gerar a fatura proporcional.
+                    profile_obs_release:
+                      type:
+                        - number
+                        - 'null'
+                      description: Dias de liberação quando o cliente informa um pagamento na área do cliente; 0 desliga o recurso.
+                    profile_obs_limit:
+                      type:
+                        - number
+                        - 'null'
+                      description: Quantos pagamentos informados o cliente pode registrar no período.
+                    profile_obs_period:
+                      type:
+                        - number
+                        - 'null'
+                      description: Período, em dias, para contar o limite de pagamentos informados.
+                    profile_rate_fine:
+                      type:
+                        - string
+                        - 'null'
+                      description: Multa por atraso, em %, como texto decimal.
+                    profile_rate_interest:
+                      type:
+                        - string
+                        - 'null'
+                      description: Juros por dia de atraso, em %, como texto decimal.
+                    profile_tax_serie:
+                      type:
+                        - number
+                        - 'null'
+                      description: Série da nota fiscal. Não é alterada por esta API.
+                    profile_tax_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: 'Tipo de serviço da nota fiscal: 1 telefonia, 2 comunicação de dados, 3 TV, 4 internet, 5 multimídia, 6 outros.'
+                    profile_tax_class:
+                      type:
+                        - number
+                        - 'null'
+                      description: Classe da nota fiscal. Não é alterada por esta API.
+                    profile_nf21_gen:
+                      type:
+                        - number
+                        - 'null'
+                      description: 'Quando gerar a nota modelo 21 (NFSC): 0 não gera, 1 ao liberar a fatura, 2 no pagamento.'
+                    profile_nf21_issuer_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Emissor da nota modelo 21.
+                    profile_nf22_gen:
+                      type:
+                        - number
+                        - 'null'
+                      description: Quando gerar a nota modelo 22 (NFST), com os mesmos códigos.
+                    profile_nf22_issuer_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Emissor da nota modelo 22.
+                    profile_nf51_gen:
+                      type:
+                        - number
+                        - 'null'
+                      description: Quando gerar a nota modelo 51 (NFS-e), com os mesmos códigos.
+                    profile_nf51_issuer_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Emissor da nota modelo 51.
+                    profile_nf55_gen:
+                      type:
+                        - number
+                        - 'null'
+                      description: Quando gerar a nota modelo 55 (NF-e), com os mesmos códigos.
+                    profile_nf55_issuer_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Emissor da nota modelo 55.
+                    profile_nf62_gen:
+                      type:
+                        - number
+                        - 'null'
+                      description: Quando gerar a nota modelo 62 (NFCom), com os mesmos códigos.
+                    profile_nf62_issuer_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Emissor da nota modelo 62.
+                    profile_nf99_gen:
+                      type:
+                        - number
+                        - 'null'
+                      description: Quando gerar o documento modelo 99 (fatura), com os mesmos códigos.
+                    profile_nf99_issuer_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Emissor do modelo 99.
+                    profile_alert_mail_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Modelo de envio em massa de e-mail enviado na entrada em alerta.
+                    profile_alert_msg_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Modelo de envio em massa de mensagem (SMS ou mensageiro) enviado na entrada em alerta.
+                    profile_pend_mail_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Modelo de envio em massa de e-mail enviado na entrada em pendência.
+                    profile_pend_msg_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Modelo de envio em massa de mensagem (SMS ou mensageiro) enviado na entrada em pendência.
+                    profile_block_mail_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Modelo de envio em massa de e-mail enviado no bloqueio.
+                    profile_block_msg_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Modelo de envio em massa de mensagem (SMS ou mensageiro) enviado no bloqueio.
+                    profile_cancel_mail_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Modelo de envio em massa de e-mail enviado no cancelamento.
+                    profile_cancel_msg_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Modelo de envio em massa de mensagem (SMS ou mensageiro) enviado no cancelamento.
+                    profile_i_create_mail_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Modelo de envio em massa de e-mail enviado na criação da fatura.
+                    profile_i_create_msg_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Modelo de envio em massa de mensagem (SMS ou mensageiro) enviado na criação da fatura.
+                    profile_i_pre_mail_days:
+                      type:
+                        - number
+                        - 'null'
+                      description: Dias antes do vencimento para o e-mail de lembrete.
+                    profile_i_pre_mail_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Modelo de envio em massa de e-mail de lembrete antes do vencimento.
+                    profile_i_pre_msg_days:
+                      type:
+                        - number
+                        - 'null'
+                      description: Dias antes do vencimento para a mensagem de lembrete.
+                    profile_i_pre_msg_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Modelo de envio em massa de mensagem (SMS ou mensageiro) de lembrete antes do vencimento.
+                    profile_i_due_mail_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Modelo de envio em massa de e-mail enviado no dia do vencimento.
+                    profile_i_due_msg_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Modelo de envio em massa de mensagem (SMS ou mensageiro) enviado no dia do vencimento.
+                    profile_i_pay_mail_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Modelo de envio em massa de e-mail enviado no pagamento.
+                    profile_i_pay_msg_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Modelo de envio em massa de mensagem (SMS ou mensageiro) enviado no pagamento.
+                    invoice_layout_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Layout de impressão da fatura.
+                    profile_date_create:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    profile_date_update:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - profile_pk: 5
+                profile_name: Plano Residencial
+                profile_active: true
+                profile_default: true
+                profile_color: '#0078FF'
+                profile_desc: Contratos residenciais com vencimento mensal
+                profile_sign_docs: ''
+                profile_auto_control: true
+                profile_check_days: 62
+                profile_check_holiday: 0
+                profile_alert_days: 3
+                profile_alert_notice: true
+                profile_pend_days: 10
+                profile_pend_notice: true
+                profile_block_days: 15
+                profile_block_notice: true
+                profile_cancel_days: 90
+                profile_cancel_notice: false
+                profile_gen_prop: true
+                profile_gen_prop_discount: false
+                profile_gen_first: true
+                profile_gen_first_discount: false
+                profile_gen_day_adv: 10
+                profile_gen_min_days: 5
+                profile_obs_release: 3
+                profile_obs_limit: 1
+                profile_obs_period: 30
+                profile_rate_fine: '2'
+                profile_rate_interest: '0.033'
+                profile_tax_serie: 1
+                profile_tax_type: 4
+                profile_tax_class: 0
+                profile_nf21_gen: 0
+                profile_nf21_issuer_pk: null
+                profile_nf22_gen: 0
+                profile_nf22_issuer_pk: null
+                profile_nf51_gen: 0
+                profile_nf51_issuer_pk: null
+                profile_nf55_gen: 0
+                profile_nf55_issuer_pk: null
+                profile_nf62_gen: 1
+                profile_nf62_issuer_pk: 1
+                profile_nf99_gen: 0
+                profile_nf99_issuer_pk: null
+                profile_alert_mail_pk: null
+                profile_alert_msg_pk: null
+                profile_pend_mail_pk: null
+                profile_pend_msg_pk: null
+                profile_block_mail_pk: 2
+                profile_block_msg_pk: 3
+                profile_cancel_mail_pk: null
+                profile_cancel_msg_pk: null
+                profile_i_create_mail_pk: null
+                profile_i_create_msg_pk: null
+                profile_i_pre_mail_days: 3
+                profile_i_pre_mail_pk: 4
+                profile_i_pre_msg_days: 0
+                profile_i_pre_msg_pk: null
+                profile_i_due_mail_pk: null
+                profile_i_due_msg_pk: null
+                profile_i_pay_mail_pk: null
+                profile_i_pay_msg_pk: null
+                invoice_layout_pk: 1
+                profile_date_create: '2026-05-04 09:12:30'
+                profile_date_update: '2026-05-04 10:00:00'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: profile_block_days
+                msg: Value must be greater than|11
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Must always have a default
+            info: Internal Failure

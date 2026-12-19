@@ -1,0 +1,117 @@
+post:
+  tags:
+    - RPZ Zone - Registros
+  summary: Listar
+  description: |
+    Obtem uma lista com os registros das zonas RPZ.
+    Sem `zone_name`, retorna juntos os registros de todas as zonas RPZ (o item não informa a qual zona pertence).
+
+    Use `zone_name` para listar os registros de uma zona.
+    A comparação é feita com o nome armazenado, que sempre termina em ponto, então informe o nome com o ponto final (ex.: `rpz.example.`).
+    Use `rec_signature` para buscar registros pela assinatura (parte do texto, sem diferenciar maiúsculas).
+    Também é possível filtrar com o par `search_term` / `search_value`.
+
+    Campos aceitos em `sort`: `rec_fqdn`, `rec_ttl`, `rec_type`, `rec_value`.
+    Campos aceitos em `search_term`: `rec_fqdn`, `rec_value` e `rec_signature` (todos por parte do texto, sem diferenciar maiúsculas).
+    Qualquer outro valor em `search_term` resulta em uma lista vazia.
+
+    `rec_signature` é o identificador usado por `zone_rpz_rec/update` e `zone_rpz_rec/delete`.
+    O campo `rec_type` segue a tabela descrita em `zone_rpz_rec/create`.
+
+    Esta ação não retorna erros de validação: parâmetros inválidos são ignorados.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_rpz_rec/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            zone_name:
+              type: string
+              maxLength: 511
+              description: Nome exato da zona RPZ, terminado em ponto.
+              example: rpz.example.
+            rec_signature:
+              type: string
+              maxLength: 63
+              description: Parte da assinatura do registro.
+              example: 9b2f4c1d
+            search_term:
+              type: string
+              enum: [rec_fqdn, rec_value, rec_signature]
+              description: Campo para busca.
+              example: rec_fqdn
+            search_value:
+              type: string
+              description: Valor de busca (parte do texto).
+              example: malware
+            start:
+              type: number
+              example: 0
+            limit:
+              type: number
+              example: 15
+            sort:
+              type: string
+              enum: [rec_fqdn, rec_ttl, rec_type, rec_value]
+              example: rec_fqdn
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              example: ASC
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    rec_signature:
+                      type: string
+                      description: Identificador do registro (MD5 em hexadecimal, 32 caracteres).
+                    rec_fqdn:
+                      type: string
+                      description: Nome do registro. Sem ponto final, é relativo à zona.
+                    rec_ttl:
+                      type: integer
+                      description: TTL em segundos. `0` quando o registro usa o `$TTL` da zona.
+                    rec_type:
+                      type: integer
+                      description: Código IANA do tipo do registro.
+                    rec_class:
+                      type: integer
+                      description: Classe do registro (`1` = IN).
+                    rec_value:
+                      type: string
+                      description: Valor do registro.
+          example:
+            success: true
+            total: 2
+            results:
+              - rec_signature: 9b2f4c1d7e8a3b5c6d0e1f2a3b4c5d6e
+                rec_fqdn: "*.malware.com"
+                rec_ttl: 0
+                rec_type: 5
+                rec_class: 1
+                rec_value: .
+              - rec_signature: 0c7d1e2f3a4b5c6d7e8f9a0b1c2d3e4f
+                rec_fqdn: malware.com
+                rec_ttl: 0
+                rec_type: 5
+                rec_class: 1
+                rec_value: .

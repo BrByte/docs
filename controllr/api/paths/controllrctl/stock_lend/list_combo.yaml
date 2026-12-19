@@ -1,0 +1,102 @@
+post:
+  tags:
+    - Comodato
+  operationId: controllrctlStockLendListCombo
+  summary: Listar equipamentos em comodato para seleção
+  description: |
+    Lista de forma resumida os itens de equipamento dos contratos que não foram excluídos, para preencher campos de seleção.
+    Traz só o identificador, a situação, a descrição e o contrato de cada item, sem o serviço nem o equipamento.
+    Filtre com [where](#where), por exemplo pelo contrato, e pagine com `start` e `limit`.
+    Um `where` inválido é ignorado e a lista vem sem esse filtro.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_lend/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"contract_pk","oper":5,"value":45}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: contract_item_description
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de itens que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contract_item_pk:
+                      type: number
+                      description: Identificador do item de comodato.
+                    contract_item_type:
+                      type: number
+                      description: Sempre `5`, equipamento.
+                    contract_item_status:
+                      type: number
+                      description: '`1` ativo, `0` desativado.'
+                    contract_item_state:
+                      type: number
+                      description: Situação de sincronização do item; nos equipamentos vale normalmente `2` (criado) ou `5` (alterado).
+                    contract_item_description:
+                      type:
+                        - string
+                        - 'null'
+                    contract_item_ref_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Item relacionado, quando houver.
+                    contract_pk:
+                      type: number
+                      description: Contrato do item.
+          example:
+            success: true
+            total: 1
+            results:
+              - contract_item_pk: 2044
+                contract_item_type: 5
+                contract_item_status: 1
+                contract_item_state: 2
+                contract_item_description: Roteador Wi-Fi em comodato
+                contract_item_ref_pk: null
+                contract_pk: 45
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

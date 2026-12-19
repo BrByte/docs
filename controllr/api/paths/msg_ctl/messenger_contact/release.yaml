@@ -1,0 +1,91 @@
+post:
+  tags:
+    - Mensageria - Conversas
+  operationId: msgCtlMessengerContactRelease
+  summary: Devolver a conversa do contato
+  description: |
+    Tira o operador da conversa com o contato, de um de dois modos escolhidos em `mode`.
+    `keep`, o padrão: só tira o operador e não muda mais nada; o atendimento automático retoma de onde estava, ou a conversa volta a aguardar na fila.
+    `bot`: tira o operador e reinicia o atendimento automático do começo; a próxima mensagem do contato inicia o fluxo de entrada do canal e o ticket mais recente volta à situação Novo.
+    Qualquer valor diferente de `bot`, inclusive um ausente, vale como `keep`.
+    O ticket mais recente do contato, se não estiver fechado, fica sem responsável.
+    A mudança vale de imediato também para uma conversa em andamento.
+    A resposta traz pares `aux_key`/`aux_value` em `results`: `contact_pk`, `mode` (o modo aplicado) e `ticket_pk`, este nulo quando nenhum ticket foi alterado.
+    Quando o contato não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_contact/release`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            contact_pk:
+              type: number
+              minimum: 1
+              description: Contato cuja conversa é devolvida.
+              example: 41
+            mode:
+              type: string
+              enum:
+                - keep
+                - bot
+              description: |
+                Como devolver. Ausente vale `keep`.
+                `keep` - só tira o operador, sem mexer no atendimento automático nem na situação do ticket.
+                `bot` - tira o operador e reinicia o atendimento automático do começo.
+              example: keep
+          required:
+            - contact_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    aux_key:
+                      type: string
+                      description: '`contact_pk`, `mode` ou `ticket_pk`.'
+                    aux_value:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 3
+            results:
+              - aux_key: contact_pk
+                aux_value: '41'
+              - aux_key: mode
+                aux_value: keep
+              - aux_key: ticket_pk
+                aux_value: '107'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: contact_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

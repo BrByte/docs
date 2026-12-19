@@ -1,0 +1,177 @@
+post:
+  tags:
+    - Impressão em Lote
+  operationId: invoiceCtlBatchPrintsList
+  summary: Listar contratos para impressão de boletos em lote
+  description: |
+    Lista os contratos com boletos emitidos, um por linha, com as faturas que podem ser impressas em lote, a lista da tela Impressão em Lote.
+    Entram contratos não excluídos, em qualquer situação diferente de Desativado, de um escritório não excluído e com uma conta bancária ativa.
+    Para cada contrato vêm o cliente, o endereço do contrato, a conta bancária e as faturas que têm código de barras: os identificadores e os vencimentos em ordem de vencimento, a quantidade e a soma dos valores.
+    Um contrato sem nenhuma fatura com código de barras não aparece.
+    Sem filtro, as faturas incluem as pagas e as excluídas: filtre como o painel, com as faturas não excluídas e, para imprimir só as em aberto, as sem data de crédito, como no exemplo.
+    O filtro atua sobre as faturas antes da soma, então ele também muda quais faturas entram em cada linha.
+    Em `where`, escreva os campos com o prefixo da origem, como no exemplo: `contract.` para o contrato, `inv.` para a fatura, `client.` para o cliente, `addr.` para o endereço e `bank.` para a conta bancária; sem o prefixo, um campo que existe em mais de uma origem responde erro.
+    Um operador vinculado a escritórios vê só os contratos desses escritórios.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/batch_prints/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"inv.invoice_deleted","oper":7,"value":false},{"field":"AND"},{"field":"inv.invoice_date_credit","oper":7,"value":null},{"field":"AND"},{"field":"contract.bank_account_pk","oper":5,"value":4}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: contract_number
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de contratos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contract_pk:
+                      type: number
+                      description: Identificador do contrato.
+                    contract_number:
+                      type: number
+                      description: Número do contrato.
+                    contract_status:
+                      type: number
+                      enum: [1, 2, 3, 4, 5]
+                      description: |
+                        Situação do contrato.
+                        `1` - Ativado.
+                        `2` - Alertado.
+                        `3` - Pendente.
+                        `4` - Bloqueado.
+                        `5` - Cancelado.
+                    bank_account_pk:
+                      type: number
+                      description: Conta bancária do contrato.
+                    client_pk:
+                      type: number
+                      description: Cliente das faturas.
+                    client_complete_name:
+                      type: string
+                      description: Nome do cliente.
+                    address:
+                      type:
+                        - string
+                        - 'null'
+                      description: Logradouro do endereço do contrato.
+                    address_number:
+                      type:
+                        - string
+                        - 'null'
+                    address_neighborhood:
+                      type:
+                        - string
+                        - 'null'
+                      description: Bairro.
+                    address_province:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cidade.
+                    address_state:
+                      type:
+                        - string
+                        - 'null'
+                      description: Estado, como `SP`.
+                    address_zipcode:
+                      type:
+                        - string
+                        - 'null'
+                      description: CEP.
+                    invoice_pks:
+                      type: string
+                      description: Identificadores das faturas, separados por vírgula, em ordem de vencimento.
+                    invoice_dates:
+                      type: string
+                      description: Vencimentos das faturas, `AAAA-MM-DD`, separados por vírgula, na mesma ordem.
+                    invoice_total_qntd:
+                      type: number
+                      description: Quantidade de faturas.
+                    invoice_total_amount:
+                      type: string
+                      description: Soma dos valores das faturas, como texto decimal.
+                    bank_account_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome da conta bancária.
+                    bank_account_code:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código do banco, como `001`.
+          example:
+            success: true
+            total: 1
+            results:
+              - contract_pk: 77
+                contract_number: 77
+                contract_status: 1
+                bank_account_pk: 4
+                client_pk: 74
+                client_complete_name: Cliente Exemplo
+                address: Rua Exemplo
+                address_number: '100'
+                address_neighborhood: Centro
+                address_province: São Paulo
+                address_state: SP
+                address_zipcode: '01000000'
+                invoice_pks: 1201,1202,1203
+                invoice_dates: 2026-07-10,2026-08-10,2026-09-10
+                invoice_total_qntd: 3
+                invoice_total_amount: '299.70'
+                bank_account_identification: Banco Exemplo
+                bank_account_code: '001'
+    '400':
+      description: Filtro inválido, como um campo sem prefixo que existe em mais de uma origem
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

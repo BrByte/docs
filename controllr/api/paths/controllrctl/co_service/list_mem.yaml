@@ -1,0 +1,352 @@
+post:
+  tags:
+    - Serviços
+  operationId: controllrctlCoServiceListMem
+  summary: Consultar o estado das integrações de serviço
+  description: |
+    Mostra o estado em execução de cada serviço carregado no servidor: a autenticação no parceiro, os contadores de chamadas, o último erro e a conexão.
+    A lista traz todos os serviços que não são plano de Internet, inclusive os que não são integração; para ver só as integrações filtre por `plan_sub_type` ou use o `plan_item_type` da resposta.
+    `plan_active`, `plan_sub_type` e `plan_pk` filtram pelo valor exato.
+    `search_term` com `search_value` faz uma busca: `plan_pk` compara o número, `plan_name`, `plan_desc` e `plan_tag` procuram o texto sem diferenciar maiúsculas.
+    Um `search_term` que não começa com `plan_` devolve a lista vazia; outro campo `plan_` não filtra.
+    Pagine com `start` e `limit`; a ordem é a de carregamento e não pode ser alterada.
+    Cada serviço traz `stats`, os contadores por tipo de chamada ao parceiro, e `prod`, os produtos que o parceiro publica.
+    A resposta traz as chaves de acesso e o token de autenticação do parceiro em texto puro.
+    Os campos `client_state`, `list_size`, `socket_uptime`, `socket_fd` e `socket_state` só vêm quando a integração tem uma conexão com o parceiro.
+
+    **Acesso:** área administrativa; permissão `controllrctl/co_service/list_mem`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            plan_active:
+              type: number
+              enum: [0, 1]
+              description: |
+                Ausente, não filtra.
+                `1` - só serviços ativos.
+                `0` - só serviços inativos.
+              example: 1
+            plan_sub_type:
+              type: number
+              description: Só os serviços deste parceiro; veja `plan_sub_type` em `/controllrctl/co_service/create`.
+              example: 1
+            plan_pk:
+              type: number
+              description: Só este serviço.
+              example: 12
+            search_term:
+              type: string
+              enum:
+                - plan_pk
+                - plan_name
+                - plan_desc
+                - plan_tag
+              description: Campo da busca; usado junto com `search_value`.
+              example: plan_name
+            search_value:
+              type: string
+              description: Texto ou número procurado no campo de `search_term`.
+              example: voipr
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de serviços que atendem aos filtros, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    plan_pk:
+                      type: number
+                    plan_name:
+                      type: string
+                    plan_color:
+                      type: string
+                    plan_desc:
+                      type: string
+                    plan_tag:
+                      type: string
+                    plan_item_type:
+                      type: number
+                      description: Tipo do serviço; `4` é integração.
+                    plan_auth_code:
+                      type: number
+                      description: Código HTTP da última autenticação no parceiro; `200` é autorizado.
+                    plan_sub_type:
+                      type: number
+                      description: Parceiro da integração.
+                    plan_amount:
+                      type: number
+                      description: Valor do serviço, como número.
+                    plan_base_url:
+                      type: string
+                      description: Endereço base usado nas chamadas ao parceiro.
+                    plan_key_1:
+                      type: string
+                      description: Chave de acesso, em texto puro.
+                    plan_key_2:
+                      type: string
+                    plan_key_3:
+                      type: string
+                    plan_key_4:
+                      type: string
+                    plan_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    plan_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    plan_error_code:
+                      type: number
+                      description: Código do último erro.
+                    plan_error_msg:
+                      type: string
+                      description: Mensagem do último erro; vazia quando não houve erro.
+                    plan_error_desc:
+                      type: string
+                    plan_key_ts:
+                      type: number
+                    plan_key_expire:
+                      type: number
+                    plan_key_auth:
+                      type: string
+                      description: Token de autenticação em uso, em texto puro.
+                    retry_count:
+                      type: number
+                    retry_max:
+                      type: number
+                    wait_retry_counter:
+                      type: number
+                    wait_retry_max:
+                      type: number
+                    auth_code:
+                      type: number
+                      description: Igual a `plan_auth_code`.
+                    plan_is_debug:
+                      type: boolean
+                      description: Modo de depuração ligado.
+                    plan_is_sandbox:
+                      type: boolean
+                      description: Usando o ambiente de testes do parceiro.
+                    plan_is_active:
+                      type: boolean
+                    plan_timed_destroyed:
+                      type: boolean
+                    is_connected:
+                      type: boolean
+                    is_initialized:
+                      type: boolean
+                    is_working:
+                      type: boolean
+                    has_failure:
+                      type: boolean
+                      description: Verdadeiro quando há mensagem de erro.
+                    is_authorized:
+                      type: boolean
+                      description: Verdadeiro quando a última autenticação respondeu 200.
+                    init_ts:
+                      type: number
+                      description: Início da integração, em segundos desde 1970 (UTC).
+                    last_cmd_ts:
+                      type: number
+                      description: Momento registrado no contador `stats` de índice 0, em segundos desde 1970 (UTC); 0 quando não há.
+                    ts_req_delta:
+                      type: number
+                      description: Duração da última chamada, em milissegundos.
+                    ts_auth_delta:
+                      type: number
+                      description: Segundos desde a última autenticação.
+                    ts_init_delta:
+                      type: number
+                      description: Segundos desde o início da integração.
+                    ts_expire_in:
+                      type: number
+                      description: Sempre -1.
+                    stats:
+                      type: array
+                      description: Contadores por tipo de chamada.
+                      items:
+                        type: object
+                        properties:
+                          index:
+                            type: number
+                            enum: [0, 1, 2, 3, 4, 5, 6]
+                            description: |
+                              Tipo de chamada.
+                              `0` - nenhum.
+                              `1` - autenticação.
+                              `2` - consulta.
+                              `3` - criação.
+                              `4` - alteração.
+                              `5` - desativação.
+                              `6` - remoção.
+                          req_ok:
+                            type: number
+                            description: Requisições enviadas.
+                          req_fail:
+                            type: number
+                            description: Requisições com falha.
+                          res_ok:
+                            type: number
+                            description: Respostas de sucesso.
+                          res_fail:
+                            type: number
+                            description: Respostas de erro.
+                          req_ok_sec:
+                            type: number
+                            description: Segundos desde o último `req_ok`; -1 quando nunca houve. Também vêm `req_fail_sec`, `res_ok_sec` e `res_fail_sec`.
+                          tm_ok_delta:
+                            type: number
+                            description: Duração da última resposta de sucesso, em milissegundos; também vêm `tm_ok_min`, `tm_ok_max`, `tm_fail_delta`, `tm_fail_min` e `tm_fail_max`.
+                          req_fail_sec:
+                            type: number
+                            description: Segundos desde a última falha de envio; -1 quando nunca houve.
+                          res_ok_sec:
+                            type: number
+                            description: Segundos desde a última resposta válida; -1 quando nunca houve.
+                          res_fail_sec:
+                            type: number
+                            description: Segundos desde a última resposta com erro; -1 quando nunca houve.
+                          tm_ok_min:
+                            type: number
+                            description: Menor tempo de resposta válida, em milissegundos.
+                          tm_ok_max:
+                            type: number
+                            description: Maior tempo de resposta válida, em milissegundos.
+                          tm_fail_delta:
+                            type: number
+                            description: Tempo da última resposta com erro, em milissegundos.
+                          tm_fail_min:
+                            type: number
+                            description: Menor tempo de resposta com erro, em milissegundos.
+                          tm_fail_max:
+                            type: number
+                            description: Maior tempo de resposta com erro, em milissegundos.
+                    prod:
+                      type: array
+                      description: Produtos publicados pelo parceiro.
+                      items:
+                        type: object
+                        properties:
+                          index:
+                            type: number
+                          name:
+                            type: string
+                          desc:
+                            type: string
+                          key:
+                            type: string
+                            description: Código do produto no parceiro.
+                    client_state:
+                      type: number
+                      description: '`1` quando a conexão pode enviar.'
+                    list_size:
+                      type: number
+                      description: Chamadas na fila.
+                    socket_uptime:
+                      type: number
+                      description: Segundos de conexão aberta; -1 quando fechada.
+                    socket_fd:
+                      type: number
+                    socket_state:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - plan_pk: 14
+                plan_name: VoipR
+                plan_color: '#0030FF'
+                plan_desc: Integração de telefonia
+                plan_tag: voipr
+                plan_item_type: 4
+                plan_auth_code: 200
+                plan_sub_type: 1
+                plan_amount: 0
+                plan_base_url: https://voipr.example.com:8443
+                plan_key_1: usuario_api
+                plan_key_2: senha_api
+                plan_key_3: '1'
+                plan_key_4: ''
+                plan_date_add: '2026-02-02 10:00:00'
+                plan_date_edt: '2026-03-11 14:03:41'
+                plan_error_code: 0
+                plan_error_msg: ''
+                plan_error_desc: ''
+                plan_key_ts: 1773400000
+                plan_key_expire: 3600
+                plan_key_auth: eyJhbGciOi...
+                retry_count: 0
+                retry_max: 3
+                wait_retry_counter: 0
+                wait_retry_max: 10
+                auth_code: 200
+                plan_is_debug: false
+                plan_is_sandbox: false
+                plan_is_active: true
+                plan_timed_destroyed: false
+                is_connected: true
+                is_initialized: true
+                is_working: false
+                has_failure: false
+                is_authorized: true
+                init_ts: 1773300000
+                last_cmd_ts: 1773400100
+                ts_req_delta: 182
+                ts_auth_delta: 120
+                ts_init_delta: 100220
+                ts_expire_in: -1
+                stats:
+                  - index: 1
+                    req_ok: 12
+                    req_fail: 0
+                    res_ok: 12
+                    res_fail: 0
+                    req_ok_sec: 120
+                    req_fail_sec: -1
+                    res_ok_sec: 120
+                    res_fail_sec: -1
+                    tm_ok_delta: 180
+                    tm_ok_min: 95
+                    tm_ok_max: 410
+                    tm_fail_delta: 0
+                    tm_fail_min: 0
+                    tm_fail_max: 0
+                prod:
+                  - index: 0
+                    name: Linha residencial
+                    desc: Plano de voz
+                    key: LINHA_RES
+                client_state: 1
+                list_size: 0
+                socket_uptime: 3600
+                socket_fd: 41
+                socket_state: 2
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

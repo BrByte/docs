@@ -1,0 +1,67 @@
+post:
+  tags:
+    - Retorno Bancário
+  operationId: invoiceCtlInvoiceReturnUpdateBankAccount
+  summary: Vincular o arquivo de retorno a uma forma de pagamento
+  description: |
+    Vincula um arquivo de retorno à forma de pagamento cujas faturas ele liquida, quando o vínculo automático do envio não a reconheceu.
+    Faça antes de `/invoice_ctl/invoice_return/process`: os títulos são casados com as faturas dessa forma de pagamento no momento da leitura, e trocar o vínculo depois não refaz o casamento.
+    Responde `success: true` sem registros, também quando `return_pk` não existe; uma forma de pagamento inexistente responde com erro.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice_return/updateBankAccount`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            return_pk:
+              type: number
+              description: Arquivo de retorno.
+              example: 61
+            bank_account_pk:
+              type: number
+              description: Forma de pagamento a vincular.
+              example: 4
+          required:
+            - return_pk
+            - bank_account_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 0.
+              results:
+                type: array
+                items:
+                  type: object
+          example:
+            success: true
+            total: 0
+            results: []
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: bank_account_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

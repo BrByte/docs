@@ -1,0 +1,287 @@
+post:
+  tags:
+    - Controle de Estoque
+  summary: Listar movimentações de estoque
+  description: |
+    Lista as movimentações de estoque não excluídas, com o produto, o depósito, o operador que lançou e, quando houver, a ordem de serviço, o ticket, a conta a pagar e a venda ligados a ela.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+    Para filtrar ou ordenar por `user_pk`, `op_pk`, `ticket_pk` ou `contract_pk`, escreva o campo como no exemplo de `where`, com o prefixo; sem ele a consulta falha com HTTP 400 e `code` 3.
+    Um operador restrito aos seus depósitos vê só as movimentações dos depósitos onde está cadastrado e ativo.
+    Quantidades e valores vêm como texto com o valor decimal.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_control/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"stock_control.user_pk","oper":5,"value":2},{"field":"AND"},{"field":"control_date","oper":3,"value":"2026-03-01 00:00:00"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: control_date
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de movimentações que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: Os campos da movimentação, como na resposta de `/controllrctl/stock_control/create`, mais os abaixo.
+                  properties:
+                    control_pk:
+                      type: number
+                    control_desc:
+                      type: string
+                    control_qnt:
+                      type: string
+                    control_type:
+                      type: number
+                      description: |
+                        `0` - entrada.
+                        `1` - retirada.
+                    control_code:
+                      type: number
+                      description: Origem do lançamento; veja `/controllrctl/stock_control/create`.
+                    control_date:
+                      type: string
+                      description: '`AAAA-MM-DD HH:MM:SS`.'
+                    product_pk:
+                      type: number
+                    storage_pk:
+                      type: number
+                    product_name:
+                      type: string
+                    product_color:
+                      type: string
+                    product_qnt:
+                      type: string
+                      description: Quantidade total atual do produto, em todos os depósitos.
+                    product_unit:
+                      type: number
+                      description: Código da unidade de medida do produto.
+                    storage_name:
+                      type: string
+                    storage_color:
+                      type: string
+                    user_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Login do operador que lançou.
+                    user_name:
+                      type:
+                        - string
+                        - 'null'
+                    ticket_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Ticket da ordem de serviço ligada.
+                    op_number:
+                      type:
+                        - number
+                        - 'null'
+                      description: Número da ordem de serviço.
+                    op_date_sched:
+                      type:
+                        - string
+                        - 'null'
+                      description: Agendamento da ordem de serviço, `AAAA-MM-DD HH:MM:SS`.
+                    op_date_answer:
+                      type:
+                        - string
+                        - 'null'
+                    op_date_start:
+                      type:
+                        - string
+                        - 'null'
+                    op_date_finish:
+                      type:
+                        - string
+                        - 'null'
+                    op_date_close:
+                      type:
+                        - string
+                        - 'null'
+                    op_date_cancel:
+                      type:
+                        - string
+                        - 'null'
+                    ticket_protocol:
+                      type:
+                        - string
+                        - 'null'
+                    ticket_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Situação do ticket.
+                        `0` - Novo.
+                        `1` - Fechado.
+                        `2` - Com o suporte.
+                        `3` - Com o cliente.
+                        `4` - Aguardando ordem de serviço.
+                    ticket_date_close:
+                      type:
+                        - string
+                        - 'null'
+                    financial_payables_pk:
+                      type:
+                        - number
+                        - 'null'
+                    financial_payables_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição da conta a pagar.
+                    sale_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor da venda ligada.
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Contrato da venda ligada.
+                    contract_number:
+                      type:
+                        - number
+                        - 'null'
+                    control_annex:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sempre nulo.
+                    control_user:
+                      type: string
+                      description: Nome do operador que lançou.
+                    control_unit:
+                      type: number
+                      description: Código da unidade de medida do produto no momento do lançamento.
+                    control_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    control_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    control_date_del:
+                      type:
+                        - string
+                        - 'null'
+                      description: Exclusão, `AAAA-MM-DD HH:MM:SS`.
+                    control_deleted:
+                      type: boolean
+                    twin_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Movimentação par, numa transferência entre depósitos.
+                    sale_pk:
+                      type:
+                        - number
+                        - 'null'
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que lançou.
+                    op_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Ordem de serviço.
+          example:
+            success: true
+            total: 1
+            results:
+              - control_pk: 196
+                control_desc: Retirada para instalação
+                control_annex: null
+                control_user: Operador
+                control_qnt: '5'
+                control_unit: 52
+                control_type: 1
+                control_code: 2
+                control_date: '2026-03-10 14:30:00'
+                control_date_cad: '2026-03-10 14:31:12'
+                control_date_edt: '2026-03-10 14:31:12'
+                control_date_del: null
+                control_deleted: false
+                twin_pk: null
+                product_pk: 12
+                storage_pk: 1
+                sale_pk: null
+                user_pk: 2
+                op_pk: 480
+                financial_payables_pk: null
+                product_name: Conector APC
+                product_color: '#0A689F'
+                product_qnt: '245'
+                product_unit: 52
+                storage_name: Estoque Geral
+                storage_color: '#000000'
+                user_username: operador
+                user_name: Operador
+                ticket_pk: 107
+                op_number: 1
+                op_date_sched: '2026-03-10 15:00:00'
+                op_date_answer: null
+                op_date_start: null
+                op_date_finish: null
+                op_date_close: null
+                op_date_cancel: null
+                ticket_protocol: '202603100000107'
+                ticket_status: 4
+                ticket_date_close: null
+                financial_payables_desc: null
+                sale_amount: null
+                contract_pk: null
+                contract_number: null
+    '400':
+      description: Campo ambíguo no filtro ou na ordenação
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

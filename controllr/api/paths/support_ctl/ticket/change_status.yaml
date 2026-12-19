@@ -1,0 +1,106 @@
+post:
+  tags:
+    - Suporte Técnico
+  operationId: supportCtlTicketChangeStatus
+  summary: Alterar a situação do ticket
+  description: |
+    Troca a situação do ticket e registra a troca como uma operação na linha do tempo, com o operador logado como autor.
+    Envie a nova situação em `op_code` e, opcionalmente, a justificativa em `op_desc`.
+    Devolve em `results[0]` o `ticket_pk` e o `op_pk` da operação criada.
+    Fechar (`1`) grava a data de fechamento e cancela as ordens de serviço do ticket que ainda não foram fechadas nem canceladas.
+    Qualquer outra situação apaga a data de fechamento, o que reabre um ticket fechado.
+    Fechar um ticket que já está fechado responde com falha (`success` falso) e a mensagem `SUPPORT ... - Closed`.
+    A situação não marca o ticket como concluído: o contador de tickets em aberto só muda com `ticket_done` em `/support_ctl/ticket/update`.
+    Num ticket que veio de um canal de mensagens, fechar libera o contato para que a próxima mensagem dele comece um novo atendimento automático; qualquer outra situação pausa o atendimento automático e deixa a conversa com os operadores.
+    Nenhuma mensagem é enviada ao cliente.
+    A operação fica visível só para os operadores, mas o ticket passa a constar como não lido para o cliente e a data da última movimentação é atualizada.
+    Um ticket inexistente, ou fora do alcance de um operador restrito, responde com falha e a mensagem `SUPPORT ... - Not Found`.
+    Um operador restrito só altera tickets que abriu ou nos quais tem alguma operação; a restrição por escritório não se aplica a esta ação.
+
+    **Acesso:** área administrativa; permissão `support_ctl/ticket/change_status`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            ticket_pk:
+              type: number
+              description: Identificador do ticket.
+              example: 62
+            op_code:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+                - 3
+                - 4
+              description: |
+                Nova situação do ticket.
+                `0` - Novo.
+                `1` - Fechado.
+                `2` - Com o suporte.
+                `3` - Com o cliente.
+                `4` - Aguardando ordem de serviço.
+              example: 2
+            op_desc:
+              type: string
+              minLength: 5
+              maxLength: 1024
+              description: Justificativa da troca, exibida na linha do tempo do ticket.
+              example: Encaminhado para o suporte técnico.
+            op_sla:
+              type: number
+              minimum: 0
+              description: Prazo em minutos gravado na operação; não altera o prazo do ticket.
+              example: 120
+          required:
+            - ticket_pk
+            - op_code
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    ticket_pk:
+                      type: number
+                    op_pk:
+                      type: number
+                      description: Identificador da operação que registrou a troca.
+          example:
+            success: true
+            total: 1
+            results:
+              - ticket_pk: 62
+                op_pk: 289
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: op_code
+                msg: Value must be less than or equal to|4
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

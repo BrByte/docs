@@ -1,0 +1,168 @@
+post:
+  tags:
+    - Detalhes do Contrato
+  operationId: controllrctlContractDetailsReportType
+  summary: Contar serviços por tipo de item
+  description: |
+    Conta e soma, por serviço, os itens de contrato de cada tipo: internet, cobrança, desconto, integração, equipamento e prefixo.
+    Cada linha é um serviço não excluído cujo tipo de item é um desses (ou nenhum), com `count_item_N` itens e `sum_item_N` de valor para cada tipo `N`, e os totais.
+    Entram só itens não excluídos de contratos não excluídos; o valor de um login de internet é o valor do serviço.
+    Um serviço sem itens vem com contagens 0 e somas nulas.
+    Filtre com [where](#where) sobre os campos da resposta, ordene com `sort` e `dir` e pagine com `start` e `limit`.
+    Responde com `success` falso para todo operador que não tem o papel de administrador (papel 1): a restrição por escritório desta consulta está quebrada.
+
+    **Acesso:** área administrativa; permissão `controllrctl/contract_details/report_type`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"count_item_total","oper":2,"value":0}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: count_item_total
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de serviços que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    plan_pk:
+                      type: number
+                      description: Serviço.
+                    plan_name:
+                      type: string
+                    plan_hs_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do serviço exibido ao cliente.
+                    plan_color:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cor do serviço no painel.
+                    plan_item_type:
+                      type: number
+                      description: Tipo de item do serviço, como em `item_type`; `0` sem tipo definido, `14` prefixo.
+                    count_item_1:
+                      type: number
+                      description: Itens de internet.
+                    sum_item_1:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores dos itens de internet, número decimal em texto.
+                    count_item_2:
+                      type: number
+                      description: Itens de cobrança.
+                    sum_item_2:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores dos itens de cobrança, número decimal em texto.
+                    count_item_3:
+                      type: number
+                      description: Itens de desconto.
+                    sum_item_3:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores dos itens de desconto, número decimal em texto.
+                    count_item_4:
+                      type: number
+                      description: Itens de integração.
+                    sum_item_4:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores dos itens de integração, número decimal em texto.
+                    count_item_5:
+                      type: number
+                      description: Itens de equipamento.
+                    sum_item_5:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores dos itens de equipamento, número decimal em texto.
+                    count_item_14:
+                      type: number
+                      description: Itens de prefixo.
+                    sum_item_14:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores dos itens de prefixo, número decimal em texto.
+                    count_item_total:
+                      type: number
+                      description: Itens de todos os tipos.
+                    sum_item_total:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma dos valores de todos os itens, número decimal em texto.
+          example:
+            success: true
+            total: 1
+            results:
+              - plan_pk: 7
+                plan_name: Fibra 300 Mega
+                plan_hs_name: Fibra 300 Mega
+                plan_color: '#00A859'
+                plan_item_type: 1
+                count_item_1: 120
+                sum_item_1: '11988.00'
+                count_item_2: 0
+                sum_item_2: null
+                count_item_3: 0
+                sum_item_3: null
+                count_item_4: 0
+                sum_item_4: null
+                count_item_5: 0
+                sum_item_5: null
+                count_item_14: 0
+                sum_item_14: null
+                count_item_total: 120
+                sum_item_total: '11988.00'
+    default:
+      description: Erro, como o de um operador sem o papel de administrador
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 42P01

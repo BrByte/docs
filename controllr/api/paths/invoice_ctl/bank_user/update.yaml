@@ -1,0 +1,146 @@
+post:
+  tags:
+    - Usuários da Forma de Pagamento
+  operationId: invoiceCtlBankUserUpdate
+  summary: Alterar as permissões de um operador em uma forma de pagamento
+  description: |
+    Altera as permissões de um operador em uma forma de pagamento.
+    Envie `bank_user_pk` e só os campos que quer mudar; os demais ficam como estão.
+    A forma de pagamento e o operador da permissão não podem ser trocados; para isso exclua e crie outra.
+    Envie pelo menos um campo além de `bank_user_pk`; sem nenhum, a chamada é recusada.
+    Devolve a permissão alterada em `results[0]`; quando `bank_user_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bank_user/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bank_user_pk:
+              type: number
+              description: Permissão a alterar; veja `/invoice_ctl/bank_user/list`.
+              example: 12
+            bank_user_active:
+              type: boolean
+              description: Libera (`true`) ou suspende (`false`) todas as permissões deste operador nesta forma de pagamento.
+              example: true
+            bank_user_flow_in:
+              type: boolean
+              description: Permite lançar entradas no caixa desta forma de pagamento e receber transferências.
+              example: true
+            bank_user_flow_out:
+              type: boolean
+              description: Permite lançar saídas do caixa desta forma de pagamento e transferir a partir dela.
+              example: false
+            bank_user_flow_retroactive:
+              type: boolean
+              description: Permite lançamentos e transferências de caixa com data passada.
+              example: false
+            bank_user_invoice_launch:
+              type: boolean
+              description: Permite dar baixa manual em faturas por esta forma de pagamento; a forma de pagamento também precisa aceitar baixa manual.
+              example: true
+            bank_user_invoice_retroactive:
+              type: boolean
+              description: Permite baixa de fatura com data de crédito passada.
+              example: false
+            bank_user_invoice_discount:
+              type: boolean
+              description: Permite baixa de fatura com desconto ou com valor pago menor que o da fatura.
+              example: false
+            bank_user_invoice_method:
+              type: number
+              minimum: 0
+              description: |
+                Meios de pagamento aceitos na baixa manual, como soma dos valores abaixo; `0` não aceita nenhum.
+                `2` - dinheiro.
+                `4` - banco.
+                `8` - cartão.
+                `16` - cheque.
+                `32` - gateway.
+                `64` - depósito.
+                `128` - Pix.
+              example: 138
+          required:
+            - bank_user_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: A permissão alterada.
+                items:
+                  type: object
+                  properties:
+                    bank_user_pk:
+                      type: number
+                      description: Chave da permissão.
+                    bank_user_method:
+                      type: number
+                      description: Sem uso; sempre `0`.
+                    bank_user_active:
+                      type: boolean
+                    bank_user_flow_in:
+                      type: boolean
+                    bank_user_flow_out:
+                      type: boolean
+                    bank_user_flow_retroactive:
+                      type: boolean
+                    bank_user_invoice_launch:
+                      type: boolean
+                    bank_user_invoice_method:
+                      type: number
+                    bank_user_invoice_discount:
+                      type: boolean
+                    bank_user_invoice_retroactive:
+                      type: boolean
+                    bank_account_pk:
+                      type: number
+                      description: Forma de pagamento.
+                    user_pk:
+                      type: number
+                      description: Operador.
+          example:
+            success: true
+            total: 1
+            results:
+              - bank_user_pk: 12
+                bank_user_method: 0
+                bank_user_active: true
+                bank_user_flow_in: true
+                bank_user_flow_out: false
+                bank_user_flow_retroactive: false
+                bank_user_invoice_launch: true
+                bank_user_invoice_method: 138
+                bank_user_invoice_discount: false
+                bank_user_invoice_retroactive: false
+                bank_account_pk: 46
+                user_pk: 7
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: bank_user_flow_in
+                msg: Invalid Boolean
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

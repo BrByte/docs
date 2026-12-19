@@ -1,0 +1,102 @@
+post:
+  tags:
+    - Gerenciador de Fibra
+  operationId: fiberCtlFiberManagerZoneList
+  summary: Listar zonas do gerenciador de fibra
+  description: |
+    Lista as zonas cadastradas na conta do gerenciador de fibra, como o SmartOLT, lidas na última consulta.
+    Não consulta o banco nem o gerenciador na hora: mostra o que está em memória; para atualizar, use `/fiber_ctl/fiber_manager/list_olt`.
+    Sem `manager_pk` traz as zonas de todos os gerenciadores; com `manager_pk` de um gerenciador que não está em uso, responde 400.
+    A busca por `search_term` e `search_value` não funciona: com um valor em `search_value`, a lista volta vazia.
+    Pagine com `start` e `limit`; ordene por `fiber_manager_zone_pk` ou `fiber_manager_zone_name`.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/fiber_manager_zone/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            manager_pk:
+              type: number
+              description: Só os itens deste gerenciador de fibra; ausente ou 0 traz os de todos.
+              example: 1
+            search_term:
+              type: string
+              description: Campo da busca; não funciona nesta versão, veja a descrição.
+              example: fiber_manager_zone_name
+            search_value:
+              type: string
+              description: Valor usado com `search_term`.
+              example: Centro
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: fiber_manager_zone_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de zonas, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    fiber_manager_pk:
+                      type: number
+                      description: Gerenciador de fibra da zona.
+                    fiber_manager_zone_pk:
+                      type: number
+                      description: Identificador da zona no gerenciador.
+                    fiber_manager_zone_name:
+                      type: string
+          example:
+            success: true
+            total: 2
+            results:
+              - fiber_manager_pk: 1
+                fiber_manager_zone_pk: 10
+                fiber_manager_zone_name: Centro
+              - fiber_manager_pk: 1
+                fiber_manager_zone_pk: 11
+                fiber_manager_zone_name: Zona Norte
+    '400':
+      description: Gerenciador não encontrado
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 'FAILURE: Manager PK [0] not found'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

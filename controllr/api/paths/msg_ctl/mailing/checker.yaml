@@ -1,0 +1,22 @@
+post:
+  tags:
+    - Mensageria - Público
+  operationId: msgCtlMailingChecker
+  summary: Chamar o verificador de e-mail
+  description: |
+    Endereço público, sem login, reservado para um verificador de e-mail que não foi implementado.
+    Não deve ser chamado: não lê parâmetros, não altera nada e não envia resposta.
+    A requisição fica aberta até o tempo limite do servidor.
+
+    **Acesso:** pública, sem login.
+  security: []
+  parameters: []
+  responses:
+    '200':
+      description: Não há resposta; a requisição fica sem retorno.
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,193 @@
+post:
+  tags:
+    - Modelo de Veículo
+  operationId: fleetCtlVehicleModelList
+  summary: Listar modelos de veículos
+  description: |
+    Lista os modelos de veículos, ativos e inativos, com o fabricante e a contagem de veículos e de manutenções de cada modelo.
+    As contagens são dos veículos do modelo: no total, por situação do veículo e por situação da manutenção; `count_vehicle_value` soma o valor desses veículos.
+    Filtre com [where](#where) e pagine com `start` e `limit`; sem parâmetros devolve todos os modelos.
+    No filtro, o identificador do modelo se escreve `fleet_vehicle_model.model_pk`; `model_pk` sozinho responde `success: false` com a mensagem `42702`.
+    Um filtro sobre campos do veículo ou da manutenção muda as contagens.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/vehicle_model/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"manufacturer_pk","oper":5,"value":3}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: model_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de modelos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    model_pk:
+                      type: number
+                      description: Identificador do modelo.
+                    model_name:
+                      type: string
+                    model_model:
+                      type:
+                        - string
+                        - 'null'
+                      description: Versão do modelo.
+                    model_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observação.
+                    model_active:
+                      type: boolean
+                      description: Se o modelo está ativo e aparece em `/fleet_ctl/vehicle_model/list_combo`.
+                    model_type:
+                      type: number
+                      description: Tipo de veículo, com os códigos de `/fleet_ctl/vehicle_model/create`.
+                    model_doors:
+                      type: number
+                      description: Quantidade de portas.
+                    model_potency:
+                      type:
+                        - string
+                        - 'null'
+                      description: Potência do motor, em texto decimal.
+                    model_fuel:
+                      type:
+                        - number
+                        - 'null'
+                      description: Combustível, com os códigos de `/fleet_ctl/vehicle_model/create`.
+                    model_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    model_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    manufacturer_pk:
+                      type:
+                        - number
+                        - 'null'
+                    manufacturer_name:
+                      type:
+                        - string
+                        - 'null'
+                    count_maintenance_total:
+                      type: number
+                      description: Manutenções dos veículos do modelo, em qualquer situação.
+                    count_maintenance_opened:
+                      type: number
+                      description: Manutenções abertas.
+                    count_maintenance_in_analysis:
+                      type: number
+                      description: Manutenções em análise.
+                    count_maintenance_scheduled:
+                      type: number
+                      description: Manutenções agendadas.
+                    count_maintenance_canceled:
+                      type: number
+                      description: Manutenções canceladas.
+                    count_maintenance_concluded:
+                      type: number
+                      description: Manutenções concluídas.
+                    count_vehicle_total:
+                      type: number
+                      description: Veículos do modelo, em qualquer situação.
+                    count_vehicle_busy:
+                      type: number
+                      description: Veículos ocupados.
+                    count_vehicle_available:
+                      type: number
+                      description: Veículos disponíveis.
+                    count_vehicle_maintenance:
+                      type: number
+                      description: Veículos em manutenção.
+                    count_vehicle_damaged:
+                      type: number
+                      description: Veículos danificados.
+                    count_vehicle_stolen:
+                      type: number
+                      description: Veículos furtados.
+                    count_vehicle_out:
+                      type: number
+                      description: Veículos fora de operação.
+                    count_vehicle_value:
+                      type:
+                        - string
+                        - 'null'
+                      description: Soma do valor de todos os veículos do modelo, em texto decimal; nulo quando o modelo não tem veículos. Não é afetada pelo filtro.
+          example:
+            success: true
+            total: 1
+            results:
+              - model_pk: 2
+                model_name: Strada
+                model_model: Freedom 1.3
+                model_obs: null
+                model_active: true
+                model_type: 9
+                model_doors: 2
+                model_potency: '1.3'
+                model_fuel: 9
+                model_date_add: '2026-01-08 09:12:44'
+                model_date_edt: '2026-01-08 09:12:44'
+                manufacturer_pk: 3
+                manufacturer_name: Fiat
+                count_maintenance_total: 4
+                count_maintenance_opened: 1
+                count_maintenance_in_analysis: 0
+                count_maintenance_scheduled: 1
+                count_maintenance_canceled: 0
+                count_maintenance_concluded: 2
+                count_vehicle_total: 2
+                count_vehicle_busy: 1
+                count_vehicle_available: 1
+                count_vehicle_maintenance: 0
+                count_vehicle_damaged: 0
+                count_vehicle_stolen: 0
+                count_vehicle_out: 0
+                count_vehicle_value: '197001.00'
+    default:
+      description: Erro, como um filtro com campo ambíguo
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'

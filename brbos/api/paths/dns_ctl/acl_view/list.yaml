@@ -1,0 +1,99 @@
+post:
+  tags:
+    - DNS ACL View
+  summary: Listar
+  description: |
+    Obtem uma lista com as associações de rede e view (`access-control-view` do Unbound).
+    Cada associação faz os clientes da rede serem atendidos pela view informada.
+    Sem parâmetros, retorna todas as associações.
+
+    Use `acl_view_cidr` para listar as redes cujo CIDR começa com o valor informado (sem diferenciar maiúsculas).
+    Use `view_name` para listar as associações cuja view começa com o valor informado (sem diferenciar maiúsculas).
+    Também é possível filtrar com o par `search_term` / `search_value`.
+
+    Campos aceitos em `sort`: `view_tag_cidr` (ordena pelo CIDR) e `view_tag_name` (ordena pelo nome da view).
+    Os nomes de ordenação não seguem os nomes dos campos retornados.
+    Campos aceitos em `search_term`: `acl_view_cidr`, `acl_view_name` e `view_name` (os dois últimos buscam no nome da view), todos por parte do texto, sem diferenciar maiúsculas.
+    Qualquer outro valor em `search_term`, com `search_value` preenchido, faz a lista retornar vazia.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/acl_view/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            acl_view_cidr:
+              type: string
+              maxLength: 64
+              description: Início do CIDR. Valores acima do limite são ignorados.
+              example: "192.168."
+            view_name:
+              type: string
+              maxLength: 256
+              description: Início do nome da view. Valores acima do limite são ignorados.
+              example: clientes
+            search_term:
+              type: string
+              enum: [acl_view_cidr, acl_view_name, view_name]
+              description: Campo para busca.
+              example: acl_view_cidr
+            search_value:
+              type: string
+              description: Valor de busca.
+              example: "10.0"
+            start:
+              type: number
+              example: 0
+            limit:
+              type: number
+              example: 15
+            sort:
+              type: string
+              enum: [view_tag_cidr, view_tag_name]
+              example: view_tag_cidr
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              example: ASC
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    acl_view_cidr:
+                      type: string
+                      description: Rede no formato endereço/máscara.
+                    view_name:
+                      type: string
+                      description: View associada. Vazio quando a associação não tem view.
+          example:
+            success: true
+            total: 1
+            results:
+              - acl_view_cidr: 192.168.1.0/24
+                view_name: clientes
+    400:
+      description: Falha na operação
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: Application Failure

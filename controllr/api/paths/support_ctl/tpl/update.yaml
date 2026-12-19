@@ -1,0 +1,95 @@
+post:
+  tags:
+    - Templates de Suporte
+  operationId: supportCtlTplUpdate
+  summary: Alterar modelo de impressão da OS
+  description: |
+    Altera um modelo de impressão da ordem de serviço (OS).
+    Só os campos enviados mudam; as variáveis aceitas em `tpl_text` estão em `/support_ctl/tpl/create`.
+    A mudança vale para a próxima impressão de toda OS cuja tarefa usa o modelo, inclusive OS já abertas.
+    `tpl_deleted` verdadeiro marca o modelo como excluído, como `/support_ctl/tpl/delete`; falso é ignorado, então um modelo excluído não pode ser restaurado.
+    `tpl_name` aceita até 100 caracteres; um nome maior responde 400 com `message` `22001`.
+    Devolve o identificador e o nome do modelo em `results[0]`; quando `tpl_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `support_ctl/tpl/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tpl_pk:
+              type: number
+              description: Modelo a alterar.
+              example: 7
+            tpl_name:
+              type: string
+              minLength: 1
+              maxLength: 100
+              description: Nome do modelo.
+              example: Instalação
+            tpl_desc:
+              type: string
+              minLength: 4
+              maxLength: 256
+              description: Descrição do modelo.
+              example: Relatório de instalação de internet
+            tpl_text:
+              type: string
+              description: Conteúdo HTML do modelo, sem limite de tamanho, com as variáveis descritas em `/support_ctl/tpl/create`.
+              example: '<h3>Ordem de Serviço Nº: {OS_PROCOTOL}</h3><p>Cliente: <strong>{CLI_NAME_FULL}</strong></p>{CONT_ITEMS}'
+            tpl_active:
+              type: boolean
+              description: Se o modelo está ativo.
+              example: true
+            tpl_deleted:
+              type: boolean
+              description: Verdadeiro marca o modelo como excluído; falso é ignorado.
+              example: false
+          required:
+            - tpl_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tpl_pk:
+                      type: number
+                    tpl_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - tpl_pk: 7
+                tpl_name: Instalação
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tpl_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

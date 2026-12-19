@@ -1,0 +1,140 @@
+post:
+  tags:
+    - Auth Zone
+  summary: Listar
+  description: |
+    Obtem uma lista com as zonas autoritativas do sistema.
+    Sem parâmetros, retorna todas as zonas autoritativas.
+
+    Use `zone_name` para buscar uma zona pelo nome exato, sem diferenciar maiúsculas.
+    Atenção: nesta busca o nome não é normalizado, então ele precisa terminar em ponto (`example.com.`), como é guardado.
+    Também é possível filtrar com o par `search_term` / `search_value`.
+
+    Os filtros `zone_fallback`, `zone_for_downstream` e `zone_for_upstream` só são aplicados quando `zone_name` ou o par `search_term` / `search_value` também é enviado.
+    Enviados sozinhos, eles são ignorados e a lista volta completa.
+
+    Campos aceitos em `sort`: `zone_name`, `zone_primary`, `zone_allow_notify`, `zone_fallback`, `zone_for_downstream`, `zone_for_upstream`, `zone_recs`.
+    Campos aceitos em `search_term`: `zone_name` e `zone_primary`, ambos por parte do valor (sem diferenciar maiúsculas).
+    Qualquer outro `search_term` resulta em lista vazia.
+
+    Esta ação não retorna erros de validação: parâmetros inválidos (texto em campo numérico, `zone_name` acima do tamanho) são ignorados.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_auth/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            zone_name:
+              type: string
+              maxLength: 511
+              description: Nome exato da zona, terminado em ponto.
+              example: example.com.
+            zone_fallback:
+              type: integer
+              enum: [0, 1]
+              description: Filtra pelo valor de `zone_fallback` (numérico, `0` ou `1`).
+              example: 0
+            zone_for_downstream:
+              type: integer
+              enum: [0, 1]
+              description: Filtra pelo valor de `zone_for_downstream` (numérico, `0` ou `1`).
+              example: 1
+            zone_for_upstream:
+              type: integer
+              enum: [0, 1]
+              description: Filtra pelo valor de `zone_for_upstream` (numérico, `0` ou `1`).
+              example: 1
+            search_term:
+              type: string
+              enum: [zone_name, zone_primary]
+              description: Campo para busca.
+              example: zone_name
+            search_value:
+              type: string
+              description: Valor de busca (parte do valor).
+              example: example
+            start:
+              type: number
+              example: 0
+            limit:
+              type: number
+              example: 15
+            sort:
+              type: string
+              enum: [zone_name, zone_primary, zone_allow_notify, zone_fallback, zone_for_downstream, zone_for_upstream, zone_recs]
+              example: zone_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              example: ASC
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    zone_name:
+                      type: string
+                      description: Nome da zona, sempre terminado em ponto.
+                    zone_ttl:
+                      type: integer
+                      description: TTL padrão da zona (`$TTL` do arquivo). `0` quando não definido.
+                    zone_recs:
+                      type: integer
+                      description: Quantidade de registros da zona.
+                    zone_primary:
+                      type: string
+                      description: Servidor primário (`primary:`) lido da configuração. Não é alterável pela API.
+                    hub_index:
+                      type: integer
+                      description: Índice do cliente HUB da zona. `0` quando a zona não está ligada a um HUB.
+                    zone_allow_notify:
+                      type: string
+                      description: Valor de `allow-notify:` lido da configuração. Não é alterável pela API.
+                    zone_fallback:
+                      type: boolean
+                      description: Permite fallback para a resolução recursiva.
+                    zone_for_downstream:
+                      type: boolean
+                      description: A zona responde aos clientes (downstream).
+                    zone_for_upstream:
+                      type: boolean
+                      description: A zona é usada pelo próprio resolvedor (upstream).
+                    cli_socket_fd:
+                      type: integer
+                      description: Descritor do socket da conexão com o HUB. `0` quando não há conexão.
+                    cli_socket_state:
+                      type: integer
+                      description: Estado interno do socket da conexão com o HUB. `0` quando não há conexão.
+          example:
+            success: true
+            total: 1
+            results:
+              - zone_name: example.com.
+                zone_ttl: 3600
+                zone_recs: 12
+                zone_primary: ""
+                hub_index: 0
+                zone_allow_notify: ""
+                zone_fallback: false
+                zone_for_downstream: true
+                zone_for_upstream: true
+                cli_socket_fd: 0
+                cli_socket_state: 0

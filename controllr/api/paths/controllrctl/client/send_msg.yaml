@@ -1,0 +1,80 @@
+post:
+  tags:
+    - Cliente
+  operationId: controllrctlClientSendMsg
+  summary: Enviar mensagem aos clientes
+  description: |
+    Coloca na fila de envio uma mensagem de uma campanha de mensagens, como SMS ou WhatsApp, para cada cliente informado.
+    A mensagem vai para os telefones ativos do cliente marcados como SMS - Marketing; um cliente sem telefone assim não recebe nada.
+    O texto vem do modelo da campanha, preenchido com os dados do cliente e do escritório dele.
+    Devolve em `results[0].return_value` quantas mensagens foram criadas.
+    Uma campanha inexistente responde com `success` falso e `code` 3.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client/send_msg`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bulk_pk:
+              type: number
+              description: Campanha de mensagens a enviar.
+              example: 2
+            client_pk:
+              type: string
+              description: Clientes que recebem, identificadores separados por vírgula.
+              example: 65,66
+          required:
+            - bulk_pk
+            - client_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    return_value:
+                      type: number
+                      description: Quantidade de mensagens colocadas na fila.
+          example:
+            success: true
+            total: 1
+            results:
+              - return_value: 2
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: bulk_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Erro, como uma campanha inexistente
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Internal Failure
+            errors:
+              - id: bulk_pk
+                msg: Bulk|Invalid|2

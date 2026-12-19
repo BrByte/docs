@@ -1,0 +1,99 @@
+post:
+  tags:
+    - Webhooks de Pagamento
+  operationId: invoiceCtlGalaxpayNotification
+  summary: Receber notificação de pagamento do GalaxPay
+  description: |
+    Recebe as notificações (webhooks) que o GalaxPay envia quando uma cobrança muda de situação.
+    É o endereço cadastrado no painel do GalaxPay: não é feito para ser chamado por integradores.
+    O endereço público é `/service/galaxpay/notification` no endereço de notificação configurado em `/invoice_ctl/config/change_url`; o endpoint não lê `bank_pk`.
+
+    O GalaxPay envia um objeto JSON com `webhookId` e um de dois objetos:
+    - `data`, com `billInternalId` (a cobrança no GalaxPay) e `billIntegrationId` (o número da fatura);
+    - `Charge`, com `galaxPayId` (a cobrança no GalaxPay) e `myId` (o número da fatura).
+    O sistema não verifica assinatura nem a origem da chamada: toda notificação nesses formatos é registrada.
+
+    Nada é baixado com base no corpo recebido: em alguns segundos o sistema consulta a cobrança no GalaxPay, com as credenciais da conta, e age conforme a resposta.
+    A fatura é a indicada pelo GalaxPay na transação da cobrança; com a cobrança encerrada (`closed`) ou o boleto pago, ela é baixada com o valor e a data da transação.
+    Com a cobrança ou a transação cancelada, o registro da cobrança no gateway passa a cancelado; a fatura continua em aberto.
+    A baixa só vale para uma fatura emitida pela mesma conta e ainda sem pagamento; se o valor pago for menor que o da fatura, a diferença é lançada como desconto.
+    A notificação é atribuída à conta da fatura indicada e, sem fatura, à primeira conta GalaxPay carregada.
+    Cada notificação e o resultado da consulta aparecem em `/invoice_ctl/invoice_notice/list`.
+    Notificações repetidas são todas gravadas e consultadas.
+
+    Responde 200 com `{"success": true, "total": 0, "results": []}` depois de gravar a notificação.
+    Responde HTTP 400 sem corpo, com a linha de status `400 Json Invalid` quando o corpo não é JSON, ou `400 Bad Request` quando não tem `data` nem `Charge`.
+
+    **Acesso:** pública, sem login.
+  security: []
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            webhookId:
+              type: number
+              description: Identificador do webhook no GalaxPay.
+              example: 1234
+            data:
+              type: object
+              description: Formato com a cobrança em `data`.
+              properties:
+                billInternalId:
+                  type: string
+                  description: Identificador da cobrança no GalaxPay; é a cobrança consultada.
+                  example: '98765'
+                billIntegrationId:
+                  type: string
+                  description: Número da fatura no sistema.
+                  example: '224'
+            Charge:
+              type: object
+              description: Formato com a cobrança em `Charge`, usado quando não há `data`.
+              properties:
+                galaxPayId:
+                  type: number
+                  description: Identificador da cobrança no GalaxPay; é a cobrança consultada.
+                  example: 98765
+                myId:
+                  type: string
+                  description: Número da fatura no sistema.
+                  example: '224'
+        example:
+          webhookId: 1234
+          Charge:
+            galaxPayId: 98765
+            myId: '224'
+  responses:
+    '200':
+      description: Notificação gravada; a consulta ao GalaxPay acontece depois.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+          example:
+            success: true
+            total: 0
+            results: []
+    '400':
+      description: Sem corpo; a linha de status é `400 Json Invalid` (corpo não JSON) ou `400 Bad Request` (sem `data` nem `Charge`).
+    default:
+      description: Falha de banco de dados.
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 'FAILURE: DataBase Connection'

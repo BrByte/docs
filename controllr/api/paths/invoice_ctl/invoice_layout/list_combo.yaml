@@ -1,0 +1,80 @@
+post:
+  tags:
+    - Layout de Cobrança
+  operationId: invoiceCtlInvoiceLayoutListCombo
+  summary: Listar layouts de impressão de fatura para seleção
+  description: |
+    Lista só o identificador e o nome de cada layout de impressão de fatura, para preencher uma lista de seleção.
+    Inclui layouts inativos; filtre por `layout_active` com [where](#where) se precisar.
+    Um filtro com JSON malformado é ignorado e a lista vem sem filtro.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice_layout/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"layout_active","oper":7,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: layout_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de layouts que atendem ao filtro, sem considerar `start` e `limit`.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    layout_pk:
+                      type: number
+                      description: Identificador do layout.
+                    layout_name:
+                      type: string
+                      description: Nome do layout.
+          example:
+            success: true
+            total: 2
+            results:
+              - layout_pk: 1
+                layout_name: PADRAO BOLETO
+              - layout_pk: 2
+                layout_name: Carnê simplificado
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

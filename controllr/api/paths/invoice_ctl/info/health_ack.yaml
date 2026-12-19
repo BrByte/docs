@@ -1,0 +1,59 @@
+post:
+  tags:
+    - Informações de Cobranças
+  operationId: invoiceCtlInfoHealthAck
+  summary: Reconhecer alarmes de processo da cobrança
+  description: |
+    Marca como vistos os alarmes de processo devolvidos por `/invoice_ctl/info/health`, para que deixem de aparecer até a próxima falha.
+    Só os alarmes `proc_fail` e `proc_stuck` são reconhecidos; alarmes de integração (`no_init`, `failure`, `limit`) continuam até o problema ser resolvido.
+    Sem nenhum parâmetro, reconhece todos os processos.
+    `kind` restringe a `service`, `bank` ou `issuer`; `src` restringe ao processo; `ref_pk` restringe a uma forma de pagamento ou a um emissor e só vale junto com `kind`.
+    Para `bank` o único processo reconhecível é `pending_sweep`, e para `issuer` é `tax_sweep`; outro `src` não reconhece nada.
+    Um `kind` desconhecido também não reconhece nada; a resposta continua com sucesso e `acked` igual a `0`.
+    Devolve em `acked` quantos processos foram marcados, contando também os que não tinham alarme.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            kind:
+              type: string
+              enum: [service, bank, issuer]
+              description: A quem pertencem os alarmes; omita para reconhecer todos.
+              example: bank
+            src:
+              type: string
+              enum: [invoice_generation, obs_sweep, notice_sweep, pending_sweep, tax_sweep]
+              description: Processo cujo alarme será reconhecido; omita para todos os processos do `kind`.
+              example: pending_sweep
+            ref_pk:
+              type: number
+              description: Forma de pagamento ou emissor, como em `ref_pk` do alarme; omita para todos do `kind`.
+              example: 3
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              acked:
+                type: number
+                description: Quantidade de processos marcados como vistos.
+          example:
+            success: true
+            acked: 1
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

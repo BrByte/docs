@@ -1,0 +1,236 @@
+post:
+  tags:
+    - Contas
+  operationId: invoiceCtlBillList
+  summary: Listar contas a pagar
+  description: |
+    Lista as contas a pagar do provedor, com o nome do fornecedor e o nome e a cor da categoria.
+    Filtre com [where](#where) sobre os campos da resposta e pagine com `start` e `limit`.
+    Para filtrar pelo fornecedor, escreva o campo com o prefixo `suppliers.`, como no exemplo; sem o prefixo a consulta responde erro.
+    Cada conta traz também `financial_payables_days`, os dias até o vencimento, e `financial_payables_late`, se está em atraso.
+    Uma conta em atraso continua com a situação `0`, Em aberto: o atraso é calculado na consulta, a partir do vencimento.
+    Uma conta parcelada aparece como uma conta por parcela; as parcelas seguintes trazem em `financial_payables_ref_pk` a conta da primeira parcela.
+    Um operador vinculado a escritórios vê só as contas desses escritórios.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bill/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"financial_payables_status","oper":21,"value":[0,3]},{"field":"AND"},{"field":"suppliers.suppliers_pk","oper":5,"value":12}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: financial_payables_date_due
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de contas que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    financial_payables_pk:
+                      type: number
+                      description: Identificador da conta a pagar.
+                    financial_payables_desc:
+                      type: string
+                      description: Descrição da conta.
+                    financial_payables_link:
+                      type:
+                        - string
+                        - 'null'
+                      description: Endereço de referência, como o link do boleto ou da fatura do fornecedor.
+                    financial_payables_info:
+                      type:
+                        - string
+                        - 'null'
+                      description: Informações de pagamento, como a linha digitável ou a chave PIX.
+                    financial_payables_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observação.
+                    financial_payables_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    financial_payables_date_del:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sem uso; sempre nulo.
+                    financial_payables_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sem uso; sempre nulo.
+                    financial_payables_date_due:
+                      type: string
+                      description: Vencimento, `AAAA-MM-DD HH:MM:SS`.
+                    financial_payables_date_paid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data do último pagamento registrado, `AAAA-MM-DD HH:MM:SS`; nula enquanto não houver pagamento.
+                    financial_payables_status:
+                      type: number
+                      enum: [0, 1, 2, 3]
+                      description: |
+                        Situação.
+                        `0` - Em aberto.
+                        `1` - Pago.
+                        `2` - Atrasado.
+                        `3` - Pago parcialmente.
+                    financial_payables_amount:
+                      type: string
+                      description: Valor da conta, como texto decimal.
+                    financial_payables_amount_paid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Total pago até agora, como texto decimal; nulo enquanto não houver pagamento.
+                    financial_payables_annex:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sem uso; os anexos estão em `/invoice_ctl/bill/annex_list`.
+                    financial_payables_parcel:
+                      type: number
+                      description: Número da parcela, a partir de 1.
+                    financial_payables_total_parcel:
+                      type:
+                        - number
+                        - 'null'
+                      description: Quantidade de parcelas da conta.
+                    financial_payables_ref_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Nas parcelas seguintes à primeira, a conta da primeira parcela; nulo na primeira e nas contas sem parcelamento.
+                    financial_payables_drop_bank:
+                      type: boolean
+                      description: Sem uso; sempre falso.
+                    financial_payables_type_due:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tipo de vencimento, gravado por `/invoice_ctl/bill/update`; o painel não o usa.
+                    financial_payables_user_paid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Login do operador que registrou o último pagamento ou fez a última alteração da conta; nulo até a primeira.
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Categoria da conta.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório da conta.
+                    suppliers_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fornecedor da conta.
+                    suppliers_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do fornecedor.
+                    category_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome da categoria.
+                    category_color:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cor da categoria no painel, como `#FF2B00`.
+                    financial_payables_days:
+                      type: number
+                      description: Dias entre a data do pagamento, ou hoje quando não foi paga, e o vencimento; negativo quando o vencimento já passou.
+                    financial_payables_late:
+                      type: boolean
+                      description: Verdadeiro quando a conta está Em aberto e o vencimento já passou.
+          example:
+            success: true
+            total: 1
+            results:
+              - financial_payables_pk: 812
+                financial_payables_desc: Energia elétrica da sede
+                financial_payables_link: https://fornecedor.example.com/fatura/812
+                financial_payables_info: '00190000090000000000000000000000000000000000000'
+                financial_payables_obs: null
+                financial_payables_date_cad: '2026-08-01 09:12:44'
+                financial_payables_date_del: null
+                financial_payables_date_edt: null
+                financial_payables_date_due: '2026-08-10 00:00:00'
+                financial_payables_date_paid: null
+                financial_payables_status: 0
+                financial_payables_amount: '350.75'
+                financial_payables_amount_paid: null
+                financial_payables_annex: null
+                financial_payables_parcel: 1
+                financial_payables_total_parcel: 1
+                financial_payables_ref_pk: null
+                financial_payables_drop_bank: false
+                financial_payables_type_due: null
+                financial_payables_user_paid: operador
+                category_pk: 3
+                offices_pk: 1
+                suppliers_pk: 12
+                suppliers_name: Fornecedor Exemplo
+                category_name: Energia
+                category_color: '#FF2B00'
+                financial_payables_days: -5
+                financial_payables_late: true
+    '400':
+      description: Filtro inválido
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

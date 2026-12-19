@@ -1,0 +1,135 @@
+post:
+  tags:
+    - Carteira de Pagamento
+  operationId: invoiceCtlPaymentWalletConsult
+  summary: Consultar a recorrência PIX Automático do contrato
+  description: |
+    Pede ao serviço de cobrança que consulte na instituição a recorrência PIX Automático do contrato e atualize a situação dela.
+    A recorrência passa para a situação `12` (consulta aguardando) e a consulta é feita logo depois, fora desta chamada; o resultado, como a autorização pelo cliente, o QR Code ou a mensagem de erro, aparece em seguida em `/invoice_ctl/payment_wallet/list`.
+    Não altera cartões salvos nem gera cobrança.
+    Devolve em `results` as recorrências do contrato que foram marcadas para consulta, com todos os campos; `results` vem vazio quando o contrato não tem recorrência.
+    Uma recorrência já cancelada na instituição não pode ser consultada: a chamada responde `success: false` com o erro `Wallet|Canceled` em `wallet_pk`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/payment_wallet/consult`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            contract_pk:
+              type: number
+              description: Contrato cuja recorrência será consultada.
+              example: 77
+          required:
+            - contract_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: As recorrências marcadas para consulta, com todos os campos do meio de pagamento; os principais estão abaixo.
+                items:
+                  type: object
+                  properties:
+                    wallet_pk:
+                      type: number
+                    contract_pk:
+                      type: number
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                    bank_account_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Forma de pagamento da recorrência.
+                    wallet_type:
+                      type: number
+                      description: Sempre `7`, recorrência PIX Automático.
+                    wallet_status:
+                      type: number
+                      description: Sempre `12`, consulta aguardando.
+                    wallet_code:
+                      type: number
+                      description: '`1` quando a recorrência permite novas tentativas de cobrança, `0` quando não.'
+                    wallet_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor mínimo de cada cobrança.
+                    wallet_holder:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do pagador.
+                    wallet_holder_doc1:
+                      type:
+                        - string
+                        - 'null'
+                      description: CPF ou CNPJ do pagador.
+                    wallet_qrcode:
+                      type:
+                        - string
+                        - 'null'
+                      description: QR Code de autorização, quando já gerado.
+                    wallet_error_msg:
+                      type:
+                        - string
+                        - 'null'
+                    wallet_date_auth:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quando o cliente autorizou, `AAAA-MM-DD HH:MM:SS`.
+                    wallet_date_cad:
+                      type: string
+                    wallet_deleted:
+                      type: boolean
+          example:
+            success: true
+            total: 1
+            results:
+              - wallet_pk: 61
+                contract_pk: 77
+                client_pk: null
+                bank_account_pk: 9
+                wallet_type: 7
+                wallet_status: 12
+                wallet_code: 1
+                wallet_amount: '99.90'
+                wallet_holder: Cliente Exemplo
+                wallet_holder_doc1: '00000000000'
+                wallet_qrcode: 00020101021226930014br.gov.bcb.pix...
+                wallet_error_msg: null
+                wallet_date_auth: null
+                wallet_date_cad: '2026-03-02 10:22:00'
+                wallet_deleted: false
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: contract_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

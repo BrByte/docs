@@ -1,0 +1,260 @@
+post:
+  tags:
+    - Detalhes do Contrato
+  operationId: controllrctlContractDetailsList
+  summary: Listar serviços dos contratos
+  description: |
+    Lista todos os serviços dos contratos numa só lista: os logins de internet (CPE) e os itens de cobrança, desconto, integração e equipamento, com o contrato e o cliente de cada um.
+    É a lista da aba de serviços do contrato no painel.
+    Filtre com [where](#where) sobre os campos da resposta e também sobre campos do cliente que não vêm nela, como `client_doc1` (CPF ou CNPJ); pagine com `start` e `limit`.
+    `client_pk` existe no contrato e no cliente: no filtro, escreva-o como no exemplo.
+    Sem filtro, a lista traz também os itens excluídos; o painel sempre filtra `item_deleted` falso.
+    As linhas de internet têm `item_pk` 0 e se identificam por `cpe_pk`; o nome e o valor delas são os do serviço, e `item_state` traz a quantidade de sessões.
+    Um `where` inválido é ignorado e a lista vem sem esse filtro.
+    Não há restrição por escritório.
+
+    **Acesso:** área administrativa; permissão `controllrctl/contract_details/list`.
+  x-badges:
+    - color: red
+    - label: 'Build 105'
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"item_deleted","oper":7,"value":false},{"field":"AND"},{"field":"client.client_pk","oper":5,"value":65}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: item_type
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de linhas que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    item_pk:
+                      type: number
+                      description: Identificador do item; `0` nas linhas de internet, que se identificam por `cpe_pk`.
+                    item_type:
+                      type: number
+                      description: |
+                        Tipo do item.
+                        `1` - Internet, um login (CPE) do contrato.
+                        `2` - Cobrança.
+                        `3` - Desconto.
+                        `4` - Integração.
+                        `5` - Equipamento.
+                    item_status:
+                      type: number
+                      description: '`1` ativo, `0` desativado.'
+                    item_state:
+                      type: number
+                      description: Sincronização com o serviço integrado, como em `/controllrctl/contract_item/list`; nas linhas de internet, a quantidade de sessões do login.
+                    item_process:
+                      type: number
+                      description: Marca de processamento, `0` ou `1`; sempre 1 nas linhas de internet.
+                    item_gen_nf:
+                      type: number
+                      description: Modelo de nota fiscal; nas linhas de internet, o do serviço.
+                    item_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição do item; nas linhas de internet, o nome do serviço.
+                    item_amount:
+                      type: string
+                      description: Valor, número decimal em texto; nas linhas de internet, o valor do serviço; negativo nos descontos.
+                    item_discount:
+                      type: string
+                      description: Desconto, número decimal em texto.
+                    item_others:
+                      type: string
+                      description: Acréscimos, número decimal em texto.
+                    item_client_show:
+                      type: boolean
+                      description: Se aparece para o cliente na área do cliente.
+                    item_free:
+                      type: boolean
+                      description: Se é cortesia, sem cobrança.
+                    item_deleted:
+                      type: boolean
+                    item_rent:
+                      type: boolean
+                      description: Se o equipamento é cobrado como locação; sempre falso nas linhas de internet.
+                    contract_pk:
+                      type: number
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Serviço.
+                    cpe_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Login de internet (CPE); nas outras linhas, o login vinculado ao item, quando houver.
+                    equipment_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Equipamento do estoque; `0` nas linhas de internet.
+                    selection_id:
+                      type: number
+                      description: Chave que `/controllrctl/contract_details/multiple_change` espera para o tipo da linha - `cpe_pk` na internet, `equipment_pk` nos equipamentos, `item_pk` nos demais.
+                    plan_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do serviço.
+                    plan_tag:
+                      type:
+                        - string
+                        - 'null'
+                      description: Etiqueta do serviço.
+                    plan_sub_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: Subtipo do serviço.
+                    contract_number:
+                      type:
+                        - number
+                        - 'null'
+                      description: Número do contrato.
+                    contract_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Situação do contrato.
+                        `0` - Desativado.
+                        `1` - Ativado.
+                        `2` - Em alerta.
+                        `3` - Pendente.
+                        `4` - Bloqueado.
+                        `5` - Cancelado.
+                    profile_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Perfil de cobrança do contrato.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                    client_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`0` cliente ativo, `1` desativado.'
+                    client_complete_name:
+                      type:
+                        - string
+                        - 'null'
+                    client_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`0` pessoa física, `1` pessoa jurídica.'
+          example:
+            success: true
+            total: 2
+            results:
+              - item_pk: 0
+                item_status: 1
+                item_state: 1
+                item_process: 1
+                item_type: 1
+                item_gen_nf: 21
+                item_name: Fibra 300 Mega
+                item_amount: '99.90'
+                item_discount: '0'
+                item_others: '0'
+                item_client_show: true
+                item_free: false
+                item_deleted: false
+                item_rent: false
+                contract_pk: 49
+                plan_pk: 7
+                cpe_pk: 104
+                equipment_pk: 0
+                selection_id: 104
+                plan_name: Fibra 300 Mega
+                plan_tag: fibra300
+                plan_sub_type: 0
+                contract_number: 359
+                contract_status: 1
+                profile_pk: 2
+                client_pk: 65
+                client_status: 0
+                client_complete_name: Cliente Exemplo
+                client_type: 0
+              - item_pk: 46
+                item_status: 1
+                item_state: 2
+                item_process: 0
+                item_type: 2
+                item_gen_nf: 0
+                item_name: Taxa de instalação
+                item_amount: '20.00'
+                item_discount: '0'
+                item_others: '0'
+                item_client_show: true
+                item_free: false
+                item_deleted: false
+                item_rent: false
+                contract_pk: 49
+                plan_pk: 12
+                cpe_pk: null
+                equipment_pk: null
+                selection_id: 46
+                plan_name: Taxa de instalação
+                plan_tag: null
+                plan_sub_type: 0
+                contract_number: 359
+                contract_status: 1
+                profile_pk: 2
+                client_pk: 65
+                client_status: 0
+                client_complete_name: Cliente Exemplo
+                client_type: 0
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

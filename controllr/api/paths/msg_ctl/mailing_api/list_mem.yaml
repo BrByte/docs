@@ -1,0 +1,228 @@
+post:
+  tags:
+    - E-mail Marketing - Contas
+  operationId: msgCtlMailingApiListMem
+  summary: Consultar o estado das contas de e-mail
+  description: |
+    Lista as contas SMTP como estão em funcionamento no serviço agora: a configuração em uso, o estado da conexão com o servidor e os contadores de envio.
+    É o painel de estado da conta de e-mail.
+    Filtre por situação com `api_active`, por tipo com `api_type` e por um campo com o par `search_term` e `search_value`; `where` não é aceito.
+    Pagine com `start` e `limit`; a ordenação não é aplicada.
+    `api_status` mostra a situação em uso: uma conta gravada como ativada, mas sem servidor ou sem porta, aparece como `0`.
+    Os campos de conexão e os contadores `cnt_*` só vêm para contas ativadas que já iniciaram a conexão.
+    Os contadores contam desde o início do serviço ou desde a última alteração da conta, que os zera.
+    A resposta traz o usuário e a senha SMTP em texto claro.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/mailing_api/list_mem`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            api_active:
+              type: number
+              enum: [0, 1, 2]
+              description: |
+                Só as contas nesta situação em uso. Valor inválido é ignorado.
+                `0` - desativada ou parada.
+                `1` - ativada.
+                `2` - em teste.
+              example: 1
+            api_type:
+              type: number
+              description: Só as contas deste tipo; toda conta de e-mail é `1`. Valor inválido é ignorado.
+              example: 1
+            search_term:
+              type: string
+              enum:
+                - api_pk
+                - api_name
+                - api_host
+              description: |
+                Campo da busca, usado com `search_value`.
+                `api_pk` - identificador exato.
+                `api_name` - parte do nome, sem diferenciar maiúsculas.
+                `api_host` - parte do servidor, sem diferenciar maiúsculas.
+                Um nome que não começa com `api_` devolve a lista vazia.
+              example: api_name
+            search_value:
+              type: string
+              description: Valor procurado no campo de `search_term`.
+              example: smtp
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de contas que atendem aos filtros, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    api_pk:
+                      type: number
+                      description: Identificador da conta.
+                    api_name:
+                      type: string
+                    api_desc:
+                      type: string
+                    api_info:
+                      type: string
+                      description: Resposta do servidor SMTP à última mensagem processada.
+                    api_type:
+                      type: number
+                      description: Sempre `1`, SMTP.
+                    api_status:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: |
+                        Situação em uso.
+                        `0` - desativada ou parada por falta de servidor ou porta.
+                        `1` - ativada.
+                        `2` - em teste.
+                    api_send_delay:
+                      type: number
+                      description: Intervalo entre buscas de mensagens, em segundos.
+                    api_send_limit:
+                      type: number
+                      description: Mensagens buscadas a cada intervalo.
+                    api_ssl:
+                      type: number
+                      description: '`0` sem segurança, `1` SSL, `2` TLS.'
+                    api_host:
+                      type: string
+                    api_port:
+                      type: number
+                    api_key_0:
+                      type: string
+                      description: Usuário SMTP.
+                    api_key_1:
+                      type: string
+                      description: Senha SMTP, em texto claro.
+                    api_from_name:
+                      type: string
+                    api_from_ref:
+                      type: string
+                    api_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    api_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`; vazia se nunca foi alterada.
+                    f_has_init:
+                      type: boolean
+                      description: Se a conta já foi iniciada.
+                    f_is_debug:
+                      type: boolean
+                      description: Se o registro detalhado está ligado.
+                    f_is_sandbox:
+                      type: boolean
+                      description: Sempre falso.
+                    f_is_running:
+                      type: boolean
+                      description: Se há mensagens sendo enviadas agora.
+                    list_size:
+                      type: number
+                      description: Mensagens na fila de envio da conexão. Só com a conexão iniciada.
+                    client_state:
+                      type: number
+                      description: Etapa interna do diálogo SMTP. Só com a conexão iniciada.
+                    cnt_dispatch:
+                      type: number
+                      description: Mensagens entregues à conexão para envio.
+                    cnt_failed:
+                      type: number
+                      description: Mensagens que falharam.
+                    cnt_sended:
+                      type: number
+                      description: Mensagens enviadas.
+                    cnt_pending:
+                      type: number
+                      description: Mensagens entregues à conexão que ainda aguardam o resultado do envio.
+                    cnt_fail_dispatch:
+                      type: number
+                      description: Mensagens que não puderam ser entregues à conexão.
+                    cnt_load_req:
+                      type: number
+                      description: Sempre 0 nas contas de e-mail.
+                    cnt_load_rep:
+                      type: number
+                      description: Sempre 0 nas contas de e-mail.
+                    socket_uptime:
+                      type: number
+                      description: Tempo desde a conexão ao servidor, em segundos; -1 quando ainda não conectou.
+                    socket_fd:
+                      type: number
+                      description: Descritor da conexão; -1 sem conexão.
+                    socket_state:
+                      type: number
+                      description: |
+                        Estado da conexão com o servidor SMTP; -1 sem conexão.
+                        `0` - desconectado.
+                        `1` - resolvendo o nome.
+                        `2` - conectando.
+                        `3` e `4` - negociando a segurança.
+                        `5` - conectado.
+                        `6` a `13` - a conexão falhou (tempo esgotado, DNS, recusada, SSL ou outro erro).
+          example:
+            success: true
+            total: 1
+            results:
+              - api_pk: 1
+                api_name: smtp-mailing
+                api_desc: Conta de envio de cobranças
+                api_info: 250 Ok
+                api_type: 1
+                api_status: 1
+                api_send_delay: 5
+                api_send_limit: 5
+                api_ssl: 1
+                api_host: smtp.example.com
+                api_port: 465
+                api_key_0: envio@example.com
+                api_key_1: senha-smtp
+                api_from_name: Provedor Exemplo
+                api_from_ref: no-reply@example.com
+                api_date_add: '2026-01-05 09:00:00'
+                api_date_edt: '2026-02-10 14:22:31'
+                f_has_init: true
+                f_is_debug: false
+                f_is_sandbox: false
+                f_is_running: false
+                list_size: 0
+                client_state: 0
+                cnt_dispatch: 152
+                cnt_failed: 1
+                cnt_sended: 151
+                cnt_pending: 0
+                cnt_fail_dispatch: 0
+                cnt_load_req: 0
+                cnt_load_rep: 0
+                socket_uptime: 86012
+                socket_fd: 27
+                socket_state: 5
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,260 @@
+post:
+  tags:
+    - Mensageria - Conversas
+  operationId: msgCtlMessengerContactList
+  summary: Listar contatos da mensageria
+  description: |
+    Lista as pessoas com quem o provedor conversa pelos canais de mensagens, como o WhatsApp e o chat do site, uma linha por contato.
+    O mesmo número em dois canais é tratado como dois contatos.
+    Cada contato vem com o canal, o cliente identificado, quem está atendendo, a posição no atendimento automático, as variáveis guardadas e contagens de tickets e mensagens.
+    Filtre com [where](#where) e pagine com `start` e `limit`; para um contato só, filtre `messenger_contact.contact_pk`.
+    `api_pk` e `client_pk` precisam do prefixo `messenger_contact.` no filtro e na ordenação, senão a consulta falha.
+    Os campos calculados (`contact_state`, `contact_window_*`, `ticket_count`, `ticket_open`, `last_ticket_pk`, `msg_count`) podem ser usados em `sort`, mas não em `where`.
+    Sem `sort`, a ordem não é garantida.
+    Um filtro inválido responde 400.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_contact/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"messenger_contact.contact_pk","oper":5,"value":41}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: contact_date_last
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de contatos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contact_pk:
+                      type: number
+                      description: Identificador do contato.
+                    contact_date_add:
+                      type: string
+                      description: Primeiro contato, `AAAA-MM-DD HH:MM:SS`.
+                    contact_date_last:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última mensagem em qualquer sentido, `AAAA-MM-DD HH:MM:SS`.
+                    contact_date_spoken:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última mensagem enviada pelo próprio contato, `AAAA-MM-DD HH:MM:SS`.
+                    api_pk:
+                      type: number
+                      description: Canal de mensagens do contato.
+                    contact_key:
+                      type: string
+                      description: Endereço normalizado, usado para reconhecer o contato nas mensagens recebidas.
+                    contact_ref:
+                      type:
+                        - string
+                        - 'null'
+                      description: Endereço como o canal o informa, como o número do WhatsApp; é para onde as respostas vão.
+                    contact_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome exibido pelo contato, sem os caracteres que o banco não guarda, como emojis.
+                    contact_alias:
+                      type:
+                        - string
+                        - 'null'
+                      description: O nome exibido original, codificado para URL (percent-encoding).
+                    contact_user_id:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificador do contato no WhatsApp, que se mantém quando ele troca de número.
+                    contact_vars:
+                      type:
+                        - string
+                        - 'null'
+                      description: Variáveis permanentes do contato, guardadas pelo atendimento automático ou por um operador, como um objeto JSON em texto.
+                    contact_flow_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fluxo do atendimento automático em que o contato está.
+                    contact_flow_node:
+                      type:
+                        - string
+                        - 'null'
+                      description: Etapa do fluxo em que o atendimento automático parou; nulo quando não há atendimento automático em curso.
+                    contact_flow_status:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: |
+                        Situação do atendimento automático.
+                        `0` - nunca iniciado.
+                        `1` - pausado numa etapa.
+                        `2` - concluído.
+                    contact_user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que está atendendo o contato; nulo quando ninguém assumiu.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Cliente identificado pelo número; nulo quando não foi possível identificar um único cliente.
+                    contact_verified:
+                      type: boolean
+                      description: Se a identificação do cliente foi confirmada, por documento no atendimento automático ou por um operador com `/msg_ctl/messenger_contact/verify`.
+                    contact_tags:
+                      type:
+                        - string
+                        - 'null'
+                      description: Marcadores aplicados pelo atendimento automático, no formato `{marcador1,marcador2}`.
+                    api_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do canal.
+                    api_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tipo do canal; `12` é o WhatsApp e `13` o chat do site.
+                    contact_window_until:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só no WhatsApp. Até quando o operador pode responder livremente, 24 horas depois da última mensagem do contato, `AAAA-MM-DD HH:MM:SS`.
+                    contact_window_open:
+                      type:
+                        - boolean
+                        - 'null'
+                      description: Só no WhatsApp. Se a janela de 24 horas para responder está aberta agora; nulo nos outros canais.
+                    flow_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do fluxo em `contact_flow_pk`.
+                    client_complete_name:
+                      type:
+                        - string
+                        - 'null'
+                    client_doc1:
+                      type:
+                        - string
+                        - 'null'
+                      description: CPF ou CNPJ do cliente.
+                    ticket_count:
+                      type: number
+                      description: Quantidade de tickets do contato, sem os excluídos.
+                    ticket_open:
+                      type: number
+                      description: Quantidade de tickets do contato, sem os excluídos, fora da situação Com o cliente; os tickets fechados entram na conta.
+                    last_ticket_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: O ticket mais recente do contato.
+                    contact_state:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: |
+                        Quem cuida da conversa agora.
+                        `0` - aguardando: nem operador nem atendimento automático.
+                        `1` - atendimento automático.
+                        `2` - um operador.
+                    user_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do operador em `contact_user_pk`.
+                    msg_count:
+                      type: number
+                      description: Quantidade de mensagens trocadas com o contato, campanhas incluídas.
+          example:
+            success: true
+            total: 1
+            results:
+              - contact_pk: 41
+                contact_date_add: '2026-02-03 10:15:02'
+                contact_date_last: '2026-05-12 14:22:31'
+                contact_date_spoken: '2026-05-12 14:20:05'
+                api_pk: 2
+                contact_key: '5511900000000'
+                contact_ref: '5511900000000'
+                contact_name: Cliente Exemplo
+                contact_alias: Cliente%20Exemplo
+                contact_user_id: null
+                contact_vars: '{"doc": "00000000000"}'
+                contact_flow_pk: null
+                contact_flow_node: null
+                contact_flow_status: 2
+                contact_user_pk: 2
+                client_pk: 5
+                contact_verified: true
+                contact_tags: null
+                api_name: WhatsApp Atendimento
+                api_type: 12
+                contact_window_until: '2026-05-13 14:20:05'
+                contact_window_open: true
+                flow_name: null
+                client_complete_name: Cliente Exemplo
+                client_doc1: '00000000000'
+                ticket_count: 3
+                ticket_open: 1
+                last_ticket_pk: 107
+                contact_state: 2
+                user_name: Operador
+                msg_count: 58
+    '400':
+      description: Filtro inválido
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: where
+                msg: Malformed filter
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

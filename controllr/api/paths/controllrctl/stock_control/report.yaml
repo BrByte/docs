@@ -1,0 +1,130 @@
+post:
+  tags:
+    - Controle de Estoque
+  operationId: controllrctlStockControlReport
+  summary: Gerar o relatório de saldo do estoque
+  description: |
+    Soma as movimentações de estoque não excluídas e devolve as entradas, retiradas, vendas e o saldo, agrupados conforme `list_type`.
+    Filtre as movimentações somadas com [where](#where), por exemplo por período em `control_date`, e pagine com `start` e `limit`.
+    `report_withdrawl` soma as retiradas que não são vendas, `report_sale` as vendas lançadas por operador sem restrição, e `report_total` é a soma das entradas menos todas as retiradas.
+    As vendas lançadas por operador restrito entram em `report_withdrawl`, não em `report_sale`.
+    Os campos de agrupamento que vêm em cada linha dependem de `list_type`; os valores vêm como texto com o valor decimal.
+    Um operador restrito aos seus depósitos soma só as movimentações dos depósitos onde está cadastrado e ativo.
+    `total` é o número de linhas desta página, não o total de grupos.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_control/report`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            list_type:
+              type: number
+              enum: [0, 1, 2, 3, 4, 5]
+              description: |
+                Agrupamento.
+                `0` - por produto (também quando omitido ou inválido).
+                `1` - por depósito.
+                `2` - por depósito e produto.
+                `3` - por depósito e operador.
+                `4` - por depósito, operador e produto.
+                `5` - por operador e produto.
+              example: 2
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"control_date","oper":3,"value":"2026-03-01 00:00:00"},{"field":"AND"},{"field":"control_date","oper":4,"value":"2026-03-31 23:59:59"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: product_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Linhas devolvidas nesta página.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    product_pk:
+                      type: number
+                      description: Nos agrupamentos 0, 2, 4 e 5.
+                    product_name:
+                      type: string
+                      description: Nos agrupamentos 0, 2, 4 e 5.
+                    storage_pk:
+                      type: number
+                      description: Nos agrupamentos 1, 2, 3 e 4.
+                    storage_name:
+                      type: string
+                      description: Nos agrupamentos 1, 2, 3 e 4.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que lançou. Nos agrupamentos 3, 4 e 5.
+                    control_user:
+                      type: string
+                      description: Nome do operador gravado no lançamento. Nos agrupamentos 3, 4 e 5.
+                    product_unit:
+                      type: number
+                      description: Código da unidade de medida do produto.
+                    report_in:
+                      type: string
+                      description: Soma das entradas.
+                    report_withdrawl:
+                      type: string
+                      description: Soma das retiradas que não são vendas.
+                    report_sale:
+                      type: string
+                      description: Soma das vendas lançadas por operador sem restrição.
+                    report_total:
+                      type: string
+                      description: Entradas menos todas as retiradas.
+          example:
+            success: true
+            total: 1
+            results:
+              - storage_pk: 1
+                storage_name: Estoque Geral
+                product_pk: 12
+                product_name: Conector APC
+                product_unit: 52
+                report_in: '300'
+                report_withdrawl: '50'
+                report_sale: '5'
+                report_total: '245'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

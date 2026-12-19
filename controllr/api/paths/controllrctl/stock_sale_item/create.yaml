@@ -1,0 +1,213 @@
+post:
+  tags:
+    - Item da Venda
+  summary: Adicionar item à venda
+  description: |
+    Acrescenta um produto a uma venda, tirando-o do estoque de um almoxarifado.
+    O valor do item é a quantidade vezes o preço unitário; ele é somado ao valor da venda.
+    A saída do produto é lançada no estoque do almoxarifado com a data da venda, e a quantidade total do produto diminui; o saldo pode ficar negativo.
+    A venda não pode ter fatura ativa: com fatura não excluída a chamada responde com a mensagem `Already has an invoice`.
+    Quando a venda foi registrada por um operador que não é administrador, o operador logado precisa estar vinculado e ativo no almoxarifado, com permissão de venda, e o almoxarifado precisa permitir vendas.
+    `sale_item_unit` é gravado como enviado e não é conferido com a unidade do produto.
+    Uma quantidade 0 é recusada; a quantidade não tem limite mínimo, e uma quantidade negativa devolve produto ao estoque e reduz o valor da venda.
+    Devolve o item criado, com todos os campos, em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_sale_item/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            sale_pk:
+              type: number
+              description: Venda que recebe o item.
+              example: 88
+            product_pk:
+              type: number
+              description: Produto vendido.
+              example: 31
+            storage_pk:
+              type: number
+              description: Almoxarifado de onde o produto sai.
+              example: 2
+            sale_item_qnt:
+              type: number
+              description: Quantidade vendida, com até três casas decimais; diferente de 0.
+              example: 30
+            sale_item_unit:
+              type: number
+              minimum: 0
+              maximum: 60
+              description: |
+                Unidade de medida, normalmente a do produto; aparece na descrição do item na fatura.
+                `0` - AMPOLA.
+                `1` - BALDE.
+                `2` - BANDEJ.
+                `3` - BARRA.
+                `4` - BISNAG.
+                `5` - BLOCO.
+                `6` - BOBINA.
+                `7` - BOMB.
+                `8` - CAPS.
+                `9` - CART.
+                `10` - CENTO.
+                `11` - CJ.
+                `12` - CM.
+                `13` - CM2.
+                `14` - CX.
+                `15` - CX2.
+                `16` - CX3.
+                `17` - CX5.
+                `18` - CX10.
+                `19` - CX15.
+                `20` - CX20.
+                `21` - CX25.
+                `22` - CX50.
+                `23` - CX100.
+                `24` - DISP.
+                `25` - DUZIA.
+                `26` - EMBAL.
+                `27` - FARDO.
+                `28` - FOLHA.
+                `29` - FRASCO.
+                `30` - GALAO.
+                `31` - GF.
+                `32` - GRAMAS.
+                `33` - JOGO.
+                `34` - KG.
+                `35` - KIT.
+                `36` - LATA.
+                `37` - LITRO.
+                `38` - M.
+                `39` - M2.
+                `40` - M3.
+                `41` - MILHEI.
+                `42` - ML.
+                `43` - MWH.
+                `44` - PACOTE.
+                `45` - PALETE.
+                `46` - PARES.
+                `47` - PC.
+                `48` - POTE.
+                `49` - K.
+                `50` - RESMA.
+                `51` - ROLO.
+                `52` - SACO.
+                `53` - SACOLA.
+                `54` - TAMBOR.
+                `55` - TANQUE.
+                `56` - TON.
+                `57` - TUBO.
+                `58` - UNID.
+                `59` - VASIL.
+                `60` - VIDRO.
+              example: 58
+            sale_item_amount_unit:
+              type: number
+              description: Preço unitário, em reais, com duas casas decimais.
+              example: 1.50
+          required:
+            - sale_pk
+            - product_pk
+            - storage_pk
+            - sale_item_qnt
+            - sale_item_unit
+            - sale_item_amount_unit
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    sale_item_pk:
+                      type: number
+                      description: Identificador do item.
+                    sale_pk:
+                      type: number
+                      description: Venda do item.
+                    product_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Produto vendido; nulo quando o produto foi excluído.
+                    storage_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Almoxarifado de onde o produto saiu.
+                    sale_item_qnt:
+                      type: string
+                      description: Quantidade, número decimal em texto.
+                    sale_item_unit:
+                      type: number
+                      description: Unidade de medida, de 0 a 60; veja `sale_item_unit` em Adicionar item à venda.
+                    sale_item_amount_unit:
+                      type: string
+                      description: Preço unitário, número decimal em texto.
+                    sale_item_amount_total:
+                      type: string
+                      description: Valor do item, quantidade vezes preço unitário, calculado ao adicionar o item; número decimal em texto.
+                    sale_item_canceled:
+                      type: boolean
+                      description: Se o item foi cancelado; um item cancelado não entra no valor da venda nem na fatura.
+                    sale_item_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    sale_item_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que adicionou ou alterou o item por último.
+          example:
+            success: true
+            total: 1
+            results:
+              - sale_item_pk: 140
+                sale_pk: 88
+                product_pk: 31
+                storage_pk: 2
+                sale_item_qnt: '30.000'
+                sale_item_unit: 58
+                sale_item_amount_unit: '1.50'
+                sale_item_amount_total: '45.00000'
+                sale_item_canceled: false
+                sale_item_date_cad: '2026-06-02 10:01:00'
+                sale_item_date_edt: '2026-06-02 10:01:00'
+                user_pk: 2
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: sale_item_qnt
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Permission Denied|Sale
+            info: Internal Failure

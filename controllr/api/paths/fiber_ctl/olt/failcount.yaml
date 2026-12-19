@@ -1,0 +1,35 @@
+post:
+  tags:
+    - OLT
+  operationId: fiberCtlOltFailcount
+  summary: Contar OLTs fora do ar
+  description: |
+    Devolve em `total` quantas OLTs habilitadas estão sem o login concluído, o número do alerta de OLTs com falha no painel.
+    OLTs desabilitadas não entram na conta.
+    Não recebe parâmetros e não devolve `results`.
+    Quando existe alguma OLT trazida de um gerenciador de fibra, como o SmartOLT, a chamada interrompe o serviço de fibra e responde `{"success": false, "code": 1, "message": "Detected Packet Loss"}`.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/olt/failcount`.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: OLTs habilitadas sem o login concluído.
+          example:
+            success: true
+            total: 1
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

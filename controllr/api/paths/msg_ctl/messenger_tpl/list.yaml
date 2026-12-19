@@ -1,0 +1,111 @@
+post:
+  tags:
+    - Mensageria - Modelos
+  operationId: msgCtlMessengerTplList
+  summary: Listar modelos de mensagem
+  description: |
+    Lista os modelos de mensagem (SMS e WhatsApp), ativos e inativos, com o texto completo.
+    Um modelo é um texto pronto que o painel copia para o corpo de uma campanha de mensagens; as variáveis entre chaves, como `{CLI_NAME}`, são substituídas no envio de cada mensagem.
+    Filtre com [where](#where) sobre qualquer campo da resposta e pagine com `start` e `limit`.
+    Um filtro inválido responde 400.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_tpl/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"tpl_name","oper":10,"value":"%cobran%"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: tpl_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de modelos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tpl_pk:
+                      type: number
+                      description: Identificador do modelo.
+                    tpl_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    tpl_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`; nula se nunca foi alterado.
+                    tpl_status:
+                      type: number
+                      enum: [0, 1]
+                      description: '`1` ativo, `0` inativo.'
+                    tpl_type:
+                      type: number
+                      description: Sempre `0`; não é usado nos modelos de mensagem.
+                    tpl_name:
+                      type: string
+                    tpl_body:
+                      type: string
+                      description: Texto do modelo, com as variáveis entre chaves.
+          example:
+            success: true
+            total: 1
+            results:
+              - tpl_pk: 2
+                tpl_date_add: '2026-02-11 09:14:02'
+                tpl_date_edt: null
+                tpl_status: 1
+                tpl_type: 0
+                tpl_name: Cobrança no dia do vencimento
+                tpl_body: '{ISP_NAME} informa: Sua cobrança {COB_CODE}, no valor de {COB_VAL_DOC}, vence hoje.'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: where
+                msg: Invalid filter
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

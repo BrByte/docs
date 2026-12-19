@@ -1,0 +1,114 @@
+post:
+  tags:
+    - Mensageria - Telefones de contato
+  operationId: msgCtlContactPhoneUpdate
+  summary: Alterar telefone de contato
+  description: |
+    Altera um telefone de contato.
+    Não é uma alteração parcial: envie sempre todos os campos, mesmo os que não mudam.
+    A data da última alteração é atualizada.
+    O mesmo número não pode ficar duplicado para o mesmo operador.
+    Devolve o telefone alterado em `results[0]`; quando `phone_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            phone_pk:
+              type: number
+              minimum: 1
+              description: Telefone a alterar.
+              example: 3
+            phone_desc:
+              type: string
+              minLength: 1
+              maxLength: 256
+              description: Descrição do telefone.
+              example: Celular de plantão
+            phone_number:
+              type: string
+              minLength: 4
+              maxLength: 32
+              description: Número do telefone; é gravado como enviado, sem normalização.
+              example: '5511900000000'
+            phone_type:
+              type: number
+              minimum: 1
+              description: Tipo do telefone, um número livre definido pelo provedor, a partir de 1.
+              example: 1
+            user_pk:
+              type: number
+              minimum: 1
+              description: Operador dono do telefone.
+              example: 2
+          required:
+            - phone_pk
+            - phone_desc
+            - phone_number
+            - phone_type
+            - user_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    phone_pk:
+                      type: number
+                    phone_date_cad:
+                      type: string
+                      description: '`AAAA-MM-DD HH:MM:SS`.'
+                    phone_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    phone_desc:
+                      type: string
+                    phone_number:
+                      type: string
+                    phone_type:
+                      type: number
+                    user_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - phone_pk: 3
+                phone_date_cad: '2026-03-10 09:12:44'
+                phone_date_edt: '2026-04-02 15:40:10'
+                phone_desc: Celular de plantão
+                phone_number: '5511900000001'
+                phone_type: 1
+                user_pk: 2
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: phone_desc
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

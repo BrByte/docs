@@ -1,0 +1,38 @@
+post:
+  tags:
+    - Configuração de Cobranças
+  operationId: invoiceCtlConfigList
+  summary: Consultar o tempo de atividade do serviço de cobrança
+  description: |
+    Devolve há quantos segundos o serviço de cobrança está em execução desde o último início.
+    Não recebe parâmetros.
+    Para os endereços de notificação use `/invoice_ctl/config/list_url`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/config/list`.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              data:
+                type: object
+                properties:
+                  core_uptime:
+                    type: number
+                    description: Segundos desde que o serviço de cobrança foi iniciado.
+          example:
+            success: true
+            data:
+              core_uptime: 345600
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

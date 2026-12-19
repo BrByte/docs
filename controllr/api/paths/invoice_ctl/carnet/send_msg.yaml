@@ -1,0 +1,76 @@
+post:
+  tags:
+    - Carnês
+  operationId: invoiceCtlCarnetSendMsg
+  summary: Enviar carnês por mensagem
+  description: |
+    Coloca na fila de envio uma mensagem de uma campanha de mensagens, como WhatsApp ou SMS, para cada carnê informado.
+    A mensagem vai para os telefones ativos do cliente do contrato do carnê marcados como SMS - Fatura; um cliente sem telefone assim não recebe nada.
+    O texto vem do modelo da campanha, preenchido com os dados do cliente, do contrato, do carnê (valor da parcela, primeiro vencimento e parcelas) e do escritório.
+    Carnês cancelados também são enviados; identificadores inexistentes são ignorados.
+    Devolve em `results[0].return_value` quantas mensagens foram criadas.
+    `return_value` vem -1 quando a campanha não existe e -2 quando o canal da campanha não existe, com `success` verdadeiro.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/carnet/send_msg`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bulk_pk:
+              type: number
+              description: Campanha de mensagens a enviar.
+              example: 21
+            carnet_pk:
+              type: string
+              minLength: 1
+              description: Carnês, identificadores separados por vírgula.
+              example: 305,306,307
+          required:
+            - bulk_pk
+            - carnet_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    return_value:
+                      type: number
+                      description: Quantidade de mensagens colocadas na fila; -1 campanha inexistente, -2 canal inexistente.
+          example:
+            success: true
+            total: 1
+            results:
+              - return_value: 3
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: carnet_pk
+                msg: Invalid ID [abc]
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

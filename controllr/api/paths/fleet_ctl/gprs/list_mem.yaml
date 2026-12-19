@@ -1,0 +1,193 @@
+post:
+  tags:
+    - Conexão GPRS
+  operationId: fleetCtlGprsListMem
+  summary: Listar conexões GPRS dos rastreadores
+  description: |
+    Lista as conexões abertas agora pelos rastreadores GPRS com o servidor de frota, com o estado ao vivo de cada uma.
+    Cada item traz o IMEI que o aparelho anunciou, a última posição e os sensores que ele enviou, há quantos segundos chegou a última mensagem e o último sinal de vida, e o tráfego da conexão.
+    Uma conexão que ainda não se identificou vem com `gprs_imei` vazio.
+    Os campos `conn_*` só vêm enquanto a conexão está ativa.
+
+    Para filtrar pelo IMEI envie `search_term=gprs_imei` e o trecho procurado em `search_value`, sem diferenciar maiúsculas.
+    Qualquer outro `search_term` que não comece com `gprs_` devolve a lista vazia.
+    A lista vem na ordem em que as conexões foram abertas; `sort` e `dir` não têm efeito.
+    Pagine com `start` e `limit`; `total` é o número de conexões que atendem ao filtro, sem a paginação.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/gprs/list_mem`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            search_term:
+              type: string
+              enum:
+                - gprs_imei
+              description: Campo do filtro; só `gprs_imei` é reconhecido.
+              example: gprs_imei
+            search_value:
+              type: string
+              description: Trecho do IMEI procurado, sem diferenciar maiúsculas. Só tem efeito junto com `search_term`.
+              example: '8683240'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Conexões que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    gprs_imei:
+                      type: string
+                      description: IMEI anunciado pelo aparelho; vazio antes da identificação.
+                    gprs_lat:
+                      type: number
+                      description: Latitude da última mensagem, com 6 casas.
+                    gprs_lng:
+                      type: number
+                      description: Longitude da última mensagem, com 6 casas.
+                    gprs_alt:
+                      type: number
+                      description: Altitude, em metros.
+                    gprs_speed:
+                      type: number
+                      description: Velocidade, em km/h.
+                    gprs_direction:
+                      type: number
+                      description: Direção, em graus de 0 a 360.
+                    gprs_oil_1:
+                      type: number
+                      description: Leitura do sensor de combustível 1.
+                    gprs_oil_2:
+                      type: number
+                      description: Leitura do sensor de combustível 2.
+                    gprs_temp:
+                      type: number
+                      description: Temperatura informada pelo aparelho.
+                    gprs_acc_on:
+                      type: boolean
+                      description: Ignição ligada.
+                    gprs_door_open:
+                      type: boolean
+                      description: Porta aberta.
+                    gprs_sec_uptime:
+                      type: number
+                      description: Segundos desde a abertura da conexão; -1 enquanto nenhuma mensagem chegou.
+                    gprs_sec_msg:
+                      type: number
+                      description: Segundos desde a última mensagem; -1 enquanto nenhuma chegou.
+                    gprs_sec_ping:
+                      type: number
+                      description: Segundos desde o último sinal de vida; -1 enquanto nenhum chegou.
+                    gprs_ts_handshake:
+                      type: number
+                      description: Momento da identificação do aparelho, em segundos desde 1970 (Unix); 0 se ainda não houve.
+                    gprs_ts_msg:
+                      type: number
+                      description: Momento da última mensagem, em segundos Unix.
+                    gprs_ts_ping:
+                      type: number
+                      description: Momento do último sinal de vida, em segundos Unix.
+                    conn_fd:
+                      type: number
+                      description: Número interno da conexão.
+                    conn_ip:
+                      type: string
+                      description: Endereço IP de origem do aparelho.
+                    conn_total:
+                      type: object
+                      description: Totais da conexão desde a abertura.
+                      properties:
+                        byte_rx:
+                          type: number
+                        byte_tx:
+                          type: number
+                        ssl_byte_rx:
+                          type: number
+                        ssl_byte_tx:
+                          type: number
+                        packet_rx:
+                          type: number
+                        packet_tx:
+                          type: number
+                    conn_rate:
+                      type: object
+                      description: Taxas atuais da conexão, por segundo.
+                      properties:
+                        byte_rx:
+                          type: number
+                        byte_tx:
+                          type: number
+                        ssl_byte_rx:
+                          type: number
+                        ssl_byte_tx:
+                          type: number
+                        packet_rx:
+                          type: number
+                        packet_tx:
+                          type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - gprs_imei: '868324028510328'
+                gprs_lat: -23.550520
+                gprs_lng: -46.633308
+                gprs_alt: 760.5
+                gprs_speed: 42.7
+                gprs_direction: 187.4
+                gprs_oil_1: 68
+                gprs_oil_2: 0
+                gprs_temp: 0
+                gprs_acc_on: true
+                gprs_door_open: false
+                gprs_sec_uptime: 3821
+                gprs_sec_msg: 12
+                gprs_sec_ping: 45
+                gprs_ts_handshake: 1779440644
+                gprs_ts_msg: 1779444453
+                gprs_ts_ping: 1779444420
+                conn_fd: 34
+                conn_ip: 203.0.113.44
+                conn_total:
+                  byte_rx: 184320
+                  byte_tx: 4096
+                  ssl_byte_rx: 0
+                  ssl_byte_tx: 0
+                  packet_rx: 2410
+                  packet_tx: 96
+                conn_rate:
+                  byte_rx: 48.2
+                  byte_tx: 1.1
+                  ssl_byte_rx: 0
+                  ssl_byte_tx: 0
+                  packet_rx: 0.6
+                  packet_tx: 0.02
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

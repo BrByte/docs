@@ -1,0 +1,227 @@
+post:
+  tags:
+    - RPZ Zone
+  summary: Atualizar
+  description: |
+    Altera uma zona RPZ existente, localizada por `zone_name_old` (com ou sem ponto final, sem diferenciar maiúsculas).
+    Todos os demais campos são opcionais: só os campos enviados são alterados.
+    Enviar vazio um campo de texto (exceto `zone_name` e `fetch_time`, que não aceitam vazio) limpa o valor atual.
+
+    `zone_name` renomeia a zona; o novo nome segue as mesmas regras de `zone_rpz/create` (FQDN terminado em ponto).
+    O daemon não confere se já existe outra zona RPZ com o novo nome.
+
+    A zona não pode ser alterada enquanto seu conteúdo estiver sendo processado (download ou importação em andamento): nesse caso a resposta é o erro `zone_thrd_id`.
+
+    O significado dos campos, as tabelas de `fetch_wday` e `zone_action_override` e as regras de download estão descritos em `zone_rpz/create`.
+    Depois de salvar, o download (se configurado) é reagendado e disparado novamente em cerca de 5 segundos.
+    Responde com a zona alterada, salva a configuração e recarrega o Unbound.
+
+    Diferente de `zone_rpz/create`, esta ação não lê `zone_fallback`, `zone_for_downstream` nem `zone_for_upstream`.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_rpz/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name_old
+          properties:
+            zone_name_old:
+              type: string
+              maxLength: 511
+              description: Nome atual da zona.
+              example: rpz.example.
+            zone_name:
+              type: string
+              maxLength: 511
+              description: Novo nome da zona (FQDN terminado em ponto). Omita para manter o nome atual.
+              example: rpz.example.
+            zone_ttl:
+              type: integer
+              minimum: 0
+              maximum: 604800
+              description: TTL padrão da zona (`$TTL`). `0` não grava `$TTL`.
+              example: 3600
+            zone_tags:
+              type: string
+              maxLength: 511
+              description: |
+                Até 16 tags separadas por espaço, sem repetição.
+                Cada tag aceita apenas `a-z`, `0-9`, `-` e `_`.
+                Quando omitido, as tags atuais são mantidas.
+              example: malware
+            zone_primary:
+              type: string
+              maxLength: 256
+              description: Servidores primários. Aceita `0-9`, `a-z`, `A-Z`, `-`, `.`, `_`, `:`, `/`, `,` e espaço. Sem efeito no Unbound.
+              example: ""
+            zone_allow_notify:
+              type: string
+              maxLength: 256
+              description: Servidores autorizados a enviar NOTIFY. Mesmos caracteres de `zone_primary`. Sem efeito no Unbound.
+              example: ""
+            zone_action_override:
+              type: string
+              maxLength: 64
+              description: Ação que substitui a ação dos registros. Aceita apenas `a-z`. Envie vazio para remover.
+              example: cname
+            zone_cname_override:
+              type: string
+              maxLength: 64
+              description: |
+                Destino do CNAME.
+                Obrigatório (mínimo 1 caractere) quando `zone_action_override` é enviado como `cname`.
+                Aceita apenas `0-9`, `a-z`, `A-Z`, `-`, `.`, `_`, `:` e `/`.
+              example: bloqueio.example.com.
+            zone_signal_nxdomain:
+              type: boolean
+              description: Guardado e devolvido, sem efeito no Unbound.
+              example: false
+            fetch_url:
+              type: string
+              maxLength: 1024
+              description: URL da lista a baixar. Envie vazio para desligar o download.
+              example: https://domain.tld/list.txt
+            fetch_wday:
+              type: integer
+              minimum: 0
+              maximum: 8
+              description: Dia(s) da semana do download agendado.
+              example: 1
+            fetch_time:
+              type: string
+              minLength: 8
+              maxLength: 8
+              description: Horário do download agendado, exatamente 8 caracteres no formato `HH:MM:SS`.
+              example: "04:30:00"
+            fetch_value:
+              type: string
+              maxLength: 4096
+              description: Valor padrão dos registros gerados pelo download.
+              example: .
+            fetch_type:
+              type: integer
+              minimum: 1
+              description: Tipo de registro padrão (código IANA) dos registros gerados pelo download.
+              example: 5
+            fetch_override:
+              type: boolean
+              description: Se `fetch_type` e `fetch_value` substituem o tipo e o valor das linhas baixadas.
+              example: true
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                description: Um item com a zona alterada, nos mesmos campos de `zone_rpz/list`.
+                items:
+                  type: object
+                  properties:
+                    zone_name:
+                      type: string
+                    zone_thrd_id:
+                      type: integer
+                    zone_recs:
+                      type: integer
+                    counter_invalid:
+                      type: integer
+                    counter_dup:
+                      type: integer
+                    zone_primary:
+                      type: string
+                    zone_allow_notify:
+                      type: string
+                    zone_action_override:
+                      type: string
+                    zone_cname_override:
+                      type: string
+                    zone_signal_nxdomain:
+                      type: boolean
+                    zone_tags:
+                      type: string
+                    zone_ttl:
+                      type: integer
+                    parse_sec:
+                      type: integer
+                    fetch_url:
+                      type: string
+                    fetch_time:
+                      type: string
+                    fetch_wday:
+                      type: integer
+                    fetch_code:
+                      type: integer
+                    fetch_type:
+                      type: integer
+                    fetch_value:
+                      type: string
+                    fetch_override:
+                      type: boolean
+                    fetch_sec:
+                      type: integer
+          example:
+            success: true
+            total: 1
+            results:
+              - zone_name: rpz.example.
+                zone_thrd_id: -1
+                zone_recs: 1520
+                counter_invalid: 3
+                counter_dup: 0
+                zone_primary: ""
+                zone_allow_notify: ""
+                zone_action_override: cname
+                zone_cname_override: bloqueio.example.com.
+                zone_signal_nxdomain: false
+                zone_tags: malware
+                zone_ttl: 3600
+                parse_sec: 40
+                fetch_url: https://domain.tld/list.txt
+                fetch_time: "04:30:00"
+                fetch_wday: 1
+                fetch_code: 200
+                fetch_type: 5
+                fetch_value: .
+                fetch_override: true
+                fetch_sec: 45
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            nao_encontrada:
+              summary: Zona não encontrada
+              value:
+                success: false
+                errors:
+                  - id: zone_name_old
+                    msg: Zone rpz.example. not found
+                code: 3
+            em_processamento:
+              summary: Conteúdo da zona em processamento
+              value:
+                success: false
+                errors:
+                  - id: zone_thrd_id
+                    msg: "Thread|2"
+                code: 3
+            cname:
+              summary: Ação cname sem destino
+              value:
+                success: false
+                errors:
+                  - id: zone_cname_override
+                    msg: Required Field
+                code: 3

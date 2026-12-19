@@ -1,0 +1,82 @@
+post:
+  tags:
+    - Site do Provedor
+  operationId: siteCtlConfigSetsocialmedia
+  summary: Configurar as redes sociais do site
+  description: |
+    Grava os endereços do Twitter, do Instagram e do LinkedIn exibidos no site.
+    Os três campos são gravados juntos: um campo ausente é gravado vazio e apaga o endereço que existia.
+    Envie sempre os três, inclusive os que não mudaram.
+    Devolve em `results[0]` o identificador e a chave da configuração gravada.
+    Quando a instalação não tem essa configuração, nada é gravado e `results` vem vazio, com `total` 0.
+    A alteração vale para o site logo após a resposta.
+    Aspas duplas, barra invertida ou quebra de linha num valor quebram a resposta de `/site_ctl/config/info`; uma quebra de linha também desloca os campos seguintes.
+
+    **Acesso:** área administrativa; permissão `site_ctl/config/setsocialmedia`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            twitter_url:
+              type: string
+              maxLength: 256
+              description: Endereço do perfil no Twitter; ausente ou vazio deixa sem.
+              example: ''
+            instagram_url:
+              type: string
+              maxLength: 256
+              description: Endereço do perfil no Instagram; ausente ou vazio deixa sem.
+              example: https://www.instagram.com/provedorexemplo
+            linkedin_url:
+              type: string
+              maxLength: 256
+              description: Endereço da página no LinkedIn; ausente ou vazio deixa sem.
+              example: ''
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    config_pk:
+                      type: number
+                    config_key:
+                      type: string
+                      description: Sempre `social_media`.
+          example:
+            success: true
+            total: 1
+            results:
+              - config_pk: 414
+                config_key: social_media
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: instagram_url
+                msg: Invalid Value Size|300|Max:256
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,176 @@
+post:
+  tags:
+    - Consumo
+  operationId: aaaCtlUsageList
+  summary: Listar conexões do cliente com consumo
+  description: |
+    Lista as conexões do cliente autenticado cujo consumo ele pode ver, com o plano e o contrato de cada uma.
+    Valem só as conexões não excluídas e liberadas para o cliente ver, inclusive o consumo; conexões sem plano ou sem contrato não aparecem.
+    Use os identificadores devolvidos para consultar `/aaa_ctl/usage/list_day` e `/aaa_ctl/usage/list_month`.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+
+    **Acesso:** área do cliente; permissão `aaa_ctl/usage/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"cpe_pk","oper":5,"value":"57"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: cpe_username
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de conexões que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    cpe_pk:
+                      type: number
+                      description: Conexão.
+                    cpe_username:
+                      type: string
+                      description: Usuário da conexão.
+                    cpe_v4_ip:
+                      type:
+                        - string
+                        - 'null'
+                      description: IPv4 fixo da conexão.
+                    cpe_v4_ip_last:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último IPv4 usado.
+                    cpe_v6_px:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_v6_px_last:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_v6_pd:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_v6_pd_last:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_mac:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_mac_last:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_client_show_usage:
+                      type: boolean
+                    cpe_date_start:
+                      type:
+                        - string
+                        - 'null'
+                      description: Início da conexão, `AAAA-MM-DD HH:MM:SS`.
+                    plan_pk:
+                      type: number
+                    plan_rx_nominal:
+                      type: number
+                      description: Velocidade nominal de upload, em kbps.
+                    plan_tx_nominal:
+                      type: number
+                      description: Velocidade nominal de download, em kbps.
+                    plan_hs_show_speed:
+                      type: boolean
+                    plan_hs_show_turbo_time:
+                      type: boolean
+                    plan_turbo_active:
+                      type: boolean
+                    plan_turbo_ontimes:
+                      type:
+                        - string
+                        - 'null'
+                      description: Horários do turbo, como em `/aaa_ctl/plan/create`.
+                    plan_hs_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do plano para o cliente.
+                    plan_hs_description:
+                      type:
+                        - string
+                        - 'null'
+                    plan_hs_active:
+                      type: boolean
+                    contract_number:
+                      type: number
+                    contract_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - cpe_pk: 57
+                cpe_username: cliente.fibra
+                cpe_v4_ip: null
+                cpe_v4_ip_last: 100.64.0.25
+                cpe_v6_px: null
+                cpe_v6_px_last: null
+                cpe_v6_pd: null
+                cpe_v6_pd_last: null
+                cpe_mac: 00:00:5E:00:53:01
+                cpe_mac_last: 00:00:5E:00:53:01
+                cpe_client_show_usage: true
+                cpe_date_start: '2026-01-15 10:00:00'
+                plan_pk: 8
+                plan_rx_nominal: 50000
+                plan_tx_nominal: 100000
+                plan_hs_show_speed: true
+                plan_hs_show_turbo_time: false
+                plan_turbo_active: false
+                plan_turbo_ontimes: ''
+                plan_hs_name: 100MB Fibra
+                plan_hs_description: Fibra óptica
+                plan_hs_active: true
+                contract_number: 310
+                contract_pk: 310
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

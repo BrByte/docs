@@ -1,0 +1,90 @@
+post:
+  tags:
+    - Categoria de Manutenção de Frota
+  operationId: fleetCtlMaintenanceCategoryUpdate
+  summary: Alterar categoria de manutenção
+  description: |
+    Altera uma categoria de manutenção de veículos.
+    `category_pk` e `category_active` são obrigatórios em toda chamada, mesmo quando só o nome muda.
+    Os outros campos só mudam quando enviados; a data da última alteração é sempre atualizada.
+    Devolve o identificador e o nome da categoria em `results[0]`; quando `category_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/maintenance_category/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            category_pk:
+              type: number
+              description: Categoria a alterar.
+              example: 4
+            category_active:
+              type: boolean
+              description: Se a categoria aparece para novas manutenções. Obrigatório em toda alteração.
+              example: true
+            category_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome da categoria.
+              example: Água e óleo
+            category_desc:
+              type: string
+              maxLength: 256
+              description: Descrição da categoria.
+              example: Troca de óleo e revisão do nível de água
+            category_color:
+              type: string
+              maxLength: 16
+              description: Cor de destaque no painel, como `#006AA3`.
+              example: '#006AA3'
+          required:
+            - category_pk
+            - category_active
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    category_pk:
+                      type: number
+                    category_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - category_pk: 4
+                category_name: Água e óleo
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: category_active
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,136 @@
+post:
+  tags:
+    - Auth Zone - Registros
+  summary: Listar
+  description: |
+    Obtem uma lista com os registros de uma zona autoritativa.
+    Cada item traz o `rec_signature`, que identifica o registro em `update` e `delete` (ver `zone_auth_rec/create`).
+
+    Informe `zone_name` com o nome exato da zona, sem diferenciar maiúsculas.
+    Atenção: nesta busca o nome não é normalizado, então ele precisa terminar em ponto (`example.com.`), como é guardado; sem o ponto a lista volta vazia.
+    Sem `zone_name`, a resposta traz os registros da primeira zona autoritativa cadastrada.
+
+    Filtros opcionais, combináveis entre si:
+
+    - `rec_signature`: parte da assinatura (sem diferenciar maiúsculas).
+    - `rec_class`: classe exata.
+    - `rec_type`: tipo exato, conforme a tabela de `zone_auth_rec/create`.
+    - `rec_ttl_min` / `rec_ttl_max`: faixa de TTL, inclusiva.
+
+    Campos aceitos em `sort`: `rec_fqdn`, `rec_ttl`, `rec_type`, `rec_value`.
+    Campos aceitos em `search_term`: `rec_fqdn`, `rec_value` e `rec_signature`, todos por parte do valor (sem diferenciar maiúsculas).
+    Qualquer outro `search_term` resulta em lista vazia.
+
+    Esta ação não retorna erros de validação: parâmetros inválidos são ignorados.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_auth_rec/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            zone_name:
+              type: string
+              maxLength: 511
+              description: Nome exato da zona, terminado em ponto.
+              example: example.com.
+            rec_signature:
+              type: string
+              maxLength: 63
+              description: Parte da assinatura do registro.
+              example: 5d41402a
+            rec_class:
+              type: integer
+              description: Classe exata do registro (`1` = IN).
+              example: 1
+            rec_type:
+              type: integer
+              description: Tipo exato do registro.
+              example: 1
+            rec_ttl_min:
+              type: integer
+              description: TTL mínimo.
+              example: 60
+            rec_ttl_max:
+              type: integer
+              description: TTL máximo.
+              example: 86400
+            search_term:
+              type: string
+              enum: [rec_fqdn, rec_value, rec_signature]
+              description: Campo para busca.
+              example: rec_fqdn
+            search_value:
+              type: string
+              description: Valor de busca (parte do valor).
+              example: www
+            start:
+              type: number
+              example: 0
+            limit:
+              type: number
+              example: 15
+            sort:
+              type: string
+              enum: [rec_fqdn, rec_ttl, rec_type, rec_value]
+              example: rec_fqdn
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              example: ASC
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    rec_signature:
+                      type: string
+                      description: Identificador do registro (MD5 hexadecimal do conteúdo). Muda quando o registro é alterado.
+                    rec_fqdn:
+                      type: string
+                      description: Nome do registro, relativo à zona ou absoluto.
+                    rec_ttl:
+                      type: integer
+                      description: TTL em segundos. `0` usa o `$TTL` da zona.
+                    rec_type:
+                      type: integer
+                      description: Código do tipo do registro.
+                    rec_class:
+                      type: integer
+                      description: Classe do registro (`1` = IN).
+                    rec_value:
+                      type: string
+                      description: Valor do registro.
+          example:
+            success: true
+            total: 2
+            results:
+              - rec_signature: 0cc175b9c0f1b6a831c399e269772661
+                rec_fqdn: example.com.
+                rec_ttl: 3600
+                rec_type: 6
+                rec_class: 1
+                rec_value: ns1.example.com. admin.example.com. 2026102501 7200 3600 1209600 3600
+              - rec_signature: 5d41402abc4b2a76b9719d911017c592
+                rec_fqdn: www
+                rec_ttl: 3600
+                rec_type: 1
+                rec_class: 1
+                rec_value: 192.0.2.10

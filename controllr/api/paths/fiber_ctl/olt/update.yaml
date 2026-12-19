@@ -1,0 +1,274 @@
+post:
+  tags:
+    - OLT
+  operationId: fiberCtlOltUpdate
+  summary: Alterar OLT
+  description: |
+    Altera o cadastro de uma OLT; só os campos enviados mudam e a data da última alteração é sempre atualizada.
+    Devolve o cadastro alterado em `results[0]`, inclusive as senhas, em texto claro; quando `olt_pk` não existe, `results` vem vazio e `total` é 0.
+
+    Mudar o usuário, as senhas, o IP, a porta, o fabricante ou a situação (`olt_enabled`) encerra a conexão com a OLT e abre outra com os novos dados; desabilitar só encerra.
+    Mudar o nome ou o registro de comandos aplica a mudança sem reconectar.
+    Alguns campos só mudam com certos valores:
+    `offices_pk`, `olt_vendor` e `olt_port` só mudam com valor maior que zero, por isso não é possível passar uma OLT para o fabricante TL1 (`0`).
+    As senhas só mudam quando enviadas preenchidas; não é possível apagar a senha de enable.
+    Nos templates, `0` remove o template da OLT e um valor maior que zero o troca.
+    `olt_name` e `olt_login` enviados vazios gravam o texto vazio.
+    Um escritório ou template inexistente responde 400 com `message` igual a `23503`.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/olt/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            olt_pk:
+              type: number
+              description: OLT a alterar.
+              example: 7
+            offices_pk:
+              type: number
+              description: Escritório da OLT. Só muda com valor maior que zero.
+              example: 1
+            olt_vendor:
+              type: number
+              minimum: 0
+              maximum: 18
+              description: Fabricante, com os códigos de `/fiber_ctl/olt/create`. Só muda com valor maior que zero.
+              example: 4
+            olt_ip:
+              type: string
+              description: Endereço IP de acesso à OLT.
+              example: 192.168.251.10
+            olt_name:
+              type: string
+              maxLength: 256
+              description: Nome da OLT.
+              example: OLT CENTRO
+            olt_login:
+              type: string
+              maxLength: 128
+              description: Usuário de acesso por telnet.
+              example: operador
+            olt_password:
+              type: string
+              maxLength: 128
+              description: Senha de acesso por telnet. Vazia mantém a atual.
+              example: novasenha
+            olt_password_enable:
+              type: string
+              maxLength: 128
+              description: Senha de enable. Vazia mantém a atual.
+              example: senhaenable
+            olt_port:
+              type: number
+              description: Porta de acesso por telnet. Só muda com valor maior que zero.
+              example: 23
+            olt_enabled:
+              type: boolean
+              description: Se a OLT fica habilitada e é conectada.
+              example: true
+            olt_tpl_wan:
+              type: number
+              description: Template de WAN; `0` remove.
+              example: 11
+            olt_tpl_web:
+              type: number
+              description: Template de acesso web; `0` remove.
+              example: 0
+            olt_tpl_wifi:
+              type: number
+              description: Template de Wi-Fi; `0` remove.
+              example: 0
+            olt_tpl_reboot:
+              type: number
+              description: Template de reinicialização; `0` remove.
+              example: 0
+            olt_tpl_rename:
+              type: number
+              description: Template de troca de nome; `0` remove.
+              example: 0
+            olt_update_register:
+              type: number
+              description: Intervalo, em segundos, entre as leituras das ONUs registradas e não registradas; 0 lê a cada 60 segundos e acima de 3600 vale 3600.
+              example: 60
+            olt_update_info:
+              type: number
+              description: Intervalo, em segundos, entre as leituras das informações das ONUs; 0 lê a cada 300 segundos e acima de 3600 vale 3600.
+              example: 300
+            olt_debug:
+              type: number
+              minimum: 0
+              maximum: 3
+              description: |
+                Registro dos comandos trocados com a OLT.
+                `0` - desligado.
+                `1` - enviados e recebidos.
+                `2` - só recebidos.
+                `3` - só enviados.
+              example: 1
+            olt_debug_log:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Destino do registro de comandos.
+                `0` - a lista de `/fiber_ctl/olt/list_commands`.
+                `1` - só o log do serviço.
+                `2` - os dois.
+              example: 0
+            onu_signal_alert:
+              type: string
+              maxLength: 6
+              description: Limite de Alerta do sinal recebido pela ONU, em dBm, como texto decimal; com mais de 6 caracteres é ignorado.
+              example: '-25.5'
+            onu_signal_warning:
+              type: string
+              maxLength: 6
+              description: Limite de Perigo do sinal recebido pela ONU, em dBm, como texto decimal; com mais de 6 caracteres é ignorado.
+              example: '-28'
+          required:
+            - olt_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    olt_pk:
+                      type: number
+                      description: Identificador da OLT.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório da OLT.
+                    wan_tpl_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Template de WAN (`olt_tpl_wan`); nulo quando não há.
+                    web_tpl_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Template de acesso web (`olt_tpl_web`); nulo quando não há.
+                    wifi_tpl_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Template de Wi-Fi (`olt_tpl_wifi`); nulo quando não há.
+                    reboot_tpl_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Template de reinicialização (`olt_tpl_reboot`); nulo quando não há.
+                    rename_tpl_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Template de troca de nome (`olt_tpl_rename`); nulo quando não há.
+                    olt_name:
+                      type: string
+                    olt_ip:
+                      type: string
+                    olt_port:
+                      type: number
+                    olt_vendor:
+                      type: number
+                      description: Fabricante, com os códigos de `olt_vendor` do envio.
+                    olt_login:
+                      type: string
+                    olt_password:
+                      type: string
+                      description: Senha de acesso, em texto claro.
+                    olt_password_enable:
+                      type: string
+                      description: Senha de enable, em texto claro.
+                    olt_enabled:
+                      type: boolean
+                    olt_debug:
+                      type: number
+                    olt_debug_log:
+                      type: number
+                    onu_signal_alert:
+                      type: string
+                      description: Limite de Alerta, em dBm, como texto decimal.
+                    onu_signal_warning:
+                      type: string
+                      description: Limite de Perigo, em dBm, como texto decimal.
+                    olt_update_register:
+                      type:
+                        - number
+                        - 'null'
+                      description: Intervalo de leitura das ONUs, em segundos.
+                    olt_update_info:
+                      type:
+                        - number
+                        - 'null'
+                      description: Intervalo de leitura das informações das ONUs, em segundos.
+                    olt_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    olt_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - olt_pk: 7
+                offices_pk: 1
+                wan_tpl_pk: 11
+                web_tpl_pk: null
+                wifi_tpl_pk: null
+                reboot_tpl_pk: null
+                rename_tpl_pk: null
+                olt_name: OLT CENTRO
+                olt_ip: 192.168.251.10
+                olt_port: 23
+                olt_vendor: 4
+                olt_login: operador
+                olt_password: novasenha
+                olt_password_enable: senhaenable
+                olt_enabled: true
+                olt_debug: 1
+                olt_debug_log: 0
+                onu_signal_alert: '-25.500000'
+                onu_signal_warning: '-28.000000'
+                olt_update_register: 60
+                olt_update_info: 300
+                olt_date_add: '2026-03-10 14:22:05'
+                olt_date_edt: '2026-04-02 09:15:40'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: olt_vendor
+                msg: Value must be less than or equal to|18
+            code: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

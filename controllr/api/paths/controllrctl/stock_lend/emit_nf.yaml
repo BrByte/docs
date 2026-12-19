@@ -1,0 +1,208 @@
+post:
+  tags:
+    - Comodato
+  operationId: controllrctlStockLendEmitNf
+  summary: Emitir nota fiscal de remessa ou retorno de comodato
+  description: |
+    Emite uma NF-e (modelo 55) para cada equipamento em comodato informado em `lend_pk`: de remessa, na instalação, ou de retorno, na devolução.
+    O emissor precisa ser de NF-e modelo 55, e `tax_date_ref` não pode ser anterior a um mês atrás nem cair num mês em que a remessa de notas do emissor já foi gerada.
+    Só entram os itens de comodato não excluídos cujo serviço pertence ao mesmo escritório do emissor; os demais são ignorados sem erro, e a resposta pode vir vazia.
+    Cada item precisa ter um equipamento do estoque com modelo e NCM preenchidos.
+    A tributação é `tax_trib_pk`; vazio ou ausente, vale a tributação de remessa ou de retorno cadastrada no modelo do equipamento.
+    Uma remessa é recusada para o item que já tem nota de remessa; um retorno exige a nota de remessa e é recusado se o item já tem nota de retorno.
+    Qualquer recusa cancela a chamada inteira: nenhuma nota é criada.
+    O valor da nota é o valor de compra do equipamento; a observação junta a do emissor, a do contrato e `tax_obs`.
+    Devolve as notas criadas em `results`, uma por item, já numeradas na sequência do emissor e ligadas ao item; `start` e `limit` limitam só a resposta, não a emissão.
+    Duas emissões simultâneas no mesmo emissor não são permitidas: a segunda é recusada até a primeira terminar.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_lend/emit_nf`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tax_issuer_pk:
+              type: number
+              description: Emissor de notas fiscais, que precisa ser de NF-e modelo 55.
+              example: 1
+            tax_type:
+              type: number
+              enum:
+                - 0
+                - 1
+              minimum: 0
+              maximum: 1
+              description: |
+                Tipo de nota.
+                `0` - remessa, na instalação do equipamento.
+                `1` - retorno, na devolução do equipamento.
+              example: 0
+            tax_trib_pk:
+              type: number
+              description: Tributação a aplicar a todos os itens. Vazio ou ausente usa a tributação de remessa ou de retorno do modelo de cada equipamento.
+              example: 3
+            lend_pk:
+              type: string
+              description: Itens de comodato (`contract_item_pk` de Listar equipamentos em comodato), separados por vírgula.
+              example: '2044,2045'
+            tax_date_ref:
+              type: string
+              description: Data de emissão, `AAAA-MM-DD`; não pode ser anterior a um mês atrás.
+              example: '2026-06-01'
+            tax_obs:
+              type: string
+              maxLength: 512
+              description: Observação acrescentada à da nota, depois da observação do emissor e da do contrato.
+              example: Não incidência do ICMS.
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+          required:
+            - tax_issuer_pk
+            - tax_type
+            - lend_pk
+            - tax_date_ref
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de notas criadas.
+              results:
+                type: array
+                description: As notas criadas, com todos os campos da nota fiscal; os principais estão abaixo.
+                items:
+                  type: object
+                  properties:
+                    tax_pk:
+                      type: number
+                      description: Identificador da nota fiscal criada.
+                    tax_issuer_pk:
+                      type: number
+                    tax_number:
+                      type: number
+                      description: Número da nota; 0 quando a numeração é feita pelo serviço de emissão.
+                    tax_serie:
+                      type: number
+                      description: Série do emissor.
+                    tax_model:
+                      type: number
+                      description: Modelo da nota, `55`.
+                    tax_type:
+                      type: number
+                      description: Classificação do documento; nas notas de comodato vale sempre `6`, outros.
+                    tax_status:
+                      type: number
+                      description: Situação da nota no processamento de notas fiscais.
+                    tax_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição da tributação aplicada.
+                    tax_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observação final da nota.
+                    tax_date_emission:
+                      type: string
+                      description: Emissão, `AAAA-MM-DD`, a `tax_date_ref` enviada.
+                    tax_date_ref_start:
+                      type:
+                        - string
+                        - 'null'
+                      description: Instalação do equipamento, `AAAA-MM-DD`, quando registrada.
+                    tax_date_ref_end:
+                      type:
+                        - string
+                        - 'null'
+                      description: Retirada do equipamento, `AAAA-MM-DD`, quando registrada.
+                    tax_cfop:
+                      type:
+                        - number
+                        - 'null'
+                      description: CFOP de NF-e do contrato.
+                    tax_amount:
+                      type: string
+                      description: Valor da nota, o valor de compra do equipamento, número decimal em texto.
+                    client_pk:
+                      type: number
+                    client_complete_name:
+                      type: string
+                    client_doc1:
+                      type: string
+                      description: CPF ou CNPJ do cliente.
+                    contract_pk:
+                      type: number
+                    contract_number:
+                      type: number
+                    address_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Endereço do contrato usado na nota.
+                    invoice_pk:
+                      type: 'null'
+                      description: Sempre nulo; a nota de comodato não é ligada a uma fatura.
+          example:
+            success: true
+            total: 1
+            results:
+              - tax_pk: 5120
+                tax_issuer_pk: 1
+                tax_number: 1204
+                tax_serie: 1
+                tax_model: 55
+                tax_type: 6
+                tax_status: 0
+                tax_desc: Remessa em comodato
+                tax_obs: Não incidência do ICMS.
+                tax_date_emission: '2026-06-01'
+                tax_date_ref_start: '2026-05-20'
+                tax_date_ref_end: null
+                tax_cfop: 5908
+                tax_amount: '180.00'
+                client_pk: 5
+                client_complete_name: Cliente Exemplo
+                client_doc1: '00000000000'
+                contract_pk: 45
+                contract_number: 45
+                address_pk: 5
+                invoice_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tax_date_ref
+                msg: Invalid Date
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Internal Failure
+            errors:
+              - id: tax_install_pk
+                msg: Tax|Processed|2044|5120

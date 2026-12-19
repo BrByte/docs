@@ -1,0 +1,116 @@
+post:
+  tags:
+    - Templates de NAS
+  operationId: aaaCtlNasTplList
+  summary: Listar templates de comandos do NAS
+  description: |
+    Lista os templates de comandos cadastrados, com o corpo.
+    Um template de comandos é um texto com os comandos para o equipamento do NAS, com marcações `{{...}}` trocadas na hora pelos parâmetros do NAS (`{{nas.chave}}`), da CPE (`{{cpe.chave}}`) e do plano (`{{plan.chave}}`).
+    Os templates são rodados com `/aaa_ctl/nas_tpl/execute`.
+    Filtre com [where](#where) sobre os campos do template e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/nas_tpl/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"tpl_enabled","oper":7,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: tpl_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - success
+              - total
+              - results
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de templates que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                description: Templates encontrados.
+                items:
+                  type: object
+                  properties:
+                    tpl_pk:
+                      type: number
+                      description: Identificador do template. Os menores que 1000 vêm com o sistema.
+                    tpl_name:
+                      type: string
+                      description: Nome do template.
+                    tpl_desc:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição do template. Não é gravada por esta API.
+                    tpl_date_add:
+                      type: string
+                      description: Data do cadastro.
+                    tpl_date_edt:
+                      type: string
+                      description: Data da última alteração.
+                    tpl_vendor:
+                      type: number
+                      minimum: 0
+                      maximum: 11
+                      description: Fabricante a que o template se destina, com os códigos de `tpl_vendor` do cadastro.
+                    tpl_type:
+                      type: number
+                      description: Momento de uso do template, com os códigos de `tpl_type` do cadastro. Só informativo.
+                    tpl_body:
+                      type: string
+                      description: 'Corpo do template: os comandos, com marcações `{{...}}`.'
+                    tpl_enabled:
+                      type: boolean
+                      description: 'Se o template está habilitado. Só informativo: a execução não confere este campo.'
+          example:
+            success: true
+            total: 1
+            results:
+              - tpl_pk: 1001
+                tpl_name: Bloqueio PPPoE
+                tpl_desc: null
+                tpl_date_add: '2026-02-04 10:20:00'
+                tpl_date_edt: '2026-02-09 16:41:12'
+                tpl_vendor: 2
+                tpl_type: 1
+                tpl_body: "/ppp secret disable [find name=\"{{cpe.cpe_username}}\"]\n"
+                tpl_enabled: true
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

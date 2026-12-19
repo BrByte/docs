@@ -1,0 +1,73 @@
+post:
+  tags:
+    - Cobranças
+  operationId: invoiceCtlInvoiceSendMail
+  summary: Enviar faturas por e-mail
+  description: |
+    Coloca na fila de envio um e-mail de cobrança de uma campanha de e-mail para cada fatura informada.
+    A campanha é obrigatória: no painel a sugestão é a campanha 2, a de cobrança, cujo texto se edita em Marketing E-mail.
+    O e-mail vai para os e-mails ativos do cliente da fatura marcados como E-mail - Fatura, um por endereço; um cliente sem e-mail assim não recebe nada.
+    O texto vem do modelo da campanha, preenchido com os dados do cliente, do contrato, da fatura (vencimento, valor, linha digitável, PIX e link) e do escritório.
+    A fatura não é conferida: faturas pagas, excluídas ou ainda não liberadas também são enviadas; números inexistentes são ignorados.
+    Devolve em `results[0].return_value` quantos e-mails foram colocados na fila.
+    `return_value` vem -1 quando a campanha não existe e -2 quando a conta de envio da campanha não existe, com `success` verdadeiro.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice/send_mail`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bulk_pk:
+              type: number
+              description: Campanha de e-mail a enviar (Marketing E-mail).
+              example: 2
+            invoice_pk:
+              type: string
+              minLength: 1
+              description: Faturas, números separados por vírgula, sem espaços.
+              example: 10,22,23,27
+          required:
+            - bulk_pk
+            - invoice_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    return_value:
+                      type: number
+                      description: Quantidade de e-mails colocados na fila; -1 campanha inexistente, -2 conta de envio inexistente.
+          example:
+            success: true
+            total: 1
+            results:
+              - return_value: 4
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: bulk_pk
+                msg: Required Field
+            code: 4
+    default:
+      $ref: "../../../components/schemas/ErrorModel.yaml"

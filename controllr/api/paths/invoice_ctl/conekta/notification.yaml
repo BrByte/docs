@@ -1,0 +1,102 @@
+post:
+  tags:
+    - Webhooks de Pagamento
+  operationId: invoiceCtlConektaNotification
+  summary: Receber notificação de pagamento da Conekta
+  description: |
+    Recebe os eventos (webhooks) que a Conekta envia quando um pedido ou uma cobrança muda de situação.
+    É o endereço cadastrado no painel da Conekta: não é feito para ser chamado por integradores.
+    O endereço público é `/service/conekta/notification?bank_pk=<conta>` no endereço de notificação configurado em `/invoice_ctl/config/change_url`.
+
+    A Conekta envia um objeto JSON com `type` (o evento, como `order.paid`), `id` (o evento) e `data.object`, de onde vale o `id` do pedido ou da cobrança.
+    O sistema não verifica a assinatura da Conekta nem a origem da chamada: todo evento com JSON válido é registrado.
+    Só os eventos cujo `type` começa com `order` ou `charge` são processados; os demais ficam registrados como já conferidos.
+    Nada é baixado com base no corpo recebido: em alguns segundos o sistema consulta o pedido ou a cobrança na Conekta, com as credenciais da conta, e age conforme a resposta.
+    Pedido: a fatura é a indicada nos metadados do pedido; `paid` baixa a fatura com o valor e a data de pagamento da Conekta, `expired` passa o registro da cobrança no gateway a cancelado e `pending_payment` o volta a criado.
+    Cobrança: a fatura é a da conta cuja chave no gateway é o checkout ou o pedido da cobrança; `paid` baixa e `expired` cancela o registro.
+    A baixa só vale para uma fatura emitida pela mesma conta e ainda sem pagamento; se o valor pago for menor que o da fatura, a diferença é lançada como desconto.
+    Sem `bank_pk`, a notificação é atribuída à primeira conta Conekta carregada; com mais de uma conta Conekta, envie sempre `bank_pk`.
+    Cada notificação e o resultado da consulta aparecem em `/invoice_ctl/invoice_notice/list`.
+
+    Responde 200 com `{"success": true, "total": 0, "results": []}` depois de gravar o evento.
+    Um evento com o mesmo `id` de outro ainda não processado não é gravado e recebe 200 com `success: false`.
+    Responde HTTP 400 sem corpo, com a linha de status `400 Not Found`, quando o corpo está vazio ou não é JSON, e 400 com `code: 3` quando `bank_pk` não é uma conta existente.
+
+    **Acesso:** pública, sem login.
+  security: []
+  parameters:
+    - name: bank_pk
+      in: query
+      required: false
+      description: Conta bancária (Conekta) a que a notificação pertence.
+      schema:
+        type: number
+      example: 42
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            type:
+              type: string
+              description: Evento da Conekta; só os que começam com `order` ou `charge` são processados.
+              example: order.paid
+            id:
+              type: string
+              description: Identificador do evento.
+              example: 65f1a2b3c4d5e6f708192a3b
+            data:
+              type: object
+              properties:
+                object:
+                  type: object
+                  description: O pedido ou a cobrança do evento.
+                  properties:
+                    id:
+                      type: string
+                      description: Identificador do pedido ou da cobrança na Conekta; é o que o sistema consulta.
+                      example: ord_2tN9YfQ1sK
+        example:
+          type: order.paid
+          id: 65f1a2b3c4d5e6f708192a3b
+          data:
+            object:
+              id: ord_2tN9YfQ1sK
+  responses:
+    '200':
+      description: Evento gravado; o processamento acontece depois.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+          example:
+            success: true
+            total: 0
+            results: []
+    '400':
+      description: Corpo vazio ou não JSON (sem corpo, linha de status `400 Not Found`), ou `bank_pk` de conta inexistente.
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '23503'
+    default:
+      description: Falha de banco de dados.
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 'FAILURE: DataBase Connection'

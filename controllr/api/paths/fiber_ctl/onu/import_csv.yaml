@@ -1,0 +1,145 @@
+post:
+  tags:
+    - Fibra Registrada
+  operationId: fiberCtlOnuImportCsv
+  summary: Importar cadastros de ONUs por CSV
+  description: |
+    Cria cadastros de ONUs em lote a partir de um arquivo CSV, por exemplo ao migrar de outro sistema.
+    Só grava os cadastros: nada é enviado às OLTs, e as ONUs precisam já estar autorizadas para que o cadastro seja usado.
+    Envie como `multipart/form-data`, com o arquivo no campo `file` e os demais campos no mesmo formulário; o arquivo aceita até 10 MB.
+
+    Cada linha tem 21 colunas separadas por `;`, nesta ordem:
+    1 identificador do cadastro, opcional; um identificador já usado recusa a linha.
+    2 login (CPE) vinculado, pelo identificador numérico; vazio deixa a ONU sem login.
+    3 nome da OLT; vazio ou não encontrado usa `olt_pk`.
+    4 nome do modelo de comandos WAN; vazio ou não encontrado usa `wan_tpl_pk`.
+    5 nome da ONU; vazio usa `cpe-` seguido da coluna 2.
+    6 serial, obrigatório.
+    7 tipo de conexão; qualquer valor grava bridge, vazio deixa sem tipo.
+    8 a 15 VLAN, VLAN do usuário, CoS, T-CONT, GEM port, S-VLAN, TPID da S-VLAN e CoS da S-VLAN; vazio vale 0.
+    16 usuário PPPoE; vazio usa `cpe-` seguido da coluna 2.
+    17 senha PPPoE; vazia usa `onu_password`.
+    18 a 20 frame, slot e porta PON; vazio vale 0.
+    21 número da ONU na porta; vazio deixa sem número.
+    Com `header` verdadeiro, a primeira linha é tratada como cabeçalho e ignorada.
+
+    Devolve uma linha de resultado por linha do arquivo em `results`, com `status` 1 para importada e 0 para recusada, e o motivo em `observation`.
+    Um serial já cadastrado na mesma OLT, ou um login informado pelo nome em vez do número, faz a importação inteira falhar, sem gravar nenhuma linha.
+    O arquivo enviado é descartado ao fim da chamada, mesmo quando a validação falha.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/onu/import_csv`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          properties:
+            file:
+              type: string
+              format: binary
+              description: Arquivo CSV, de até 10 MB, com nome de 1 a 128 caracteres.
+            olt_pk:
+              type: number
+              description: OLT usada nas linhas cuja coluna 3 está vazia ou não corresponde a uma OLT cadastrada.
+              example: 3
+            wan_tpl_pk:
+              type: number
+              description: Modelo de comandos WAN usado nas linhas cuja coluna 4 está vazia ou não corresponde a um modelo cadastrado.
+              example: 1002
+            onu_password:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Senha PPPoE usada nas linhas cuja coluna 17 está vazia.
+              example: senha-exemplo
+            onu_conntype:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Obrigatório, mas não tem efeito; o tipo de conexão vem da coluna 7.
+              example: bridge
+            header:
+              type: boolean
+              description: Verdadeiro quando a primeira linha do arquivo é um cabeçalho a ignorar.
+              example: true
+          required:
+            - file
+            - olt_pk
+            - wan_tpl_pk
+            - onu_password
+            - onu_conntype
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de linhas de resultado.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Identificador do cadastro criado; nulo quando a linha foi recusada.
+                    number:
+                      type:
+                        - number
+                        - 'null'
+                      description: Número da linha no arquivo, a partir de 0.
+                    name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome da ONU lido da linha.
+                    status:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`1` importada, `0` recusada.'
+                    observation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo da recusa, como `Number of columns differs from model (20)`.
+          example:
+            success: true
+            total: 2
+            results:
+              - pk: 15
+                number: 1
+                name: cliente.exemplo
+                status: 1
+                observation: null
+              - pk: null
+                number: 2
+                name: cliente.exemplo2
+                status: 0
+                observation: CPE not found (999)
+    '400':
+      description: Parâmetros inválidos ou arquivo ilegível
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: file_name
+                msg: Invalid Size ~ 10 MB
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

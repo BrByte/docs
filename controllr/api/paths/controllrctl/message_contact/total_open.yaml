@@ -1,0 +1,45 @@
+post:
+  tags:
+    - Contatos do Site
+  operationId: controllrctlMessageContactTotalOpen
+  summary: Contar mensagens do site não lidas
+  description: |
+    Devolve quantas mensagens recebidas pelo formulário de contato do site ainda não foram lidas, sem contar as excluídas.
+    Não recebe parâmetros.
+    O número vem em `results[0].total_not_open`.
+    `total` não é uma contagem: traz o ano corrente, como `2026`; ignore-o.
+
+    **Acesso:** área administrativa; permissão `controllrctl/message_contact/total_open`.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: O ano corrente; não é uma contagem.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    total_not_open:
+                      type: number
+                      description: Mensagens de contato do site não lidas e não excluídas.
+          example:
+            success: true
+            total: 2026
+            results:
+              - total_not_open: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

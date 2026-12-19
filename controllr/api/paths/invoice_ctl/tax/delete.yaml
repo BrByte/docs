@@ -1,0 +1,145 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxDelete
+  summary: Cancelar ou excluir notas fiscais
+  description: |
+    Cancela na autoridade fiscal, ou exclui do sistema, uma ou mais notas fiscais.
+    O que acontece depende do emissor e da situação da nota:
+    - Emissor que transmite por API (NF-e, NFCom, NFS-e Nacional, NFS-e de São Paulo e de Viamão, Focus NFS-e, Diginota API e Nubefact), nota já numerada e autorizada: a nota passa para `7` (exclusão aguardando) e o serviço de notas, logo depois e fora desta chamada, envia o pedido de cancelamento à autoridade fiscal ou ao emissor, com `tax_reason` como justificativa. Quando o cancelamento é aceito a nota passa para `8` (excluída); quando é recusado, para `9` (exclusão - falha), com o motivo em `tax_error`.
+    - Mesmo emissor, nota que ainda não foi autorizada (situação `0`, `1` ou `3`), já excluída ou já inutilizada: a nota passa direto para `8`, sem nada ser enviado.
+    - Emissor por arquivo (NF modelo 21 e 22 pelo validador do Convênio ICMS 115/03 ou arquivo Diginota), ou nota sem número: a nota passa direto para `8`, sem nada ser enviado; a nota só sai do arquivo porque o arquivo ainda não foi gerado.
+
+    Quando a nota fica excluída, as faturas e os itens de contrato dela voltam a ficar sem nota e reaparecem em `/invoice_ctl/tax_pend/list`, prontos para uma nova emissão.
+    Uma nota que já entrou em uma remessa não pode ser cancelada: a chamada responde `success: false` com o erro `Remittance already generated` e nenhuma nota da lista é alterada.
+    Uma nota substituída também é recusada, com o erro `Already replaced`.
+    Notas em consulta aguardando (`10`) são ignoradas.
+
+    A NF-e e a NFCom exigem justificativa de 15 a 255 caracteres; sem `tax_reason`, a NF-e é cancelada com a justificativa "Motivos administrativos" e a NFCom e as NFS-e com "Cadastro Invalido".
+    Devolve em `results` as notas alteradas, com todos os campos, como em `/invoice_ctl/tax/list` (sem os dados do emissor, da remessa e da fatura).
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tax_pk:
+              type: string
+              description: Notas a cancelar, como em `/invoice_ctl/tax/list`; um PK ou vários separados por vírgula, sem espaços.
+              example: 27841,27842
+            tax_reason:
+              type: string
+              minLength: 3
+              description: |
+                Justificativa do cancelamento, enviada à autoridade fiscal.
+                Na NF-e precisa ter de 15 a 255 caracteres, senão o cancelamento é rejeitado.
+                Ausente, a justificativa gravada na nota não muda.
+              example: Nota emitida em duplicidade para o cliente
+          required:
+            - tax_pk
+  responses:
+    '200':
+      description: |
+        OK.
+        Nota em remessa, nota substituída ou nota em uso pelo serviço de notas responde `success: false` com `code: 3` e o erro em `errors`.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: As notas alteradas, com todos os campos; os principais estão abaixo.
+                items:
+                  type: object
+                  properties:
+                    tax_pk:
+                      type: number
+                    tax_number:
+                      type:
+                        - number
+                        - 'null'
+                    tax_model:
+                      type: number
+                    tax_status:
+                      type: number
+                      description: |
+                        `7` quando o cancelamento será enviado à autoridade fiscal; `8` quando a nota foi excluída direto.
+                    tax_deleted:
+                      type: boolean
+                    tax_reason:
+                      type:
+                        - string
+                        - 'null'
+                    tax_issuer_pk:
+                      type: number
+                    invoice_pk:
+                      type: number
+              code:
+                type: number
+                description: Presente quando `success` é falso; `3` é uma recusa do banco de dados.
+              state:
+                type: string
+                description: Código SQLSTATE da recusa, como `20000` (regra de negócio) ou `23505` (registro duplicado).
+              message:
+                type: string
+                description: Motivo da recusa; `Internal Failure` quando o motivo está em `errors`.
+              errors:
+                type: array
+                description: Campos recusados, cada um com `id` e `msg`.
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    msg:
+                      type: string
+          examples:
+            cancelamento:
+              summary: Cancelamento enviado à autoridade fiscal
+              value:
+                success: true
+                total: 1
+                results:
+                  - tax_pk: 27841
+                    tax_number: 1042
+                    tax_model: 62
+                    tax_status: 7
+                    tax_deleted: false
+                    tax_reason: Nota emitida em duplicidade para o cliente
+                    tax_issuer_pk: 3
+                    invoice_pk: 1201
+            remessa:
+              summary: Nota já em remessa
+              value:
+                success: false
+                code: 3
+                state: '20000'
+                message: Internal Failure
+                errors:
+                  - id: tax_status
+                    msg: Remittance already generated
+    '400':
+      description: Parâmetro ausente ou inválido.
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tax_pk
+                msg: Invalid ID [abc]
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,237 @@
+post:
+  tags:
+    - Carnês
+  operationId: invoiceCtlCarnetCreate
+  summary: Cadastrar carnê
+  description: |
+    Cria um carnê para um contrato e gera na hora uma fatura avulsa por parcela.
+    As faturas vencem uma por mês, a partir de `carnet_start_date`, cada uma com um único item: o serviço `plan_pk` com a descrição `carnet_description` e o valor `carnet_amount`.
+    As faturas já saem liberadas, com o nosso número gerado pela forma de pagamento `bank_account_pk`.
+    `carnet_amount` é o valor de cada parcela, não o total do carnê.
+    O primeiro vencimento precisa ser posterior a hoje: com uma data de hoje ou passada o carnê é gravado com `carnet_status` 2 (erro), a mensagem fica em `carnet_error_description` e nenhuma fatura é gerada.
+    Com `bulk_mail_pk` ou `bulk_msg_pk` o carnê também é colocado na fila de envio dessa campanha de e-mail ou de mensagens, como em `/invoice_ctl/carnet/send_mail` e `/invoice_ctl/carnet/send_msg`.
+    Devolve o carnê criado em `results[0]`.
+
+    Só um carnê é criado por vez: enquanto outro cadastro de carnê ainda está em andamento, a chamada responde 400 com o erro `Processing|in progress|Try again soon` em `DATABASE`.
+    Um carnê igual a outro ativo, com o mesmo contrato, forma de pagamento, parcelas, valor, descrição e primeiro vencimento, é recusado com `success` falso e `code` 3.
+    Um contrato, serviço ou forma de pagamento inexistente responde 400 com `code` 3.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/carnet/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            contract_pk:
+              type: number
+              description: Contrato do carnê; as faturas saem para o cliente desse contrato.
+              example: 56
+            plan_pk:
+              type: number
+              description: Serviço lançado como item de cada fatura; veja `/controllrctl/co_service/list`.
+              example: 12
+            bank_account_pk:
+              type: number
+              description: Forma de pagamento das faturas; veja `/invoice_ctl/bank/list`.
+              example: 40
+            carnet_description:
+              type: string
+              minLength: 1
+              maxLength: 150
+              description: Descrição do carnê, usada também como descrição do item de cada fatura.
+              example: Parcelamento de instalação
+            carnet_start_date:
+              type: string
+              description: Vencimento da primeira parcela, `AAAA-MM-DD`, posterior a hoje; as demais vencem no mesmo dia dos meses seguintes.
+              example: '2026-08-27'
+            carnet_parcels:
+              type: number
+              minimum: 2
+              maximum: 18
+              description: Quantidade de parcelas, de 2 a 18.
+              example: 3
+            carnet_amount:
+              type: number
+              minimum: 1.99
+              description: Valor de cada parcela, a partir de 1,99.
+              example: 60
+            bulk_mail_pk:
+              type: number
+              description: Campanha de e-mail pela qual enviar o carnê ao cliente; vazio ou 0 não envia.
+              example: 14
+            bulk_msg_pk:
+              type: number
+              description: Campanha de mensagens pela qual enviar o carnê ao cliente; vazio ou 0 não envia.
+              example: 0
+          required:
+            - contract_pk
+            - plan_pk
+            - bank_account_pk
+            - carnet_description
+            - carnet_start_date
+            - carnet_parcels
+            - carnet_amount
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    carnet_pk:
+                      type: number
+                      description: Identificador do carnê.
+                    carnet_id:
+                      type:
+                        - number
+                        - 'null'
+                      description: Campo legado; vem nulo.
+                    carnet_status:
+                      type: number
+                      enum: [1, 2]
+                      description: |
+                        Situação.
+                        `1` - Ativo, faturas geradas.
+                        `2` - Erro, nenhuma fatura gerada; o motivo está em `carnet_error_description`.
+                    carnet_link:
+                      type:
+                        - string
+                        - 'null'
+                      description: Campo legado; vem nulo.
+                    carnet_link_cover:
+                      type:
+                        - string
+                        - 'null'
+                      description: Campo legado; vem nulo.
+                    carnet_pdf:
+                      type:
+                        - string
+                        - 'null'
+                      description: Campo legado; vem nulo.
+                    carnet_pdf_cover:
+                      type:
+                        - string
+                        - 'null'
+                      description: Campo legado; vem nulo.
+                    carnet_parcels:
+                      type: number
+                    carnet_amount:
+                      type: string
+                      description: Valor de cada parcela.
+                    carnet_description:
+                      type: string
+                    carnet_date_start:
+                      type: string
+                      description: Primeiro vencimento, `AAAA-MM-DD HH:MM:SS`.
+                    carnet_deleted:
+                      type: boolean
+                    carnet_error:
+                      type:
+                        - string
+                        - 'null'
+                    carnet_error_description:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo do erro quando `carnet_status` é 2.
+                    carnet_date_create:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    carnet_date_cancel:
+                      type:
+                        - string
+                        - 'null'
+                    carnet_date_deleted:
+                      type:
+                        - string
+                        - 'null'
+                    carnet_type:
+                      type: number
+                      description: Sempre `1`, faturas avulsas.
+                    carnet_amount_total:
+                      type: string
+                      description: Não é calculado na criação; vem `0`.
+                    carnet_date_mail:
+                      type:
+                        - string
+                        - 'null'
+                    carnet_date_msg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último envio do carnê ao cliente, `AAAA-MM-DD HH:MM:SS`.
+                    bulk_mail_pk:
+                      type: number
+                      description: Campanha de e-mail informada; 0 quando nenhuma.
+                    bulk_msg_pk:
+                      type: number
+                      description: Campanha de mensagens informada; 0 quando nenhuma.
+                    contract_pk:
+                      type: number
+                    bank_account_pk:
+                      type: number
+                    plan_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - carnet_pk: 93
+                carnet_id: null
+                carnet_status: 1
+                carnet_link: null
+                carnet_link_cover: null
+                carnet_pdf: null
+                carnet_pdf_cover: null
+                carnet_parcels: 3
+                carnet_amount: '60.00'
+                carnet_description: Parcelamento de instalação
+                carnet_date_start: '2026-08-27 00:00:00'
+                carnet_deleted: false
+                carnet_error: null
+                carnet_error_description: null
+                carnet_date_create: '2026-07-26 16:18:34'
+                carnet_date_cancel: null
+                carnet_date_deleted: null
+                carnet_type: 1
+                carnet_amount_total: '0'
+                carnet_date_mail: null
+                carnet_date_msg: null
+                bulk_mail_pk: 14
+                bulk_msg_pk: 0
+                contract_pk: 56
+                bank_account_pk: 40
+                plan_pk: 12
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: carnet_parcels
+                msg: Value must be less than or equal to|18
+            code: 4
+    default:
+      description: Erro, como um carnê igual a outro ativo
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '23505'
+            message: duplicate key value violates unique constraint
+            info: null

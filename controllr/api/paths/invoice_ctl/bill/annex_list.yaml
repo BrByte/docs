@@ -1,0 +1,83 @@
+post:
+  tags:
+    - Contas
+  operationId: invoiceCtlBillAnnexList
+  summary: Listar anexos da conta a pagar
+  description: |
+    Lista os arquivos anexados a uma conta a pagar, com o nome, o tamanho e as datas de cada um.
+    `file_name` é o nome com que o arquivo foi enviado, e é o que `/invoice_ctl/bill/annex_view` e `/invoice_ctl/bill/annex_delete` recebem.
+    A lista vem inteira: não há filtro nem paginação.
+    Uma conta que não existe ou que não tem anexos responde com a lista vazia, sem erro.
+    `financial_payables_pk` precisa ser maior que 0: com 0 ou um valor negativo a chamada fica sem resposta e o serviço de faturamento é interrompido.
+    Os anexos não são restritos por escritório.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bill/annex_list`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            financial_payables_pk:
+              type: number
+              minimum: 1
+              description: Conta a pagar cujos anexos listar.
+              example: 812
+          required:
+            - financial_payables_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de arquivos.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    file_name:
+                      type: string
+                      description: Nome do arquivo, o mesmo com que foi enviado.
+                    file_st_size:
+                      type: number
+                      description: Tamanho em bytes.
+                    file_st_btim:
+                      type: number
+                      description: Criação do arquivo, em segundos desde 1970-01-01 (Unix).
+                    file_st_mtim:
+                      type: number
+                      description: Última modificação do arquivo, em segundos desde 1970-01-01 (Unix).
+          example:
+            success: true
+            total: 1
+            results:
+              - file_name: fatura-energia-agosto.pdf
+                file_st_size: 184320
+                file_st_btim: 1785931200
+                file_st_mtim: 1785931200
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: financial_payables_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

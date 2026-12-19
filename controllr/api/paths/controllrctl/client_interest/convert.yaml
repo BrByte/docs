@@ -1,0 +1,270 @@
+post:
+  tags:
+    - Interessados
+  operationId: controllrctlClientInterestConvert
+  summary: Converter interessado em cliente
+  description: |
+    Transforma um interessado em cliente e, conforme as opções, cadastra no cliente o endereço, o telefone e o e-mail do interessado e abre um ticket.
+    Quando o interessado já tem cliente, usa esse cliente; senão procura um cliente com o mesmo CPF ou CNPJ e, sem encontrar, cadastra um cliente novo com os dados do interessado, a categoria e o escritório do lead.
+    Cada opção ausente vale como "não".
+    Endereço, telefone e e-mail já vinculados ao interessado não são cadastrados de novo, e o ticket só é aberto quando o interessado ainda não tem um.
+    Devolve o interessado em `results[0]`, com os vínculos `client_pk`, `address_pk`, `phone_pk`, `email_pk` e `ticket_pk` preenchidos.
+
+    A conversão é tudo ou nada: qualquer falha desfaz o que foi feito e responde `success: false` com `code` 3 e uma destas mensagens:
+    `Interested|Not Found|<interest_pk>` quando o interessado não existe;
+    `Client|Not Found` quando o cliente vinculado foi excluído;
+    `Address|Info|Required Field`, `Address|Number|Required Field` ou `Address|Duplicated` com `add_address` e o endereço do interessado incompleto ou já cadastrado no cliente;
+    `Phone|Number|Required Field` ou `Phone|Duplicated` com `add_phone`;
+    `Email|Address|Required Field` ou `Email|Duplicated` com `add_email`.
+    A situação do interessado não muda; altere-a com `/controllrctl/client_interest/update`.
+    O vínculo do e-mail criado não fica gravado no interessado: uma segunda conversão com `add_email` responde `Email|Duplicated`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client_interest/convert`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            interest_pk:
+              type: number
+              description: Interessado a converter.
+              example: 47
+            add_address:
+              type: boolean
+              description: Cadastra no cliente o endereço do interessado. Ausente vale como falso.
+              example: true
+            add_phone:
+              type: boolean
+              description: Cadastra no cliente o telefone do interessado, com todos os usos de SMS e telefone. Ausente vale como falso.
+              example: true
+            add_email:
+              type: boolean
+              description: Cadastra no cliente o e-mail do interessado, para marketing e faturas. Ausente vale como falso.
+              example: true
+            add_support:
+              type: boolean
+              description: Abre um ticket para o cliente na categoria de suporte do lead. Ausente vale como falso.
+              example: false
+          required:
+            - interest_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O interessado convertido, com os mesmos campos `interest_*` e os vínculos de `/controllrctl/client_interest/list`.
+                items:
+                  type: object
+                  properties:
+                    interest_pk:
+                      type: number
+                    interest_name:
+                      type:
+                        - string
+                        - 'null'
+                    client_pk:
+                      type: number
+                      description: Cliente vinculado ou criado na conversão.
+                    address_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Endereço cadastrado no cliente.
+                    phone_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Telefone cadastrado no cliente.
+                    email_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: E-mail cadastrado no cliente; não fica gravado no interessado.
+                    ticket_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Ticket aberto.
+                    interest_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    interest_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    interest_date_contact:
+                      type:
+                        - string
+                        - 'null'
+                    interest_date_sched:
+                      type:
+                        - string
+                        - 'null'
+                    interest_date_convert:
+                      type:
+                        - string
+                        - 'null'
+                    interest_status:
+                      type: number
+                      enum: [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8]
+                      description: |
+                        Situação.
+                        `0` - Cancelado.
+                        `1` - Novo.
+                        `2` - Em andamento.
+                        `3` - Contato agendado.
+                        `4` - Falha no contato.
+                        `5` - Contato ruim.
+                        `6` - Cliente inválido.
+                        `7` - Não interessado.
+                        `8` - Sucesso.
+                        `-1` aparece em interessados gravados sem situação.
+                    interest_lastname:
+                      type:
+                        - string
+                        - 'null'
+                    interest_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observação.
+                    interest_type:
+                      type: number
+                      description: |
+                        `0` - pessoa física.
+                        `1` - pessoa jurídica.
+                    interest_doc1:
+                      type:
+                        - string
+                        - 'null'
+                      description: CPF ou CNPJ.
+                    interest_doc2:
+                      type:
+                        - string
+                        - 'null'
+                      description: RG ou inscrição estadual.
+                    interest_phone_number:
+                      type:
+                        - string
+                        - 'null'
+                    interest_email_addr:
+                      type:
+                        - string
+                        - 'null'
+                    interest_addr_address:
+                      type:
+                        - string
+                        - 'null'
+                    interest_addr_number:
+                      type:
+                        - string
+                        - 'null'
+                    interest_addr_neighborhood:
+                      type:
+                        - string
+                        - 'null'
+                    interest_addr_state:
+                      type:
+                        - string
+                        - 'null'
+                    interest_addr_province:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cidade.
+                    interest_addr_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Complemento do endereço.
+                    interest_addr_zipcode:
+                      type:
+                        - string
+                        - 'null'
+                    interest_addr_siafi:
+                      type:
+                        - number
+                        - 'null'
+                      description: Código SIAFI da cidade.
+                    interest_ref_code:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código de referência, como o de uma campanha ou indicação.
+                    lead_pk:
+                      type:
+                        - number
+                        - 'null'
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório do interessado.
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Plano de interesse.
+          example:
+            success: true
+            total: 1
+            results:
+              - interest_pk: 47
+                interest_date_cad: '2026-03-10 12:15:23'
+                interest_date_edt: '2026-03-11 09:40:02'
+                interest_date_contact: null
+                interest_date_sched: null
+                interest_date_convert: null
+                interest_status: 8
+                interest_name: Cliente
+                interest_lastname: Exemplo
+                interest_obs: ''
+                interest_type: 0
+                interest_doc1: '00000000000'
+                interest_doc2: ''
+                interest_phone_number: '67999990000'
+                interest_email_addr: cliente@example.com
+                interest_addr_address: Rua Exemplo
+                interest_addr_number: '100'
+                interest_addr_neighborhood: Centro
+                interest_addr_state: MS
+                interest_addr_province: Campo Grande
+                interest_addr_obs: ''
+                interest_addr_zipcode: '79000000'
+                interest_addr_siafi: 9051
+                interest_ref_code: SITE2026
+                lead_pk: 2
+                offices_pk: 1
+                client_pk: 1042
+                plan_pk: 3
+                address_pk: 1310
+                phone_pk: 2211
+                email_pk: 915
+                ticket_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: interest_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

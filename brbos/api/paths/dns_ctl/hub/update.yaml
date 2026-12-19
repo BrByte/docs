@@ -1,0 +1,174 @@
+post:
+  tags:
+    - DNS Hub
+  summary: Atualizar
+  description: |
+    Altera um HUB existente, localizado por `hub_index`.
+    `hub_host`, `hub_user` e `hub_pass` são opcionais; quando omitidos, os valores atuais são mantidos.
+    `hub_port` e os três modos de cópia são obrigatórios.
+    Não há verificação de `hub_host` duplicado nesta operação.
+
+    Os modos de cópia seguem a tabela descrita em `hub/create`.
+    O HUB é reiniciado (a conexão é refeita e os contadores são zerados).
+    Responde com o HUB alterado e salva a configuração.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/hub/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - hub_index
+            - hub_port
+            - hub_acl_copy
+            - hub_fwd_copy
+            - hub_zone_copy
+          properties:
+            hub_index:
+              type: integer
+              description: Identificador do HUB.
+              example: 1
+            hub_host:
+              type: string
+              minLength: 1
+              maxLength: 64
+              description: Novo endereço (IP ou nome) do HUB.
+              example: hub2.example.com
+            hub_port:
+              type: integer
+              minimum: 1024
+              maximum: 65535
+              description: Porta do HUB.
+              example: 9053
+            hub_user:
+              type: string
+              minLength: 3
+              maxLength: 64
+              description: Usuário de autenticação no HUB.
+              example: dnsadmin
+            hub_pass:
+              type: string
+              minLength: 3
+              maxLength: 64
+              description: Senha de autenticação no HUB.
+              example: n3wpass
+            hub_acl_copy:
+              type: integer
+              minimum: 0
+              maximum: 3
+              example: 2
+            hub_fwd_copy:
+              type: integer
+              minimum: 0
+              maximum: 3
+              example: 2
+            hub_zone_copy:
+              type: integer
+              minimum: 0
+              maximum: 3
+              example: 1
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  description: Mesmo formato dos itens de `hub/list`.
+                  properties:
+                    hub_index:
+                      type: integer
+                    hub_host:
+                      type: string
+                    hub_port:
+                      type: integer
+                    hub_user:
+                      type: string
+                    hub_pass:
+                      type: string
+                    hub_acl_copy:
+                      type: integer
+                    hub_fwd_copy:
+                      type: integer
+                    hub_zone_copy:
+                      type: integer
+                    hub_acl_last:
+                      type: integer
+                    hub_fwd_last:
+                      type: integer
+                    hub_zone_last:
+                      type: integer
+                    cli_socket_fd:
+                      type: integer
+                    cli_socket_state:
+                      type: integer
+                    stats:
+                      type: array
+                      items:
+                        type: object
+          example:
+            success: true
+            total: 1
+            results:
+              - hub_index: 1
+                hub_host: hub2.example.com
+                hub_port: 9053
+                hub_user: dnsadmin
+                hub_pass: n3wpass
+                hub_acl_copy: 2
+                hub_fwd_copy: 2
+                hub_zone_copy: 1
+                hub_acl_last: -1
+                hub_fwd_last: -1
+                hub_zone_last: -1
+                cli_socket_fd: 0
+                cli_socket_state: 1
+                stats:
+                  - index: 0
+                    req_ok: 0
+                    req_fail: 0
+                    res_ok: 0
+                    res_fail: 0
+                    req_ok_sec: -1
+                    req_fail_sec: -1
+                    res_ok_sec: -1
+                    res_fail_sec: -1
+                    tm_ok_delta: 0
+                    tm_ok_min: 0
+                    tm_ok_max: 0
+                    tm_fail_delta: 0
+                    tm_fail_min: 0
+                    tm_fail_max: 0
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            validacao:
+              summary: Erro de validação
+              value:
+                success: false
+                errors:
+                  - id: hub_zone_copy
+                    msg: Value must be less than or equal to|3
+                code: 3
+            nao_encontrado:
+              summary: HUB não encontrado
+              value:
+                success: false
+                errors:
+                  - id: hub_index
+                    msg: Not Found
+                code: 3

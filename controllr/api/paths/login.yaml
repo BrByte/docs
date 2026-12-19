@@ -1,0 +1,89 @@
+post:
+  security: []
+  tags:
+    - Login
+  operationId: login
+  summary: Login
+  description: |
+    Faz login com usuário e senha e devolve o cookie de sessão no cabeçalho `Set-Cookie`.
+    Reenvie esse cookie nas requisições seguintes para usar a autenticação por cookie.
+    A alternativa é enviar usuário e senha em cada requisição, com autenticação básica HTTP.
+
+    Usuário e senha precisam ter ao menos 2 caracteres cada.
+    Usuários inativos não entram, e contas criadas só para chaves de API não entram com senha.
+
+    A resposta é sempre HTTP 200: confira `success`.
+    Uma falha traz `success: false`, `code: 0` e o motivo em `message`.
+
+    | `message` | Motivo |
+    | --- | --- |
+    | `Authentication failed for user [<usuário>]` | usuário ou senha errados, usuário inativo ou conta só de API |
+    | `Authentication fail` | usuário ou senha com menos de 2 caracteres, ou falha interna |
+    | `Service Disabled`, `Service Unavailable`, `App Disabled` | a licença do servidor não permite o acesso |
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - username
+            - password
+          properties:
+            username:
+              type: string
+              minLength: 2
+              description: Login do usuário.
+              example: operador
+            password:
+              type: string
+              minLength: 2
+              description: Senha do usuário.
+              example: senha-do-operador
+            lang:
+              type: integer
+              description: |
+                Idioma da sessão: `0` inglês, `1` português, `2` espanhol.
+                Ausente ou fora desses valores, a sessão fica em inglês.
+              example: 1
+  responses:
+    "200":
+      description: |
+        Resultado do login.
+        Com sucesso, o cookie de sessão vem em `Set-Cookie`.
+      headers:
+        Set-Cookie:
+          description: |
+            O cookie de sessão, `BRBOSCookie` por padrão.
+            A data em `expires` é só a validade no navegador: a sessão pode terminar antes no servidor, e então é preciso fazer login de novo.
+          schema:
+            type: string
+            example: BRBOSCookie=1a2b3c4d5e6f; expires=Fri, 18 Dec 2027 12:00:00 GMT; path=/
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - success
+            properties:
+              success:
+                type: boolean
+                description: "`true` quando o login deu certo."
+              code:
+                type: integer
+                description: Só nas falhas; sempre `0`.
+              message:
+                type: string
+                description: Só nas falhas; o motivo, conforme a tabela acima.
+          examples:
+            sucesso:
+              summary: Login aceito
+              value:
+                success: true
+            falha:
+              summary: Usuário ou senha errados
+              value:
+                success: false
+                code: 0
+                message: Authentication failed for user [operador]

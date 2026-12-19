@@ -1,0 +1,197 @@
+post:
+  tags:
+    - E-mail Marketing - Campanhas
+  operationId: msgCtlMailingBulkCreate
+  summary: Cadastrar campanha de e-mail
+  description: |
+    Cadastra uma campanha de e-mail: o assunto, o corpo, a conta que envia e quando as mensagens podem sair.
+    O assunto e o corpo aceitam as variáveis dos modelos de e-mail, como `{CLI_NAME}`, trocadas pelos dados de cada cliente quando as mensagens da campanha são geradas.
+    A campanha não gera mensagens sozinha: elas entram pelos envios que a escolhem, como os avisos automáticos do perfil e da categoria de cliente ou o envio de faturas por e-mail.
+    Devolve a campanha criada em `results[0]`, com as datas de início e fim também em segundos desde 1970 (`bulk_date_start_ts`, `bulk_date_expire_ts`).
+
+    A campanha passa a valer no envio na hora.
+    As mensagens pendentes saem só enquanto a campanha está habilitada, dentro do período entre `bulk_date_start` e `bulk_date_expire` e dentro da agenda `bulk_ontimes`; campanhas de prioridade maior saem primeiro.
+    Uma mensagem ainda não enviada depois de `bulk_send_expire` minutos da sua criação é cancelada.
+    Sem `bulk_status` a campanha nasce habilitada; sem `bulk_prio` a prioridade é 1.
+    Os erros de validação respondem 400 com `code` 3.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/mailing_bulk/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            api_pk:
+              type: number
+              minimum: 1
+              description: Conta de envio de e-mail que envia as mensagens da campanha.
+              example: 1
+            bulk_name:
+              type: string
+              minLength: 5
+              maxLength: 128
+              description: Nome da campanha.
+              example: Aviso de manutenção
+            bulk_subject:
+              type: string
+              minLength: 5
+              maxLength: 256
+              description: Assunto do e-mail; aceita as variáveis dos modelos.
+              example: Manutenção programada na rede
+            bulk_body:
+              type: string
+              minLength: 5
+              description: Corpo do e-mail, em texto ou HTML conforme `bulk_type`; aceita as variáveis dos modelos. Sem limite de tamanho.
+              example: 'Olá <strong>{CLI_NAME}</strong>, haverá manutenção na rede no dia 20.'
+            bulk_type:
+              type: number
+              enum: [0, 1]
+              description: |
+                Formato do e-mail. Ausente vale `0`.
+                `0` - texto simples.
+                `1` - HTML.
+              example: 1
+            bulk_status:
+              type: boolean
+              description: Se a campanha está habilitada. Aceita `true`/`false` ou `1`/`0`. Ausente, a campanha nasce habilitada.
+              example: true
+            bulk_prio:
+              type: number
+              minimum: 0
+              description: Prioridade; as mensagens das campanhas de prioridade maior saem primeiro. Ausente vale 1.
+              example: 1
+            bulk_date_start:
+              type: string
+              description: Início do período de envio, `AAAA-MM-DD HH:MM:SS`. Ausente ou vazio, sem início definido.
+              example: '2026-03-15 08:00:00'
+            bulk_date_expire:
+              type: string
+              description: Fim do período de envio, `AAAA-MM-DD HH:MM:SS`, posterior a `bulk_date_start`. Ausente ou vazio, sem fim definido.
+              example: '2026-03-31 23:59:59'
+            bulk_send_expire:
+              type: number
+              minimum: 0
+              description: Validade de cada mensagem, em minutos desde a sua criação; vencida antes de sair, a mensagem é cancelada. 0 é sem validade.
+              example: 1440
+            bulk_ontimes:
+              type: string
+              maxLength: 128
+              description: |
+                Agenda de envio: faixas separadas por `;`, cada uma `dia,início,fim` com horários `HH:MM:SS` e início antes do fim. Vazia ou ausente, envia a qualquer hora.
+                O dia é um código:
+                `0` a `6` - domingo a sábado.
+                `7` - segunda a sexta.
+                `8` - todos os dias.
+                `9` - feriado.
+                O servidor aceita até 300 caracteres na validação, mas acima de 128 o cadastro falha.
+              example: '7,08:00:00,18:00:00;6,08:00:00,12:00:00'
+          required:
+            - api_pk
+            - bulk_name
+            - bulk_subject
+            - bulk_body
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  description: A campanha como em `/msg_ctl/mailing_bulk/list`, sem os dados da conta e as contagens, mais os dois campos abaixo.
+                  properties:
+                    bulk_pk:
+                      type: number
+                      description: Identificador da campanha criada.
+                    bulk_date_add:
+                      type: string
+                    bulk_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                    bulk_date_start:
+                      type:
+                        - string
+                        - 'null'
+                    bulk_date_expire:
+                      type:
+                        - string
+                        - 'null'
+                    bulk_ontimes:
+                      type: string
+                    bulk_send_expire:
+                      type: number
+                    bulk_send_type:
+                      type: number
+                    bulk_type:
+                      type: number
+                    bulk_status:
+                      type: number
+                    bulk_prio:
+                      type: number
+                    bulk_name:
+                      type: string
+                    bulk_subject:
+                      type: string
+                    bulk_body:
+                      type: string
+                    api_pk:
+                      type: number
+                    bulk_date_start_ts:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`bulk_date_start` em segundos desde 1970; nulo sem início.'
+                    bulk_date_expire_ts:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`bulk_date_expire` em segundos desde 1970; nulo sem fim.'
+          example:
+            success: true
+            total: 1
+            results:
+              - bulk_pk: 1003
+                bulk_date_add: '2026-03-02 09:15:00'
+                bulk_date_edt: null
+                bulk_date_start: '2026-03-15 08:00:00'
+                bulk_date_expire: '2026-03-31 23:59:59'
+                bulk_ontimes: '7,08:00:00,18:00:00;6,08:00:00,12:00:00'
+                bulk_send_expire: 1440
+                bulk_send_type: 3
+                bulk_type: 1
+                bulk_status: 1
+                bulk_prio: 1
+                bulk_name: Aviso de manutenção
+                bulk_subject: Manutenção programada na rede
+                bulk_body: 'Olá <strong>{CLI_NAME}</strong>, haverá manutenção na rede no dia 20.'
+                api_pk: 1
+                bulk_date_start_ts: 1773572400
+                bulk_date_expire_ts: 1774983599
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: bulk_date_expire
+                msg: value must be greater than start
+            code: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,124 @@
+post:
+  tags:
+    - Zona Local
+  summary: Criar
+  description: |
+    Cria uma zona local no sistema.
+    Sem `view_name` a zona é global; com `view_name` ela é criada dentro da view informada.
+    Responde com a zona criada, salva a configuração e recarrega o Unbound.
+
+    Tipos de zona aceitos em `zone_type`:
+
+    | Código | Tipo |
+    | ------ | ---- |
+    | 0 | deny |
+    | 1 | refuse |
+    | 2 | static |
+    | 3 | transparent |
+    | 4 | typetransparent |
+    | 5 | redirect |
+    | 6 | inform |
+    | 7 | inform_deny |
+    | 8 | inform_redirect |
+    | 9 | always_transparent |
+    | 10 | always_refuse |
+    | 11 | always_nxdomain |
+    | 12 | always_nodata |
+    | 13 | always_deny |
+    | 14 | always_null |
+    | 15 | noview |
+    | 16 | nodefault |
+
+    As tags (`zone_tags`) só são gravadas em zonas globais; em zonas de uma view elas são ignoradas.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_local/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name
+            - zone_type
+          properties:
+            view_name:
+              type: string
+              maxLength: 32
+              description: View onde a zona será criada. Vazio para zona global.
+              example: clientes
+            zone_name:
+              type: string
+              minLength: 1
+              maxLength: 512
+              description: Nome da zona (FQDN válido).
+              example: example.com.
+            zone_type:
+              type: integer
+              minimum: 0
+              maximum: 16
+              description: Tipo da zona, conforme a tabela acima.
+              example: 2
+            zone_tags:
+              type: string
+              maxLength: 512
+              description: |
+                Até 16 tags separadas por espaço, sem repetição.
+                Cada tag aceita apenas `a-z`, `0-9`, `-` e `_`.
+              example: malware ads
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    zone_name:
+                      type: string
+                    zone_tags:
+                      type: string
+                    zone_recs:
+                      type: integer
+                    zone_type:
+                      type: integer
+                    view_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - zone_name: example.com.
+                zone_tags: malware ads
+                zone_recs: 0
+                zone_type: 2
+                view_name: ""
+    400:
+      description: Erro de validação ou falha na operação
+      content:
+        application/json:
+          examples:
+            validacao:
+              summary: Erro de validação
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Duplicated
+                code: 3
+            falha:
+              summary: Falha na operação
+              value:
+                success: false
+                code: 3
+                message: Application Failure

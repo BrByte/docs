@@ -1,0 +1,102 @@
+post:
+  tags:
+    - DNS View
+  summary: Atualizar
+  description: |
+    Atualiza uma view DNS, localizada pelo nome exato em `view_name_old` (diferenciando maiúsculas).
+    Com `view_name`, a view é renomeada; o novo nome aceita apenas `a-z`, `0-9`, `-` e `_` e não pode pertencer a outra view.
+    Com `view_first`, a opção é ligada ou desligada.
+    Campos não enviados são mantidos.
+
+    O código não impede um `view_name` vazio: ele é aceito e deixa a view com nome vazio.
+    Envie `view_name` apenas com o novo nome, ou omita o campo para manter o atual.
+
+    Responde com a view atualizada, salva toda a configuração do DNS e agenda o recarregamento do Unbound.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/view/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - view_name_old
+          properties:
+            view_name_old:
+              type: string
+              maxLength: 32
+              description: Nome atual da view.
+              example: clientes
+            view_name:
+              type: string
+              maxLength: 32
+              description: Novo nome da view, com `a-z`, `0-9`, `-` e `_`.
+              example: clientes-pf
+            view_first:
+              type: boolean
+              description: Se ligado, consultas sem resposta na view seguem para as zonas globais.
+              example: false
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    view_name:
+                      type: string
+                    view_zones:
+                      type: integer
+                    view_cidrs:
+                      type: integer
+                    view_first:
+                      type: boolean
+          example:
+            success: true
+            total: 1
+            results:
+              - view_name: clientes-pf
+                view_zones: 2
+                view_cidrs: 1
+                view_first: false
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            nao_encontrada:
+              summary: View não encontrada
+              value:
+                success: false
+                errors:
+                  - id: view_name_old
+                    msg: View clientes not found
+                code: 3
+            duplicada:
+              summary: Novo nome já existe
+              value:
+                success: false
+                errors:
+                  - id: view_name
+                    msg: Duplicated
+                code: 3
+            nome_invalido:
+              summary: Nome com caractere inválido
+              value:
+                success: false
+                errors:
+                  - id: view_name
+                    msg: Invalid|0-9a-z_-
+                code: 3

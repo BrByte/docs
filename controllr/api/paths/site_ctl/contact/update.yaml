@@ -1,0 +1,85 @@
+post:
+  tags:
+    - Site do Provedor
+  operationId: siteCtlContactUpdate
+  summary: Alterar a situação da mensagem de contato do site
+  description: |
+    Altera a situação do atendimento de uma mensagem do formulário de contato do site.
+    A data da última alteração é sempre atualizada, mesmo quando `contacts_status` não é enviado.
+    O código da situação não é conferido: qualquer número a partir de 0 é gravado; um valor negativo é ignorado.
+    Não marca a mensagem como lida.
+    Devolve em `results[0]` o identificador e a nova data da última alteração; quando `contacts_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `site_ctl/contact/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            contacts_pk:
+              type: number
+              description: Mensagem a alterar.
+              example: 381
+            contacts_status:
+              type: number
+              description: |
+                Nova situação; ausente ou negativa mantém a atual, e acima de 32767 a alteração falha.
+                `0` - cancelado.
+                `1` - novo.
+                `2` - em andamento.
+                `3` - contato agendado.
+                `4` - falha no contato.
+                `5` - contato ruim.
+                `6` - cliente inválido.
+                `7` - não interessado.
+                `8` - sucesso.
+              example: 2
+          required:
+            - contacts_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contacts_pk:
+                      type: number
+                    contacts_date_last:
+                      type: string
+                      description: Data da alteração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - contacts_pk: 381
+                contacts_date_last: '2026-07-04 09:12:40'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: contacts_status
+                msg: Invalid Number
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

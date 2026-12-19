@@ -1,0 +1,144 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxListMem
+  summary: Listar notas fiscais em processamento
+  description: |
+    Lista as notas fiscais que o serviço de notas está processando neste momento: as que aguardam envio, estão sendo transmitidas à autoridade fiscal ou ao emissor, ou aguardam a resposta.
+    O serviço carrega uma nota por vez de cada emissor, entre as que estão em criação, atualização, exclusão, consulta, inutilização ou geração de XML aguardando.
+    Uma nota que aparece aqui está ocupada: `/invoice_ctl/tax/generate` e `/invoice_ctl/tax/invalidate` recusam operá-la com o erro `This tax [N] is busy`.
+    Não altera nada.
+
+    Atenção aos campos: `tax_pk` traz o PK da fatura da nota, não o da nota, e os campos com prefixo `tax_issuer_` (número, série, RPS, modelo, CFOP, regime, referência e chave) são da própria nota, não do emissor.
+    Hoje, quando a lista tem alguma nota, a resposta não é um JSON válido: cada item termina com uma vírgula sobrando.
+    Com a lista vazia a resposta é válida.
+
+    O filtro por `search_term` e `search_value` não funciona: com um campo que começa por `tax_` nenhuma nota é filtrada, e com qualquer outro campo todas são descartadas.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            search_term:
+              type: string
+              description: Campo do filtro, usado junto com `search_value`. Hoje o filtro não funciona; veja a descrição.
+              example: tax_issuer_pk
+            search_value:
+              type: string
+              description: Valor do filtro, usado junto com `search_term`.
+              example: '3'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+  responses:
+    '200':
+      description: |
+        OK.
+        Com a lista não vazia o corpo vem com uma vírgula sobrando no fim de cada item; o exemplo mostra o conteúdo como deveria ser.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de notas em processamento.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tax_pk:
+                      type: number
+                      description: PK da fatura da nota (não o PK da nota).
+                    tax_issuer_pk:
+                      type: number
+                      description: Emissor da nota.
+                    tax_issuer_number:
+                      type: number
+                      description: Número da nota.
+                    tax_issuer_serie:
+                      type: number
+                      description: Série da nota.
+                    tax_issuer_rps_number:
+                      type: number
+                      description: Número do RPS da nota.
+                    tax_issuer_model:
+                      type: number
+                      description: Modelo da nota, como `tax_model` em `/invoice_ctl/tax/list`.
+                    tax_issuer_cfop:
+                      type: number
+                      description: CFOP da nota.
+                    tax_issuer_regime:
+                      type: number
+                      description: Regime tributário da nota.
+                    tax_issuer_ref:
+                      type: string
+                      description: Referência da nota no emissor.
+                    tax_issuer_key:
+                      type: string
+                      description: Chave de acesso da nota.
+                    tax_cmd_hnd:
+                      type: boolean
+                      description: Há uma requisição em andamento com a autoridade fiscal ou o emissor.
+                    tax_aiopq_req:
+                      type: boolean
+                      description: Há uma gravação em andamento.
+                    client_complete_name:
+                      type: string
+                    tax_status:
+                      type: number
+                      description: Situação da nota, como em `/invoice_ctl/tax/list`.
+                    tax_flags_has_info:
+                      type: number
+                      description: '`1` quando os itens da nota já foram carregados.'
+                    tax_retry_cnt:
+                      type: number
+                      description: Tentativas de envio feitas.
+                    client_state:
+                      type: number
+                      description: Só quando o emissor envia por API; `1` quando a conexão pode enviar.
+                    list_size:
+                      type: number
+                      description: Só quando o emissor envia por API; requisições na fila do emissor.
+                    socket_uptime:
+                      type: number
+                      description: Só quando o emissor envia por API; segundos desde a conexão, ou `-1` quando nunca conectou.
+          example:
+            success: true
+            total: 1
+            results:
+              - tax_pk: 1201
+                tax_issuer_pk: 3
+                tax_issuer_number: 1042
+                tax_issuer_serie: 1
+                tax_issuer_rps_number: 0
+                tax_issuer_model: 62
+                tax_issuer_cfop: 5307
+                tax_issuer_regime: 1
+                tax_issuer_ref: ''
+                tax_issuer_key: ''
+                tax_cmd_hnd: true
+                tax_aiopq_req: false
+                client_complete_name: Cliente Exemplo
+                tax_status: 1
+                tax_flags_has_info: 1
+                tax_retry_cnt: 0
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

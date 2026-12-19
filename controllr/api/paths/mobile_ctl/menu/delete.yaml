@@ -1,0 +1,69 @@
+post:
+  tags:
+    - Aplicativo Mobile
+  operationId: mobileCtlMenuDelete
+  summary: Excluir item de menu do aplicativo
+  description: |
+    Exclui definitivamente um item dos menus do aplicativo.
+    Os itens que estavam dentro dele não são excluídos: passam para a raiz.
+    Devolve o identificador e o nome do item excluído em `results[0]`; quando `menu_pk` não existe, `results` vem vazio e `total` é 0.
+    A árvore do aplicativo reflete a exclusão em seguida.
+
+    **Acesso:** área administrativa; permissão `mobile_ctl/menu/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            menu_pk:
+              type: number
+              description: Item a excluir.
+              example: 610
+          required:
+            - menu_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    menu_pk:
+                      type: number
+                    menu_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - menu_pk: 610
+                menu_name: Segunda via da fatura
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: menu_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

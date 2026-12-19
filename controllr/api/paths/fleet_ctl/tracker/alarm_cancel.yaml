@@ -1,0 +1,60 @@
+post:
+  tags:
+    - Rastreador
+  operationId: fleetCtlTrackerAlarmCancel
+  summary: Cancelar o alarme disparado no rastreador
+  description: |
+    Envia ao rastreador GPRS o comando que cancela um alarme disparado, como o de movimento, velocidade ou choque.
+    O comando sai em até meio segundo quando o rastreador está conectado; desconectado, ele fica pendente e é enviado no primeiro ciclo de atualização depois que o rastreador volta a se comunicar.
+    O rastreador não confirma o cancelamento: o comando é reenviado a cada ciclo de atualização em que ele está conectado, e `tracker_action_alarm_arm` fica em 3 em `/fleet_ctl/tracker/list_mem` até um comando de armar ou desarmar o alarme.
+    O cancelamento substitui um comando de armar ou desarmar ainda pendente.
+    Só rastreadores que se conectam pela rede GPRS recebem comandos; um aparelho que envia a posição por `/fleet_ctl/location/send_location` não recebe.
+    Um `tracker_pk` que não está cadastrado responde 400 com `Tracker Not Found`.
+    Dois comandos para o mesmo rastreador com menos de um segundo de intervalo podem responder `success: false` com `Can't send COMMAND - CODE [-1]`, embora o comando tenha ficado registrado e seja enviado.
+    A chamada fica no registro de auditoria como uma alteração do rastreador.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/tracker/alarm_cancel`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            tracker_pk:
+              type: number
+              description: Rastreador que recebe o comando.
+              example: 4
+          required:
+            - tracker_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Parâmetros inválidos ou rastreador não cadastrado
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tracker_pk
+                msg: Tracker Not Found
+            code: 4
+    default:
+      description: Comando não agendado
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: Can't send COMMAND - CODE [-1]

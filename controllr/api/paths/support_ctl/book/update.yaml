@@ -1,0 +1,131 @@
+post:
+  tags:
+    - Reserva
+  operationId: supportCtlBookUpdate
+  summary: Alterar a reserva de produto da tarefa
+  description: |
+    Altera a descrição, as quantidades ou o sentido de uma reserva de produto.
+    Só os campos enviados mudam; o produto e a tarefa da reserva não podem ser trocados, para isso remova a reserva e crie outra.
+    As quantidades são números inteiros.
+    Devolve a reserva alterada em `results[0]`; um `book_pk` que não existe responde com sucesso e `results` vazio.
+    Itens já lançados em ordens de serviço não mudam.
+
+    **Acesso:** área administrativa; permissão `support_ctl/book/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            book_pk:
+              type: number
+              description: Reserva a alterar.
+              example: 12
+            book_desc:
+              type: string
+              maxLength: 128
+              description: Descrição do item na reserva.
+              example: Roteador Wi-Fi dual band
+            book_qnt:
+              type: number
+              minimum: 0
+              description: Quantidade prevista, um número inteiro.
+              example: 1
+            book_min:
+              type: number
+              minimum: 0
+              description: Quantidade mínima aceita no lançamento, um número inteiro; 0 é sem mínimo.
+              example: 1
+            book_max:
+              type: number
+              minimum: 0
+              description: Quantidade máxima aceita no lançamento, um número inteiro; 0 é sem máximo.
+              example: 3
+            book_type:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Sentido do lançamento.
+                `0` - recolher: o produto volta ao estoque.
+                `1` - instalar: o produto sai do estoque.
+              example: 1
+          required:
+            - book_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    book_pk:
+                      type: number
+                    book_date_cad:
+                      type: string
+                      description: Criação, `AAAA-MM-DD HH:MM:SS`.
+                    book_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    book_desc:
+                      type:
+                        - string
+                        - 'null'
+                    book_qnt:
+                      type: string
+                      description: Quantidade prevista, em texto.
+                    book_min:
+                      type: string
+                      description: Quantidade mínima, em texto; `0` é sem mínimo.
+                    book_max:
+                      type: string
+                      description: Quantidade máxima, em texto; `0` é sem máximo.
+                    book_type:
+                      type: number
+                      description: '`1` instalar, `0` recolher.'
+                    product_pk:
+                      type: number
+                    task_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - book_pk: 12
+                book_date_cad: '2026-07-02 10:15:00'
+                book_date_edt: '2026-07-03 08:40:12'
+                book_desc: Roteador Wi-Fi dual band
+                book_qnt: '1'
+                book_min: '1'
+                book_max: '3'
+                book_type: 1
+                product_pk: 7
+                task_pk: 3
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            errors:
+              - id: book_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

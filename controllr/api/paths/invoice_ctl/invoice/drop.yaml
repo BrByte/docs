@@ -1,0 +1,116 @@
+post:
+  tags:
+    - Cobranças
+  operationId: invoiceCtlInvoiceDrop
+  summary: Estornar o pagamento da fatura
+  description: |
+    Desfaz o pagamento de uma fatura, que volta a ficar em aberto.
+    A data e o valor do pagamento, o meio de pagamento e a forma de pagamento em que foi recebido são apagados.
+    Os lançamentos da fatura no fluxo de caixa são removidos, assim como os itens de desconto e de multa/juros que a baixa acrescentou.
+    Uma fatura com nosso número volta à situação registrada, e as cobranças no banco ou gateway voltam a aguardar pagamento.
+    O estorno vale só no Controllr: um valor recebido pelo banco ou gateway não é devolvido ao cliente.
+    A situação do contrato é reavaliada em seguida, o que pode bloquear o cliente de novo.
+    Uma fatura que não existe ou não foi paga responde 400 com o motivo em `message`.
+    Uma fatura com nota fiscal emitida em algum item não é estornada e responde 200 com `success` falso e o erro em `tax_pk`.
+    Devolve `invoice_pk` em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice/drop`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_pk:
+              type: number
+              description: Fatura paga cujo pagamento será estornado.
+              example: 1201
+          required:
+            - invoice_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    return_value:
+                      type: number
+                      description: Sempre `1`.
+                    invoice_pk:
+                      type: number
+                    invoice_payment_undo:
+                      type: number
+                      description: Sempre `1`, repetindo `return_value`.
+              code:
+                type: number
+              state:
+                type: string
+              message:
+                type: string
+              errors:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    msg:
+                      type: string
+          examples:
+            estornada:
+              summary: Pagamento estornado
+              value:
+                success: true
+                total: 1
+                results:
+                  - return_value: 1
+                    invoice_pk: 1201
+                    invoice_payment_undo: 1
+            nota_fiscal:
+              summary: Fatura com nota fiscal emitida
+              value:
+                success: false
+                code: 3
+                state: '20000'
+                message: Internal Failure
+                errors:
+                  - id: tax_pk
+                    msg: Tax|Found
+    '400':
+      description: Parâmetros inválidos ou fatura que não foi paga
+      content:
+        application/json:
+          examples:
+            campo_ausente:
+              summary: Fatura não informada
+              value:
+                success: false
+                errors:
+                  - id: invoice_pk
+                    msg: Required Field
+                code: 4
+            nao_paga:
+              summary: Fatura em aberto
+              value:
+                success: false
+                code: 3
+                message: Invoice was not paid
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

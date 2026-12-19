@@ -1,0 +1,302 @@
+post:
+  tags:
+    - NAS
+  operationId: aaaCtlNasList
+  summary: Listar NAS cadastrados
+  description: |
+    Lista os NAS (concentradores) cadastrados, com a configuração gravada.
+    Filtre com [where](#where) sobre qualquer campo da resposta e pagine com `start` e `limit`.
+    Os NAS detectados automaticamente, que enviaram pacotes RADIUS sem estar cadastrados, não aparecem aqui; veja `/aaa_ctl/nas/list_mem`, que traz também o estado da conexão, a coleta do equipamento e as estatísticas RADIUS.
+    O segredo RADIUS vem sempre.
+    As senhas de acesso ao equipamento (`nas_access_pass` e `nas_ena_pass`) só vêm para operadores sem restrição nesta permissão; para os demais os dois campos não aparecem.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/nas/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"nas_enabled","oper":7,"value":true}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: nas_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - success
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de NAS que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                description: NAS encontrados.
+                items:
+                  type: object
+                  properties:
+                    nas_pk:
+                      type: number
+                      description: Identificador do NAS.
+                    nas_name:
+                      type: string
+                      description: Nome do NAS.
+                    nas_enabled:
+                      type: boolean
+                      description: Se o NAS está habilitado.
+                    nas_vendor:
+                      type: number
+                      description: Fabricante, com os códigos de `nas_vendor` do cadastro.
+                    nas_identifier:
+                      type: string
+                      description: NAS-Identifier esperado nos pacotes RADIUS.
+                    nas_addr:
+                      type: string
+                      description: Endereço IP do NAS.
+                    nas_radius_secret:
+                      type: string
+                      description: Segredo RADIUS compartilhado com o NAS.
+                    nas_radius_port:
+                      type: number
+                      description: Porta do NAS que recebe Disconnect-Request e CoA.
+                    nas_access_user:
+                      type: string
+                      description: Usuário do acesso de gerência ao equipamento.
+                    nas_access_port:
+                      type: number
+                      description: Porta do acesso de gerência.
+                    nas_access_type:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: |
+                        Protocolo do acesso de gerência.
+                        `0` - Telnet.
+                        `1` - Telnet sobre SSL.
+                        `2` - SSH.
+                    nas_monitor_active:
+                      type: boolean
+                      description: Se a coleta periódica de dados do equipamento está ligada.
+                    nas_monitor_ping:
+                      type: boolean
+                      description: Se o ping periódico ao NAS está ligado.
+                    nas_monitor_extra:
+                      type: number
+                      description: Reservado.
+                    nas_monitor_log:
+                      type: number
+                      description: Reservado.
+                    nas_dr_coa:
+                      type: boolean
+                      description: Se uma mudança de plano derruba a sessão em vez de enviar CoA.
+                    nas_dr_invalid_dup:
+                      type: boolean
+                      description: Se uma sessão com endereço IP duplicado é derrubada.
+                    nas_dr_invalid_alloc:
+                      type: boolean
+                      description: Se uma sessão com endereço IP alocado de forma inválida é derrubada.
+                    nas_dr_invalid_pool:
+                      type: boolean
+                      description: Se uma sessão com endereço IP fora do pool é derrubada.
+                    nas_dr_script:
+                      type: string
+                      description: Comando de desconexão enviado ao equipamento; vazio usa Disconnect-Request.
+                    nas_update_in_cpe:
+                      type: boolean
+                      description: Se a CPE passa a apontar para o NAS da sessão mais recente.
+                    nas_log_level:
+                      type: number
+                      description: Nível de log do NAS, de 0 a 15; 0 desliga.
+                    nas_log_packet:
+                      type: number
+                      enum: [0, 1, 2, 3]
+                      description: |
+                        Captura de pacotes RADIUS.
+                        `0` - desligada.
+                        `1` - entrada e saída.
+                        `2` - só entrada.
+                        `3` - só saída.
+                    nas_validate_id:
+                      type: number
+                      enum: [0, 1, 2, 3]
+                      description: |
+                        Validações dos pacotes RADIUS recebidos.
+                        `0` - nenhuma.
+                        `1` - NAS-Identifier.
+                        `2` - Message-Authenticator.
+                        `3` - as duas.
+                    nas_acct_interval:
+                      type: number
+                      description: Intervalo de atualização da contabilização, em segundos. Não é alterado por esta API.
+                    nas_delay_cpe_save:
+                      type: number
+                      description: Intervalo de gravação dos dados da CPE, em segundos. Não é alterado por esta API.
+                    nas_delay_sess_first:
+                      type: number
+                      description: Segundos até a primeira gravação de uma sessão nova.
+                    nas_delay_sess_save:
+                      type: number
+                      description: Intervalo de gravação das sessões, em segundos.
+                    nas_delay_active:
+                      type: number
+                      description: Segundos sem contabilização até a sessão ser marcada como expirada.
+                    nas_delay_terminate:
+                      type: number
+                      description: Segundos até fechar uma sessão terminada.
+                    nas_delay_expire:
+                      type: number
+                      description: Segundos até fechar uma sessão expirada.
+                    nas_timer_resource:
+                      type: number
+                      description: Intervalo de coleta de recursos (CPU, memória, disco), em segundos; 0 desligado.
+                    nas_timer_iface:
+                      type: number
+                      description: Intervalo de coleta de interfaces, em segundos; 0 desligado.
+                    nas_timer_ppp:
+                      type: number
+                      description: Intervalo de coleta de sessões PPP, em segundos; 0 desligado.
+                    nas_timer_dhcp:
+                      type: number
+                      description: Intervalo de coleta de leases DHCP, em segundos; 0 desligado.
+                    nas_timer_hotspot:
+                      type: number
+                      description: Intervalo de coleta de sessões de hotspot, em segundos; 0 desligado.
+                    nas_timer_regwifi:
+                      type: number
+                      description: Intervalo de coleta de registros de rádio, em segundos; 0 desligado.
+                    nas_timer_bgp:
+                      type: number
+                      description: Intervalo de coleta de sessões BGP, em segundos; 0 desligado.
+                    nas_acct_iface:
+                      type: number
+                      enum: [0, 1]
+                      description: Opção "Sessão" da coleta de interfaces, sem efeito no funcionamento atual.
+                    nas_acct_ppp:
+                      type: number
+                      enum: [0, 1]
+                      description: Opção "Sessão" da coleta de PPP, sem efeito no funcionamento atual.
+                    nas_acct_dhcp:
+                      type: number
+                      enum: [0, 1]
+                      description: Opção "Sessão" da coleta de DHCP, sem efeito no funcionamento atual.
+                    nas_acct_hotspot:
+                      type: number
+                      enum: [0, 1]
+                      description: Opção "Sessão" da coleta de hotspot, sem efeito no funcionamento atual.
+                    nas_acct_regwifi:
+                      type: number
+                      enum: [0, 1]
+                      description: Opção "Sessão" da coleta de registros de rádio, sem efeito no funcionamento atual.
+                    nas_acct_bgp:
+                      type: number
+                      enum: [0, 1]
+                      description: Opção "Sessão" da coleta de BGP, sem efeito no funcionamento atual.
+                    nas_kv:
+                      type:
+                        - string
+                        - 'null'
+                      description: Parâmetros do NAS para os templates de comandos, uma linha `chave;valor` por parâmetro.
+                    nas_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    nas_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    nas_date_del:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sempre nulo.
+                    nas_access_pass:
+                      type: string
+                      description: Senha do acesso de gerência. Só para operadores sem restrição nesta permissão; para os demais o campo não vem.
+                    nas_ena_pass:
+                      type: string
+                      description: Senha do modo privilegiado (enable). Só para operadores sem restrição nesta permissão; para os demais o campo não vem.
+          example:
+            success: true
+            total: 1
+            results:
+              - nas_pk: 3
+                nas_name: BRAS-01
+                nas_enabled: true
+                nas_vendor: 2
+                nas_identifier: bras-01
+                nas_addr: 10.0.0.1
+                nas_radius_secret: segredo-radius
+                nas_radius_port: 3799
+                nas_access_user: operador
+                nas_access_port: 22
+                nas_access_type: 2
+                nas_monitor_active: true
+                nas_monitor_ping: true
+                nas_monitor_extra: 0
+                nas_monitor_log: 0
+                nas_dr_coa: false
+                nas_dr_invalid_dup: true
+                nas_dr_invalid_alloc: true
+                nas_dr_invalid_pool: true
+                nas_dr_script: ''
+                nas_update_in_cpe: false
+                nas_log_level: 0
+                nas_log_packet: 0
+                nas_validate_id: 2
+                nas_acct_interval: 45
+                nas_delay_cpe_save: 120
+                nas_delay_sess_first: 45
+                nas_delay_sess_save: 120
+                nas_delay_active: 240
+                nas_delay_terminate: 60
+                nas_delay_expire: 15
+                nas_timer_resource: 60
+                nas_timer_iface: 30
+                nas_timer_ppp: 60
+                nas_timer_dhcp: 0
+                nas_timer_hotspot: 0
+                nas_timer_regwifi: 0
+                nas_timer_bgp: 0
+                nas_acct_iface: 0
+                nas_acct_ppp: 0
+                nas_acct_dhcp: 0
+                nas_acct_hotspot: 0
+                nas_acct_regwifi: 0
+                nas_acct_bgp: 0
+                nas_kv: "vlan_clientes;100\nqueue_prefixo;ctl"
+                nas_date_add: '2026-03-10 09:15:00'
+                nas_date_edt: '2026-03-12 14:02:31'
+                nas_date_del: null
+                nas_access_pass: senha-gerencia
+                nas_ena_pass: ''
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

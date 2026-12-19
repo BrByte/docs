@@ -1,0 +1,68 @@
+post:
+  tags:
+    - Modelos de Contrato
+  summary: Excluir modelo de contrato
+  description: |
+    Exclui definitivamente um modelo de contrato.
+    Os contratos que usavam o modelo ficam sem modelo.
+    O modelo 1, o Contrato Padrão, não pode ser excluído: a chamada responde 400.
+    Devolve o identificador e o título do modelo excluído em `results[0]`; quando `contract_layouts_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/contract_tpl/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            contract_layouts_pk:
+              type: number
+              description: Modelo a excluir. O modelo 1 não pode ser excluído.
+              example: 3
+          required:
+            - contract_layouts_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contract_layouts_pk:
+                      type: number
+                    contract_layouts_title:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - contract_layouts_pk: 3
+                contract_layouts_title: Contrato de Internet Residencial
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: contract_layouts_pk
+                msg: It is not allowed|remove this record
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

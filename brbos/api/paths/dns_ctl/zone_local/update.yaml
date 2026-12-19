@@ -1,0 +1,109 @@
+post:
+  tags:
+    - Zona Local
+  summary: Atualizar
+  description: |
+    Altera uma zona local existente, localizada por `zone_name_old`.
+    Também permite mover a zona entre views.
+
+    `view_name_old` indica a view atual da zona e `view_name` a view de destino.
+    Se apenas um dos dois for enviado, o mesmo valor vale para ambos.
+    Enviar `view_name` vazio move a zona para o escopo global.
+
+    O campo `zone_type` segue a tabela descrita em `zone_local/create`.
+    Ao mover a zona para uma view, as tags dela são removidas.
+    Responde com a zona alterada, salva a configuração e recarrega o Unbound.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_local/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name_old
+            - zone_name
+            - zone_type
+          properties:
+            view_name_old:
+              type: string
+              maxLength: 32
+              description: View atual da zona. Vazio para zona global.
+              example: ""
+            view_name:
+              type: string
+              maxLength: 32
+              description: View de destino. Vazio para zona global.
+              example: ""
+            zone_name_old:
+              type: string
+              maxLength: 511
+              description: Nome atual da zona.
+              example: example.com.
+            zone_name:
+              type: string
+              minLength: 1
+              maxLength: 511
+              description: Novo nome da zona (FQDN válido). Repita o nome atual para mantê-lo.
+              example: example.com.
+            zone_type:
+              type: integer
+              minimum: 0
+              maximum: 16
+              example: 11
+            zone_tags:
+              type: string
+              maxLength: 511
+              description: |
+                Até 16 tags separadas por espaço, sem repetição.
+                Cada tag aceita apenas `a-z`, `0-9`, `-` e `_`.
+                Quando omitido, as tags atuais são mantidas.
+              example: malware
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    zone_name:
+                      type: string
+                    zone_tags:
+                      type: string
+                    zone_recs:
+                      type: integer
+                    zone_type:
+                      type: integer
+                    view_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - zone_name: example.com.
+                zone_tags: malware
+                zone_recs: 4
+                zone_type: 11
+                view_name: ""
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: zone_name_old
+                msg: Not found|example.com.|Root
+            code: 3

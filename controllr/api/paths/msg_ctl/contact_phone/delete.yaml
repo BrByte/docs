@@ -1,0 +1,85 @@
+post:
+  tags:
+    - Mensageria - Telefones de contato
+  operationId: msgCtlContactPhoneDelete
+  summary: Excluir telefone de contato
+  description: |
+    Exclui definitivamente um telefone de contato.
+    Devolve o telefone excluído em `results[0]`; quando `phone_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            phone_pk:
+              type: number
+              minimum: 1
+              description: Telefone a excluir.
+              example: 3
+          required:
+            - phone_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    phone_pk:
+                      type: number
+                    phone_date_cad:
+                      type: string
+                    phone_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                    phone_desc:
+                      type: string
+                    phone_number:
+                      type: string
+                    phone_type:
+                      type: number
+                    user_pk:
+                      type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - phone_pk: 3
+                phone_date_cad: '2026-03-10 09:12:44'
+                phone_date_edt: null
+                phone_desc: Celular de plantão
+                phone_number: '5511900000000'
+                phone_type: 1
+                user_pk: 2
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: phone_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

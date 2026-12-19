@@ -1,0 +1,47 @@
+post:
+  tags:
+    - Configuração de Cobranças
+  operationId: invoiceCtlConfigListUrl
+  summary: Consultar os endereços de notificação das instituições
+  description: |
+    Devolve os endereços públicos do sistema que as instituições de pagamento usam para avisar pagamentos e alterações de cobrança.
+    O endereço externo é a base das notificações; os endereços com certificado mútuo (mTLS) são usados nos webhooks Pix, um para produção e outro para o ambiente de testes.
+    A cada um o sistema acrescenta o caminho da forma de pagamento, que aparece em `bank_url_notify` de `/invoice_ctl/bank/list_mem`.
+    Um endereço nunca configurado vem vazio.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/config/list_url`.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              data:
+                type: object
+                properties:
+                  server_notify_external_address:
+                    type: string
+                    description: Endereço externo do sistema, base das notificações das instituições.
+                  server_notify_mtls_prod:
+                    type: string
+                    description: Endereço com certificado mútuo (mTLS) para os webhooks Pix em produção.
+                  server_notify_mtls_sand:
+                    type: string
+                    description: Endereço com certificado mútuo (mTLS) para os webhooks Pix no ambiente de testes.
+          example:
+            success: true
+            data:
+              server_notify_external_address: https://cobranca.provedor-exemplo.com.br
+              server_notify_mtls_prod: https://mtls.provedor-exemplo.com.br
+              server_notify_mtls_sand: https://mtls-teste.provedor-exemplo.com.br
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

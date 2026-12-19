@@ -1,0 +1,103 @@
+post:
+  tags:
+    - Mensageria - Conversas
+  operationId: msgCtlMessengerContactAnnexList
+  summary: Listar arquivos da conversa
+  description: |
+    Lista os arquivos trocados com o contato, em todos os tickets, do mais recente para o mais antigo.
+    Arquivos de mensagens de tickets excluídos não aparecem.
+    Pagine com `start` e `limit`; a ordem é fixa e não há filtro.
+    Para baixar um arquivo use `/msg_ctl/messenger_contact/annex_view` com o `contact_pk` e o `msg_file`.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_contact/annex_list`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            contact_pk:
+              type: number
+              minimum: 1
+              description: Contato cujos arquivos listar.
+              example: 41
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+          required:
+            - contact_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de arquivos, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    msg_pk:
+                      type: number
+                      description: Mensagem que trouxe o arquivo.
+                    ticket_pk:
+                      type:
+                        - number
+                        - 'null'
+                    msg_file:
+                      type: string
+                      description: Nome do arquivo guardado.
+                    msg_type:
+                      type: number
+                    msg_origin:
+                      type: number
+                      description: |
+                        Quem enviou.
+                        `0` - o sistema.
+                        `1` - o contato.
+                        `2` - um operador.
+                        `3` - o atendimento automático.
+                        `4` - uma campanha.
+                    msg_date_add:
+                      type: string
+                      description: '`AAAA-MM-DD HH:MM:SS`.'
+          example:
+            success: true
+            total: 1
+            results:
+              - msg_pk: 9105
+                ticket_pk: 107
+                msg_file: 1234567890123456.jpg
+                msg_type: 0
+                msg_origin: 1
+                msg_date_add: '2026-05-12 14:18:51'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: contact_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

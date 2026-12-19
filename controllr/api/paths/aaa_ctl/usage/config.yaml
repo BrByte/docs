@@ -1,0 +1,86 @@
+post:
+  tags:
+    - Consumo
+  operationId: aaaCtlUsageConfig
+  summary: Alterar a janela da taxa média de consumo
+  description: |
+    Altera a janela do dia usada no cálculo da taxa média de consumo.
+    Só as medições feitas entre o início e o fim entram em `avg_rate_rx` e `avg_rate_tx` de `/aaa_ctl/usage/list_day`, a partir das próximas medições.
+    Os dois valores são segundos desde a meia-noite, de 0 a 86400; o que for omitido mantém o atual.
+    A configuração é gravada como enviada, mas o serviço passa a usar os valores corrigidos como descrito em `/aaa_ctl/usage/list_config`.
+    Devolve o registro da configuração em `results[0]`, com `config_value` no formato `início;fim`.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/usage/config`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            avg_rate_start_sec:
+              type: number
+              minimum: 0
+              maximum: 86400
+              description: Início da janela, em segundos desde a meia-noite.
+              example: 28800
+            avg_rate_end_sec:
+              type: number
+              minimum: 0
+              maximum: 86400
+              description: Fim da janela, em segundos desde a meia-noite.
+              example: 86399
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    config_pk:
+                      type: number
+                    config_key:
+                      type: string
+                      description: Sempre `avg_rate_sec`.
+                    config_value:
+                      type: string
+                      description: Janela no formato `início;fim`, em segundos.
+                    config_param:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - config_pk: 31
+                config_key: avg_rate_sec
+                config_value: 28800;86399
+                config_param: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+                - id: avg_rate_end_sec
+                  msg: Value must be less than or equal to|86400
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

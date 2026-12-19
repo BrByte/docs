@@ -1,0 +1,100 @@
+post:
+  tags:
+    - DNS View
+  summary: Criar
+  description: |
+    Cria uma view DNS no Unbound.
+    O `view_name` aceita apenas `a-z`, `0-9`, `-` e `_`; um nome já existente retorna `Duplicated`.
+    O `view_first` é opcional e, se ausente, a view é criada com a opção desligada.
+    Com `view_first` ligado, consultas sem resposta nas zonas da view seguem para as zonas globais (`view-first: yes`).
+
+    Responde com a view criada, salva toda a configuração do DNS e agenda o recarregamento do Unbound.
+
+    Todos os erros deste endpoint usam o código 4.
+
+    Builds anteriores à correção do issue #5 do brb_backend liam o parâmetro com o nome incorreto `view_fisrt`; nessas versões `view_first` é ignorado na criação.
+    O código atual lê `view_first`.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/view/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - view_name
+          properties:
+            view_name:
+              type: string
+              minLength: 1
+              maxLength: 32
+              description: Nome da view, com `a-z`, `0-9`, `-` e `_`.
+              example: clientes
+            view_first:
+              type: boolean
+              description: Se ligado, consultas sem resposta na view seguem para as zonas globais.
+              example: true
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    view_name:
+                      type: string
+                    view_zones:
+                      type: integer
+                    view_cidrs:
+                      type: integer
+                    view_first:
+                      type: boolean
+          example:
+            success: true
+            total: 1
+            results:
+              - view_name: clientes
+                view_zones: 0
+                view_cidrs: 0
+                view_first: true
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            duplicada:
+              summary: View já existe
+              value:
+                success: false
+                errors:
+                  - id: view_name
+                    msg: Duplicated
+                code: 4
+            nome_invalido:
+              summary: Nome com caractere inválido
+              value:
+                success: false
+                errors:
+                  - id: view_name
+                    msg: Invalid|0-9a-z_-
+                code: 4
+            booleano_invalido:
+              summary: view_first inválido
+              value:
+                success: false
+                errors:
+                  - id: view_first
+                    msg: Invalid Boolean
+                code: 4

@@ -1,0 +1,498 @@
+post:
+  tags:
+    - Formas de Pagamento
+  operationId: invoiceCtlBankUpdate
+  summary: Alterar forma de pagamento
+  description: |
+    Altera uma forma de pagamento.
+    Só os campos enviados mudam; a data da última alteração é sempre atualizada e a integração é recarregada na hora, sem reiniciar o serviço.
+    A instituição não pode ser trocada: os limites de cada campo seguem a instituição já cadastrada, como descrito em `/invoice_ctl/bank/create`.
+    Devolve o cadastro gravado em `results[0]`, com os mesmos campos de `/invoice_ctl/bank/list` exceto `offices_identification` e `total_contracts`, credenciais incluídas em texto puro.
+
+    Nenhum campo além de `bank_account_pk` é obrigatório, com uma exceção: enviar `bank_account_gateway` verdadeiro exige reenviar as credenciais que a instituição usa, e enviar `bank_account_pix` verdadeiro no Itaú ou na Efí exige reenviar as credenciais do Pix.
+    Para manter as credenciais como estão, não envie `bank_account_gateway` nem `bank_account_pix`.
+    Uma forma de pagamento excluída, ou inexistente, responde 400 com `bank_account_pk` `Not Found`.
+
+    Desabilitar a forma de pagamento (`bank_account_active` falso) enquanto houver contrato não excluído usando-a é recusado com `success` falso, `code` 3 e a mensagem `There are contracts referenced to this register`.
+    Um nosso número abaixo do último já usado por uma fatura desta forma de pagamento também é recusado.
+    Marcar `bank_account_default` verdadeiro desmarca a forma de pagamento padrão anterior.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bank/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            bank_account_pk:
+              type: number
+              description: Forma de pagamento a alterar.
+              example: 3
+            bank_account_identification:
+              type: string
+              minLength: 3
+              maxLength: 128
+              description: Nome da forma de pagamento exibido no painel.
+              example: Sicoob - Cobrança
+            offices_pk:
+              type: number
+              minimum: 0
+              description: Escritório dono da forma de pagamento.
+              example: 1
+            bank_account_active:
+              type: boolean
+              description: Se a forma de pagamento fica habilitada. Desabilitar é recusado enquanto houver contrato usando a forma de pagamento.
+              example: true
+            bank_account_default:
+              type: boolean
+              description: Marca como a forma de pagamento padrão do sistema; ao marcar, a padrão anterior é desmarcada.
+              example: false
+            bank_account_run:
+              type: boolean
+              description: Libera a integração para executar; desligado, ela fica pausada.
+              example: true
+            bank_account_gateway:
+              type: boolean
+              description: Usa a API da instituição para registrar e acompanhar as cobranças; liga a exigência das credenciais.
+              example: true
+            bank_account_billet:
+              type: boolean
+              description: Emite boleto.
+              example: true
+            bank_account_card:
+              type: boolean
+              description: Aceita cartão.
+              example: false
+            bank_account_pix:
+              type: boolean
+              description: Emite cobrança Pix.
+              example: true
+            bank_account_checkout:
+              type: boolean
+              description: Oferece a página de pagamento (checkout) do gateway.
+              example: false
+            bank_account_sandbox:
+              type: boolean
+              description: Usa o ambiente de testes da instituição.
+              example: false
+            bank_account_debug:
+              type: boolean
+              description: Registra o diálogo com a instituição no log do serviço.
+              example: false
+            bank_account_send_invoice_mail:
+              type: boolean
+              description: Pede à instituição que envie a cobrança por e-mail ao cliente.
+              example: false
+            bank_account_cancel_onpay:
+              type: boolean
+              description: Cancela a cobrança na instituição quando a fatura é baixada manualmente.
+              example: true
+            bank_account_pay_onsched:
+              type: boolean
+              description: Baixa a fatura já no aviso de pagamento agendado.
+              example: false
+            bank_account_obs:
+              type: string
+              maxLength: 256
+              description: Observação interna.
+              example: Conta principal de cobrança
+            bank_account_localpayment:
+              type: string
+              maxLength: 128
+              description: Local de pagamento impresso no boleto; pode ser vazio.
+              example: Pagável em qualquer banco
+            bank_account_agency:
+              type: number
+              minimum: 1
+              description: |
+                Agência, sem o dígito. Máximo por banco:
+                `001`, `085`, `104`, `341`, `422`, `748` - 99999.
+                `033`, `237`, `756` - 9999.
+              example: 3001
+            bank_account_agency_dv:
+              type: string
+              description: Dígito da agência, de `0` a `9`, ou `X`.
+              example: '0'
+            bank_account_account:
+              type: number
+              minimum: 1
+              description: |
+                Conta, sem o dígito. Máximo por banco:
+                `001` - 999999999999.
+                `033`, `748`, `756` - 999999999.
+                `085`, `237`, `422` - 9999999.
+                `104` - 999999.
+                `341` - 99999.
+              example: 123456
+            bank_account_account_dv:
+              type: string
+              description: Dígito da conta, de `0` a `9` (no Ailos até 99); `X` só no Banco do Brasil.
+              example: '7'
+            bank_account_num_convenio:
+              type: number
+              minimum: 0
+              description: |
+                Convênio ou código do beneficiário, sem o dígito. Máximo por banco:
+                `237` - 9999999999.
+                `422` - 999999999.
+                `756` - 99999999.
+                `001`, `033`, `104` - 9999999.
+                `085` - 999999.
+                `748` - 99999.
+                `341` - sem máximo.
+              example: 98765
+            bank_account_num_convenio_dv:
+              type: number
+              minimum: 0
+              description: Dígito do convênio.
+              example: 0
+            bank_account_wallet_num:
+              type: number
+              minimum: 0
+              description: |
+                Número da carteira. Máximo por banco:
+                `033`, `341` - 999.
+                `001`, `085`, `104`, `237`, `422`, `748` - 99.
+                `756` - 9.
+              example: 1
+            bank_account_wallet_extra:
+              type: number
+              minimum: 0
+              description: Variação ou modalidade da carteira; até 99 no Santander e até 999 nos demais.
+              example: 1
+            bank_account_wallet_code:
+              type: number
+              description: |
+                Código da carteira, por banco:
+                `001` - só 7.
+                `033` - só 5.
+                `085`, `104`, `237`, `748` - só 1.
+                `422` - 1 ou 2.
+                `756` - de 1 a 9.
+                `341` - qualquer valor a partir de 0.
+                Nas demais instituições, de 1 a 9 quando enviado.
+              example: 1
+            bank_account_nosso_num:
+              type: number
+              minimum: 0
+              description: |
+                Último nosso número usado; a próxima cobrança usa o seguinte.
+                Nos bancos com boleto, exceto o Sicredi, não pode ficar abaixo do maior nosso número já usado por uma fatura desta forma de pagamento.
+                Máximo por banco:
+                `237` - 99999999999.
+                `001`, `104` - 9999999999.
+                `085`, `422`, `748` - 999999999.
+                `341` - 99999999.
+                `033`, `756` - 9999999.
+              example: 1520
+            bank_account_doc_specie:
+              type: number
+              description: |
+                Espécie do título, entre os códigos aceitos por cada banco:
+                `001` - 1, 2, 4, 6, 7, 12, 17, 19, 26, 27, 28, 29, 31, 32, 33.
+                `033` - 2, 4, 12, 13, 17, 20, 31, 32, 33, 97, 98.
+                `085` - 2, 4.
+                `104`, `237`, `756` - de 1 a 32, e 99.
+                `341` - de 1 a 9, 13, 15, 16, 17, 18, 99.
+                `422` - 2, 4, 12, 16, 17.
+                `748` - 3, 5, 6, 7, 12, 13, 16, 17, 19, 32, 99.
+              example: 2
+            bank_account_aceite:
+              type: string
+              maxLength: 1
+              description: '`A` aceite ou `N` não aceite.'
+              example: N
+            bank_account_beneficiary:
+              type: number
+              enum: [0, 1, 2]
+              description: |
+                Beneficiário final; pode ser vazio.
+                `0` - sem beneficiário final.
+                `1` - pessoa física.
+                `2` - pessoa jurídica.
+              example: 2
+            bank_account_protest_cod:
+              type: number
+              enum: [3]
+              description: Código de protesto. Só `3`, não protestar, é aceito; outros valores e o campo vazio respondem 400.
+              example: 3
+            bank_account_protest_days:
+              type: number
+              minimum: 0
+              description: Dias para o protesto.
+              example: 0
+            bank_account_down_cod:
+              type: number
+              minimum: 0
+              maximum: 2
+              description: |
+                Código de baixa. No Sicredi só aceita `1`.
+                `0` - sem instrução.
+                `1` - baixar após os dias de `bank_account_down_days`.
+                `2` - não baixar.
+              example: 0
+            bank_account_down_days:
+              type: number
+              minimum: 0
+              description: Dias para a baixa; até 99, exceto no Sicredi, que não tem limite.
+              example: 0
+            bank_account_coop_post:
+              type: string
+              description: Posto da cooperativa, em hexadecimal até `FF`.
+              example: '0A'
+            bank_account_coop_byte:
+              type: number
+              minimum: 0
+              maximum: 9
+              description: Byte de identificação. No Sicredi de 1 a 9; nos demais pode ser vazio.
+              example: 2
+            bank_account_batchfile_number:
+              type: number
+              minimum: 0
+              description: Sequência do arquivo de remessa.
+              example: 0
+            bank_account_seq_remittance:
+              type: number
+              minimum: 0
+              description: Sequência de remessa.
+              example: 0
+            bank_account_instructions1:
+              type: string
+              maxLength: 200
+              description: Linha 1 das instruções impressas no boleto.
+              example: Não receber após 30 dias do vencimento.
+            bank_account_instructions2:
+              type: string
+              maxLength: 200
+              description: Linha 2 das instruções.
+            bank_account_instructions3:
+              type: string
+              maxLength: 200
+              description: Linha 3 das instruções.
+            bank_account_instructions4:
+              type: string
+              maxLength: 200
+              description: Linha 4 das instruções.
+            bank_account_demonstrative1:
+              type: string
+              maxLength: 200
+              description: Linha 1 do demonstrativo do boleto.
+              example: Mensalidade de internet
+            bank_account_demonstrative2:
+              type: string
+              maxLength: 200
+              description: Linha 2 do demonstrativo.
+            bank_account_demonstrative3:
+              type: string
+              maxLength: 200
+              description: Linha 3 do demonstrativo.
+            bank_manual_pay:
+              type: boolean
+              description: Permite baixar faturas manualmente nesta forma de pagamento.
+              example: true
+            bank_add_cashflow:
+              type: number
+              enum: [0, 1, 2, 3]
+              description: |
+                Lançamento no fluxo de caixa ao receber.
+                `0` - não lança.
+                `1` - só os pagamentos manuais.
+                `2` - só os retornos do banco ou do gateway.
+                `3` - ambos.
+              example: 3
+            bank_tariff_discount:
+              type: boolean
+              description: Desconta a tarifa ao lançar no fluxo de caixa.
+              example: false
+            bank_tariff_amount:
+              type: number
+              minimum: 0
+              maximum: 99.9
+              description: Tarifa do gateway, com duas casas decimais.
+              example: 1.99
+            bank_account_flow_desc:
+              type: string
+              maxLength: 127
+              description: Descrição usada nos lançamentos do fluxo de caixa.
+              example: Recebimento Sicoob
+            bank_account_pay_reuse:
+              type: number
+              minimum: 0
+              description: '`1` permite ao cliente salvar o cartão para pagamentos futuros.'
+              example: 0
+            bank_account_pay_method:
+              type: number
+              enum: [0, 1, 2, 3, 4, 5, 6, 7]
+              description: |
+                Meio de pagamento padrão.
+                `0` - desconhecido.
+                `1` - dinheiro.
+                `2` - banco/boleto.
+                `3` - cartão.
+                `4` - cheque.
+                `5` - API/checkout.
+                `6` - depósito/transferência.
+                `7` - QR Code/Pix.
+              example: 2
+            bank_account_auto_days:
+              type: number
+              minimum: 0
+              description: Dias antes do vencimento para tentar a cobrança automática no cartão salvo; 0 desliga.
+              example: 0
+            bank_account_auto_delay:
+              type: number
+              minimum: 0
+              description: Intervalo entre as tentativas de cobrança automática.
+              example: 0
+            bank_account_key_1:
+              type: string
+              description: |
+                Primeira credencial da API (identificador do cliente, token ou chave, conforme a instituição).
+                Obrigatória quando `bank_account_gateway` é verdadeiro em todas as instituições com integração.
+                Até 512 caracteres no Banco do Brasil, Itaú, Sicoob e Bradesco; até 256 nas demais.
+              example: 00000000-0000-0000-0000-000000000000
+            bank_account_key_2:
+              type: string
+              description: |
+                Segunda credencial da API.
+                Obrigatória com `bank_account_gateway` verdadeiro no Banco do Brasil, Itaú, Safra, Sicredi, Efí, GalaxPay, Safe2Pay, Juno, Mercado Pago, Openpay, Pagoralia e PayPal; no Sicoob e no Bradesco, só fora do ambiente de testes.
+                Opcional em Asaas, Iugu, Conekta, FEMSA e Toku.
+              example: '0000000'
+            bank_account_key_3:
+              type: string
+              description: |
+                Terceira credencial da API.
+                Obrigatória com `bank_account_gateway` verdadeiro no Banco do Brasil, Safra, Sicredi e Juno; no Itaú, quando `bank_account_pix` é verdadeiro.
+                Ignorada em Efí, GalaxPay, Safe2Pay, Mercado Pago, Openpay, Pagoralia, Asaas, Iugu, Conekta, FEMSA e Toku.
+            bank_account_key_4:
+              type: string
+              description: Quarta credencial da API. Obrigatória no Itaú quando `bank_account_pix` é verdadeiro.
+            bank_account_cli_key_1:
+              type: string
+              description: Chave pública usada pela área do cliente no pagamento com cartão.
+            bank_account_key_pix:
+              type: string
+              maxLength: 64
+              description: |
+                Chave Pix que recebe os pagamentos, até 64 caracteres.
+                Obrigatória quando `bank_account_pix` é verdadeiro no Itaú e na Efí.
+                Ignorada em Safra, Sicredi, GalaxPay, Safe2Pay, Mercado Pago, Openpay, Pagoralia, Asaas, Iugu, Conekta, FEMSA e Toku.
+              example: cobranca@example.com
+            ssl_id_1:
+              type: number
+              minimum: 0
+              maximum: 256
+              description: |
+                Certificado digital cadastrado no sistema, usado na API de cobrança.
+                Obrigatório com `bank_account_gateway` verdadeiro no Sicoob, Bradesco e Itaú.
+                Só aceita identificadores até 256.
+              example: 2
+            ssl_id_2:
+              type: number
+              minimum: 0
+              maximum: 256
+              description: |
+                Certificado digital usado na API Pix.
+                Obrigatório no Itaú quando `bank_account_pix` é verdadeiro.
+                Só aceita identificadores até 256.
+              example: 0
+          required:
+            - bank_account_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O cadastro gravado, com os campos de `/invoice_ctl/bank/list` exceto `offices_identification` e `total_contracts`.
+                items:
+                  type: object
+                  properties:
+                    bank_account_pk:
+                      type: number
+                    bank_account_code:
+                      type: string
+                    bank_account_identification:
+                      type: string
+                    offices_pk:
+                      type: number
+                    bank_account_active:
+                      type: number
+                    bank_account_default:
+                      type: number
+                    bank_account_gateway:
+                      type: boolean
+                    bank_account_key_1:
+                      type:
+                        - string
+                        - 'null'
+                      description: Credencial gravada, em texto puro; o mesmo vale para as demais chaves.
+                    bank_account_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    bank_account_nosso_num:
+                      type: string
+                      description: Último nosso número usado.
+              code:
+                type: number
+                description: Presente quando `success` é falso; `3` é uma recusa do banco de dados.
+              state:
+                type: string
+                description: Código SQLSTATE da recusa, como `20000` (regra de negócio) ou `23505` (registro duplicado).
+              message:
+                type: string
+                description: Motivo da recusa; `Internal Failure` quando o motivo está em `errors`.
+              info:
+                type: string
+                description: Detalhe da recusa.
+          examples:
+            alterado:
+              summary: Forma de pagamento alterada
+              value:
+                success: true
+                total: 1
+                results:
+                  - bank_account_pk: 3
+                    bank_account_code: '756'
+                    bank_account_identification: Sicoob - Cobrança
+                    offices_pk: 1
+                    bank_account_active: 1
+                    bank_account_default: 1
+                    bank_account_gateway: true
+                    bank_account_key_1: 00000000-0000-0000-0000-000000000000
+                    bank_account_nosso_num: '1520'
+                    bank_account_date_edt: '2026-03-02 14:10:22'
+            recusado:
+              summary: Desabilitar com contratos vinculados
+              value:
+                success: false
+                code: 3
+                state: '20000'
+                message: There are contracts referenced to this register
+                info: Internal Failure
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: bank_account_pk
+                msg: Not Found
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

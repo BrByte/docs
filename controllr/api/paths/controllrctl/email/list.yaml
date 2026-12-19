@@ -1,0 +1,175 @@
+post:
+  tags:
+    - Email
+  operationId: getEmailList
+  summary: Listar e-mails de clientes
+  description: |
+    Lista os e-mails cadastrados nos clientes, com o nome, a situação, o tipo e a categoria do cliente.
+    A lista inclui também os clientes sem nenhum e-mail, uma linha por cliente com os campos `client_email_*` nulos; essas linhas somem quando o filtro exige um valor num campo `client_email_*`, como no exemplo.
+    Filtre com [where](#where) e pagine com `start` e `limit`.
+    Para filtrar pelo cliente, use o nome com o prefixo da tabela, como no exemplo de `where`: `client_pk` sozinho é ambíguo e a chamada falha.
+    A lista não é restrita pelos escritórios do operador e inclui clientes excluídos.
+
+    **Acesso:** área administrativa; permissão `controllrctl/email/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"client.client_pk","oper":5,"value":1042},{"field":"AND"},{"field":"client_email_status","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: client_email_address
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de linhas que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    client_email_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Identificador do e-mail; nulo na linha de um cliente sem e-mail.
+                    client_email_date_cad:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    client_email_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                    client_email_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificação do e-mail.
+                    client_email_address:
+                      type:
+                        - string
+                        - 'null'
+                    client_email_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Usos do e-mail, somados.
+                        `1` - marketing.
+                        `2` - faturas e cobranças.
+                        `3` - os dois.
+                    client_email_sva:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`1` quando o e-mail é enviado às integrações de serviços adicionais (SVA).'
+                    client_email_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        `0` - desativado.
+                        `1` - ativado; só e-mails ativados recebem mensagens.
+                        `2` - removido pelo cliente.
+                    client_email_valid:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`1` quando o e-mail foi validado.'
+                    client_email_code:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código de validação.
+                    client_pk:
+                      type: number
+                    client_name:
+                      type: string
+                    client_lastname:
+                      type:
+                        - string
+                        - 'null'
+                    client_complete_name:
+                      type: string
+                    client_status:
+                      type: number
+                      description: '`0` cliente ativado, `1` desativado.'
+                    client_type:
+                      type: number
+                      description: '`0` pessoa física, `1` pessoa jurídica.'
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Categoria do cliente.
+                    category_name:
+                      type:
+                        - string
+                        - 'null'
+                    category_color:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - client_email_pk: 46
+                client_email_date_cad: '2026-02-01 10:00:00'
+                client_email_date_edt: null
+                client_email_identification: Principal
+                client_email_address: cliente@example.com
+                client_email_type: 3
+                client_email_sva: 1
+                client_email_status: 1
+                client_email_valid: 1
+                client_email_code: null
+                client_pk: 1042
+                client_name: Cliente
+                client_lastname: Exemplo
+                client_complete_name: Cliente Exemplo
+                client_status: 0
+                client_type: 0
+                category_pk: 1
+                category_name: Residencial
+                category_color: '#0A689F'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

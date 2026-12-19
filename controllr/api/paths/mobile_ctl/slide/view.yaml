@@ -1,0 +1,42 @@
+post:
+  tags:
+    - Aplicativo Mobile
+  operationId: mobileCtlSlideView
+  summary: Baixar imagem de slide do aplicativo
+  description: |
+    Devolve o conteúdo de uma imagem da pasta de slides do aplicativo, não um JSON.
+    O nome do arquivo vai no caminho, e não no corpo: `GET /mobile_ctl/slide/view/<arquivo>`, por exemplo `/mobile_ctl/slide/view/fibra-500.png`.
+    Use só o nome final do arquivo: de um `slide_filename` como `/public/assets/uploaddir/slides/fibra-500.png`, envie `fibra-500.png`.
+    O nome não pode começar com ponto nem conter `/`, `\`, aspas, `%`, `?`, `#` ou caracteres de controle, e tem até 255 caracteres; por isso um nome com espaço ou acento, que exige codificação na URL, não pode ser pedido.
+    Um `POST` no mesmo caminho, sem o campo `action`, tem o mesmo efeito.
+    Sem o nome, ou com um nome recusado, responde 404 com o corpo vazio; um arquivo que não existe na pasta também responde 404.
+    O arquivo vem como download, com o nome no cabeçalho `Content-disposition`.
+    A resposta é a mesma nas duas áreas e não depende de o slide existir ou estar ativo: qualquer arquivo da pasta de slides é entregue.
+
+    **Acesso:** área administrativa e área do cliente; permissão `mobile_ctl/slide/view`.
+  parameters: []
+  responses:
+    '200':
+      description: O conteúdo da imagem.
+      headers:
+        Content-disposition:
+          description: Nome do arquivo para download.
+          schema:
+            type: string
+      content:
+        application/octet-stream:
+          schema:
+            type: string
+            format: binary
+    '404':
+      description: Nome ausente, recusado ou arquivo inexistente.
+      content:
+        text/html:
+          schema:
+            type: string
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

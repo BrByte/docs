@@ -1,0 +1,63 @@
+post:
+  tags:
+    - Cliente
+  summary: Contar clientes ativos e desativados
+  description: |
+    Devolve quantos clientes não excluídos estão ativos e quantos estão desativados, os números do contador da tela de clientes.
+    Aceita um [where](#where) com os campos de `/controllrctl/client/list` para contar só uma parte dos clientes, exceto os da categoria (`category_name`, `category_color`) e os `cli_addr_*`.
+    Para o identificador do cliente escreva o campo como no exemplo de `where`: `client_pk` sozinho é ambíguo e a consulta responde com erro.
+    O filtro também aceita os campos do resumo financeiro de `/controllrctl/client/invoice_report`, como `i_late_count`.
+    Um operador vinculado a escritórios conta só os clientes desses escritórios e os clientes sem escritório.
+    Os totais vêm em `results[0]`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client/total`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"client.client_pk","oper":2,"value":1000},{"field":"AND"},{"field":"offices_pk","oper":5,"value":1}]'
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    total_actives:
+                      type: number
+                      description: Clientes ativos.
+                    total_inactives:
+                      type: number
+                      description: Clientes desativados.
+          example:
+            success: true
+            total: 1
+            results:
+              - total_actives: 1520
+                total_inactives: 214
+    default:
+      description: Erro, como um filtro com campo ambíguo
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'

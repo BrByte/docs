@@ -1,0 +1,87 @@
+post:
+  tags:
+    - Cliente Lead
+  operationId: controllrctlClientLeadListCombo
+  summary: Listar leads para seleção
+  description: |
+    Lista os leads com o identificador, o nome, a cor e a situação, para preencher uma caixa de seleção.
+    Filtre com [where](#where), como pela situação para trazer só os ativos, e pagine com `start` e `limit`.
+    A lista não é restrita pelos escritórios do operador.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client_lead/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"lead_status","oper":5,"value":1}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: lead_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de leads que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    lead_pk:
+                      type: number
+                    lead_name:
+                      type: string
+                    lead_color:
+                      type: string
+                    lead_status:
+                      type: number
+                      description: '`1` ativo, `0` inativo.'
+          example:
+            success: true
+            total: 2
+            results:
+              - lead_pk: 1
+                lead_name: GERAL
+                lead_color: '#000000'
+                lead_status: 1
+              - lead_pk: 2
+                lead_name: HOTSITE
+                lead_color: '#008080'
+                lead_status: 1
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

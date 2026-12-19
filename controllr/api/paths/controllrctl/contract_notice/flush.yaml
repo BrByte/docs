@@ -1,0 +1,98 @@
+post:
+  tags:
+    - Avisos de Contrato
+  operationId: controllrctlContractNoticeFlush
+  summary: Apagar avisos de contrato antigos
+  description: |
+    Apaga definitivamente todos os avisos de contrato criados até a data e hora informadas, de todos os contratos.
+    A exclusão não pode ser desfeita e não tem limite de quantidade nem confirmação.
+    O contador de avisos não lidos de cada contrato não é recalculado: um contrato pode continuar indicando um aviso que não existe mais até a próxima mudança de situação.
+    Devolve em `results` os avisos apagados.
+
+    **Acesso:** área administrativa; permissão `controllrctl/contract_notice/flush`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            flush_date:
+              type: string
+              description: Apaga os avisos criados até este momento, inclusive, no formato `AAAA-MM-DD HH:MM:SS`.
+              example: '2026-01-01 00:00:00'
+          required:
+            - flush_date
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de avisos apagados.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    notice_pk:
+                      type: number
+                    notice_date_cad:
+                      type: string
+                      description: Criação, `AAAA-MM-DD HH:MM:SS`.
+                    notice_type:
+                      type: number
+                      description: Situação para a qual o contrato mudou, como em `/controllrctl/contract_notice/list`.
+                    notice_read_date:
+                      type:
+                        - string
+                        - 'null'
+                    notice_read_type:
+                      type:
+                        - number
+                        - 'null'
+                    notice_enabled:
+                      type: boolean
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                    invoice_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - notice_pk: 15
+                notice_date_cad: '2025-11-03 03:00:08'
+                notice_type: 2
+                notice_read_date: null
+                notice_read_type: null
+                notice_enabled: false
+                contract_pk: 49
+                invoice_pk: 8810
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: flush_date
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

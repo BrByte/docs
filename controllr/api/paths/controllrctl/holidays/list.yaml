@@ -1,0 +1,111 @@
+post:
+  tags:
+    - Feriados
+  summary: Listar feriados
+  description: |
+    Lista os feriados cadastrados, cada um com o dia e o mês em que se repete todo ano.
+    Nos feriados, a verificação diária de inadimplência não bloqueia os contratos cujo perfil está configurado para não bloquear em feriados.
+    A lista traz também os feriados marcados como excluídos, com `holidays_deleted` verdadeiro; esses não valem na verificação.
+    Filtre com [where](#where) sobre os campos da resposta e pagine com `start` e `limit`.
+
+    **Acesso:** área administrativa; permissão `controllrctl/holidays/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"holidays_deleted","oper":5,"value":false}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: holidays_month
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de feriados que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    holidays_pk:
+                      type: number
+                      description: Identificador do feriado.
+                    holidays_name:
+                      type: string
+                      description: Nome do feriado.
+                    holidays_type:
+                      type:
+                        - number
+                        - 'null'
+                      enum: [1, 2, 3, null]
+                      description: |
+                        Abrangência.
+                        `1` - Feriado Nacional.
+                        `2` - Feriado Estadual.
+                        `3` - Feriado Municipal.
+                    holidays_day:
+                      type:
+                        - number
+                        - 'null'
+                      description: Dia do mês, de 1 a 31.
+                    holidays_month:
+                      type:
+                        - number
+                        - 'null'
+                      description: Mês, de 1 a 12.
+                    holidays_deleted:
+                      type: boolean
+                      description: Verdadeiro quando o feriado está marcado como excluído e não vale.
+          example:
+            success: true
+            total: 2
+            results:
+              - holidays_pk: 1
+                holidays_name: Confraternização Universal
+                holidays_type: 1
+                holidays_day: 1
+                holidays_month: 1
+                holidays_deleted: false
+              - holidays_pk: 9
+                holidays_name: Aniversário da Cidade
+                holidays_type: 3
+                holidays_day: 26
+                holidays_month: 8
+                holidays_deleted: false
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,101 @@
+post:
+  tags:
+    - DNS ACL View
+  summary: Atualizar
+  description: |
+    Atualiza uma associação de rede e view, localizada por `acl_view_cidr_old`.
+    A busca compara o texto exatamente (diferenciando maiúsculas), então informe o CIDR como retornado em `acl_view/list`, por exemplo `192.168.1.0/24`.
+
+    Com `acl_view_cidr`, a rede é trocada; o novo CIDR é validado e normalizado para o endereço de rede.
+    Se o novo CIDR já pertencer a outra associação, retorna `Duplicated`.
+
+    Embora o código leia `view_name` como opcional, a validação de caracteres rejeita o campo ausente: sem `view_name` a requisição falha com `Invalid|0-9a-z_-` (código 4).
+    Na prática, envie sempre o `view_name`, mesmo que ele não mude.
+    Se a view informada não existir, ela é criada automaticamente.
+    Um `view_name` vazio é aceito e deixa a associação sem view (`view_name` vazio na resposta).
+
+    Responde com a associação atualizada, salva a configuração de views e de ACL e agenda o recarregamento do Unbound.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/acl_view/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - acl_view_cidr_old
+            - view_name
+          properties:
+            acl_view_cidr_old:
+              type: string
+              maxLength: 64
+              description: CIDR atual da associação, como retornado em `acl_view/list`.
+              example: 192.168.1.0/24
+            acl_view_cidr:
+              type: string
+              maxLength: 64
+              description: Novo CIDR (IPv4 ou IPv6, com ou sem máscara).
+              example: 192.168.2.0/24
+            view_name:
+              type: string
+              maxLength: 256
+              description: View da rede, com `a-z`, `0-9`, `-` e `_`. Criada automaticamente se não existir.
+              example: clientes
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    acl_view_cidr:
+                      type: string
+                    view_name:
+                      type: string
+          example:
+            success: true
+            total: 1
+            results:
+              - acl_view_cidr: 192.168.2.0/24
+                view_name: clientes
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            nao_encontrada:
+              summary: Associação não encontrada
+              value:
+                success: false
+                errors:
+                  - id: acl_view_cidr_old
+                    msg: Not Found|192.168.1.0/24
+                code: 3
+            duplicada:
+              summary: Novo CIDR já cadastrado
+              value:
+                success: false
+                errors:
+                  - id: acl_view_cidr
+                    msg: Duplicated|192.168.2.0/24
+                code: 3
+            nome_invalido:
+              summary: view_name ausente ou inválido
+              value:
+                success: false
+                errors:
+                  - id: view_name
+                    msg: Invalid|0-9a-z_-
+                code: 4

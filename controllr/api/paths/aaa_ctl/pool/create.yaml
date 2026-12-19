@@ -1,0 +1,237 @@
+post:
+  tags:
+    - Pool
+  operationId: aaaCtlPoolCreate
+  summary: Cadastrar pool de IPs
+  description: |
+    Cadastra um pool de endereços IP.
+    Em um pool RADIUS (`pool_type` `0`) o sistema escolhe o endereço de cada conexão dentro do pool; em um pool NAS (`pool_type` `1`) quem atribui é o concentrador, pelo pool de nome `pool_pool`.
+    `pool_network` é a rede em notação CIDR, da mesma família de `pool_family`; bits de host são zerados, então `100.64.1.10/22` vira `100.64.0.0/22`.
+    Em IPv4, `pool_start` e `pool_end` delimitam a faixa usada; omitidos, valem o primeiro e o último endereço da rede, inclusive os de rede e de broadcast.
+    Em IPv6, `pool_length` é obrigatório e define o tamanho do prefixo entregue a cada conexão; não pode ser menor que a máscara da rede.
+    A faixa não pode cruzar a de outro pool; nesse caso o erro informa o identificador e o nome do outro pool, como `Overflow [3][CGNAT Norte]`.
+    Os pools de aviso, pendência, bloqueio e cancelamento substituem este pool para as conexões cujo contrato está nessa situação; `pool_next_pk` é usado quando este pool se esgota.
+    `nas_pk` precisa ser um concentrador cadastrado: `0` ou um identificador inexistente responde com o erro do banco.
+    Devolve o pool criado em `results[0]`; ele passa a valer para as conexões em seguida.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/pool/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            pool_name:
+              type: string
+              minLength: 1
+              maxLength: 63
+              description: Nome do pool no sistema.
+              example: CGNAT Centro
+            pool_type:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                `0` - RADIUS: o sistema atribui os endereços.
+                `1` - NAS: o concentrador atribui, pelo pool `pool_pool`.
+              example: 0
+            pool_family:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: '`0` IPv4 (padrão) ou `1` IPv6.'
+              example: 0
+            pool_network:
+              type: string
+              minLength: 3
+              maxLength: 63
+              description: Rede em notação CIDR, da família de `pool_family`.
+              example: 100.64.0.0/22
+            pool_start:
+              type: string
+              maxLength: 63
+              description: Só IPv4. Primeiro endereço da faixa, dentro da rede; omitido, o endereço de rede.
+              example: 100.64.0.1
+            pool_end:
+              type: string
+              maxLength: 63
+              description: Só IPv4. Último endereço da faixa, dentro da rede e não menor que `pool_start`; omitido, o broadcast.
+              example: 100.64.3.254
+            pool_length:
+              type: number
+              minimum: 0
+              maximum: 128
+              description: Só IPv6, e obrigatório nele. Tamanho do prefixo entregue a cada conexão, não menor que a máscara da rede.
+              example: 64
+            pool_pool:
+              type: string
+              maxLength: 63
+              description: Nome do pool no concentrador.
+              example: cgnat-centro
+            nas_pk:
+              type: number
+              description: Concentrador do pool; precisa existir.
+              example: 2
+
+            pool_alert_pk:
+              type: number
+              description: Pool usado pelas conexões com contrato em aviso. 0 ou omitido, nenhum.
+              example: 0
+            pool_pending_pk:
+              type: number
+              description: Pool usado pelas conexões com contrato pendente. 0 ou omitido, nenhum.
+              example: 7
+            pool_block_pk:
+              type: number
+              description: Pool usado pelas conexões com contrato bloqueado. 0 ou omitido, nenhum.
+              example: 7
+            pool_canceled_pk:
+              type: number
+              description: Pool usado pelas conexões com contrato cancelado. 0 ou omitido, nenhum.
+              example: 0
+            pool_next_pk:
+              type: number
+              description: Pool usado quando este se esgota. 0 ou omitido, nenhum.
+              example: 0
+          required:
+            - pool_name
+            - pool_type
+            - pool_network
+            - nas_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    pool_pk:
+                      type: number
+                      description: Identificador do pool.
+                    pool_type:
+                      type: number
+                      description: '`0` RADIUS (o sistema atribui os endereços) ou `1` NAS (o equipamento atribui).'
+                    pool_family:
+                      type: number
+                      description: '`0` IPv4 ou `1` IPv6.'
+                    pool_network:
+                      type: string
+                      description: Rede do pool em notação CIDR.
+                    pool_start:
+                      type:
+                        - string
+                        - 'null'
+                      description: Primeiro endereço do pool.
+                    pool_end:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último endereço do pool.
+                    pool_length:
+                      type:
+                        - number
+                        - 'null'
+                      description: Em pools IPv6, tamanho do prefixo entregue a cada conexão; 0 em pools IPv4.
+                    pool_deleted:
+                      type: boolean
+                    pool_name:
+                      type: string
+                      description: Nome do pool no sistema.
+                    pool_pool:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do pool no concentrador.
+                    pool_alert_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool usado pelas conexões com contrato em aviso.
+                    pool_pending_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool usado pelas conexões com contrato pendente.
+                    pool_canceled_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool usado pelas conexões com contrato cancelado.
+                    pool_block_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool usado pelas conexões com contrato bloqueado.
+                    pool_next_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Pool usado quando este se esgota.
+                    nas_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Concentrador do pool.
+                    pool_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    pool_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    pool_date_del:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - pool_pk: 4
+                pool_type: 0
+                pool_family: 0
+                pool_network: 100.64.0.0/22
+                pool_start: 100.64.0.1
+                pool_end: 100.64.3.254
+                pool_length: 0
+                pool_deleted: false
+                pool_name: CGNAT Centro
+                pool_pool: cgnat-centro
+                pool_alert_pk: null
+                pool_pending_pk: 7
+                pool_canceled_pk: null
+                pool_block_pk: 7
+                pool_next_pk: null
+                nas_pk: 2
+                pool_date_add: '2026-02-10 09:30:00'
+                pool_date_edt: '2026-02-10 09:30:00'
+                pool_date_del: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+                - id: pool_end
+                  msg: Overflow [3][CGNAT Norte]
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

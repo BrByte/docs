@@ -1,0 +1,73 @@
+post:
+  tags:
+    - Escritório
+  operationId: controllrctlOfficeDeleteuser
+  summary: Desvincular operador do escritório
+  description: |
+    Desfaz um vínculo entre um operador e um escritório.
+    Envie em `user_offices_pk` o `acl_user_offices_pk` do vínculo, como vem em `/controllrctl/office/listuser`; não é o identificador do operador nem o do escritório.
+    Ao remover o último vínculo, o operador deixa de ser restrito e passa a ver os registros de todos os escritórios.
+    Devolve em `results[0]` o identificador do vínculo removido e, no campo `offices_identification`, o identificador numérico do escritório, não o nome.
+    Quando o vínculo não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/office/deleteuser`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            user_offices_pk:
+              type: number
+              description: Vínculo a remover, o `acl_user_offices_pk` devolvido por `/controllrctl/office/listuser`.
+              example: 15
+          required:
+            - user_offices_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando o vínculo foi removido, 0 quando não existe.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    acl_user_offices_pk:
+                      type: number
+                      description: Vínculo removido.
+                    offices_identification:
+                      type: number
+                      description: Identificador numérico do escritório do vínculo, apesar do nome do campo.
+          example:
+            success: true
+            total: 1
+            results:
+              - acl_user_offices_pk: 15
+                offices_identification: 2
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: user_offices_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

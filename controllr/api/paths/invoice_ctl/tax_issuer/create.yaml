@@ -1,0 +1,404 @@
+post:
+  tags:
+    - Nota Fiscal
+  operationId: invoiceCtlTaxIssuerCreate
+  summary: Cadastrar emissor de nota fiscal
+  description: |
+    Cadastra um emissor de nota fiscal.
+    O modelo (`tax_issuer_nf_model`) e o tipo (`tax_issuer_type`) definem como as notas são emitidas e precisam combinar; veja as listas de cada campo.
+    Os tipos que transmitem direto à SEFAZ ou à prefeitura usam o certificado de `ssl_id_1`; os que usam um provedor (Diginota, Focus, Nubefact) usam o token de `tax_issuer_key_1`.
+    `tax_issuer_enabled`, `tax_issuer_nf_active`, `tax_issuer_debug` e `tax_issuer_nf_sandbox` aceitam só números; `true` responde 400.
+    Ao gravar, o emissor é recarregado na hora: a conexão com o provedor ou com a SEFAZ é refeita quando ele fica habilitado e ativo, e a emissão automática é reprogramada; nenhuma nota é emitida nesse momento.
+
+    Devolve o emissor criado em `results[0]`, com a UF e o código IBGE do escritório.
+    A resposta traz em texto aberto os tokens do provedor (`tax_issuer_key_1`, `tax_issuer_key_2`, `tax_issuer_key_auth` e `tax_issuer_key_refresh`): trate-a como sigilosa.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/tax_issuer/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            offices_pk:
+              type: number
+              description: Escritório emissor; o estado e o município dele definem a UF e o código IBGE usados na emissão.
+              example: 1
+            tpl_pk:
+              type: number
+              description: Layout de impressão das notas do emissor.
+              example: 62
+            tax_issuer_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome do emissor.
+              example: NFCom - Matriz
+            tax_issuer_color:
+              type: string
+              maxLength: 16
+              description: Cor de destaque no painel, como `#26935D`.
+              example: '#26935D'
+            tax_issuer_desc:
+              type: string
+              maxLength: 256
+              description: Descrição.
+              example: NFCom - Nota Fiscal de Comunicação
+            tax_issuer_tag:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Etiqueta curta do emissor.
+              example: nfcom
+            tax_issuer_nf_model:
+              type: number
+              enum: [21, 22, 51, 55, 62, 99]
+              description: |
+                Modelo das notas emitidas, com os tipos aceitos para cada um.
+                `21` - NFSC (comunicação): tipos 0, 1 e 2.
+                `22` - NFST (telecomunicação): tipo 0.
+                `51` - NFS-e (serviço, ISS): tipos 3, 8, 9 e 10.
+                `55` - NF-e (produto): tipos 5 e 7.
+                `62` - NFCom (comunicação eletrônica): tipo 6.
+                `99` - Fatura (débito): tipo 4.
+              example: 62
+            tax_issuer_type:
+              type: number
+              minimum: 0
+              maximum: 10
+              description: |
+                Tipo de emissor: como a nota é emitida.
+                `0` - ICMS 115/03 - Validador: gera os arquivos do Convênio ICMS 115/03 na remessa; nada é enviado.
+                `1` - Diginota Arquivo: gera os arquivos da Diginota na remessa; nada é enviado.
+                `2` - Diginota API: envia as notas à Diginota com o token de `tax_issuer_key_1`.
+                `3` - Focus NFSe API: envia as NFS-e à Focus com o token de `tax_issuer_key_1`.
+                `4` - Nota Fatura: nota de débito interna; nada é enviado.
+                `5` - Sefaz NFe API: transmite as NF-e à SEFAZ com o certificado de `ssl_id_1`.
+                `6` - NFCom API: transmite as NFCom à SEFAZ com o certificado de `ssl_id_1`.
+                `7` - Nubefact API: envia as notas à Nubefact (Peru) com o token de `tax_issuer_key_1` e a URL de `tax_issuer_key_2`.
+                `8` - NFSe API (Nacional): transmite as NFS-e ao ambiente nacional com o certificado de `ssl_id_1`.
+                `9` - NFSe API (São Paulo): transmite as NFS-e à prefeitura de São Paulo com o certificado de `ssl_id_1`.
+                `10` - NFSe API (Viamão): transmite as NFS-e à prefeitura de Viamão com o certificado de `ssl_id_1`.
+                A combinação com `tax_issuer_nf_model` é validada.
+                Depois do cadastro o tipo e o modelo não mudam por esta API.
+              example: 6
+            ssl_id_1:
+              type: number
+              minimum: 0
+              description: Certificado digital do emissor, escolhido entre os certificados cadastrados no sistema. Obrigatório nos modelos 55 (exceto Nubefact) e 62; usado também pelos tipos 8, 9 e 10.
+              example: 3
+            ssl_id_2:
+              type: number
+              minimum: 0
+              description: Segundo certificado; o painel não usa. Aceita vazio.
+              example: 0
+            tax_issuer_key_1:
+              type: string
+              maxLength: 2048
+              description: 'Chave 1: o token de acesso à API do provedor (Diginota, Focus, Nubefact).'
+              example: token-de-exemplo
+            tax_issuer_key_2:
+              type: string
+              maxLength: 2048
+              description: 'Chave 2: a URL da API na Nubefact; os demais tipos não usam.'
+              example: ''
+            tax_issuer_nf_number:
+              type: number
+              minimum: 0
+              description: Número da próxima nota; a geração de notas parte dele e o incrementa.
+              example: 1520
+            tax_issuer_nf_ref:
+              type: number
+              minimum: 0
+              maximum: 99999
+              description: Prefixo da referência das NFS-e enviadas à Focus (`ctl-<prefixo>-<nota>`).
+              example: 0
+            tax_issuer_nf_auto_process:
+              type: boolean
+              description: Liga a emissão automática. Desligado ou ausente, o intervalo é gravado como 0.
+              example: false
+            tax_issuer_nf_auto_process_min:
+              type: number
+              minimum: 0
+              description: 'Intervalo da emissão automática, em minutos: a cada intervalo o sistema gera as notas das faturas pendentes deste emissor, que são então transmitidas. Só é gravado com `tax_issuer_nf_auto_process` verdadeiro e maior que 0.'
+              example: 60
+            tax_issuer_nf_auto_serie:
+              type: number
+              minimum: 0
+              description: Série gravada nas notas geradas. Só é gravada quando `tax_issuer_nf_auto_serie_unique` é enviado.
+              example: 1
+            tax_issuer_nf_auto_serie_unique:
+              type: boolean
+              description: Quando enviado, com qualquer valor, grava `tax_issuer_nf_auto_serie`; sem ele a série fica 0.
+              example: true
+            tax_issuer_nf_iss_held:
+              type: boolean
+              description: ISS retido nas NFS-e.
+              example: false
+            tax_issuer_nf_send_itens:
+              type: boolean
+              description: Envia os itens da nota ao provedor (Focus, Nubefact).
+              example: false
+            tax_issuer_nf_send_aliquot:
+              type: boolean
+              description: Envia as alíquotas na nota.
+              example: true
+            tax_issuer_nf_send_ibscbs:
+              type: boolean
+              description: Envia os grupos de IBS/CBS da reforma tributária.
+              example: false
+            tax_issuer_process_limit:
+              type: number
+              minimum: 0
+              description: 'Limite de dias até o vencimento: faturas que vencem a partir de hoje mais este número de dias não geram nota; 0 sem limite.'
+              example: 0
+            tax_issuer_nf_obs:
+              type: string
+              description: Texto acrescentado à observação de toda nota gerada; sem limite de tamanho.
+              example: Documento emitido por ME ou EPP optante pelo Simples Nacional.
+            tax_issuer_enabled:
+              type: number
+              enum: [0, 1]
+              description: 'Habilitado: `1` sim, `0` não. Aceita só números.'
+              example: 1
+            tax_issuer_nf_active:
+              type: number
+              enum: [0, 1]
+              description: 'Ativo: `1` sim, `0` não. Aceita só números.'
+              example: 1
+            tax_issuer_debug:
+              type: number
+              enum: [0, 1]
+              description: 'Registro detalhado da comunicação: `1` liga, `0` desliga.'
+              example: 0
+            tax_issuer_nf_sandbox:
+              type: number
+              enum: [0, 1]
+              description: 'Ambiente: `1` homologação (testes), `0` produção.'
+              example: 0
+          required:
+            - offices_pk
+            - tpl_pk
+            - tax_issuer_name
+            - tax_issuer_nf_model
+            - tax_issuer_type
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tax_issuer_pk:
+                      type: number
+                      description: Identificador do emissor.
+                    tax_issuer_name:
+                      type: string
+                    tax_issuer_enabled:
+                      type: boolean
+                      description: Habilitado.
+                    tax_issuer_deleted:
+                      type: boolean
+                    tax_issuer_reason:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo informado na exclusão.
+                    tax_issuer_color:
+                      type: string
+                    tax_issuer_desc:
+                      type:
+                        - string
+                        - 'null'
+                    tax_issuer_tag:
+                      type:
+                        - string
+                        - 'null'
+                    tax_issuer_type:
+                      type: number
+                      description: Tipo de emissor, de 0 a 10, como no cadastro.
+                    tax_issuer_nf_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Texto acrescentado à observação das notas.
+                    tax_issuer_nf_model:
+                      type: number
+                      description: 'Modelo das notas: 21, 22, 51, 55, 62 ou 99.'
+                    tax_issuer_nf_count:
+                      type: number
+                      description: Quantidade de notas geradas.
+                    tax_issuer_nf_auto_process_min:
+                      type: number
+                      description: Intervalo da emissão automática, em minutos; 0 desligada.
+                    tax_issuer_nf_auto_serie:
+                      type: number
+                      description: Série das notas geradas.
+                    tax_issuer_nf_iss_held:
+                      type: boolean
+                      description: ISS retido.
+                    tax_issuer_nf_send_itens:
+                      type: boolean
+                    tax_issuer_nf_send_aliquot:
+                      type: boolean
+                    tax_issuer_nf_send_ibscbs:
+                      type: boolean
+                    tax_issuer_nf_sandbox:
+                      type: number
+                      description: '`1` homologação, `0` produção.'
+                    tax_issuer_nf_active:
+                      type: boolean
+                      description: Ativo.
+                    tax_issuer_process_limit:
+                      type: number
+                      description: Limite de dias até o vencimento; 0 sem limite.
+                    tax_issuer_debug:
+                      type: number
+                    tax_issuer_nf_number:
+                      type: number
+                      description: Número da próxima nota.
+                    tax_issuer_nf_ref:
+                      type: number
+                    tax_issuer_key_1:
+                      type:
+                        - string
+                        - 'null'
+                      description: Token de acesso à API do provedor, em texto aberto.
+                    tax_issuer_key_2:
+                      type:
+                        - string
+                        - 'null'
+                      description: Chave 2 (URL da Nubefact), em texto aberto.
+                    tax_issuer_key_auth:
+                      type:
+                        - string
+                        - 'null'
+                      description: Token de sessão obtido do provedor, em texto aberto.
+                    tax_issuer_key_refresh:
+                      type:
+                        - string
+                        - 'null'
+                      description: Token de renovação obtido do provedor, em texto aberto.
+                    tax_issuer_key_expire:
+                      type:
+                        - number
+                        - 'null'
+                      description: Validade do token de sessão.
+                    tax_issuer_key_date:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data do token de sessão, `AAAA-MM-DD HH:MM:SS`.
+                    tax_issuer_auth_err:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último erro de autenticação no provedor.
+                    tax_issuer_auth_msg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última mensagem de autenticação do provedor.
+                    tax_issuer_date_create:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    tax_issuer_date_update:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    ssl_id_1:
+                      type: number
+                      description: Certificado digital.
+                    ssl_id_2:
+                      type: number
+                    tpl_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Layout de impressão.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório emissor.
+                    offices_state:
+                      type:
+                        - string
+                        - 'null'
+                      description: UF do escritório emissor.
+                    offices_cod_ibge:
+                      type:
+                        - number
+                        - 'null'
+                      description: Código IBGE do município do escritório emissor.
+          example:
+            success: true
+            total: 1
+            results:
+              - tax_issuer_pk: 1001
+                tax_issuer_name: NFCom - Matriz
+                tax_issuer_enabled: true
+                tax_issuer_deleted: false
+                tax_issuer_reason: ''
+                tax_issuer_color: '#26935D'
+                tax_issuer_desc: NFCom - Nota Fiscal de Comunicação
+                tax_issuer_tag: nfcom
+                tax_issuer_type: 6
+                tax_issuer_nf_obs: ''
+                tax_issuer_nf_model: 62
+                tax_issuer_nf_count: 0
+                tax_issuer_nf_auto_process_min: 0
+                tax_issuer_nf_auto_serie: 1
+                tax_issuer_nf_iss_held: false
+                tax_issuer_nf_send_itens: false
+                tax_issuer_nf_send_aliquot: true
+                tax_issuer_nf_send_ibscbs: false
+                tax_issuer_nf_sandbox: 0
+                tax_issuer_nf_active: true
+                tax_issuer_process_limit: 0
+                tax_issuer_debug: 0
+                tax_issuer_nf_number: 1520
+                tax_issuer_nf_ref: 0
+                tax_issuer_key_1: ''
+                tax_issuer_key_2: ''
+                tax_issuer_key_auth: ''
+                tax_issuer_key_refresh: ''
+                tax_issuer_key_expire: null
+                tax_issuer_key_date: null
+                tax_issuer_auth_err: null
+                tax_issuer_auth_msg: null
+                tax_issuer_date_create: '2026-03-02 10:15:00'
+                tax_issuer_date_update: '2026-03-02 10:15:00'
+                ssl_id_1: 3
+                ssl_id_2: 0
+                tpl_pk: 62
+                offices_pk: 1
+                offices_state: RS
+                offices_cod_ibge: 4323002
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: tax_issuer_type
+                msg: Type|Invalid
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

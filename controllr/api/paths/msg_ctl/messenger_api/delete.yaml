@@ -1,0 +1,183 @@
+post:
+  tags:
+    - Mensageria - Canais
+  operationId: msgCtlMessengerApiDelete
+  summary: Excluir canal de mensagens
+  description: |
+    Exclui um canal de mensagens.
+    Os contatos do canal são excluídos junto; as mensagens, as campanhas e os tickets que usavam o canal ficam, sem canal.
+    As mensagens pendentes do canal deixam de ser enviadas.
+    Devolve o canal excluído em `results[0]`; quando `api_pk` não existe, `results` vem vazio e `total` é 0.
+
+    O canal para na hora: um envio em andamento é interrompido.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_api/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            api_pk:
+              type: number
+              minimum: 1
+              description: Canal a excluir.
+              example: 3
+          required:
+            - api_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando o canal foi excluído, 0 quando não existia.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    api_pk:
+                      type: number
+                      description: Identificador do canal.
+                    api_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    api_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`; nulo se nunca alterado.
+                    api_name:
+                      type: string
+                    api_desc:
+                      type:
+                        - string
+                        - 'null'
+                    api_status:
+                      type: number
+                      description: 'Situação: `0` desabilitado, `1` habilitado, `2` em teste.'
+                    api_type:
+                      type: number
+                      description: Provedor; os códigos estão em `api_type` de `/msg_ctl/messenger_api/create`.
+                    api_debug:
+                      type: number
+                      description: '`1` quando o tráfego do canal é registrado em detalhe.'
+                    api_method:
+                      type: number
+                      description: Método HTTP no genérico ou modelo de envio no Khal.
+                    api_sub:
+                      type: number
+                      description: Versão da API no WhatsApp e no Zenvia, linha no Goip, envio flash no Khal.
+                    api_ssl:
+                      type: number
+                    api_port:
+                      type: number
+                    api_host:
+                      type: string
+                    api_url:
+                      type: string
+                    api_key_0:
+                      type: string
+                      description: Credencial 0, em texto claro.
+                    api_key_1:
+                      type: string
+                      description: Credencial 1, em texto claro.
+                    api_key_2:
+                      type: string
+                      description: Credencial 2, em texto claro.
+                    api_key_3:
+                      type: string
+                      description: Credencial 3, em texto claro.
+                    api_header:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cabeçalhos da chamada no genérico.
+                    api_body:
+                      type:
+                        - string
+                        - 'null'
+                      description: Corpo da chamada no genérico.
+                    api_send_pool:
+                      type: number
+                      description: Sem uso.
+                    api_send_delay:
+                      type: number
+                      description: Segundos entre as buscas de mensagens pendentes.
+                    api_send_limit:
+                      type: number
+                      description: Mensagens pegas a cada busca.
+                    api_send_max:
+                      type: number
+                      description: Tamanho máximo da mensagem; 0 é sem limite.
+                    api_send_wrap:
+                      type: number
+                      description: '`0` não envia, `1` corta, `2` divide a mensagem maior que o máximo.'
+                    api_session_ttl:
+                      type: number
+                      description: Minutos sem mensagens até uma nova conversa; 0 é nunca.
+                    api_client_match:
+                      type: number
+                      description: '`0`, `1` ou `2`; veja `/msg_ctl/messenger_api/create`.'
+                    flow_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Fluxo de atendimento automático; nulo sem atendimento automático.
+          example:
+            success: true
+            total: 1
+            results:
+              - api_pk: 3
+                api_date_add: '2026-03-02 09:15:00'
+                api_date_edt: '2026-03-05 14:20:00'
+                api_name: WhatsApp Atendimento
+                api_desc: Número oficial do atendimento
+                api_status: 1
+                api_type: 12
+                api_debug: 0
+                api_method: 1
+                api_sub: 22
+                api_ssl: 1
+                api_port: 0
+                api_host: ''
+                api_url: ''
+                api_key_0: '108515311876103'
+                api_key_1: EAAG...token
+                api_key_2: 3f1c0a...segredo
+                api_key_3: token-verificacao
+                api_header: null
+                api_body: null
+                api_send_pool: 1
+                api_send_delay: 5
+                api_send_limit: 5
+                api_send_max: 0
+                api_send_wrap: 0
+                api_session_ttl: 1440
+                api_client_match: 1
+                flow_pk: 1
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: api_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

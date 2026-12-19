@@ -1,0 +1,85 @@
+post:
+  tags:
+    - Site do Provedor
+  operationId: siteCtlConfigSetanatel
+  summary: Configurar o selo da Anatel do site
+  description: |
+    Grava o selo da Anatel exibido no site: se está ativo, o título e o código Fistel ou número da outorga.
+    Os três campos são obrigatórios e gravados juntos; os textos podem ir vazios.
+    Com o selo ativo, a área pública de `/site_ctl/config/info` passa a trazer o bloco `anatel` com o título e o código.
+    Devolve em `results[0]` o identificador e a chave da configuração gravada.
+    Quando a instalação não tem essa configuração, nada é gravado e `results` vem vazio, com `total` 0.
+    A alteração vale para o site logo após a resposta.
+    Aspas duplas, barra invertida ou quebra de linha num valor quebram a resposta de `/site_ctl/config/info`; uma quebra de linha também desloca os campos seguintes.
+
+    **Acesso:** área administrativa; permissão `site_ctl/config/setanatel`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            anatel_active:
+              type: boolean
+              description: Se o selo da Anatel aparece no site. Aceita `1`/`0`, `true`/`false` ou `on`/`off`.
+              example: true
+            anatel_title:
+              type: string
+              maxLength: 500
+              description: Título do selo; pode ser vazio.
+              example: Autorizada Anatel
+            anatel_scm:
+              type: string
+              maxLength: 500
+              description: Código Fistel ou número da outorga de SCM exibido no selo; pode ser vazio.
+              example: '00000000000'
+          required:
+            - anatel_active
+            - anatel_title
+            - anatel_scm
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    config_pk:
+                      type: number
+                    config_key:
+                      type: string
+                      description: Sempre `website_mod_anatel`.
+          example:
+            success: true
+            total: 1
+            results:
+              - config_pk: 415
+                config_key: website_mod_anatel
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: anatel_scm
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,252 @@
+post:
+  tags:
+    - CPE
+  operationId: aaaCtlCpeImportCsv
+  summary: Importar CPEs de arquivo CSV
+  description: |
+    Cadastra CPEs em lote a partir de um arquivo CSV de até 10 MB, enviado em `multipart/form-data` no campo `file`.
+    Cada linha tem 27 colunas separadas por `;`, nesta ordem:
+    1 - identificador da CPE (vazio gera um novo; um identificador já usado recusa a linha);
+    2 - identificador do cliente (obrigatório);
+    3 - número do contrato do cliente (obrigatório);
+    4 - usuário da autenticação (obrigatório; repetido em outra CPE recusa a linha, exceto em `ipxmac`);
+    5 - situação: `habilitado`, `ativo`/`ativa`, `desabilitado` ou `desativado`;
+    6 - autenticação: `dhcp`, `ipxmac`, `hotspot`, `pppoe`, `ipoe` ou `bgp`;
+    7 - senha da autenticação;
+    8 - nome do pool IPv4;
+    9 e 10 - modo do IPv4 (`dinamico`, `fixo`, `automatico` ou `auto`) e o IPv4, obrigatório quando `fixo`;
+    11, 12 e 13 - pool, modo e prefixo IPv6 da conexão;
+    14, 15 e 16 - pool, modo e prefixo IPv6 delegado;
+    17 e 18 - modo do MAC e o MAC, obrigatório quando `fixo`;
+    19 a 22 - serviço gratuito, e se o cliente vê as informações, o consumo e o contrato na área do cliente: `sim`, `s` ou `1`, `nao`, `n` ou `0`;
+    23, 24 e 25 - login, senha e porta de acesso ao equipamento (porta vazia vira `22`);
+    26 - nome do NAS;
+    27 - nome do plano.
+    Coluna vazia ou com valor desconhecido usa o valor padrão enviado no pedido; senha vazia sem `cpe_password` recusa a linha.
+    O nome do pool é procurado em minúsculas: um pool com letras maiúsculas no nome não é encontrado e vale o pool padrão.
+    Hoje a coluna 26 não encontra o NAS pelo nome; envie `nas_pk`, porque sem ele a importação inteira falha.
+    O modo IPv6 das colunas 12 e 15 só é lido quando a coluna 5 (situação) está preenchida.
+    O endereço de instalação de cada CPE é o endereço do contrato, e o ponto de distribuição é sempre o de `dp_pk`.
+    Cada linha recusada volta com `status` `0` e o motivo em `observation`; as demais são cadastradas.
+    Um erro de banco numa linha, como IPv4 ou MAC fixo repetido, ou identificador de cliente que não é número, faz a importação inteira falhar e nada é cadastrado.
+    Cada CPE importada ativa o contrato, como em `Cadastrar CPE`.
+    Ao final, o arquivo é apagado e as CPEs passam a valer para a autenticação.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/cpe/import_csv`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          properties:
+            file:
+              type: string
+              format: binary
+              description: Arquivo CSV, até 10 MB, com nome de 1 a 128 caracteres.
+            header:
+              type: boolean
+              description: Se verdadeiro, a primeira linha do arquivo é um cabeçalho e é ignorada. Omitido, não.
+              example: true
+            cpe_status:
+              type: number
+              description: |
+                Situação padrão.
+                `1` - ativa.
+                `0` - desativada.
+              example: 1
+            cpe_auth_type:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+                - 3
+                - 4
+                - 5
+              description: |
+                Autenticação padrão.
+                `0` - DHCP.
+                `1` - IP x MAC.
+                `2` - Hotspot.
+                `3` - PPPoE.
+                `4` - IPoE.
+                `5` - BGP.
+              example: 3
+            cpe_password:
+              type: string
+              maxLength: 32
+              description: Senha padrão da autenticação; pode ser vazia, e então as linhas sem senha são recusadas.
+              example: senha-exemplo
+            plan_pk:
+              type: number
+              description: Plano padrão, usado quando a coluna 27 está vazia ou o plano não é encontrado pelo nome.
+              example: 5
+            nas_pk:
+              type: number
+              description: NAS das CPEs importadas. Na prática obrigatório.
+              example: 2
+            dp_pk:
+              type: number
+              description: Ponto de distribuição de todas as CPEs importadas.
+              example: 7
+            pool_v4_pk:
+              type: number
+              description: Pool IPv4 padrão.
+              example: 1
+            cpe_v4_ip_status:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Modo padrão do IPv4.
+                `0` - dinâmico.
+                `1` - fixo.
+                `2` - automático.
+              example: 2
+            pool_v6_px_pk:
+              type: number
+              description: Pool padrão do prefixo IPv6 da conexão. Vazio ou `0`, sem pool.
+              example: 2
+            cpe_v6_px_status:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Modo padrão do prefixo IPv6 da conexão.
+                `0` - dinâmico.
+                `1` - fixo.
+                `2` - automático.
+              example: 2
+            pool_v6_pd_pk:
+              type: number
+              description: Pool padrão do prefixo IPv6 delegado. Só é aplicado quando `pool_v6_px_pk` também é informado.
+              example: 3
+            cpe_v6_pd_status:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Modo padrão do prefixo IPv6 delegado.
+                `0` - dinâmico.
+                `1` - fixo.
+                `2` - automático.
+              example: 2
+            cpe_mac_status:
+              type: number
+              enum:
+                - 0
+                - 1
+                - 2
+              description: |
+                Modo padrão do MAC.
+                `0` - dinâmico.
+                `1` - fixo.
+                `2` - automático.
+              example: 2
+            cpe_free:
+              type: boolean
+              description: Serviço gratuito por padrão.
+              example: false
+            cpe_client_show:
+              type: boolean
+              description: Por padrão, o cliente vê as informações da CPE na área do cliente.
+              example: true
+            cpe_client_show_usage:
+              type: boolean
+              description: Por padrão, o cliente vê o consumo na área do cliente.
+              example: true
+            cpe_client_show_contract:
+              type: boolean
+              description: Por padrão, o cliente vê o contrato na área do cliente.
+              example: true
+          required:
+            - file
+            - cpe_status
+            - cpe_auth_type
+            - cpe_password
+            - plan_pk
+            - dp_pk
+            - pool_v4_pk
+            - cpe_v4_ip_status
+            - cpe_mac_status
+            - cpe_free
+            - cpe_client_show
+            - cpe_client_show_usage
+            - cpe_client_show_contract
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: Uma linha por linha do arquivo processada.
+                items:
+                  type: object
+                  properties:
+                    pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Identificador da CPE criada; nulo quando a linha foi recusada.
+                    number:
+                      type: number
+                      description: Posição da linha no arquivo, a partir de 0.
+                    name:
+                      type: string
+                      description: Usuário da autenticação informado na linha.
+                    status:
+                      type: number
+                      description: |
+                        `1` - CPE cadastrada.
+                        `0` - linha recusada.
+                    observation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo da recusa, como `Client not found`, `Contract number not found` ou `The password must be informed`.
+          example:
+            success: true
+            total: 2
+            results:
+              - pk: 1501
+                number: 1
+                name: cliente.exemplo
+                status: 1
+                observation: null
+              - pk: null
+                number: 2
+                name: cliente.exemplo2
+                status: 0
+                observation: Contract number not found
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: file_name
+                msg: Invalid Size ~ 10 MB
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

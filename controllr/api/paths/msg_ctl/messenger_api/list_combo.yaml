@@ -1,0 +1,100 @@
+post:
+  tags:
+    - Mensageria - Canais
+  operationId: msgCtlMessengerApiListCombo
+  summary: Listar canais de mensagens para seleção
+  description: |
+    Lista os canais de mensagens habilitados ou em teste, só com o identificador, o tipo, o nome e a situação, para preencher uma caixa de seleção.
+    Canais desabilitados não vêm.
+    Filtre com [where](#where), pagine com `start` e `limit` e ordene com `sort` e `dir`.
+    Um filtro que não pode ser interpretado responde 400.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_api/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"api_type","oper":5,"value":12}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: api_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de canais que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    api_pk:
+                      type: number
+                      description: Identificador do canal.
+                    api_type:
+                      type: number
+                      description: Provedor; os códigos estão em `api_type` de `/msg_ctl/messenger_api/create`.
+                    api_name:
+                      type: string
+                    api_status:
+                      type: number
+                      description: '`1` habilitado ou `2` em teste.'
+          example:
+            success: true
+            total: 2
+            results:
+              - api_pk: 3
+                api_type: 12
+                api_name: WhatsApp Atendimento
+                api_status: 1
+              - api_pk: 4
+                api_type: 13
+                api_name: Chat do site
+                api_status: 1
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: where
+                msg: Malformed filter
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,63 @@
+post:
+  tags:
+    - Auth Zone
+  summary: Transferir
+  description: |
+    Solicita a transferência da zona autoritativa, marcando-a com a flag interna `transfer_force`.
+    A zona precisa existir e não pode estar com uma assinatura DNSSEC em andamento.
+    Registra o log da ação e responde sucesso.
+
+    Atenção: na versão atual do daemon a flag `transfer_force` não é lida por nenhuma outra rotina.
+    Por isso esta chamada, sozinha, não dispara transferência nem envio da zona aos clientes HUB.
+    As transferências efetivas acontecem quando a zona é alterada (criar, atualizar ou remover registros, por exemplo), que marcam a zona como pendente de transferência.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/zone_auth/transfer`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - zone_name
+          properties:
+            zone_name:
+              type: string
+              minLength: 1
+              maxLength: 511
+              description: Nome da zona. O ponto final é opcional.
+              example: example.com.
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    400:
+      description: Erro de validação
+      content:
+        application/json:
+          examples:
+            nao_encontrada:
+              summary: Zona não encontrada
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Not found
+                code: 3
+            assinando:
+              summary: Assinatura em andamento
+              value:
+                success: false
+                errors:
+                  - id: zone_name
+                    msg: Zone Signing
+                code: 3

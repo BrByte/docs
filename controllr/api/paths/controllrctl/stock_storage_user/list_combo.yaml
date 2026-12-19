@@ -1,0 +1,98 @@
+post:
+  tags:
+    - Usuário do Depósito
+  summary: Listar vínculos de operadores aos depósitos para seleção
+  description: |
+    Lista os vínculos ativos entre operadores e depósitos ativos, só com o identificador do vínculo e o identificador, o nome e a cor do depósito.
+    A lista traz os vínculos de todos os operadores, não só os do operador da sessão, e um depósito aparece uma vez para cada operador vinculado a ele.
+    Para os depósitos de um operador, filtre `user_pk` com [where](#where); pagine com `start` e `limit`.
+    Para listar os depósitos que o operador da sessão pode usar, prefira `/controllrctl/stock_storage/list_combo`.
+    Para um operador restrito aos seus depósitos a consulta falha sempre, com HTTP 400 e `code` 3.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_storage_user/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"user_pk","oper":5,"value":12}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: storage_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de vínculos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    storage_user_pk:
+                      type: number
+                      description: Identificador do vínculo.
+                    storage_pk:
+                      type: number
+                      description: Depósito.
+                    storage_name:
+                      type: string
+                    storage_color:
+                      type: string
+                      description: Cor de destaque do depósito, como `#0A689F`.
+          example:
+            success: true
+            total: 2
+            results:
+              - storage_user_pk: 9
+                storage_pk: 4
+                storage_name: Depósito Centro
+                storage_color: '#0A689F'
+              - storage_user_pk: 11
+                storage_pk: 1
+                storage_name: Estoque Geral
+                storage_color: '#000000'
+    '400':
+      description: Consulta recusada para operador restrito aos seus depósitos
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 42P01
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

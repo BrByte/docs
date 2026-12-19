@@ -1,0 +1,68 @@
+post:
+  tags:
+    - Atributos RADIUS
+  operationId: aaaCtlAttributesDelete
+  summary: Excluir conjunto de atributos RADIUS
+  description: |
+    Exclui definitivamente um conjunto de atributos RADIUS.
+    As CPEs ligadas a ele ficam sem conjunto e deixam de receber esses atributos na próxima autenticação.
+    Um conjunto usado num provisionamento de equipamento não pode ser excluído: responde com o erro do banco.
+    Devolve o conjunto excluído em `results[0]`, com os campos de `/aaa_ctl/attributes/list`; quando `attributes_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/attributes/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            attributes_pk:
+              type: number
+              description: Conjunto a excluir.
+              example: 3
+          required:
+            - attributes_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O conjunto excluído.
+                items:
+                  type: object
+          example:
+            success: true
+            total: 1
+            results:
+              - attributes_pk: 3
+                attributes_name: Lista de bloqueio MikroTik
+                attributes_attributes: '#2|14988|19|2|{address_list}|0'
+                attributes_date_add: '2026-03-02 10:15:00'
+                attributes_date_edt: '2026-03-05 16:40:12'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: attributes_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

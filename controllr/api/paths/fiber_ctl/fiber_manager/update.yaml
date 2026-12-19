@@ -1,0 +1,241 @@
+post:
+  tags:
+    - Gerenciador de Fibra
+  operationId: fiberCtlFiberManagerUpdate
+  summary: Alterar gerenciador de fibra
+  description: |
+    Altera um gerenciador de fibra.
+    Só os campos enviados mudam, com uma exceção: `fiber_manager_active` ausente desativa o gerenciador; envie `fiber_manager_active=true` em toda alteração de um gerenciador que deve continuar ativo.
+    A data da última alteração é sempre atualizada.
+    Mudar o token, o endereço ou a ativação reconecta o gerenciador; mudar os intervalos reprograma as leituras.
+    Devolve o gerenciador alterado em `results[0]`, com o token em texto puro; quando `fiber_manager_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/fiber_manager/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            fiber_manager_pk:
+              type: number
+              description: Gerenciador a alterar.
+              example: 1
+            fiber_manager_name:
+              type: string
+              minLength: 3
+              maxLength: 64
+              description: Nome do gerenciador. Ausente mantém o atual.
+              example: SmartOLT Provedor
+            fiber_manager_type:
+              type: number
+              enum:
+                - 1
+              description: |
+                Tipo de gerenciador; só valores maiores que 0 são gravados, então não volta para genérico.
+                `1` - SmartOLT.
+              example: 1
+            fiber_manager_key_1:
+              type: string
+              minLength: 3
+              maxLength: 2048
+              description: Token da API do gerenciador; no SmartOLT, a chave gerada no painel. Ausente mantém o atual.
+              example: 0123456789abcdef0123456789abcdef
+            fiber_manager_key_2:
+              type: string
+              minLength: 3
+              maxLength: 512
+              description: Endereço da API, só o nome do servidor, sem `https://`; no SmartOLT, o endereço da conta. Ausente mantém o atual.
+              example: provedor.smartolt.com
+            fiber_manager_active:
+              type: boolean
+              description: Se o gerenciador fica ativo e sendo consultado. Ausente desativa o gerenciador.
+              example: true
+            fiber_manager_debug:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: '`1` liga o registro detalhado da comunicação com a API do gerenciador, `0` desliga. Ausente mantém o atual.'
+              example: 0
+            fiber_manager_timer_olt:
+              type: number
+              minimum: 0
+              maximum: 3600
+              description: Intervalo, em segundos, entre as leituras das OLTs no gerenciador; 0 desliga a leitura periódica. Vazio grava 0. Ausente mantém o atual.
+              example: 300
+            fiber_manager_timer_zone:
+              type: number
+              minimum: 0
+              maximum: 3600
+              description: Intervalo, em segundos, entre as leituras das zonas no gerenciador; 0 desliga a leitura periódica. Vazio grava 0. Ausente mantém o atual.
+              example: 300
+            fiber_manager_timer_onu_type:
+              type: number
+              minimum: 0
+              maximum: 3600
+              description: Intervalo, em segundos, entre as leituras dos tipos de ONU no gerenciador; 0 desliga a leitura periódica. Vazio grava 0. Ausente mantém o atual.
+              example: 300
+            fiber_manager_timer_onu_info:
+              type: number
+              minimum: 0
+              maximum: 3600
+              description: Intervalo, em segundos, entre as leituras dos sinais e do estado das ONUs no gerenciador; 0 desliga a leitura periódica. Vazio grava 0. Ausente mantém o atual.
+              example: 60
+            fiber_manager_timer_reg:
+              type: number
+              minimum: 0
+              maximum: 3600
+              description: Intervalo, em segundos, entre as leituras das ONUs autorizadas no gerenciador; 0 desliga a leitura periódica. Vazio grava 0. Ausente mantém o atual.
+              example: 60
+            fiber_manager_timer_unreg:
+              type: number
+              minimum: 0
+              maximum: 3600
+              description: Intervalo, em segundos, entre as leituras das ONUs não autorizadas no gerenciador; 0 desliga a leitura periódica. Vazio grava 0. Ausente mantém o atual.
+              example: 60
+            fiber_manager_timer_vlan:
+              type: number
+              minimum: 0
+              maximum: 3600
+              description: Intervalo, em segundos, entre as leituras das VLANs no gerenciador; 0 desliga a leitura periódica. Vazio grava 0. Ausente mantém o atual.
+              example: 300
+            fiber_manager_timer_service:
+              type: number
+              minimum: 0
+              maximum: 3600
+              description: Intervalo, em segundos, entre as leituras dos serviços no gerenciador; 0 desliga a leitura periódica. Vazio grava 0. Ausente mantém o atual.
+              example: 300
+            fiber_manager_timer_profile:
+              type: number
+              minimum: 0
+              maximum: 3600
+              description: Intervalo, em segundos, entre as leituras dos perfis no gerenciador; 0 desliga a leitura periódica. Vazio grava 0. Ausente mantém o atual.
+              example: 300
+            fiber_manager_delay_onu_save:
+              type: number
+              minimum: 0
+              maximum: 300
+              description: Espera, em segundos, antes de gravar as ONUs lidas; de 0 a 300. É guardada, mas não é aplicada nesta versão. Ausente mantém o atual.
+              example: 120
+          required:
+            - fiber_manager_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    fiber_manager_pk:
+                      type: number
+                      description: Identificador do gerenciador.
+                    fiber_manager_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    fiber_manager_date_edt:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`; nula até a primeira.
+                    fiber_manager_name:
+                      type: string
+                    fiber_manager_active:
+                      type: boolean
+                      description: Se o gerenciador está ativo e sendo consultado.
+                    fiber_manager_err:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último erro devolvido pela API do gerenciador; nulo enquanto não houve erro, e não é limpo quando a comunicação volta.
+                    fiber_manager_msg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Mensagem do último erro, com a mesma regra de `fiber_manager_err`.
+                    fiber_manager_type:
+                      type: number
+                      description: '`0` genérico, `1` SmartOLT.'
+                    fiber_manager_debug:
+                      type: number
+                      description: '`1` com o registro detalhado ligado, `0` desligado.'
+                    fiber_manager_timer_olt:
+                      type: number
+                      description: Intervalos de leitura, em segundos; 0 é sem leitura periódica.
+                    fiber_manager_timer_zone:
+                      type: number
+                    fiber_manager_timer_onu_type:
+                      type: number
+                    fiber_manager_timer_reg:
+                      type: number
+                    fiber_manager_timer_unreg:
+                      type: number
+                    fiber_manager_timer_onu_info:
+                      type: number
+                    fiber_manager_timer_vlan:
+                      type: number
+                    fiber_manager_timer_service:
+                      type: number
+                    fiber_manager_timer_profile:
+                      type: number
+                    fiber_manager_delay_onu_save:
+                      type: number
+                    fiber_manager_key_1:
+                      type: string
+                      description: Token da API, em texto puro.
+                    fiber_manager_key_2:
+                      type: string
+                      description: Endereço da API.
+          example:
+            success: true
+            total: 1
+            results:
+              - fiber_manager_pk: 1
+                fiber_manager_date_add: '2026-07-02 17:57:53'
+                fiber_manager_date_edt: '2026-07-02 18:10:04'
+                fiber_manager_name: SmartOLT Provedor
+                fiber_manager_active: true
+                fiber_manager_err: null
+                fiber_manager_msg: null
+                fiber_manager_type: 1
+                fiber_manager_debug: 0
+                fiber_manager_timer_olt: 300
+                fiber_manager_timer_zone: 300
+                fiber_manager_timer_onu_type: 300
+                fiber_manager_timer_reg: 60
+                fiber_manager_timer_unreg: 60
+                fiber_manager_timer_onu_info: 60
+                fiber_manager_timer_vlan: 300
+                fiber_manager_timer_service: 300
+                fiber_manager_timer_profile: 300
+                fiber_manager_delay_onu_save: 120
+                fiber_manager_key_1: 0123456789abcdef0123456789abcdef
+                fiber_manager_key_2: provedor.smartolt.com
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: fiber_manager_pk
+                msg: Required Field
+            code: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

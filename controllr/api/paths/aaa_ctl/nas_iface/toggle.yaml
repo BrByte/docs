@@ -1,0 +1,62 @@
+post:
+  tags:
+    - Monitoramento do NAS
+  operationId: aaaCtlNasIfaceToggle
+  summary: Ativar ou desativar interface do NAS
+  description: |
+    Deveria ativar ou desativar uma interface de rede no NAS, alternando o estado atual.
+    Hoje não altera nada no equipamento: depois de validar os parâmetros, responde sempre `success: false` com código 3 e a mensagem `Failure toggling interface [<interface_index>]`.
+    Responde 400 quando falta `nas_pk` ou `interface_index`, ou quando `nas_pk` não é um NAS cadastrado.
+    O índice da interface é o `iface_index` de [Listar interfaces dos NAS](#post-/aaa_ctl/nas_iface/list), enviado no campo `interface_index`.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/nas_iface/toggle`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            nas_pk:
+              type: number
+              minimum: 1
+              description: NAS em que está a interface.
+              example: 1
+            interface_index:
+              type: number
+              description: Número da interface no NAS, o `iface_index` da listagem.
+              example: 7
+          required:
+            - nas_pk
+            - interface_index
+  responses:
+    '200':
+      description: OK. Não ocorre hoje; a resposta é sempre a falha de `default`.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: interface_index
+                msg: Required Field
+            code: 4
+    default:
+      description: Falha ao alternar a interface
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: Failure toggling interface [7]

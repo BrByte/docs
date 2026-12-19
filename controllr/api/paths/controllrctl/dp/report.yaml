@@ -1,0 +1,99 @@
+post:
+  tags:
+    - Ponto de Distribuição
+  operationId: controllrctlDpReport
+  summary: Listar a ocupação do ponto de distribuição
+  description: |
+    Lista as CPEs com o cliente e a porta que cada uma ocupa, para ver a ocupação de um ponto de distribuição.
+    Filtre o ponto com [where](#where) sobre `dp_pk`: sem filtro, a lista traz todas as CPEs cadastradas, de todos os pontos e também as sem ponto.
+    A lista inclui CPEs excluídas; para deixá-las de fora, acrescente `cpe_deleted` igual a falso ao filtro.
+    O filtro aceita os campos da CPE e do cliente; `client_pk` existe nos dois e falha como ambíguo.
+    `total` é a quantidade de linhas devolvidas, não o total sem paginação.
+
+    **Acesso:** área administrativa; permissão `controllrctl/dp/report`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"dp_pk","oper":5,"value":1},{"field":"AND"},{"field":"cpe_deleted","oper":7,"value":false}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 50
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: cpe_dp_port
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de linhas devolvidas.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Cliente da CPE; nulo quando a CPE não tem cliente.
+                    client_name:
+                      type:
+                        - string
+                        - 'null'
+                    cpe_status:
+                      type: number
+                      description: |
+                        `0` - Desabilitada.
+                        `1` - Habilitada.
+                    cpe_dp_port:
+                      type:
+                        - number
+                        - 'null'
+                      description: Porta do ponto de distribuição ocupada pela CPE.
+          example:
+            success: true
+            total: 2
+            results:
+              - client_pk: 12
+                client_name: Cliente Exemplo
+                cpe_status: 1
+                cpe_dp_port: 3
+              - client_pk: 18
+                client_name: Cliente Exemplo Dois
+                cpe_status: 0
+                cpe_dp_port: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

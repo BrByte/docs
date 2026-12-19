@@ -1,0 +1,89 @@
+post:
+  tags:
+    - Suporte Técnico
+  operationId: supportCtlTicketDelete
+  summary: Excluir ou restaurar ticket
+  description: |
+    Marca o ticket como excluído, o que o tira das listagens e dos contadores; nada é apagado de fato.
+    Ao excluir, todas as operações do ticket (mensagens, anexos, custos e ordens de serviço) também são marcadas como excluídas.
+    `ticket_deleted` ausente ou verdadeiro exclui; falso restaura o ticket, mas as operações continuam excluídas.
+    A exclusão não é impedida por custos ou ordens de serviço com cobrança em aberto.
+    Devolve em `results[0]` o `ticket_pk`, o `ticket_protocol`, o `client_pk` e o `contract_pk`.
+    Um ticket inexistente, ou fora do alcance de um operador restrito, não é alterado e a resposta vem com `total` 0 e `results` vazio.
+    Um operador restrito só exclui tickets que abriu ou nos quais tem alguma operação; a restrição por escritório não se aplica a esta ação.
+
+    **Acesso:** área administrativa; permissão `support_ctl/ticket/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            ticket_pk:
+              type: number
+              description: Identificador do ticket.
+              example: 92
+            ticket_deleted:
+              type: boolean
+              description: |
+                Verdadeiro ou ausente exclui o ticket; falso o restaura.
+                Aceita `true`/`false`, `1`/`0` ou `on`/`off`.
+              example: true
+          required:
+            - ticket_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando o ticket foi alterado, 0 quando não foi encontrado.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    ticket_pk:
+                      type: number
+                    ticket_protocol:
+                      type: string
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - client_pk: 48
+                contract_pk: null
+                ticket_pk: 92
+                ticket_protocol: '202603050000002'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: ticket_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

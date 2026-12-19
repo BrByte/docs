@@ -1,0 +1,88 @@
+post:
+  tags:
+    - Carteira de Pagamento
+  operationId: invoiceCtlPaymentWalletDelete
+  summary: Excluir meio de pagamento salvo
+  description: |
+    Exclui um cartão salvo ou uma recorrência PIX Automático.
+    O registro fica inativo e marcado como excluído, e deixa de aparecer nas listas; um meio de pagamento já excluído não é alterado de novo.
+    Devolve em `results` o meio de pagamento excluído; `results` vem vazio quando o PK não existe ou já estava excluído.
+
+    Na área administrativa a exclusão também pede o cancelamento na instituição: o meio de pagamento passa para a situação `4` (cancelamento aguardando) e o serviço de cobrança, logo depois e fora desta chamada, cancela a recorrência PIX Automático na Efí.
+    Para os demais meios de pagamento, ou para instituições sem recorrência, a situação termina em `6` (cancelamento - falha) com a mensagem `Bank not supported`; o registro continua excluído.
+    Qualquer meio de pagamento pode ser excluído pelo PK, de qualquer cliente.
+    A exclusão é recusada com o erro `Wallet Working` quando há uma operação em andamento com a instituição para aquele meio de pagamento; tente de novo em seguida.
+    A exclusão só é aceita para meios de pagamento que o serviço de cobrança está processando no momento (por exemplo, uma recorrência aguardando criação ou consulta); para os outros a chamada falha sem resposta.
+
+    Na área do cliente o cliente só exclui os próprios meios de pagamento: o PK de outro cliente não altera nada.
+    Não pede cancelamento à instituição e não muda a situação.
+
+    **Acesso:** área administrativa e área do cliente; permissão `invoice_ctl/payment_wallet/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            wallet_pk:
+              type: number
+              description: PK do meio de pagamento a excluir, como em `/invoice_ctl/payment_wallet/list`.
+              example: 61
+          required:
+            - wallet_pk
+  responses:
+    '200':
+      description: |
+        OK.
+        Uma recorrência já cancelada na instituição responde `success: false` com o erro `Wallet|Canceled` em `wallet_pk` (só na área administrativa).
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    wallet_pk:
+                      type: number
+                    bank_account_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Forma de pagamento do meio de pagamento.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área do cliente.
+          example:
+            success: true
+            total: 1
+            results:
+              - wallet_pk: 61
+                bank_account_pk: 9
+    '400':
+      description: |
+        Parâmetro inválido, ou meio de pagamento com operação em andamento na instituição (`Wallet Working`, só na área administrativa).
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: wallet_pk
+                msg: Wallet Working
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

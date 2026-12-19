@@ -1,0 +1,109 @@
+post:
+  tags:
+    - DNS Forwarder
+  summary: Criar
+  description: |
+    Adiciona um endereço de encaminhamento (forwarder) a uma zona.
+    Se a zona ainda não existir, ela é criada; cada chamada adiciona um endereço.
+    Use `fwd_name` igual a `.` para encaminhar todas as consultas (encaminhamento global).
+
+    Se o par `fwd_name` + `fwd_addr` já existir, nada é alterado e o item existente é devolvido com sucesso.
+    Responde com o item criado, salva a configuração e envia a zona com todos os seus endereços ao Unbound.
+    O daemon também inicia um ping ICMP periódico para o endereço.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/fwd/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required:
+            - fwd_name
+            - fwd_addr
+          properties:
+            fwd_name:
+              type: string
+              minLength: 1
+              description: |
+                Nome da zona (FQDN terminado em ponto, ex.: `example.com.`), ou `.` para todas as consultas.
+                Aceita apenas letras, números, `.` e `-`; não pode começar com `.` ou `-`, nem ter pontos seguidos.
+              example: example.com.
+            fwd_addr:
+              type: string
+              description: Endereço IPv4 ou IPv6 do servidor de destino.
+              example: 8.8.8.8
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    fwd_name:
+                      type: string
+                    fwd_addr:
+                      type: string
+                    ping:
+                      type: object
+                      properties:
+                        state:
+                          type: integer
+                        latency_ms:
+                          type: number
+                        packet_loss_pct:
+                          type: number
+                        request_sent:
+                          type: integer
+                        reply_recv:
+                          type: integer
+                        hop_count:
+                          type: integer
+                    hub_index:
+                      type: integer
+          example:
+            success: true
+            total: 1
+            results:
+              - fwd_name: example.com.
+                fwd_addr: 8.8.8.8
+                ping:
+                  state: 0
+                  latency_ms: 0
+                  packet_loss_pct: 0
+                  request_sent: 0
+                  reply_recv: 0
+                  hop_count: 0
+                hub_index: 0
+    400:
+      description: Erro de validação ou falha na operação
+      content:
+        application/json:
+          examples:
+            validacao:
+              summary: Erro de validação
+              value:
+                success: false
+                errors:
+                  - id: fwd_name
+                    msg: Invalid|example.com
+                  - id: fwd_addr
+                    msg: Invalid IP
+                code: 3
+            falha:
+              summary: Falha na operação
+              value:
+                success: false
+                code: 3
+                message: Can't Create FWD!

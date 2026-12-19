@@ -1,0 +1,127 @@
+post:
+  tags:
+    - Categorias de Cliente
+  summary: Cadastrar categoria de cliente
+  description: |
+    Cadastra uma categoria de cliente e devolve a categoria criada em `results[0]`.
+    Sem `category_active`, a categoria é criada ativa.
+    `birth_mail_pk` e `birth_msg_pk` escolhem as campanhas enviadas automaticamente aos clientes da categoria no dia do aniversário; uma campanha inexistente responde com `success` falso e `code` 3.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client_category/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            category_name:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome da categoria.
+              example: Empresarial
+            category_desc:
+              type: string
+              maxLength: 256
+              description: Descrição.
+              example: Clientes pessoa jurídica com contrato corporativo
+            category_color:
+              type: string
+              maxLength: 32
+              description: Cor de destaque nas telas, como `#0A689F`; ausente vale `#000000`.
+              example: '#0A689F'
+            category_active:
+              type: boolean
+              description: Se a categoria está ativa. Ausente vale como verdadeiro.
+              example: true
+            birth_mail_pk:
+              type: number
+              minimum: 0
+              description: Campanha de e-mail de aniversário; `0` deixa sem.
+              example: 3
+            birth_msg_pk:
+              type: number
+              minimum: 0
+              description: Campanha de mensagens de aniversário; `0` deixa sem.
+              example: 0
+          required:
+            - category_name
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    category_pk:
+                      type: number
+                      description: Identificador da categoria criada.
+                    category_name:
+                      type: string
+                    category_desc:
+                      type:
+                        - string
+                        - 'null'
+                    category_color:
+                      type: string
+                    category_active:
+                      type: boolean
+                    category_deleted:
+                      type: boolean
+                    category_date_cad:
+                      type: string
+                      description: '`AAAA-MM-DD HH:MM:SS`.'
+                    category_date_last:
+                      type: string
+                    birth_mail_pk:
+                      type:
+                        - number
+                        - 'null'
+                    birth_msg_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - category_pk: 3
+                category_name: Empresarial
+                category_desc: Clientes pessoa jurídica com contrato corporativo
+                category_color: '#0A689F'
+                category_active: true
+                category_deleted: false
+                category_date_cad: '2026-03-01 09:00:00'
+                category_date_last: '2026-03-01 09:00:00'
+                birth_mail_pk: 3
+                birth_msg_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: category_name
+                msg: Required Field
+            code: 4
+    default:
+      description: Erro, como uma campanha inexistente
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '23503'

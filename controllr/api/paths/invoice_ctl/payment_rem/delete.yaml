@@ -1,0 +1,97 @@
+post:
+  tags:
+    - Remessa de Pagamento
+  operationId: invoiceCtlPaymentRemDelete
+  summary: Excluir arquivo de remessa das operações de pagamento
+  description: |
+    Apaga definitivamente um arquivo de remessa gerado a partir de operações de pagamento.
+    As operações que entraram no arquivo continuam marcadas com a remessa gerada, e o número sequencial da forma de pagamento não volta atrás.
+    Devolve o registro apagado em `results[0]`, inclusive o conteúdo do arquivo em `rem_body`; quando `rem_pk` não existe, `total` é 0.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/payment_rem/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            rem_pk:
+              type: number
+              description: Arquivo de remessa a apagar.
+              example: 12
+          required:
+            - rem_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    rem_pk:
+                      type: number
+                    rem_date_cad:
+                      type: string
+                    rem_type:
+                      type: number
+                      description: Ocorrência da remessa, como em `/invoice_ctl/payment_rem/list`.
+                    rem_seq:
+                      type: number
+                    rem_qtd:
+                      type: number
+                    rem_ref:
+                      type: string
+                      description: Operações de pagamento que entraram no arquivo, como lista `{501,502}`.
+                    rem_name:
+                      type: string
+                    rem_body:
+                      type: string
+                      description: Conteúdo do arquivo apagado.
+                    bank_account_pk:
+                      type: number
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - rem_pk: 12
+                rem_date_cad: '2026-06-25 09:00:00'
+                rem_type: 1
+                rem_seq: 37
+                rem_qtd: 2
+                rem_ref: '{501,502}'
+                rem_name: CB250600037.REM
+                rem_body: '23700000         2000000000000000000000000000000000000000PROVEDOR EXEMPLO LTDA ...'
+                bank_account_pk: 4
+                user_pk: 2
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: rem_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

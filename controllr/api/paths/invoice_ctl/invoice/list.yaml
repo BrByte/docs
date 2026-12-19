@@ -1,0 +1,862 @@
+post:
+  tags:
+    - Cobranças
+  operationId: invoiceCtlInvoiceList
+  summary: Listar faturas
+  description: |
+    Lista as faturas.
+    Filtre com [where](#where) sobre os campos da resposta, ordene com `sort` e `dir` e pagine com `start` e `limit`.
+
+    Na área administrativa vêm todos os campos da fatura, mais os do contrato, do cliente, do perfil de cobrança, das formas de pagamento, dos endereços e a observação de cobrança pendente.
+    A lista traz as faturas excluídas também; filtre `invoice_deleted` para deixá-las de fora.
+    Um operador ligado a escritórios só vê as faturas de contratos desses escritórios; uma fatura sem contrato não aparece para ele.
+    `client_pk`, `contract_pk`, `bank_account_pk` e `offices_pk` sem prefixo são ambíguos e fazem a consulta falhar: no filtro e na ordenação escreva-os com o prefixo da tabela, como `client_pk` no exemplo de `where` (o prefixo de `offices_pk` é `contract`, o dos demais é `invoice`).
+    `invoice_late`, `invoice_date_now` e `add_observation` são calculados e não podem ser usados no filtro.
+
+    Na área do cliente a lista traz só as faturas do próprio cliente que não foram excluídas, estão visíveis para ele e já foram liberadas ou pagas, com vencimento até 45 dias à frente.
+    Ali vêm só os campos do exemplo `cliente`, entre eles `invoice_state`, `days_late`, `allow_card` e `add_observation`, que só existem nessa área.
+    Em `invoice_state`, uma fatura em aberto já conta como vencida no próprio dia do vencimento.
+
+    **Acesso:** área administrativa e área do cliente; permissão `invoice_ctl/invoice/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"invoice_deleted","oper":7,"value":false},{"field":"AND"},{"field":"invoice.client_pk","oper":5,"value":5},{"field":"AND"},{"field":"invoice_date_due","oper":4,"value":"2026-07-01"},{"field":"AND"},{"field":"invoice_date_due","oper":3,"value":"2026-07-31"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: invoice_date_due
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de faturas que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    invoice_pk:
+                      type: number
+                      description: Identificador da fatura.
+                    invoice_valid:
+                      type: boolean
+                      description: Verdadeiro depois que a fatura foi liberada.
+                    invoice_deleted:
+                      type: boolean
+                      description: Se a fatura foi excluída.
+                    invoice_proportional:
+                      type: boolean
+                      description: Se a fatura cobra um período proporcional.
+                    invoice_parcel:
+                      type: boolean
+                      description: Se a fatura é uma parcela.
+                    invoice_op_code:
+                      type: number
+                      description: Código da última operação registrada na fatura, usado no histórico.
+                    invoice_type:
+                      type: number
+                      description: |
+                        Tipo.
+                        `0` - Contratual.
+                        `1` - Avulsa.
+                        `2` - Suporte.
+                        `3` - Venda.
+                    invoice_schedule_status:
+                      type: number
+                      description: |
+                        Situação do registro no banco ou gateway.
+                        `0` - sem registro.
+                        `1` - registro aguardando.
+                        `2` - registrada.
+                        `3` - erro no registro.
+                        `4` - cancelamento aguardando.
+                        `5` - cancelada.
+                        `6` - erro no cancelamento.
+                        `7` - baixa aguardando.
+                        `8` - paga.
+                        `9` - erro na baixa.
+                        `10` - atualização aguardando.
+                        `11` - erro na atualização.
+                        `12` - consulta aguardando.
+                        `13` - erro na consulta.
+                    invoice_remittance_status:
+                      type: number
+                      description: |
+                        Situação na remessa ao banco.
+                        `0` - não emitida.
+                        `1` - emitida.
+                        `2` - aceita.
+                        `3` - recusada.
+                    invoice_due_payment_limit:
+                      type: number
+                      description: Dias depois do vencimento até a baixa do título no banco.
+                    invoice_document_number:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número do documento.
+                    invoice_nosso_num:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nosso número; nulo enquanto a fatura não foi liberada.
+                    invoice_nossonum_billet:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nosso número como impresso no boleto.
+                    invoice_agency_recipient:
+                      type:
+                        - string
+                        - 'null'
+                      description: Agência e código do beneficiário impressos no boleto.
+                    invoice_wallet:
+                      type:
+                        - string
+                        - 'null'
+                      description: Carteira do boleto.
+                    invoice_amount_document:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor da fatura, a soma dos itens.
+                    invoice_amount_paid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor pago; nulo enquanto a fatura não foi paga.
+                    invoice_payment_type:
+                      type: number
+                      description: |
+                        Como a fatura foi paga.
+                        `0` - não paga.
+                        `1` - baixa manual.
+                        `2` - API do gateway.
+                        `3` - retorno bancário.
+                        `4` - reservado.
+                        `5` - API genérica.
+                    invoice_payment_method:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Meio de pagamento.
+                        `1` - dinheiro.
+                        `2` - banco/boleto.
+                        `3` - cartão.
+                        `4` - cheque.
+                        `5` - gateway (checkout).
+                        `6` - depósito/transferência.
+                        `7` - Pix.
+                    invoice_payment_cmc7:
+                      type:
+                        - string
+                        - 'null'
+                      description: CMC7 do cheque usado no pagamento.
+                    invoice_date_due:
+                      type: string
+                      description: Vencimento, `AAAA-MM-DD`.
+                    invoice_date_document:
+                      type: string
+                      description: Emissão, `AAAA-MM-DD HH:MM:SS`.
+                    invoice_date_credit:
+                      type:
+                        - string
+                        - 'null'
+                      description: Pagamento, `AAAA-MM-DD HH:MM:SS`; nulo enquanto em aberto.
+                    invoice_mail_date:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último envio por e-mail.
+                    invoice_msg_date:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último envio por mensagem.
+                    invoice_remittance_date_emission:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quando a fatura entrou numa remessa.
+                    invoice_nf_date_emitted:
+                      type:
+                        - string
+                        - 'null'
+                      description: Emissão da nota fiscal.
+                    invoice_amount_nf:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor dos itens que entram na nota fiscal.
+                    invoice_nf_number:
+                      type: string
+                      description: Número da nota fiscal; `0` sem nota.
+                    invoice_nf_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observação da nota fiscal.
+                    invoice_rate_fine:
+                      type:
+                        - string
+                        - 'null'
+                      description: Multa por atraso, em %.
+                    invoice_rate_interest:
+                      type:
+                        - string
+                        - 'null'
+                      description: Juros por dia de atraso, em %.
+                    invoice_discount_due_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Desconto para pagamento até o vencimento.
+                    invoice_msg:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observação registrada na baixa.
+                    invoice_gn_key:
+                      type:
+                        - string
+                        - 'null'
+                      description: Identificador da cobrança no gateway ou na API do banco.
+                    invoice_gn_link:
+                      type:
+                        - string
+                        - 'null'
+                      description: Link da cobrança no gateway.
+                    invoice_gn_link2:
+                      type:
+                        - string
+                        - 'null'
+                      description: Segundo link do gateway, como o do PDF.
+                    invoice_gn_carne_lote:
+                      type:
+                        - string
+                        - 'null'
+                      description: Lote do carnê no gateway.
+                    invoice_gn_error:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código do último erro do banco ou gateway.
+                    invoice_gn_error_description:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição do último erro do banco ou gateway.
+                    invoice_gn_carne_parcel:
+                      type: number
+                      description: Parcela do carnê no gateway.
+                    invoice_gn_charge_id:
+                      type:
+                        - number
+                        - 'null'
+                      description: Identificador numérico da cobrança no gateway.
+                    invoice_client_view:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quando o cliente viu a fatura na área do cliente.
+                    invoice_client_show:
+                      type: boolean
+                      description: Se a fatura aparece na área do cliente.
+                    invoice_client_print:
+                      type: boolean
+                      description: Se a área do cliente oferece a impressão.
+                    invoice_system_change:
+                      type: boolean
+                      description: Marca de alteração feita pelo próprio sistema.
+                    invoice_barcode:
+                      type:
+                        - string
+                        - 'null'
+                      description: Linha digitável do boleto.
+                    invoice_qrcode:
+                      type:
+                        - string
+                        - 'null'
+                      description: Pix copia e cola.
+                    invoice_qrcode_image:
+                      type:
+                        - string
+                        - 'null'
+                      description: Imagem do QR Code Pix.
+                    invoice_reason:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sem uso.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Cliente.
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Contrato; nulo numa fatura avulsa sem contrato.
+                    carnet_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Carnê da fatura.
+                    bank_account_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Forma de pagamento (conta bancária ou gateway) da fatura.
+                    bank_payment_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Forma de pagamento em que o pagamento foi recebido; nula enquanto em aberto.
+                    client_phones:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefones do cliente, separados por `, `, cada um como `identificação#-#número`. Só na área administrativa.
+                    client_emails:
+                      type:
+                        - string
+                        - 'null'
+                      description: E-mails do cliente, no mesmo formato de `client_phones`. Só na área administrativa.
+                    contract_number:
+                      type:
+                        - number
+                        - 'null'
+                      description: Número do contrato.
+                    contract_pay_day:
+                      type:
+                        - number
+                        - 'null'
+                      description: Dia de vencimento do contrato. Só na área administrativa.
+                    contract_free:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`1` contrato cortesia, sem cobrança; `0` normal. Só na área administrativa.'
+                    contract_amount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor mensal do contrato. Só na área administrativa.
+                    contract_pay_discount:
+                      type:
+                        - string
+                        - 'null'
+                      description: Desconto do contrato para pagamento até o vencimento. Só na área administrativa.
+                    contract_date_cad:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cadastro do contrato, `AAAA-MM-DD HH:MM:SS`. Só na área administrativa.
+                    contract_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Situação do contrato. Só na área administrativa.
+                        `0` - Desativado.
+                        `1` - Ativado.
+                        `2` - Alertado.
+                        `3` - Pendente.
+                        `4` - Bloqueado.
+                        `5` - Cancelado.
+                    contract_deleted:
+                      type:
+                        - boolean
+                        - 'null'
+                      description: Se o contrato foi excluído. Só na área administrativa.
+                    contract_observations:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observações do contrato. Só na área administrativa.
+                    contract_block_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tipo do último bloqueio aplicado pela verificação automática. Só na área administrativa.
+                    contract_date_last_paymentobservation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    contract_tax_cfop:
+                      type:
+                        - number
+                        - 'null'
+                      description: CFOP da nota fiscal de serviço do contrato. Só na área administrativa.
+                    contract_block_auto:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Controle da situação do contrato. Só na área administrativa.
+                        `0` - manual.
+                        `1` - automático, pela inadimplência conforme o perfil de cobrança.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório do contrato. Só na área administrativa.
+                    address_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Endereço do contrato. Só na área administrativa.
+                    invoice_date_now:
+                      type: string
+                      description: A data de hoje no servidor, `AAAA-MM-DD`. Só na área administrativa.
+                    bank_account_code:
+                      type:
+                        - string
+                        - 'null'
+                      description: Instituição da forma de pagamento da fatura, como `756` ou `asaas`; veja `/invoice_ctl/bank/create`.
+                    bank_account_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome da forma de pagamento da fatura. Só na área administrativa.
+                    bank_account_gateway:
+                      type:
+                        - boolean
+                        - 'null'
+                      description: Se a forma de pagamento usa a API da instituição. Só na área administrativa.
+                    bank_account_billet:
+                      type:
+                        - boolean
+                        - 'null'
+                      description: Se a forma de pagamento emite boleto. Só na área administrativa.
+                    bank_account_card:
+                      type:
+                        - boolean
+                        - 'null'
+                      description: Se a forma de pagamento aceita cartão. Só na área administrativa.
+                    bank_account_pix:
+                      type:
+                        - boolean
+                        - 'null'
+                      description: Se a forma de pagamento emite cobrança Pix. Só na área administrativa.
+                    bank_account_agency:
+                      type:
+                        - string
+                        - 'null'
+                      description: Agência da forma de pagamento. Só na área administrativa.
+                    bank_account_num_convenio:
+                      type:
+                        - string
+                        - 'null'
+                      description: Convênio ou código do beneficiário. Só na área administrativa.
+                    bank_account_num_convenio_dv:
+                      type:
+                        - string
+                        - 'null'
+                      description: Dígito do convênio. Só na área administrativa.
+                    bank_payment_code:
+                      type:
+                        - string
+                        - 'null'
+                      description: Instituição da forma de pagamento em que o pagamento foi recebido. Só na área administrativa.
+                    bank_payment_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome da forma de pagamento em que o pagamento foi recebido. Só na área administrativa.
+                    client_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do cliente. Só na área administrativa.
+                    client_lastname:
+                      type:
+                        - string
+                        - 'null'
+                      description: Sobrenome do cliente. Só na área administrativa.
+                    client_complete_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome completo do cliente. Só na área administrativa.
+                    client_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Situação do cliente. Só na área administrativa.
+                        `0` - ativo.
+                        `1` - desativado.
+                        `2` - interessado.
+                    client_type:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Só na área administrativa.
+                        `0` - pessoa física.
+                        `1` - pessoa jurídica.
+                    client_doc1:
+                      type:
+                        - string
+                        - 'null'
+                      description: CPF ou CNPJ do cliente. Só na área administrativa.
+                    client_doc2:
+                      type:
+                        - string
+                        - 'null'
+                      description: RG ou inscrição estadual do cliente. Só na área administrativa.
+                    client_date_birth:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nascimento do cliente, `AAAA-MM-DD`. Só na área administrativa.
+                    client_date_cad:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cadastro do cliente, `AAAA-MM-DD HH:MM:SS`. Só na área administrativa.
+                    profile_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Perfil de cobrança do contrato. Só na área administrativa.
+                    profile_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do perfil de cobrança. Só na área administrativa.
+                    profile_color:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cor de destaque do perfil no painel. Só na área administrativa.
+                    profile_check_days:
+                      type:
+                        - number
+                        - 'null'
+                      description: Dias da semana em que o controle automático pode mudar a situação dos contratos, como soma de `1` domingo a `64` sábado. Só na área administrativa.
+                    profile_check_holiday:
+                      type:
+                        - number
+                        - 'null'
+                      description: '`1` quando o controle automático também age em feriados. Só na área administrativa.'
+                    profile_gen_day_adv:
+                      type:
+                        - number
+                        - 'null'
+                      description: Dias de antecedência ao vencimento para gerar a fatura. Só na área administrativa.
+                    profile_gen_min_days:
+                      type:
+                        - number
+                        - 'null'
+                      description: Mínimo de dias de uso para gerar a fatura proporcional. Só na área administrativa.
+                    profile_rate_fine:
+                      type:
+                        - string
+                        - 'null'
+                      description: Multa por atraso do perfil, em %. Só na área administrativa.
+                    profile_rate_interest:
+                      type:
+                        - string
+                        - 'null'
+                      description: Juros por dia de atraso do perfil, em %. Só na área administrativa.
+                    obs_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Observação de cobrança pendente da fatura, de `/invoice_ctl/observation/list`; nula quando não há.
+                    obs_date_end:
+                      type:
+                        - string
+                        - 'null'
+                      description: Prazo da observação pendente, `AAAA-MM-DD HH:MM:SS`. Só na área administrativa.
+                    invoice_late:
+                      type: boolean
+                      description: Verdadeiro quando a fatura está em aberto e o vencimento é anterior a hoje. Só na área administrativa.
+                    cli_addr_address:
+                      type:
+                        - string
+                        - 'null'
+                      description: Logradouro do endereço principal do cliente. Os campos `cli_addr_` são só da área administrativa.
+                    cli_addr_number:
+                      type:
+                        - string
+                        - 'null'
+                      description: Número.
+                    cli_addr_neighborhood:
+                      type:
+                        - string
+                        - 'null'
+                      description: Bairro.
+                    cli_addr_zipcode:
+                      type:
+                        - string
+                        - 'null'
+                      description: CEP, só dígitos.
+                    cli_addr_zip_fmt:
+                      type:
+                        - string
+                        - 'null'
+                      description: CEP formatado como `00.000-000` quando tem 8 dígitos.
+                    cli_addr_province:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cidade.
+                    cli_addr_state:
+                      type:
+                        - string
+                        - 'null'
+                      description: Estado.
+                    cli_addr_completation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Complemento.
+                    ctt_addr_address:
+                      type:
+                        - string
+                        - 'null'
+                      description: Logradouro do endereço do contrato, com os mesmos campos de `cli_addr_` (`ctt_addr_number`, `ctt_addr_neighborhood`, `ctt_addr_zipcode`, `ctt_addr_zip_fmt`, `ctt_addr_province`, `ctt_addr_state`, `ctt_addr_completation`). Só na área administrativa.
+                    add_observation:
+                      type: boolean
+                      description: Verdadeiro quando a fatura não tem observação de cobrança pendente. Só na área do cliente.
+                    allow_card:
+                      type: boolean
+                      description: Verdadeiro quando o contrato tem uma forma de pagamento para cartão. Só na área do cliente.
+                    invoice_state:
+                      type: number
+                      description: |
+                        Situação da fatura. Só na área do cliente.
+                        `0` - paga.
+                        `1` - em aberto.
+                        `2` - vencida.
+                    days_late:
+                      type: number
+                      description: Dias entre o vencimento e o pagamento, ou hoje quando em aberto; negativo antes do vencimento. Só na área do cliente.
+                    ctt_addr_number:
+                      type:
+                        - string
+                        - 'null'
+                    ctt_addr_neighborhood:
+                      type:
+                        - string
+                        - 'null'
+                    ctt_addr_zipcode:
+                      type:
+                        - string
+                        - 'null'
+                    ctt_addr_zip_fmt:
+                      type:
+                        - string
+                        - 'null'
+                    ctt_addr_province:
+                      type:
+                        - string
+                        - 'null'
+                    ctt_addr_state:
+                      type:
+                        - string
+                        - 'null'
+                    ctt_addr_completation:
+                      type:
+                        - string
+                        - 'null'
+          examples:
+            administrativa:
+              summary: Resposta na área administrativa
+              value:
+                success: true
+                total: 1
+                results:
+                  - invoice_pk: 1201
+                    invoice_valid: true
+                    invoice_deleted: false
+                    invoice_proportional: false
+                    invoice_parcel: false
+                    invoice_op_code: 2097
+                    invoice_type: 0
+                    invoice_schedule_status: 2
+                    invoice_remittance_status: 0
+                    invoice_due_payment_limit: 0
+                    invoice_document_number: null
+                    invoice_nosso_num: '000000000001201'
+                    invoice_nossonum_billet: null
+                    invoice_agency_recipient: null
+                    invoice_wallet: null
+                    invoice_amount_document: '99.90'
+                    invoice_amount_paid: null
+                    invoice_payment_type: 0
+                    invoice_payment_method: 7
+                    invoice_payment_cmc7: null
+                    invoice_date_due: '2026-07-10'
+                    invoice_date_document: '2026-06-25 08:00:00'
+                    invoice_date_credit: null
+                    invoice_mail_date: '2026-06-25 08:00:05'
+                    invoice_msg_date: null
+                    invoice_remittance_date_emission: null
+                    invoice_nf_date_emitted: null
+                    invoice_amount_nf: '99.90'
+                    invoice_nf_number: '0'
+                    invoice_nf_obs: ''
+                    invoice_rate_fine: '2'
+                    invoice_rate_interest: '0.033'
+                    invoice_discount_due_amount: '0'
+                    invoice_msg: null
+                    invoice_gn_key: cob_0000000001
+                    invoice_gn_link: 'https://pagamento.example.com/fatura/1201'
+                    invoice_gn_link2: null
+                    invoice_gn_carne_lote: null
+                    invoice_gn_error: null
+                    invoice_gn_error_description: null
+                    invoice_gn_carne_parcel: 0
+                    invoice_gn_charge_id: null
+                    invoice_client_view: null
+                    invoice_client_show: true
+                    invoice_client_print: true
+                    invoice_system_change: false
+                    invoice_barcode: 00190.00009 01234.567890 12345.678901 1 12340000009990
+                    invoice_qrcode: '00020101021226860014br.gov.bcb.pix2564pix.example.com/qr/v2/cobv/0000000000000000000000000052040000530398654059.905802BR5915PROVEDOR EXEMPLO6009SAO PAULO62070503***63040000'
+                    invoice_qrcode_image: null
+                    invoice_reason: ''
+                    client_pk: 5
+                    contract_pk: 10
+                    carnet_pk: null
+                    bank_account_pk: 4
+                    bank_payment_pk: null
+                    client_phones: 'Celular#-#11900000000'
+                    client_emails: 'Principal#-#cliente@example.com'
+                    contract_number: 1010
+                    contract_pay_day: 10
+                    contract_free: 0
+                    contract_amount: '99.90'
+                    contract_pay_discount: '0'
+                    contract_date_cad: '2026-01-15 09:30:00'
+                    contract_status: 1
+                    contract_deleted: false
+                    contract_observations: ''
+                    contract_block_type: 0
+                    contract_date_last_paymentobservation: null
+                    contract_tax_cfop: 5307
+                    contract_block_auto: 1
+                    offices_pk: 1
+                    address_pk: 7
+                    invoice_date_now: '2026-06-30'
+                    bank_account_code: '756'
+                    bank_account_identification: Sicoob - Cobrança
+                    bank_account_gateway: true
+                    bank_account_billet: true
+                    bank_account_card: false
+                    bank_account_pix: true
+                    bank_account_agency: '3001'
+                    bank_account_num_convenio: '123456'
+                    bank_account_num_convenio_dv: '0'
+                    bank_payment_code: null
+                    bank_payment_identification: null
+                    client_name: Cliente
+                    client_lastname: Exemplo
+                    client_complete_name: Cliente Exemplo
+                    client_status: 0
+                    client_type: 0
+                    client_doc1: '00000000000'
+                    client_doc2: ''
+                    client_date_birth: '1990-05-20'
+                    client_date_cad: '2026-01-15 09:00:00'
+                    profile_pk: 1
+                    profile_name: Padrão
+                    profile_color: '#0078FF'
+                    profile_check_days: 62
+                    profile_check_holiday: 0
+                    profile_gen_day_adv: 10
+                    profile_gen_min_days: 5
+                    profile_rate_fine: '2'
+                    profile_rate_interest: '0.033'
+                    obs_pk: null
+                    obs_date_end: null
+                    invoice_late: false
+                    cli_addr_address: Rua Exemplo
+                    cli_addr_number: '100'
+                    cli_addr_neighborhood: Centro
+                    cli_addr_zipcode: '01001000'
+                    cli_addr_zip_fmt: '01.001-000'
+                    cli_addr_province: São Paulo
+                    cli_addr_state: SP
+                    cli_addr_completation: ''
+                    ctt_addr_address: Rua Exemplo
+                    ctt_addr_number: '100'
+                    ctt_addr_neighborhood: Centro
+                    ctt_addr_zipcode: '01001000'
+                    ctt_addr_zip_fmt: '01.001-000'
+                    ctt_addr_province: São Paulo
+                    ctt_addr_state: SP
+                    ctt_addr_completation: ''
+            cliente:
+              summary: Resposta na área do cliente
+              value:
+                success: true
+                total: 1
+                results:
+                  - contract_pk: 10
+                    contract_number: 1010
+                    add_observation: true
+                    obs_pk: null
+                    invoice_pk: 1201
+                    allow_card: false
+                    invoice_gn_link: 'https://pagamento.example.com/fatura/1201'
+                    invoice_nosso_num: '000000000001201'
+                    invoice_date_due: '2026-07-10'
+                    invoice_amount_document: '99.90'
+                    invoice_date_credit: null
+                    invoice_amount_paid: null
+                    invoice_type: 0
+                    invoice_barcode: 00190.00009 01234.567890 12345.678901 1 12340000009990
+                    invoice_qrcode: '00020101021226860014br.gov.bcb.pix2564pix.example.com/qr/v2/cobv/0000000000000000000000000052040000530398654059.905802BR5915PROVEDOR EXEMPLO6009SAO PAULO62070503***63040000'
+                    invoice_qrcode_image: null
+                    invoice_rate_fine: '2'
+                    invoice_rate_interest: '0.033'
+                    bank_account_code: '756'
+                    invoice_client_print: true
+                    invoice_state: 1
+                    days_late: -10
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,66 @@
+post:
+  tags:
+    - Contas
+  operationId: invoiceCtlBillInfo
+  summary: Contar contas a pagar que vencem hoje e em atraso
+  description: |
+    Devolve dois contadores das contas a pagar, os avisos de vencimento do painel.
+    `financial_payables_today` conta as contas Em aberto que vencem hoje; `financial_payables_late`, as Em aberto que venceram antes de hoje.
+    Contas pagas parcialmente não entram em nenhum dos dois.
+    `where` restringe as contas contadas; veja os campos em `/invoice_ctl/bill/list`, exceto os de fornecedor e categoria, que aqui não existem.
+    A resposta é sempre uma linha em `results[0]`; sem nenhuma conta no alcance, os dois contadores vêm nulos.
+    Um operador vinculado a escritórios conta só as contas desses escritórios.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/bill/info`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"offices_pk","oper":5,"value":1}]'
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Sempre 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    financial_payables_today:
+                      type:
+                        - number
+                        - 'null'
+                      description: Contas Em aberto com vencimento hoje.
+                    financial_payables_late:
+                      type:
+                        - number
+                        - 'null'
+                      description: Contas Em aberto com vencimento antes de hoje.
+          example:
+            success: true
+            total: 1
+            results:
+              - financial_payables_today: 2
+                financial_payables_late: 5
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

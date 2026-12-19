@@ -1,0 +1,32 @@
+post:
+  tags:
+    - Pacotes RADIUS
+  operationId: aaaCtlPacketFlush
+  summary: Apagar os pacotes RADIUS capturados
+  description: |
+    Apaga todos os pacotes RADIUS capturados, de todos os NAS, para todos os operadores.
+    Não há como recuperar os pacotes apagados; a captura continua nos NAS que têm o registro de pacotes ligado.
+    Não recebe parâmetros.
+    Responde só `success: true`.
+    A operação fica registrada no histórico de ações do operador.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/packet/flush`.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

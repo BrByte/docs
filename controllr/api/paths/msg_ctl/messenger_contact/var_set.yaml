@@ -1,0 +1,102 @@
+post:
+  tags:
+    - Mensageria - Conversas
+  operationId: msgCtlMessengerContactVarSet
+  summary: Gravar variável da conversa
+  description: |
+    Grava ou apaga uma variável usada pelo atendimento automático, por exemplo para corrigir uma resposta e deixar o fluxo seguir sem recomeçar.
+    Há dois conjuntos de variáveis, escolhidos em `var_scope`: as permanentes do contato (`contact`, o padrão), que valem para todas as conversas, e as do ticket (`ticket`), que valem só para aquele atendimento e prevalecem sobre as do contato.
+    Com `var_scope` `ticket` envie `ticket_pk`; nos demais casos envie `contact_pk`.
+    O valor é gravado como texto; um `var_value` vazio ou ausente apaga a variável.
+    As outras variáveis do conjunto não mudam.
+    A mudança vale de imediato também para uma conversa em andamento.
+    A resposta traz pares `aux_key`/`aux_value` em `results`: `saved` é `1` quando gravou e `0` quando o contato ou o ticket não existe, e `contact_pk` vem junto quando gravou.
+
+    **Acesso:** área administrativa; permissão `msg_ctl/messenger_contact/var_set`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            var_scope:
+              type: string
+              enum:
+                - contact
+                - ticket
+              description: |
+                Conjunto de variáveis. Ausente, ou qualquer valor diferente de `ticket`, vale `contact`.
+                `contact` - variáveis permanentes do contato, identificado por `contact_pk`.
+                `ticket` - variáveis do ticket, identificado por `ticket_pk`.
+              example: contact
+            contact_pk:
+              type: number
+              description: Contato. Obrigatório quando `var_scope` não é `ticket`.
+              example: 41
+            ticket_pk:
+              type: number
+              description: Ticket. Obrigatório quando `var_scope` é `ticket`.
+              example: 107
+            var_key:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Nome da variável.
+              example: doc
+            var_value:
+              type: string
+              maxLength: 4096
+              description: Valor da variável, gravado como texto. Vazio ou ausente apaga a variável.
+              example: '00000000000'
+          required:
+            - var_key
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    aux_key:
+                      type: string
+                      description: '`saved` ou `contact_pk`.'
+                    aux_value:
+                      type:
+                        - string
+                        - 'null'
+          example:
+            success: true
+            total: 2
+            results:
+              - aux_key: saved
+                aux_value: '1'
+              - aux_key: contact_pk
+                aux_value: '41'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: var_key
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

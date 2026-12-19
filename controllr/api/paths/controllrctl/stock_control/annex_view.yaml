@@ -1,0 +1,55 @@
+get:
+  tags:
+    - Controle de Estoque
+  operationId: controllrctlStockControlAnnexView
+  summary: Baixar anexo da movimentação de estoque
+  description: |
+    Devolve o conteúdo de um arquivo anexado a uma movimentação de estoque, não um JSON, sempre como download, com o nome no cabeçalho `Content-disposition`.
+    A movimentação e o arquivo vão no caminho: `GET /controllrctl/stock_control/annex_view/<control_pk>/<file_name>`, por exemplo `/controllrctl/stock_control/annex_view/196/nota-fiscal-1204.pdf`.
+    `file_name` é o nome como vem em `/controllrctl/stock_control/annex_list`.
+    Liste os anexos da movimentação antes: quando eles não foram listados recentemente, a resposta é 404 mesmo que o arquivo exista.
+    Um `control_pk` ausente ou menor que 1, um nome ausente ou com caracteres não permitidos (barras, aspas, `%`, `?`, `#` ou ponto inicial), ou um arquivo inexistente, respondem 404.
+    Qualquer operador com esta permissão baixa anexos de qualquer movimentação, inclusive de depósitos onde não está cadastrado.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_control/annex_view`.
+  parameters:
+    - name: control_pk
+      in: path
+      required: true
+      description: Movimentação dona do anexo.
+      schema:
+        type: number
+      example: 196
+    - name: file_name
+      in: path
+      required: true
+      description: Nome do arquivo, como em `/controllrctl/stock_control/annex_list`.
+      schema:
+        type: string
+      example: nota-fiscal-1204.pdf
+  responses:
+    '200':
+      description: O conteúdo do arquivo.
+      headers:
+        Content-disposition:
+          description: Nome do arquivo para download.
+          schema:
+            type: string
+      content:
+        application/octet-stream:
+          schema:
+            type: string
+            format: binary
+    '404':
+      description: Movimentação ou nome inválido, anexos não listados, ou arquivo inexistente.
+      content:
+        text/html:
+          schema:
+            type: string
+          example: Not Found
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

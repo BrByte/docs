@@ -1,0 +1,193 @@
+post:
+  tags:
+    - Cheques
+  operationId: invoiceCtlInvoiceChecksUpdate
+  summary: Alterar cheque
+  description: |
+    Altera um cheque, substituindo todos os seus dados: envie todos os campos, mesmo os que não mudam.
+    Quando o CMC7 muda, o banco, a agência, a conta, o número do cheque e os dígitos são extraídos de novo do código.
+    As datas não são validadas pelo formato antes da gravação; uma data inválida responde 400 com `code` 3 e o código do erro do banco em `message`.
+    O valor é gravado com precisão simples, então valores grandes podem perder os centavos.
+    Devolve o cheque alterado em `results[0]`, com os campos de `/invoice_ctl/invoice_checks/list`; quando `invoice_checks_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice_checks/update`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_checks_pk:
+              type: number
+              description: Cheque a alterar.
+              example: 18
+            invoice_checks_cmc7:
+              type: string
+              minLength: 1
+              maxLength: 30
+              description: Código CMC7 do cheque, os 30 dígitos sem separadores.
+              example: '237000110000000012000000000013'
+            invoice_checks_amount:
+              type: number
+              description: Valor do cheque, com ponto decimal.
+              example: 350.00
+            invoice_checks_descr:
+              type: string
+              minLength: 1
+              maxLength: 200
+              description: Descrição.
+              example: Mensalidade de novembro
+            invoice_checks_date_issue:
+              type: string
+              minLength: 1
+              maxLength: 30
+              description: Data de emissão, `AAAA-MM-DD`.
+              example: '2026-11-05'
+            invoice_checks_date_credit:
+              type: string
+              minLength: 1
+              maxLength: 30
+              description: Data de compensação (crédito), `AAAA-MM-DD`.
+              example: '2026-11-20'
+            invoice_checks_status:
+              type: number
+              enum: [0, 1]
+              description: |
+                Situação.
+                `0` - Pendente.
+                `1` - Compensado.
+                Qualquer outro número é gravado como pendente.
+              example: 1
+            invoice_checks_issued:
+              type: number
+              enum: [0, 1]
+              description: |
+                Tipo.
+                `0` - Recebido.
+                `1` - Emitido.
+                Qualquer outro número é gravado como recebido.
+              example: 0
+          required:
+            - invoice_checks_pk
+            - invoice_checks_cmc7
+            - invoice_checks_amount
+            - invoice_checks_descr
+            - invoice_checks_date_issue
+            - invoice_checks_date_credit
+            - invoice_checks_status
+            - invoice_checks_issued
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O cheque alterado, com os campos de `/invoice_ctl/invoice_checks/list`.
+                items:
+                  type: object
+                  properties:
+                    invoice_checks_pk:
+                      type: number
+                    invoice_checks_cmc7:
+                      type: string
+                      description: Código CMC7 do cheque, de até 30 caracteres.
+                    invoice_checks_amount:
+                      type: string
+                      description: Valor do cheque, como texto decimal.
+                    invoice_checks_descr:
+                      type: string
+                      description: Descrição.
+                    invoice_checks_date_issue:
+                      type: string
+                      description: Data de emissão, `AAAA-MM-DD`.
+                    invoice_checks_date_credit:
+                      type: string
+                      description: Data de compensação (crédito), `AAAA-MM-DD`.
+                    invoice_checks_paid:
+                      type: boolean
+                      description: Marca de pago; a API não altera este campo.
+                    invoice_checks_deleted:
+                      type: boolean
+                      description: Marca de excluído; a API não altera este campo, a exclusão remove o cheque.
+                    invoice_checks_status:
+                      type: boolean
+                      description: '`true` compensado, `false` pendente.'
+                    invoice_checks_issued:
+                      type: boolean
+                      description: '`true` cheque emitido pelo provedor, `false` cheque recebido.'
+                    invoice_checks_bank_cod:
+                      type: string
+                      description: Código do banco, os 3 primeiros caracteres do CMC7.
+                    invoice_checks_ag:
+                      type: string
+                      description: Agência, caracteres 4 a 7 do CMC7.
+                    invoice_checks_dgt2:
+                      type: string
+                      description: Dígito verificador do primeiro bloco, caractere 8 do CMC7.
+                    invoice_checks_comp:
+                      type: string
+                      description: Código de compensação, caracteres 9 a 11 do CMC7.
+                    invoice_checks_nro_ch:
+                      type: string
+                      description: Número do cheque, caracteres 12 a 17 do CMC7.
+                    invoice_checks_item:
+                      type: string
+                      description: Tipificação, caractere 18 do CMC7.
+                    invoice_checks_dgt1:
+                      type: string
+                      description: Dígito verificador do segundo bloco, caractere 19 do CMC7.
+                    invoice_checks_nro_cc:
+                      type: string
+                      description: Número da conta, caracteres 20 a 29 do CMC7.
+                    invoice_checks_dgt3:
+                      type: string
+                      description: Dígito verificador do terceiro bloco, caractere 30 do CMC7.
+          example:
+            success: true
+            total: 1
+            results:
+              - invoice_checks_pk: 18
+                invoice_checks_cmc7: '237000110000000012000000000013'
+                invoice_checks_amount: '350.000000'
+                invoice_checks_descr: Mensalidade de novembro
+                invoice_checks_date_issue: '2026-11-05'
+                invoice_checks_date_credit: '2026-11-20'
+                invoice_checks_paid: false
+                invoice_checks_deleted: false
+                invoice_checks_status: true
+                invoice_checks_issued: false
+                invoice_checks_bank_cod: '237'
+                invoice_checks_ag: '0001'
+                invoice_checks_dgt2: '1'
+                invoice_checks_comp: '000'
+                invoice_checks_nro_ch: '000001'
+                invoice_checks_item: '2'
+                invoice_checks_dgt1: '0'
+                invoice_checks_nro_cc: '0000000000'
+                invoice_checks_dgt3: '1'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: invoice_checks_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

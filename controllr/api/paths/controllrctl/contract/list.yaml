@@ -1,0 +1,470 @@
+post:
+  tags:
+    - Contrato
+  summary: Listar contratos
+  description: |
+    Lista os contratos que não foram excluídos.
+    Filtre com [where](#where) sobre os campos da resposta e pagine com `start` e `limit`.
+
+    Na área administrativa cada contrato vem com todos os seus campos, o cliente, o escritório, a conta bancária, a categoria do cliente, o perfil de cobrança e o endereço do contrato (`ctt_addr_*`).
+    Os campos `client_pk`, `offices_pk` e `address_pk` existem em mais de uma das origens da consulta: escreva-os no `where` com o prefixo, como no exemplo; sem ele a consulta responde com erro.
+    `sign_url` verdadeiro acrescenta `contract_sign_doc_link`, o link que o cliente abre para assinar o contrato eletronicamente.
+    `load_without_invoice` restringe a lista pelos contratos que têm faturas contratuais não excluídas: `0` só os que têm, `1` só os que não têm; `where_invoice` filtra as faturas consideradas nessa verificação.
+    Um operador vinculado a escritórios vê só os contratos desses escritórios e os contratos sem escritório.
+
+    Na área do cliente a lista traz só os contratos do próprio cliente que o provedor deixou visíveis (`contract_client_show`), com um resumo de cada um.
+    `sign_url`, `load_without_invoice` e `where_invoice` são ignorados.
+
+    **Acesso:** área administrativa e área do cliente; permissão `controllrctl/contract/list`.
+  x-badges:
+    - color: red
+    - label: 'Build 105'
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"contract_status","oper":21,"value":[1,2,3,4]},{"field":"AND"},{"field":"contract.client_pk","oper":5,"value":65}]'
+            sign_url:
+              type: boolean
+              description: Só na área administrativa. Verdadeiro acrescenta a cada contrato o link de assinatura eletrônica em `contract_sign_doc_link`.
+              example: false
+            load_without_invoice:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Só na área administrativa. Ausente, não filtra por faturas.
+                `0` - só contratos com fatura contratual não excluída.
+                `1` - só contratos sem fatura contratual não excluída.
+              example: 1
+            where_invoice:
+              type: string
+              description: Só na área administrativa, com `load_without_invoice`. Filtro sobre as faturas consideradas, no mesmo formato de [where](#where), com os campos da fatura.
+              example: '[{"field":"invoice_date_due","oper":4,"value":"2026-01-01"}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: contract_number
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de contratos que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contract_pk:
+                      type: number
+                      description: Identificador do contrato.
+                    contract_number:
+                      type: number
+                      description: Número do contrato exibido ao cliente.
+                    contract_pay_day:
+                      type: number
+                      description: Dia de vencimento.
+                    contract_amount:
+                      type: string
+                      description: Valor mensal, a soma dos itens ativos; 0 num contrato cortesia.
+                    contract_date_activation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Ativação, `AAAA-MM-DD HH:MM:SS`.
+                    contract_status:
+                      type: number
+                      enum: [0, 1, 2, 3, 4, 5]
+                      description: |
+                        Situação.
+                        `0` - Desativado.
+                        `1` - Ativado.
+                        `2` - Alertado.
+                        `3` - Pendente.
+                        `4` - Bloqueado.
+                        `5` - Cancelado.
+                    contract_layouts_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Modelo de contrato usado na impressão.
+                    contract_client_show:
+                      type: boolean
+                      description: Se o cliente vê o contrato na área do cliente.
+                    contract_client_print:
+                      type: boolean
+                      description: Se o cliente pode imprimir o contrato na área do cliente.
+                    contract_free:
+                      type: number
+                      description: '`1` contrato cortesia, sem cobrança; `0` normal. Só na área administrativa.'
+                    contract_activation_amount:
+                      type: string
+                      description: Valor de ativação. Só na área administrativa.
+                    contract_pay_discount:
+                      type: string
+                      description: Desconto por pagamento em dia. Só na área administrativa.
+                    contract_pay_method:
+                      type: number
+                      description: Forma de pagamento, como em `/controllrctl/contract/create`. Só na área administrativa.
+                    contract_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`. Só na área administrativa.
+                    contract_date_deactivation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Última desativação, `AAAA-MM-DD HH:MM:SS`. Só na área administrativa.
+                    contract_date_deleted:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    contract_deleted:
+                      type: boolean
+                      description: Sempre falso. Só na área administrativa.
+                    contract_observations:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observações internas. Só na área administrativa.
+                    contract_tax_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Observação impressa na nota fiscal. Só na área administrativa.
+                    contract_block_type:
+                      type: number
+                      description: Tipo do último bloqueio aplicado pela verificação automática. Só na área administrativa.
+                    contract_block_auto:
+                      type: number
+                      description: '`1` controle automático da situação pela inadimplência, `0` controle manual. Só na área administrativa.'
+                    contract_notice:
+                      type: number
+                      description: '`1` quando a verificação automática marcou o contrato com aviso. Só na área administrativa.'
+                    contract_date_last_paymentobservation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    contract_tax_cfop:
+                      type: number
+                      description: CFOP da nota fiscal de serviço. Só na área administrativa.
+                    contract_nf55_cfop:
+                      type: number
+                      description: CFOP da NF-e modelo 55. Só na área administrativa.
+                    contract_up_code:
+                      type: number
+                      description: Só na área administrativa.
+                    contract_reason:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo registrado na última mudança de situação. Só na área administrativa.
+                    contract_sign_code:
+                      type: number
+                      description: Código que o cliente digita para assinar o contrato; 0 sem código. Só na área administrativa.
+                    contract_sign_date:
+                      type:
+                        - string
+                        - 'null'
+                      description: Data da assinatura eletrônica, `AAAA-MM-DD HH:MM:SS`; nula enquanto não assinado. Só na área administrativa.
+                    contract_sign_info:
+                      type:
+                        - string
+                        - 'null'
+                      description: Dados da requisição em que o cliente assinou. Só na área administrativa.
+                    contract_sign_draw:
+                      type:
+                        - string
+                        - 'null'
+                      description: Traçado da assinatura, em caminhos SVG. Só na área administrativa.
+                    contract_sign_ip:
+                      type:
+                        - string
+                        - 'null'
+                      description: IP de onde o cliente assinou. Só na área administrativa.
+                    contract_sign_hash:
+                      type:
+                        - string
+                        - 'null'
+                      description: MD5 dos dados da assinatura. Só na área administrativa.
+                    client_pk:
+                      type: number
+                      description: Cliente dono do contrato. Só na área administrativa.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório. Só na área administrativa.
+                    bank_account_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Conta bancária de emissão das faturas. Só na área administrativa.
+                    bank_card_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Conta usada na cobrança por cartão. Só na área administrativa.
+                    address_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Endereço do contrato. Só na área administrativa.
+                    profile_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Perfil de cobrança. Só na área administrativa.
+                    client_type:
+                      type: number
+                      enum: [0, 1]
+                      description: |
+                        Só na área administrativa.
+                        `0` - pessoa física.
+                        `1` - pessoa jurídica.
+                    client_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    client_name:
+                      type: string
+                      description: Só na área administrativa.
+                    client_lastname:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    client_complete_name:
+                      type: string
+                      description: Só na área administrativa.
+                    client_doc1:
+                      type:
+                        - string
+                        - 'null'
+                      description: CPF ou CNPJ. Só na área administrativa.
+                    client_doc2:
+                      type:
+                        - string
+                        - 'null'
+                      description: RG ou inscrição estadual. Só na área administrativa.
+                    client_date_cad:
+                      type: string
+                      description: Só na área administrativa.
+                    client_status:
+                      type: number
+                      enum: [0, 1, 2]
+                      description: |
+                        Só na área administrativa.
+                        `0` - ativo.
+                        `1` - desativado.
+                        `2` - interessado.
+                    client_phones:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefones do cliente, cada um como `identificação#-#número`, separados por vírgula. Só na área administrativa.
+                    client_emails:
+                      type:
+                        - string
+                        - 'null'
+                      description: E-mails do cliente, cada um como `identificação#-#endereço`, separados por vírgula. Só na área administrativa.
+                    offices_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do escritório. Só na área administrativa.
+                    bank_account_code:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    bank_account_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome da conta bancária. Só na área administrativa.
+                    category_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Categoria do cliente. Só na área administrativa.
+                    category_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    profile_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    profile_color:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    profile_auto_control:
+                      type:
+                        - boolean
+                        - 'null'
+                      description: Se o perfil aplica o controle automático da situação. Só na área administrativa.
+                    profile_check_days:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área administrativa.
+                    profile_check_holiday:
+                      type:
+                        - number
+                        - 'null'
+                      description: Só na área administrativa.
+                    ctt_addr_address:
+                      type:
+                        - string
+                        - 'null'
+                      description: Logradouro do endereço do contrato. Só na área administrativa.
+                    ctt_addr_number:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    ctt_addr_neighborhood:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    ctt_addr_zipcode:
+                      type:
+                        - string
+                        - 'null'
+                      description: Só na área administrativa.
+                    ctt_addr_province:
+                      type:
+                        - string
+                        - 'null'
+                      description: Cidade. Só na área administrativa.
+                    ctt_addr_state:
+                      type:
+                        - string
+                        - 'null'
+                      description: UF. Só na área administrativa.
+                    ctt_addr_completation:
+                      type:
+                        - string
+                        - 'null'
+                      description: Complemento, até 150 caracteres. Só na área administrativa.
+                    contract_sign_doc_link:
+                      type: string
+                      description: Link de assinatura eletrônica. Só na área administrativa, com `sign_url`.
+          example:
+            success: true
+            total: 1
+            results:
+              - contract_pk: 55
+                contract_number: 1013
+                contract_pay_day: 10
+                contract_amount: '99.90'
+                contract_date_activation: '2026-03-02 00:00:00'
+                contract_status: 1
+                contract_layouts_pk: 1
+                contract_client_show: true
+                contract_client_print: true
+                contract_free: 0
+                contract_activation_amount: '0'
+                contract_pay_discount: '5.00'
+                contract_pay_method: 2
+                contract_date_cad: '2026-03-02 14:43:58'
+                contract_date_deactivation: null
+                contract_date_deleted: null
+                contract_deleted: false
+                contract_observations: ''
+                contract_tax_obs: null
+                contract_block_type: 0
+                contract_block_auto: 1
+                contract_notice: 0
+                contract_date_last_paymentobservation: null
+                contract_tax_cfop: 5307
+                contract_nf55_cfop: 0
+                contract_up_code: 0
+                contract_reason: ''
+                contract_sign_code: 0
+                contract_sign_date: null
+                contract_sign_info: null
+                contract_sign_draw: null
+                contract_sign_ip: null
+                contract_sign_hash: null
+                client_pk: 65
+                offices_pk: 1
+                bank_account_pk: 1
+                bank_card_pk: null
+                address_pk: 120
+                profile_pk: 3
+                client_type: 0
+                client_username: cliente.exemplo
+                client_name: Cliente
+                client_lastname: Exemplo
+                client_complete_name: Cliente Exemplo
+                client_doc1: '00000000000'
+                client_doc2: ''
+                client_date_cad: '2026-03-02 00:00:00'
+                client_status: 0
+                client_phones: 'Celular#-#11900000000'
+                client_emails: 'Principal#-#cliente@example.com'
+                offices_identification: Matriz
+                bank_account_code: '0'
+                bank_account_identification: Banco do Provedor
+                category_pk: 1
+                category_name: Residencial
+                profile_name: Residencial
+                profile_color: '#61A16D'
+                profile_auto_control: true
+                profile_check_days: 1
+                profile_check_holiday: 0
+                ctt_addr_address: Rua Exemplo
+                ctt_addr_number: '100'
+                ctt_addr_neighborhood: Centro
+                ctt_addr_zipcode: '01000000'
+                ctt_addr_province: São Paulo
+                ctt_addr_state: SP
+                ctt_addr_completation: ''
+    default:
+      description: Erro, como um campo ambíguo no `where`
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: column reference "client_pk" is ambiguous

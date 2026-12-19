@@ -1,0 +1,284 @@
+post:
+  tags:
+    - Contrato
+  operationId: controllrctlContractCdrList
+  summary: Consultar o consumo de um serviço de telefonia do cliente logado
+  description: |
+    Consulta no parceiro de telefonia o consumo de um item de contrato do cliente logado em um mês: as chamadas de um ramal de telefonia fixa ou o consumo consolidado de um chip de telefonia móvel.
+    O item precisa ser de um contrato do cliente, com contrato e item não excluídos e visíveis ao cliente; um item fora disso responde com `success` falso e a mensagem `Not Found`.
+    O item precisa estar ligado a uma integração de telefonia ativa; qualquer outro responde com `success` falso e a mensagem `Service|Invalid`.
+    Envie sempre `year` e `month`: sem eles o período enviado ao parceiro é inválido.
+
+    Na telefonia fixa a resposta lista as chamadas do mês, paginadas pelo parceiro com `start` e `limit`; `sort` aceita `branch_pk` ou ordena pela data da chamada.
+    A janela enviada vai das 23:59:59 do dia 1 até as 00:00:00 do último dia do mês, então chamadas fora dela não aparecem.
+    Na telefonia móvel a resposta traz uma linha de consumo consolidado do mês, com SMS, dados, minutos e a situação do chip.
+    Uma falha na resposta do parceiro vem com `success` falso e a mensagem `Service List Failure` ou `Service List Invalid`.
+
+    **Acesso:** área do cliente; permissão `controllrctl/contract/cdrlist`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            contract_item_pk:
+              type: number
+              description: Item de contrato de telefonia a consultar.
+              example: 4501
+            year:
+              type: number
+              description: Ano do período, como `2026`.
+              example: 2026
+            month:
+              type: number
+              minimum: 1
+              maximum: 12
+              description: Mês do período, de 1 a 12.
+              example: 5
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0. Só na telefonia fixa.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros. Só na telefonia fixa.
+              example: 25
+            sort:
+              type: string
+              description: Só na telefonia fixa. `branch_pk` ordena pelo ramal; qualquer outro valor, pela data da chamada.
+              example: channel_setup_date
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+          required:
+            - contract_item_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Na telefonia fixa, o total de chamadas informado pelo parceiro; na móvel, a quantidade de linhas.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    channel_uuid:
+                      type: string
+                      description: Telefonia fixa. Identificador da chamada.
+                    channel_setup_date:
+                      type: string
+                      description: Telefonia fixa. Início da chamada.
+                    channel_answer_date:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefonia fixa. Atendimento.
+                    channel_hangup_date:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefonia fixa. Fim da chamada.
+                    cdr_call_setup_date:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefonia fixa.
+                    cdr_call_answer_date:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefonia fixa.
+                    cdr_call_hangup_date:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefonia fixa.
+                    cdr_call_uuid:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefonia fixa.
+                    cdr_dst_number:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefonia fixa. Número chamado.
+                    cdr_dst_number_orig:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefonia fixa. Número chamado como discado.
+                    cdr_src_number:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefonia fixa. Número de origem.
+                    cdr_src_number_orig:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefonia fixa.
+                    cdr_called_amount:
+                      type:
+                        - number
+                        - 'null'
+                      description: Telefonia fixa. Valor da chamada.
+                    cdr_called_period:
+                      type:
+                        - number
+                        - 'null'
+                      description: Telefonia fixa. Duração cobrada, em segundos.
+                    cdr_call_last_ts:
+                      type:
+                        - number
+                        - 'null'
+                      description: Telefonia fixa.
+                    channel_answer_ts:
+                      type:
+                        - number
+                        - 'null'
+                      description: Telefonia fixa.
+                    channel_hangup_ts:
+                      type:
+                        - number
+                        - 'null'
+                      description: Telefonia fixa.
+                    channel_call_state:
+                      type:
+                        - number
+                        - 'null'
+                      description: Telefonia fixa.
+                    channel_direction:
+                      type:
+                        - number
+                        - 'null'
+                      description: Telefonia fixa. Sentido da chamada.
+                    channel_hangup_cause:
+                      type:
+                        - number
+                        - 'null'
+                      description: Telefonia fixa.
+                    channel_hangup_code:
+                      type:
+                        - number
+                        - 'null'
+                      description: Telefonia fixa.
+                    channel_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefonia fixa.
+                    channel_number:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefonia fixa.
+                    rn_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefonia fixa. Operadora do número chamado.
+                    rn_number:
+                      type:
+                        - number
+                        - 'null'
+                      description: Telefonia fixa.
+                    locale_name_city:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefonia fixa. Cidade do número chamado.
+                    locale_name_zone:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefonia fixa.
+                    branch_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Telefonia fixa. Ramal.
+                    numero_contrato:
+                      type: string
+                      description: Telefonia móvel. Identificador do chip no parceiro.
+                    consumo_sms:
+                      type: number
+                      description: Telefonia móvel. SMS enviados no mês.
+                    consumo_dados:
+                      type: number
+                      description: Telefonia móvel. Dados consumidos no mês, em MB.
+                    consumo_segundos:
+                      type: number
+                      description: Telefonia móvel. Voz, em segundos.
+                    periodo:
+                      type: string
+                      description: Telefonia móvel. Mês consultado, `AAAA-MM`.
+                    contrato_status:
+                      type: string
+                      description: Telefonia móvel.
+                    simcard_status:
+                      type: string
+                      description: Telefonia móvel. Situação do chip, como `EM USO`.
+                    consumo_minutos:
+                      type: number
+                      description: Telefonia móvel. Voz, em minutos.
+                    plano:
+                      type: string
+                      description: Telefonia móvel. Plano no parceiro.
+                    linha:
+                      type: string
+                      description: Telefonia móvel. Número da linha.
+                    cliente_cnpj_cpf:
+                      type: string
+                      description: Telefonia móvel. Documento do titular no parceiro.
+                    cliente_nome:
+                      type: string
+                      description: Telefonia móvel. Nome do titular no parceiro.
+          example:
+            success: true
+            total: 1
+            results:
+              - numero_contrato: '000000000000000'
+                consumo_sms: 11
+                consumo_dados: 5139.4
+                consumo_segundos: 558
+                periodo: 2026-05
+                contrato_status: '000000000000000'
+                simcard_status: EM USO
+                consumo_minutos: 9.3
+                plano: Plano 10 GB
+                linha: '5511900000000'
+                cliente_cnpj_cpf: '00000000000'
+                cliente_nome: Cliente Exemplo
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: contract_item_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Item não encontrado, sem integração de telefonia ativa ou falha do parceiro
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: Service|Invalid

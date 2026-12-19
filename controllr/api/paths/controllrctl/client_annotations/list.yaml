@@ -1,0 +1,165 @@
+post:
+  tags:
+    - Anotações do Cliente
+  summary: Listar anotações de clientes
+  description: |
+    Lista as anotações registradas nos clientes, com o número e a situação do contrato a que cada uma se refere.
+    Sem filtro, traz as anotações de todos os clientes: para ver as de um cliente, filtre com [where](#where) pelo cliente escrevendo o campo como no exemplo; `client_pk` sozinho é ambíguo e a consulta responde com erro.
+    Pagine com `start` e `limit`.
+    Com `list_type=0`, cada anotação vem também com o nome, a situação e o tipo do cliente, para o relatório de anotações.
+    Uma anotação de anexo (`annotation_subject` 1 ou 5) traz em `annotation_text` o nome do arquivo, que se baixa em `/controllrctl/client_annotations/annex_view`.
+    Não há restrição por escritório.
+
+    **Acesso:** área administrativa; permissão `controllrctl/client_annotations/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            list_type:
+              type: number
+              enum: [0]
+              description: '`0` acrescenta os dados do cliente a cada anotação; ausente, não acrescenta.'
+              example: 0
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"client_annotations.client_pk","oper":5,"value":65}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: annotation_pk
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: DESC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de anotações que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    annotation_pk:
+                      type: number
+                      description: Identificador da anotação.
+                    annotation_text:
+                      type: string
+                      description: Texto da anotação; numa anotação de anexo, o nome do arquivo.
+                    annotation_subject:
+                      type: number
+                      enum: [0, 1, 2, 3, 4, 5]
+                      description: |
+                        Assunto.
+                        `0` - Anotação.
+                        `1` - Anexo.
+                        `2` - Atendimento.
+                        `3` - Suporte.
+                        `4` - Outros.
+                        `5` - Anexo - Contrato, documento enviado na assinatura do contrato.
+                    annotation_obs:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição de um anexo.
+                    annotation_date_cad:
+                      type: string
+                      description: Registro, `AAAA-MM-DD HH:MM:SS`.
+                    annotation_deleted:
+                      type: number
+                      description: Sempre 0.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que registrou; nulo quando veio da assinatura do contrato.
+                    user_username:
+                      type:
+                        - string
+                        - 'null'
+                      description: Login do operador que registrou.
+                    client_pk:
+                      type: number
+                      description: Cliente da anotação.
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Contrato a que a anotação se refere.
+                    contract_number:
+                      type:
+                        - number
+                        - 'null'
+                    contract_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Situação do contrato.
+                        `0` - Desativado.
+                        `1` - Ativado.
+                        `2` - Alertado.
+                        `3` - Pendente.
+                        `4` - Bloqueado.
+                        `5` - Cancelado.
+                    client_complete_name:
+                      type: string
+                      description: Só com `list_type=0`.
+                    client_status:
+                      type: number
+                      description: Só com `list_type=0`.
+                    client_type:
+                      type: number
+                      description: Só com `list_type=0`.
+          example:
+            success: true
+            total: 1
+            results:
+              - annotation_pk: 310
+                annotation_text: Cliente pediu retorno no período da tarde.
+                annotation_subject: 2
+                annotation_obs: null
+                annotation_date_cad: '2026-03-05 14:22:10'
+                annotation_deleted: 0
+                user_pk: 2
+                user_username: operador
+                client_pk: 65
+                contract_pk: 120
+                contract_number: 120
+                contract_status: 1
+                client_complete_name: Cliente Exemplo
+                client_status: 0
+                client_type: 0
+    default:
+      description: Erro, como um filtro com campo ambíguo
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '42702'

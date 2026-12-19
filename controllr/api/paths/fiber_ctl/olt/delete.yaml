@@ -1,0 +1,164 @@
+post:
+  tags:
+    - OLT
+  operationId: fiberCtlOltDelete
+  summary: Excluir OLT
+  description: |
+    Exclui uma OLT do cadastro e encerra a conexão com ela.
+    Os cadastros de ONU dessa OLT no Controllr também são apagados, e as ONUs deixam de aparecer nas listas.
+    Nenhum comando é enviado à OLT: as ONUs continuam autorizadas e configuradas no equipamento.
+    Devolve o cadastro excluído em `results[0]`, inclusive as senhas, em texto claro; quando `olt_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/olt/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            olt_pk:
+              type: number
+              description: OLT a excluir.
+              example: 7
+          required:
+            - olt_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    olt_pk:
+                      type: number
+                      description: Identificador da OLT.
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Escritório da OLT.
+                    wan_tpl_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Template de WAN (`olt_tpl_wan`); nulo quando não há.
+                    web_tpl_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Template de acesso web (`olt_tpl_web`); nulo quando não há.
+                    wifi_tpl_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Template de Wi-Fi (`olt_tpl_wifi`); nulo quando não há.
+                    reboot_tpl_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Template de reinicialização (`olt_tpl_reboot`); nulo quando não há.
+                    rename_tpl_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Template de troca de nome (`olt_tpl_rename`); nulo quando não há.
+                    olt_name:
+                      type: string
+                    olt_ip:
+                      type: string
+                    olt_port:
+                      type: number
+                    olt_vendor:
+                      type: number
+                      description: Fabricante, com os códigos de `olt_vendor` do envio.
+                    olt_login:
+                      type: string
+                    olt_password:
+                      type: string
+                      description: Senha de acesso, em texto claro.
+                    olt_password_enable:
+                      type: string
+                      description: Senha de enable, em texto claro.
+                    olt_enabled:
+                      type: boolean
+                    olt_debug:
+                      type: number
+                    olt_debug_log:
+                      type: number
+                    onu_signal_alert:
+                      type: string
+                      description: Limite de Alerta, em dBm, como texto decimal.
+                    onu_signal_warning:
+                      type: string
+                      description: Limite de Perigo, em dBm, como texto decimal.
+                    olt_update_register:
+                      type:
+                        - number
+                        - 'null'
+                      description: Intervalo de leitura das ONUs, em segundos.
+                    olt_update_info:
+                      type:
+                        - number
+                        - 'null'
+                      description: Intervalo de leitura das informações das ONUs, em segundos.
+                    olt_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    olt_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+          example:
+            success: true
+            total: 1
+            results:
+              - olt_pk: 7
+                offices_pk: 1
+                wan_tpl_pk: 11
+                web_tpl_pk: null
+                wifi_tpl_pk: null
+                reboot_tpl_pk: null
+                rename_tpl_pk: null
+                olt_name: OLT CENTRO
+                olt_ip: 192.168.251.10
+                olt_port: 23
+                olt_vendor: 4
+                olt_login: operador
+                olt_password: senhaolt
+                olt_password_enable: senhaenable
+                olt_enabled: true
+                olt_debug: 0
+                olt_debug_log: 0
+                onu_signal_alert: '-26.000000'
+                onu_signal_warning: '-28.000000'
+                olt_update_register: 60
+                olt_update_info: 300
+                olt_date_add: '2026-03-10 14:22:05'
+                olt_date_edt: '2026-04-02 09:15:40'
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: olt_pk
+                msg: Required Field
+            code: 3
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

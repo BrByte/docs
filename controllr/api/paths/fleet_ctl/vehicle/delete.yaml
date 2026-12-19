@@ -1,0 +1,163 @@
+post:
+  tags:
+    - Veículo
+  operationId: fleetCtlVehicleDelete
+  summary: Excluir veículo
+  description: |
+    Exclui definitivamente um veículo da frota, junto com as permissões de operadores sobre ele.
+    Um veículo que tem rastreador, manutenção, registro de odômetro ou rota não pode ser excluído: a chamada responde `success: false` com a mensagem `23503`.
+    Para tirar um veículo de uso sem perder o histórico, altere `vehicle_status` em `/fleet_ctl/vehicle/update`.
+    Devolve o veículo excluído em `results[0]`; quando `vehicle_pk` não existe, `results` vem vazio e `total` é 0.
+    A vaga na licença só é liberada na próxima contagem de veículos, cerca de um minuto depois.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/vehicle/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            vehicle_pk:
+              type: number
+              description: Veículo a excluir.
+              example: 12
+          required:
+            - vehicle_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O veículo excluído, com os mesmos campos próprios de `/fleet_ctl/vehicle/list`.
+                items:
+                  type: object
+                  properties:
+                    vehicle_pk:
+                      type: number
+                    vehicle_status:
+                      type: number
+                    vehicle_name:
+                      type: string
+                    vehicle_desc:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_obs:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_color:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_odometer:
+                      type:
+                        - number
+                        - 'null'
+                    vehicle_value:
+                      type: string
+                      description: Valor do veículo, em texto decimal.
+                    vehicle_year:
+                      type: number
+                    vehicle_model_year:
+                      type: number
+                    vehicle_fuel:
+                      type:
+                        - number
+                        - 'null'
+                    vehicle_license_plate:
+                      type: string
+                    vehicle_frame:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_doc:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_alienated:
+                      type: boolean
+                    vehicle_date_buy:
+                      type:
+                        - string
+                        - 'null'
+                    vehicle_date_add:
+                      type: string
+                    vehicle_date_edt:
+                      type: string
+                    offices_pk:
+                      type:
+                        - number
+                        - 'null'
+                    model_pk:
+                      type:
+                        - number
+                        - 'null'
+                    suppliers_pk:
+                      type:
+                        - number
+                        - 'null'
+                    alienated_suppliers_pk:
+                      type:
+                        - number
+                        - 'null'
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - vehicle_pk: 12
+                vehicle_status: 5
+                vehicle_name: Strada 01
+                vehicle_desc: Veículo da equipe de instalação
+                vehicle_obs: ''
+                vehicle_color: Branco
+                vehicle_odometer: 13200
+                vehicle_value: '98500.50'
+                vehicle_year: 2025
+                vehicle_model_year: 2026
+                vehicle_fuel: 9
+                vehicle_license_plate: ABC1D23
+                vehicle_frame: 9BD000000T0000000
+                vehicle_doc: '00000000000'
+                vehicle_alienated: false
+                vehicle_date_buy: '2026-02-10'
+                vehicle_date_add: '2026-02-10 09:12:44'
+                vehicle_date_edt: '2026-05-14 08:31:05'
+                offices_pk: 1
+                model_pk: 2
+                suppliers_pk: 3
+                alienated_suppliers_pk: null
+                user_pk: null
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: vehicle_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Erro, como veículo com rastreador ou histórico
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: '23503'

@@ -1,0 +1,95 @@
+post:
+  tags:
+    - Site do Provedor
+  operationId: siteCtlMenuListTree
+  summary: Consultar a árvore do menu do site
+  description: |
+    Devolve o menu do site inteiro em árvore: os itens de primeiro nível em `results`, cada um com os subitens em `menu_children`, em qualquer profundidade.
+    Inclui os itens inativos; use `menu_active` para distingui-los.
+    Em cada nível os itens vêm ordenados por `menu_order` e, no empate, pelo título.
+    Não recebe parâmetros e não tem paginação nem `total`.
+    Logo depois de uma alteração do menu, uma consulta feita no mesmo instante pode ainda trazer a árvore anterior.
+    Aspas duplas (`"`) ou barra invertida em um título ou link tornam a resposta um JSON inválido.
+
+    **Acesso:** área administrativa; permissão `site_ctl/menu/list_tree`.
+  parameters: []
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              results:
+                type: array
+                description: Itens de primeiro nível.
+                items:
+                  type: object
+                  properties:
+                    menu_pk:
+                      type: number
+                    menu_title:
+                      type: string
+                    menu_href:
+                      type: string
+                    menu_target:
+                      type: number
+                      description: |
+                        Onde o link abre.
+                        `0` - na mesma aba.
+                        `1` - em uma nova aba.
+                    menu_active:
+                      type: number
+                      enum: [0, 1]
+                      description: '`1` quando o item aparece no site.'
+                    menu_order:
+                      type: number
+                    menu_children:
+                      type: array
+                      description: Subitens, com estes mesmos campos.
+                      items:
+                        type: object
+                    menu_total:
+                      type: number
+                      description: Quantidade de subitens diretos.
+                    leaf:
+                      type: boolean
+                      description: Presente, e `true`, só quando o item não tem subitens.
+          example:
+            success: true
+            results:
+              - menu_title: Início
+                menu_href: /
+                menu_target: 0
+                menu_active: 1
+                menu_order: 0
+                menu_pk: 1
+                menu_children: []
+                menu_total: 0
+                leaf: true
+              - menu_title: Institucional
+                menu_href: ''
+                menu_target: 0
+                menu_active: 1
+                menu_order: 1
+                menu_pk: 2
+                menu_children:
+                  - menu_title: Quem somos
+                    menu_href: /quem-somos
+                    menu_target: 0
+                    menu_active: 0
+                    menu_order: 0
+                    menu_pk: 5
+                    menu_children: []
+                    menu_total: 0
+                    leaf: true
+                menu_total: 1
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

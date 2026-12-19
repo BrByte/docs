@@ -1,0 +1,123 @@
+post:
+  tags:
+    - Item da Venda
+  summary: Cancelar item da venda
+  description: |
+    Cancela um item de venda: o produto volta ao estoque, a saída lançada no almoxarifado é anulada e o valor do item é descontado da venda.
+    O item continua na venda, marcado em `sale_item_canceled`, e não entra na fatura.
+    A venda não pode ter fatura ativa: com fatura não excluída a chamada responde com a mensagem `Already has an invoice`.
+    Também é recusado o item cujo produto foi excluído, com a mensagem `Product not found`.
+    Cancelar um item já cancelado não muda nada.
+    Quando a mesma venda tem mais de um item do mesmo produto, cancelar um deles anula as saídas de todos no almoxarifado, embora a quantidade total do produto e o valor da venda sejam corrigidos só pelo item cancelado.
+    Devolve o item, com todos os campos, em `results[0]`; quando `sale_item_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_sale_item/cancel`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            sale_item_pk:
+              type: number
+              description: Item a cancelar.
+              example: 140
+          required:
+            - sale_item_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    sale_item_pk:
+                      type: number
+                      description: Identificador do item.
+                    sale_pk:
+                      type: number
+                      description: Venda do item.
+                    product_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Produto vendido; nulo quando o produto foi excluído.
+                    storage_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Almoxarifado de onde o produto saiu.
+                    sale_item_qnt:
+                      type: string
+                      description: Quantidade, número decimal em texto.
+                    sale_item_unit:
+                      type: number
+                      description: Unidade de medida, de 0 a 60; veja `sale_item_unit` em Adicionar item à venda.
+                    sale_item_amount_unit:
+                      type: string
+                      description: Preço unitário, número decimal em texto.
+                    sale_item_amount_total:
+                      type: string
+                      description: Valor do item, quantidade vezes preço unitário, calculado ao adicionar o item; número decimal em texto.
+                    sale_item_canceled:
+                      type: boolean
+                      description: Se o item foi cancelado; um item cancelado não entra no valor da venda nem na fatura.
+                    sale_item_date_cad:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    sale_item_date_edt:
+                      type: string
+                      description: Última alteração, `AAAA-MM-DD HH:MM:SS`.
+                    user_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Operador que adicionou ou alterou o item por último.
+          example:
+            success: true
+            total: 1
+            results:
+              - sale_item_pk: 140
+                sale_pk: 88
+                product_pk: 31
+                storage_pk: 2
+                sale_item_qnt: '30.000'
+                sale_item_unit: 58
+                sale_item_amount_unit: '1.50'
+                sale_item_amount_total: '45.00000'
+                sale_item_canceled: true
+                sale_item_date_cad: '2026-06-02 10:01:00'
+                sale_item_date_edt: '2026-06-02 10:01:00'
+                user_pk: 2
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: sale_item_pk
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            state: '20000'
+            message: Already has an invoice
+            info: Internal Failure

@@ -1,0 +1,58 @@
+post:
+  tags:
+    - NAS
+  operationId: aaaCtlNasFlush
+  summary: Zerar estatísticas RADIUS do NAS
+  description: |
+    Zera os contadores RADIUS de um NAS, ou de todos, que aparecem em `stats` de `/aaa_ctl/nas/list_mem`.
+    Com `nas_pk` maior que zero, zera só aquele NAS.
+    Com `nas_pk` igual a `0`, zera todos os NAS em operação, inclusive os detectados automaticamente.
+    Os contadores não são gravados, então não há como desfazer, e a mudança vale para todos os operadores.
+    Não altera o cadastro nem derruba sessões.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/nas/flush`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            nas_pk:
+              type: number
+              minimum: 0
+              description: NAS a zerar; `0` zera todos.
+              example: 3
+          required:
+            - nas_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - success
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: Parâmetro ausente ou NAS inexistente
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: nas_pk
+                msg: Not found
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

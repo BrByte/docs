@@ -1,0 +1,163 @@
+post:
+  tags:
+    - Cobranças
+  operationId: invoiceCtlInvoiceListCombo
+  summary: Listar faturas para seleção
+  description: |
+    Lista as faturas com poucos campos, para preencher uma caixa de seleção: vencimento, valor, nosso número, cliente, contrato e forma de pagamento.
+    Filtre com [where](#where) sobre os campos da resposta, ordene com `sort` e `dir` e pagine com `start` e `limit`.
+    A lista traz as faturas excluídas e pagas também; `invoice_deleted` e `invoice_date_credit` não vêm na resposta, mas podem ser usados no filtro.
+    `client_pk`, `contract_pk` e `bank_account_pk` sem prefixo são ambíguos e fazem a consulta falhar: no filtro e na ordenação escreva-os com o prefixo `invoice`, como `client_pk` no exemplo de `where`.
+    Diferente de `/invoice_ctl/invoice/list`, esta lista não é restrita aos escritórios do operador.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice/list_combo`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"invoice.client_pk","oper":5,"value":5},{"field":"AND"},{"field":"invoice_deleted","oper":7,"value":false},{"field":"AND"},{"field":"invoice_date_credit","oper":7,"value":null}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: invoice_date_due
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de faturas que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    invoice_pk:
+                      type: number
+                      description: Identificador da fatura.
+                    invoice_date_due:
+                      type: string
+                      description: Vencimento, `AAAA-MM-DD`.
+                    invoice_amount_document:
+                      type:
+                        - string
+                        - 'null'
+                      description: Valor da fatura.
+                    invoice_nosso_num:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nosso número; nulo enquanto a fatura não foi liberada.
+                    client_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Cliente.
+                    contract_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Contrato; nulo numa fatura sem contrato.
+                    bank_account_pk:
+                      type:
+                        - number
+                        - 'null'
+                      description: Forma de pagamento (conta bancária ou gateway) da fatura.
+                    client_complete_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome completo do cliente.
+                    client_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Situação do cliente.
+                        `0` - ativo.
+                        `1` - desativado.
+                        `2` - interessado.
+                    contract_number:
+                      type:
+                        - number
+                        - 'null'
+                      description: Número do contrato.
+                    contract_status:
+                      type:
+                        - number
+                        - 'null'
+                      description: |
+                        Situação do contrato.
+                        `0` - Desativado.
+                        `1` - Ativado.
+                        `2` - Alertado.
+                        `3` - Pendente.
+                        `4` - Bloqueado.
+                        `5` - Cancelado.
+                    bank_account_identification:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome da forma de pagamento.
+                    bank_account_code:
+                      type:
+                        - string
+                        - 'null'
+                      description: Instituição da forma de pagamento, como `756` ou `asaas`; veja `/invoice_ctl/bank/create`.
+                    bank_account_gateway:
+                      type:
+                        - boolean
+                        - 'null'
+                      description: Se a forma de pagamento usa a API da instituição.
+          example:
+            success: true
+            total: 1
+            results:
+              - invoice_pk: 1201
+                invoice_date_due: '2026-07-10'
+                invoice_amount_document: '99.90'
+                invoice_nosso_num: '000000000001201'
+                client_pk: 5
+                contract_pk: 10
+                bank_account_pk: 4
+                client_complete_name: Cliente Exemplo
+                client_status: 0
+                contract_number: 1010
+                contract_status: 1
+                bank_account_identification: Sicoob - Cobrança
+                bank_account_code: '756'
+                bank_account_gateway: true
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

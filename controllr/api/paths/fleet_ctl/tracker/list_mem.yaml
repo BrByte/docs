@@ -1,0 +1,366 @@
+post:
+  tags:
+    - Rastreador
+  operationId: fleetCtlTrackerListMem
+  summary: Listar o estado ao vivo dos rastreadores
+  description: |
+    Lista o estado ao vivo de cada rastreador, como o mapa da frota mostra: posição e sensores atuais, estado (parado, estacionado, em movimento), rota em andamento, comandos pendentes e as posições recebidas que ainda não entraram na rota.
+    Diferente de `/fleet_ctl/tracker/list`, os valores não esperam a gravação no cadastro.
+    Um aparelho que se conectou sem estar cadastrado também aparece, com `tracker_pk` 0, até o serviço de frota ser reiniciado.
+
+    Os filtros `filter_*` são combinados entre si; um valor inválido é ignorado em vez de dar erro.
+    `filter_offices_pk` maior que 0 devolve a lista vazia: o rastreador não tem escritório no estado ao vivo.
+    Para filtrar por um rastreador envie `search_term=tracker_pk` com o identificador em `search_value`, ou `search_term=tracker_imei` com um trecho do IMEI.
+    Um `search_term` que não comece com `tracker_` devolve a lista vazia.
+    A lista vem na ordem em que os rastreadores foram carregados; `sort` e `dir` não têm efeito.
+    Pagine com `start` e `limit`; `total` conta todos os que atendem aos filtros.
+
+    **Acesso:** área administrativa; permissão `fleet_ctl/tracker/list_mem`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            filter_vehicle_pk:
+              type: number
+              description: Só o rastreador do veículo; `0` traz os sem veículo.
+              example: 2
+            filter_user_pk:
+              type: number
+              description: Só os rastreadores do operador responsável; `0` traz os sem operador.
+              example: 7
+            filter_state:
+              type: number
+              enum: [0, 1, 2, 3, 4]
+              description: |
+                Só os rastreadores no estado:
+                `0` - Offline.
+                `1` - Online.
+                `2` - Parado.
+                `3` - Estacionado.
+                `4` - Em movimento.
+              example: 4
+            filter_offices_pk:
+              type: number
+              description: Sem uso prático; `0` não filtra e qualquer outro valor devolve a lista vazia.
+              example: 0
+            search_term:
+              type: string
+              enum:
+                - tracker_pk
+                - tracker_imei
+              description: Campo da busca.
+              example: tracker_imei
+            search_value:
+              type: string
+              description: Valor buscado; identificador exato para `tracker_pk`, trecho sem diferenciar maiúsculas para `tracker_imei`.
+              example: '8683240'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 25
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Rastreadores que atendem aos filtros, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tracker_pk:
+                      type: number
+                      description: Identificador do rastreador; 0 para um aparelho que se conectou sem estar cadastrado.
+                    user_pk:
+                      type: number
+                      description: Operador responsável; 0 quando não há.
+                    user_name:
+                      type: string
+                      description: Nome ou login do operador responsável.
+                    vehicle_pk:
+                      type: number
+                      description: Veículo do rastreador; 0 quando não há.
+                    vehicle_name:
+                      type: string
+                    vehicle_license_plate:
+                      type: string
+                      description: Placa do veículo.
+                    tracker_type:
+                      type: number
+                      description: Ícone do rastreador no mapa.
+                    tracker_state:
+                      type: number
+                      description: 'Estado ao vivo: `0` Offline, `1` Online, `2` Parado, `3` Estacionado, `4` Em movimento.'
+                    tracker_status:
+                      type: number
+                      description: '`1` ativo, `0` desativado.'
+                    tracker_name:
+                      type: string
+                    tracker_info:
+                      type: string
+                      description: Descrição do aparelho que envia posições pelo aplicativo, com sistema, versão, marca/modelo e ano.
+                    tracker_color:
+                      type: string
+                    tracker_imei:
+                      type: string
+                    tracker_date_add:
+                      type: string
+                      description: Cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    tracker_date_edt:
+                      type: string
+                      description: Última alteração do cadastro, `AAAA-MM-DD HH:MM:SS`.
+                    tracker_lat:
+                      type: number
+                      description: Latitude atual, com 8 casas.
+                    tracker_lng:
+                      type: number
+                      description: Longitude atual, com 8 casas.
+                    tracker_alt:
+                      type: number
+                      description: Altitude, em metros.
+                    tracker_speed:
+                      type: number
+                      description: Velocidade, em km/h.
+                    tracker_direction:
+                      type: number
+                      description: Direção, em graus.
+                    tracker_oil_1:
+                      type: number
+                      description: Sensor de combustível 1.
+                    tracker_oil_2:
+                      type: number
+                      description: Sensor de combustível 2.
+                    tracker_temp:
+                      type: number
+                      description: Temperatura.
+                    tracker_acc_on:
+                      type: boolean
+                      description: Ignição ligada.
+                    tracker_door_open:
+                      type: boolean
+                      description: Porta aberta.
+                    tracker_ts_handshake:
+                      type: number
+                      description: Última identificação do aparelho, em segundos Unix; 0 se não houve.
+                    tracker_ts_info:
+                      type: number
+                      description: Última mensagem de informação, em segundos Unix.
+                    tracker_ts_update:
+                      type: number
+                      description: Última posição recebida, em segundos Unix.
+                    tracker_sec_update:
+                      type: number
+                      description: Segundos desde a última posição; -1 se nenhuma chegou desde o início do serviço.
+                    route_saved_ts:
+                      type: number
+                      description: Última gravação da rota, em segundos Unix.
+                    route_move_ts:
+                      type: number
+                      description: Último movimento detectado, em segundos Unix.
+                    route_state_code:
+                      type: number
+                      description: Estado da rota atual, com os mesmos códigos de `tracker_state`.
+                    route_state_ts:
+                      type: number
+                      description: Início do estado atual, em segundos Unix.
+                    route_state_sec:
+                      type: number
+                      description: Segundos no estado atual; -1 se não há.
+                    route_valid_ts:
+                      type: number
+                      description: Última posição válida, em segundos Unix.
+                    route_epoch_old:
+                      type: number
+                      description: Hora, em segundos Unix, da posição atrasada mais antiga aceita; posições anteriores a ela são recusadas.
+                    route_epoch_cur:
+                      type: number
+                      description: Hora, em segundos Unix, da posição mais recente.
+                    route_valid_cnt:
+                      type: number
+                      description: Posições válidas seguidas na rota atual.
+                    route_pk:
+                      type: number
+                      description: Rota aberta agora; 0 quando não há.
+                    route_distance:
+                      type: number
+                      description: Distância percorrida na rota atual.
+                    route_speed_min:
+                      type: number
+                      description: Menor velocidade na rota atual, em km/h.
+                    route_speed_max:
+                      type: number
+                      description: Maior velocidade na rota atual, em km/h.
+                    route_park_cnt:
+                      type: number
+                      description: Paradas como estacionado na rota atual.
+                    route_stop_cnt:
+                      type: number
+                      description: Paradas na rota atual. A chave vem repetida no objeto, com o mesmo valor.
+                    route_skip_cnt:
+                      type: number
+                      description: Posições recusadas por serem antigas demais.
+                    route_ignored_cnt:
+                      type: number
+                      description: Posições descartadas pelo cálculo da rota.
+                    route_pos_cnt:
+                      type: number
+                      description: Posições recebidas desde o início do serviço.
+                    cfg_stop_distance:
+                      type: number
+                    cfg_stop_speed:
+                      type: number
+                    cfg_stop_save:
+                      type: number
+                    cfg_park_detect:
+                      type: number
+                    cfg_park_route_finish:
+                      type: number
+                    cfg_park_save:
+                      type: number
+                    cfg_interval:
+                      type: number
+                    cfg_distance:
+                      type: number
+                    cfg_angle:
+                      type: number
+                    cfg_speed_alarm:
+                      type: number
+                    cfg_move_alarm:
+                      type: number
+                    cfg_shock_alarm:
+                      type: number
+                    cfg_less_gprs:
+                      type: number
+                    tracker_action_engine_lock:
+                      type: number
+                      description: 'Comando de motor pendente: `0` nenhum, `1` bloquear, `2` desbloquear.'
+                    tracker_action_alarm_arm:
+                      type: number
+                      description: 'Comando de alarme pendente: `0` nenhum, `1` armar, `2` desarmar, `3` cancelar alarme.'
+                    tracker_cur_engine_lock:
+                      type: number
+                      description: 'Último estado do motor confirmado pelo aparelho: `0` desconhecido, `1` bloqueado, `2` desbloqueado.'
+                    tracker_cur_alarm_arm:
+                      type: number
+                      description: 'Último estado do alarme confirmado pelo aparelho: `0` desconhecido, `1` armado, `2` desarmado.'
+                    positions:
+                      type: array
+                      description: Posições recebidas e ainda não processadas na rota, da mais antiga para a mais recente.
+                      items:
+                        type: object
+                        properties:
+                          pos_lat:
+                            type: number
+                          pos_lng:
+                            type: number
+                          pos_alt:
+                            type: number
+                          pos_speed:
+                            type: number
+                          pos_direction:
+                            type: number
+                          pos_oil_1:
+                            type: number
+                          pos_oil_2:
+                            type: number
+                          pos_temp:
+                            type: number
+          example:
+            success: true
+            total: 1
+            results:
+              - tracker_pk: 4
+                user_pk: 7
+                user_name: Operador Exemplo
+                vehicle_pk: 2
+                vehicle_name: Utilitário 01
+                vehicle_license_plate: ABC1D23
+                tracker_type: 1
+                tracker_state: 4
+                tracker_status: 1
+                tracker_name: Utilitário 01
+                tracker_info: ''
+                tracker_color: '#006AA3'
+                tracker_imei: '868324028510328'
+                tracker_date_add: '2026-01-08 09:12:44'
+                tracker_date_edt: '2026-05-14 08:31:05'
+                tracker_lat: -23.55052000
+                tracker_lng: -46.63330800
+                tracker_alt: 760.50
+                tracker_speed: 42.70
+                tracker_direction: 187.40
+                tracker_oil_1: 68.00
+                tracker_oil_2: 0.00
+                tracker_temp: 0.00
+                tracker_acc_on: true
+                tracker_door_open: false
+                tracker_ts_handshake: 1779440644
+                tracker_ts_info: 1779440644
+                tracker_ts_update: 1779444453
+                tracker_sec_update: 12
+                route_saved_ts: 1779444400
+                route_move_ts: 1779444453
+                route_state_code: 4
+                route_state_ts: 1779443900
+                route_state_sec: 565
+                route_valid_ts: 1779444453
+                route_epoch_old: 0
+                route_epoch_cur: 1779444453
+                route_valid_cnt: 27
+                route_pk: 1532
+                route_distance: 8421.30
+                route_speed_min: 3.20
+                route_speed_max: 71.50
+                route_park_cnt: 0
+                route_stop_cnt: 2
+                route_skip_cnt: 0
+                route_ignored_cnt: 1
+                route_pos_cnt: 412
+                cfg_stop_distance: 15
+                cfg_stop_speed: 5
+                cfg_stop_save: 10
+                cfg_park_detect: 15
+                cfg_park_route_finish: 1
+                cfg_park_save: 20
+                cfg_interval: 20
+                cfg_distance: 100
+                cfg_angle: 45
+                cfg_speed_alarm: 60
+                cfg_move_alarm: 45
+                cfg_shock_alarm: 1
+                cfg_less_gprs: 1
+                tracker_action_engine_lock: 0
+                tracker_action_alarm_arm: 0
+                tracker_cur_engine_lock: 2
+                tracker_cur_alarm_arm: 0
+                positions:
+                  - pos_lat: -23.550520
+                    pos_lng: -46.633308
+                    pos_alt: 760.50
+                    pos_speed: 42.70
+                    pos_direction: 187.40
+                    pos_oil_1: 68.00
+                    pos_oil_2: 0.00
+                    pos_temp: 0.00
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

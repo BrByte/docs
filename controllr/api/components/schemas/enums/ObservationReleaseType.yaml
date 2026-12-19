@@ -1,0 +1,9 @@
+type: number
+example: 1
+enum:
+  - 0
+  - 1
+description: >
+  Tipo de liberação:
+  `0` - Data de validade
+  `1` - Periodo

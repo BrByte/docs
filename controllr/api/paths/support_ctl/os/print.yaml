@@ -1,0 +1,58 @@
+post:
+  tags:
+    - Ordem de Serviço
+  operationId: supportCtlOsPrint
+  summary: Imprimir ordens de serviço
+  description: |
+    Gera a página de impressão de uma ou mais ordens de serviço.
+    A resposta não é JSON: é uma página HTML que abre a janela de impressão do navegador ao carregar.
+    Envie em `op_pk` os identificadores das OS separados por vírgula; elas saem na ordem enviada, uma após a outra.
+    Cada OS sai com o cabeçalho do escritório do contrato (logotipo, nome, endereço, CEP, e-mail e telefone) seguido do modelo de impressão da tarefa da OS, preenchido com os dados do cliente, do contrato, do endereço de atendimento, da conexão do cliente e da OS.
+    O modelo pode trazer o usuário e a senha da conexão do cliente.
+    O painel abre a página numa aba com `GET /support_ctl/os/print/op_pk=480,481`, com a lista no último segmento do caminho.
+    `op_pk` ausente ou com algo além de dígitos e vírgulas responde 404 com corpo vazio.
+    Quando uma OS da lista não existe, ou a tarefa dela não tem modelo de impressão, a página para nela: vem vazia se for a primeira, ou só com o conteúdo da OS anterior, sem o cabeçalho, se não for.
+    A impressão não confere o escritório do operador nem se ele é restrito.
+
+    **Acesso:** área administrativa; permissão `support_ctl/os/print`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            op_pk:
+              type: string
+              pattern: '^[0-9]+(,[0-9]+)*$'
+              description: |
+                Ordens de serviço, os `op_pk` de `/support_ctl/os/list` separados por vírgula.
+                Só dígitos e vírgulas.
+              example: '480,481'
+          required:
+            - op_pk
+  responses:
+    '200':
+      description: Página HTML pronta para impressão, que chama a impressão do navegador ao carregar.
+      content:
+        text/html:
+          schema:
+            type: string
+          example: |
+            <html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>OS Print</title></head><style>...</style><body>
+            <table><tr><td style="width: 260px;"><img height="70" src="https://provedor.example/assets/uploaddir/logo/office/1/logo.png"></td>...</tr></table>
+            <h2>Ordem de serviço 20260309000004</h2><p>Cliente: Cliente Exemplo</p>...
+            <script type="text/javascript">window.print();</script></body></html>
+    '404':
+      description: '`op_pk` ausente ou com algo além de dígitos e vírgulas; o corpo vem vazio.'
+      content:
+        text/html:
+          schema:
+            type: string
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,97 @@
+post:
+  tags:
+    - DNS View
+  summary: Listar
+  description: |
+    Obtem uma lista com as views DNS do Unbound cadastradas no sistema.
+    Sem parâmetros, retorna todas as views.
+
+    Use `view_name` para buscar uma view pelo nome exato (sem diferenciar maiúsculas).
+    Use `view_first` (`1` ou `0`) para listar apenas as views com essa opção ligada ou desligada.
+    Também é possível filtrar com o par `search_term` / `search_value`.
+
+    O filtro `view_first` só é aplicado quando a requisição também tem `view_name` preenchido ou o par `search_term` / `search_value`; sozinho ele é ignorado e todas as views são retornadas.
+
+    Ordenação (`sort`) não é suportada.
+    Campo aceito em `search_term`: `view_name` (parte do nome, sem diferenciar maiúsculas).
+    Qualquer outro valor em `search_term`, com `search_value` preenchido, faz a lista retornar vazia.
+
+    **Acesso:** área administrativa; permissão `dns_ctl/view/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            view_name:
+              type: string
+              maxLength: 128
+              description: Nome exato da view. Valores acima do limite são ignorados.
+              example: clientes
+            view_first:
+              type: integer
+              enum: [0, 1]
+              description: Lista somente as views com `view_first` desligado (0) ou ligado (1).
+              example: 1
+            search_term:
+              type: string
+              enum: [view_name]
+              description: Campo para busca.
+              example: view_name
+            search_value:
+              type: string
+              description: Valor de busca.
+              example: cli
+            start:
+              type: number
+              example: 0
+            limit:
+              type: number
+              example: 15
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    view_name:
+                      type: string
+                      description: Nome da view.
+                    view_zones:
+                      type: integer
+                      description: Quantidade de zonas locais da view.
+                    view_cidrs:
+                      type: integer
+                      description: Quantidade de redes associadas à view (`acl_view`).
+                    view_first:
+                      type: boolean
+                      description: Se ligado, consultas sem resposta nas zonas da view seguem para as zonas globais.
+          example:
+            success: true
+            total: 1
+            results:
+              - view_name: clientes
+                view_zones: 2
+                view_cidrs: 1
+                view_first: true
+    400:
+      description: Falha na operação
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: Application Failure

@@ -1,0 +1,172 @@
+post:
+  tags:
+    - Mensageria - Notificações
+  operationId: msgCtlNotificationPushToken
+  summary: Registrar o aparelho para notificações push
+  description: |
+    Registra o token de notificações push do aparelho do cliente logado, com os dados do aparelho, para que ele receba avisos no aplicativo.
+    É chamado pelo aplicativo do cliente depois do login, na área do cliente; o cliente é o da sessão.
+    Os campos de texto do aparelho que não são enviados ficam nulos, e os numéricos ausentes são gravados como -1.
+    Um token já registrado não é atualizado: o segundo registro do mesmo token responde 200 com `success` falso e `message` `Can't create duplicated entry`.
+    Devolve o registro criado em `results[0]`.
+
+    **Acesso:** área do cliente; permissão `msg_ctl/notification/push-token`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            token:
+              type: string
+              maxLength: 1024
+              description: Token de notificações push que o serviço de push deu ao aparelho.
+              example: fcm-token-exemplo-0001
+            dev_brand:
+              type: string
+              maxLength: 64
+              description: Marca do aparelho.
+              example: Samsung
+            dev_manufacturer:
+              type: string
+              maxLength: 32
+              description: Fabricante do aparelho.
+              example: samsung
+            dev_model:
+              type: string
+              maxLength: 64
+              description: Modelo do aparelho.
+              example: SM-A146M
+            dev_os_name:
+              type: string
+              maxLength: 128
+              description: Sistema operacional.
+              example: Android
+            dev_os_version:
+              type: string
+              maxLength: 32
+              description: Versão do sistema operacional.
+              example: '14'
+            dev_mem_total:
+              type: number
+              description: Memória total do aparelho, em bytes.
+              example: 4000000000
+            dev_platform:
+              type: number
+              description: Código da plataforma, como o aplicativo informa.
+              example: 1
+            dev_type:
+              type: number
+              description: Código do tipo de aparelho, como o aplicativo informa.
+              example: 1
+            dev_year:
+              type: number
+              description: Ano do aparelho.
+              example: 2023
+          required:
+            - token
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    token_pk:
+                      type: number
+                      description: Identificador do registro.
+                    token_date_create:
+                      type: string
+                      description: Registro, `AAAA-MM-DD HH:MM:SS`.
+                    token_date_last:
+                      type: string
+                    token_key:
+                      type: string
+                      description: O token enviado.
+                    token_type:
+                      type: number
+                      description: Sempre `1`, notificação push.
+                    token_count:
+                      type: number
+                    dev_brand:
+                      type:
+                        - string
+                        - 'null'
+                    dev_manufacturer:
+                      type:
+                        - string
+                        - 'null'
+                    dev_model:
+                      type:
+                        - string
+                        - 'null'
+                    dev_os_name:
+                      type:
+                        - string
+                        - 'null'
+                    dev_os_version:
+                      type:
+                        - string
+                        - 'null'
+                    dev_platform:
+                      type: number
+                    dev_mem_total:
+                      type: number
+                    dev_type:
+                      type: number
+                    dev_year:
+                      type: number
+                    client_pk:
+                      type: number
+                      description: Cliente da sessão.
+              message:
+                type: string
+                description: Só na recusa, como `Can't create duplicated entry`.
+          example:
+            success: true
+            total: 1
+            results:
+              - token_pk: 12
+                token_date_create: '2026-03-16 10:05:00'
+                token_date_last: '2026-03-16 10:05:00'
+                token_key: fcm-token-exemplo-0001
+                token_type: 1
+                token_count: 0
+                dev_brand: Samsung
+                dev_manufacturer: samsung
+                dev_model: SM-A146M
+                dev_os_name: Android
+                dev_os_version: '14'
+                dev_platform: 1
+                dev_mem_total: 4000000000
+                dev_type: 1
+                dev_year: 2023
+                client_pk: 5
+    '400':
+      description: Parâmetros inválidos
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: token
+                msg: Required Field
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

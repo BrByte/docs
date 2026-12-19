@@ -1,0 +1,217 @@
+post:
+  tags:
+    - DNS Hub
+  summary: Listar
+  description: |
+    Obtem uma lista com os HUBs configurados.
+    Um HUB é um servidor central de onde este servidor copia ACLs, encaminhamentos e zonas.
+    A lista traz a configuração de cada HUB, o estado da conexão e contadores de sincronização.
+
+    Atenção: o campo `hub_pass` é devolvido em texto puro.
+
+    Campos aceitos em `sort`: `hub_index`, `hub_host`, `hub_port`.
+    Campos aceitos em `search_term`: `hub_index` (valor exato), `hub_host` (parte do nome, sem diferenciar maiúsculas) e `hub_port` (valor exato).
+    Qualquer outro valor em `search_term` retorna a lista vazia.
+    O parâmetro `filter_type` é lido pelo handler, mas não tem efeito na filtragem.
+
+    Os campos `hub_acl_copy`, `hub_fwd_copy` e `hub_zone_copy` seguem a tabela descrita em `hub/create`.
+
+    O array `stats` tem sempre 6 itens, um por tipo de requisição, identificado por `index`:
+
+    | index | Tipo |
+    | ----- | ---- |
+    | 0 | nenhum |
+    | 1 | autenticação |
+    | 2 | websocket |
+    | 3 | ACL |
+    | 4 | encaminhamento |
+    | 5 | zona |
+
+    Em `stats`, os campos `*_sec` são segundos desde o último evento e valem `-1` quando o evento nunca ocorreu.
+    Os campos `tm_*` são tempos em milissegundos.
+    Os contadores são zerados quando o HUB é reiniciado (por exemplo, ao ser alterado).
+
+    **Acesso:** área administrativa; permissão `dns_ctl/hub/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            search_term:
+              type: string
+              enum: [hub_index, hub_host, hub_port]
+              description: Campo para busca.
+              example: hub_host
+            search_value:
+              type: string
+              description: Valor de busca.
+              example: hub.example
+            start:
+              type: number
+              example: 0
+            limit:
+              type: number
+              example: 15
+            sort:
+              type: string
+              enum: [hub_index, hub_host, hub_port]
+              example: hub_index
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              example: ASC
+  responses:
+    200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: integer
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    hub_index:
+                      type: integer
+                      description: Identificador do HUB.
+                    hub_host:
+                      type: string
+                      description: Endereço (IP ou nome) do HUB.
+                    hub_port:
+                      type: integer
+                      description: Porta do HUB.
+                    hub_user:
+                      type: string
+                      description: Usuário de autenticação no HUB.
+                    hub_pass:
+                      type: string
+                      description: Senha de autenticação no HUB, em texto puro.
+                    hub_acl_copy:
+                      type: integer
+                      description: Modo de cópia das ACLs.
+                    hub_fwd_copy:
+                      type: integer
+                      description: Modo de cópia dos encaminhamentos.
+                    hub_zone_copy:
+                      type: integer
+                      description: Modo de cópia das zonas.
+                    hub_acl_last:
+                      type: integer
+                      description: Segundos desde a última resposta de ACL bem sucedida; `-1` se nunca houve.
+                    hub_fwd_last:
+                      type: integer
+                      description: Segundos desde a última resposta de encaminhamentos bem sucedida; `-1` se nunca houve.
+                    hub_zone_last:
+                      type: integer
+                      description: Segundos desde a última resposta de zonas bem sucedida; `-1` se nunca houve.
+                    cli_socket_fd:
+                      type: integer
+                      description: Descritor do socket da conexão com o HUB; `0` sem conexão.
+                    cli_socket_state:
+                      type: integer
+                      description: |
+                        Estado do socket TCP do cliente; `0` sem conexão.
+                        Principais valores: `0` desconectado, `1` resolvendo DNS, `2` conectando, `5` conectado, `6` ou mais indicam falha de conexão.
+                    stats:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          index:
+                            type: integer
+                            description: Tipo de requisição, conforme a tabela acima.
+                          req_ok:
+                            type: integer
+                          req_fail:
+                            type: integer
+                          res_ok:
+                            type: integer
+                          res_fail:
+                            type: integer
+                          req_ok_sec:
+                            type: integer
+                          req_fail_sec:
+                            type: integer
+                          res_ok_sec:
+                            type: integer
+                          res_fail_sec:
+                            type: integer
+                          tm_ok_delta:
+                            type: integer
+                          tm_ok_min:
+                            type: integer
+                          tm_ok_max:
+                            type: integer
+                          tm_fail_delta:
+                            type: integer
+                          tm_fail_min:
+                            type: integer
+                          tm_fail_max:
+                            type: integer
+          example:
+            success: true
+            total: 1
+            results:
+              - hub_index: 1
+                hub_host: hub.example.com
+                hub_port: 9053
+                hub_user: dnsadmin
+                hub_pass: s3cret
+                hub_acl_copy: 2
+                hub_fwd_copy: 1
+                hub_zone_copy: 0
+                hub_acl_last: 42
+                hub_fwd_last: 42
+                hub_zone_last: -1
+                cli_socket_fd: 27
+                cli_socket_state: 5
+                stats:
+                  - index: 0
+                    req_ok: 0
+                    req_fail: 0
+                    res_ok: 0
+                    res_fail: 0
+                    req_ok_sec: -1
+                    req_fail_sec: -1
+                    res_ok_sec: -1
+                    res_fail_sec: -1
+                    tm_ok_delta: 0
+                    tm_ok_min: 0
+                    tm_ok_max: 0
+                    tm_fail_delta: 0
+                    tm_fail_min: 0
+                    tm_fail_max: 0
+                  - index: 3
+                    req_ok: 12
+                    req_fail: 0
+                    res_ok: 12
+                    res_fail: 0
+                    req_ok_sec: 42
+                    req_fail_sec: -1
+                    res_ok_sec: 42
+                    res_fail_sec: -1
+                    tm_ok_delta: 35
+                    tm_ok_min: 20
+                    tm_ok_max: 88
+                    tm_fail_delta: 0
+                    tm_fail_min: 0
+                    tm_fail_max: 0
+    400:
+      description: Falha na operação
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: Application Failure

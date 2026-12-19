@@ -1,0 +1,181 @@
+post:
+  tags:
+    - Cobranças
+  operationId: invoiceCtlInvoiceCreate
+  summary: Cadastrar fatura
+  description: |
+    Cria uma fatura para um cliente, contratual ou avulsa.
+    Devolve o identificador da fatura criada em `results[0].invoice_pk`.
+
+    Contratual (`invoice_type` 0): `contract_pk` é obrigatório e precisa ser um contrato do cliente.
+    A fatura recebe os itens ativos e não gratuitos do contrato, a forma de pagamento, a multa e os juros do contrato e do seu perfil.
+    Com `invoice_prorata_calc` verdadeiro, o item de internet é cobrado proporcionalmente aos dias entre `invoice_prorata_date` e o vencimento, sobre um mês de 30 dias.
+    Com `invoice_discount_include` verdadeiro, a fatura recebe o desconto para pagamento até o vencimento do contrato.
+    Envie sempre `invoice_prorata_date`, mesmo sem cálculo proporcional: sem o campo a fatura não é criada e a chamada responde 400.
+    Sem `invoice_release` a fatura já sai liberada; para criá-la sem liberar, envie `invoice_release=false`.
+    Ao liberar, a fatura recebe o nosso número e, numa forma de pagamento de banco, é enviada ao cliente por e-mail e por mensagem conforme `invoice_send_mail` e `invoice_send_msg`.
+    Numa forma de pagamento de gateway, a liberação pede o registro ao gateway e os envios desta chamada não acontecem; o cliente recebe os avisos de criação do perfil do contrato quando o gateway confirma o registro.
+    Um contrato com valor zero responde 400 com `The Contract must have a value greater than zero.`, e uma data proporcional igual ou posterior ao vencimento responde 400 com `Invoice date due is less than start date`.
+
+    Avulsa (`invoice_type` 1): a fatura é criada sem itens e sem liberar, com o contrato quando `contract_pk` é um contrato do cliente.
+    Sem contrato, ela usa a forma de pagamento padrão.
+    Acrescente os itens com `/invoice_ctl/invoice_detail/create_charge` e libere com `/invoice_ctl/invoice/release`.
+    Os campos de liberação, envio e cálculo proporcional são ignorados.
+
+    `invoice_pk` vem `-2` quando a fatura não pôde ser criada: o contrato não é do cliente numa fatura contratual, ou não há forma de pagamento no contrato nem uma forma padrão.
+    Enquanto outra criação de fatura está em andamento, a chamada é recusada com o erro `DATABASE` e deve ser repetida em seguida.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice/create`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            client_pk:
+              type: number
+              minimum: 1
+              description: Cliente da fatura.
+              example: 5
+            invoice_type:
+              type: number
+              enum:
+                - 0
+                - 1
+              description: |
+                Tipo da fatura.
+                `0` - Contratual.
+                `1` - Avulsa.
+              example: 0
+            contract_pk:
+              type: number
+              description: Contrato do cliente. Obrigatório e a partir de 1 na fatura contratual; opcional na avulsa.
+              example: 10
+            invoice_date_due:
+              type: string
+              format: date
+              description: Vencimento, `AAAA-MM-DD`.
+              example: '2026-07-10'
+            invoice_discount_include:
+              type: boolean
+              description: Na fatura contratual, aplica o desconto para pagamento até o vencimento do contrato. Obrigatório nos dois tipos, sem efeito na avulsa. Aceita também `1`/`0` e `on`/`off`.
+              example: true
+            invoice_prorata_calc:
+              type: boolean
+              description: Na fatura contratual, cobra o item de internet proporcionalmente aos dias desde `invoice_prorata_date`. Obrigatório na fatura contratual.
+              example: false
+            invoice_prorata_date:
+              type: string
+              format: date
+              description: Início do período proporcional, `AAAA-MM-DD`, anterior ao vencimento. Na fatura contratual, envie sempre, mesmo sem cálculo proporcional.
+              example: '2026-06-20'
+            invoice_release:
+              type: boolean
+              description: Na fatura contratual, libera a fatura ao criar. Ausente vale como verdadeiro.
+              example: true
+            invoice_send_mail:
+              type: number
+              description: |
+                Na fatura contratual liberada numa forma de pagamento de banco, o modelo de e-mail enviado ao cliente.
+                Ausente, não envia.
+                `0` ou vazio usa o modelo de criação do perfil do contrato; outro número é o modelo de e-mail a usar.
+              example: 0
+            invoice_send_msg:
+              type: number
+              description: |
+                Na fatura contratual liberada numa forma de pagamento de banco, o modelo de mensagem enviado ao cliente.
+                Ausente, não envia.
+                `0` ou vazio usa o modelo de criação do perfil do contrato; outro número é o modelo de mensagem a usar.
+              example: 0
+            carnet_pk:
+              type: number
+              description: Carnê em que incluir a fatura.
+              example: 3
+          required:
+            - client_pk
+            - invoice_type
+            - invoice_date_due
+            - invoice_discount_include
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    return_value:
+                      type: number
+                      description: Sempre `1`.
+                    invoice_pk:
+                      type: number
+                      description: Fatura criada; `-2` quando ela não pôde ser criada.
+              code:
+                type: number
+              state:
+                type: string
+              message:
+                type: string
+              info:
+                type: string
+          examples:
+            criada:
+              summary: Fatura criada
+              value:
+                success: true
+                total: 1
+                results:
+                  - return_value: 1
+                    invoice_pk: 1201
+            sem_valor:
+              summary: Liberação recusada por fatura sem valor
+              value:
+                success: false
+                code: 3
+                state: '20000'
+                message: Contract|10|Invoice|Value must be greater than|$ 0.00 [0.00]
+                info: Internal Failure
+    '400':
+      description: Parâmetros inválidos, criação em andamento ou contrato sem valor
+      content:
+        application/json:
+          examples:
+            campo_ausente:
+              summary: Campo obrigatório ausente
+              value:
+                success: false
+                errors:
+                  - id: contract_pk
+                    msg: Required Field
+                code: 4
+            em_andamento:
+              summary: Outra criação em andamento
+              value:
+                success: false
+                errors:
+                  - id: DATABASE
+                    msg: Processing|in progress|Try again soon|ID [12]
+                code: 4
+            contrato_sem_valor:
+              summary: Contrato com valor zero
+              value:
+                success: false
+                code: 3
+                message: The Contract must have a value greater than zero.
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

@@ -1,0 +1,83 @@
+post:
+  tags:
+    - Depósito
+  summary: Excluir depósito
+  description: |
+    Exclui um depósito definitivamente.
+    Só é possível excluir um depósito que nunca teve movimentação de estoque, nem mesmo uma movimentação já excluída; caso contrário a resposta é HTTP 400 com `code` 3.
+    Os vínculos de operadores ao depósito são excluídos junto, e os itens de venda que apontavam para ele ficam sem depósito.
+    Para tirar de uso um depósito com histórico, desative-o com `/controllrctl/stock_storage/update`.
+    Devolve o depósito excluído em `results[0]`; quando `storage_pk` não existe, `results` vem vazio e `total` é 0.
+
+    **Acesso:** área administrativa; permissão `controllrctl/stock_storage/delete`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            storage_pk:
+              type: number
+              description: Depósito a excluir.
+              example: 4
+          required:
+            - storage_pk
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: 1 quando o depósito foi excluído, 0 quando `storage_pk` não existe.
+              results:
+                type: array
+                items:
+                  type: object
+                  description: O depósito excluído, com os mesmos campos da resposta de `/controllrctl/stock_storage/create`.
+          example:
+            success: true
+            total: 1
+            results:
+              - storage_pk: 4
+                storage_name: Depósito Centro
+                storage_desc: Almoxarifado da sede
+                storage_color: '#0A689F'
+                storage_active: false
+                storage_allow_in: true
+                storage_allow_withdraw: true
+                storage_allow_sale: true
+                storage_date_add: '2026-03-10 09:15:00'
+                storage_date_edt: '2026-03-10 09:15:00'
+    '400':
+      description: Parâmetros inválidos, ou depósito com movimentações de estoque
+      content:
+        application/json:
+          examples:
+            validacao:
+              summary: storage_pk ausente
+              value:
+                success: false
+                errors:
+                  - id: storage_pk
+                    msg: Required Field
+                code: 4
+            com_movimentacoes:
+              summary: Depósito com movimentações
+              value:
+                success: false
+                code: 3
+                message: '23503'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

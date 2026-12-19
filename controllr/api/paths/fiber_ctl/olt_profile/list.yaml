@@ -1,0 +1,115 @@
+post:
+  tags:
+    - OLT
+  operationId: fiberCtlOltProfileList
+  summary: Listar os perfis de velocidade das OLTs
+  description: |
+    Lista os perfis de velocidade lidos das OLTs trazidas de um gerenciador de fibra, como o SmartOLT.
+    As OLTs cadastradas diretamente no Controllr não têm perfis nesta lista.
+    Os perfis vêm da última leitura do gerenciador e não são um cadastro do Controllr.
+
+    Sem `olt_pk`, ou com 0, lista os perfis de todas as OLTs; cada perfil traz `olt_pk` 0 e nenhum campo que diga a qual OLT pertence.
+    Com `olt_pk` maior que zero a busca só encontra OLTs do gerenciador de fibra de número 6, pelo identificador da OLT no gerenciador (`external_pk` em `/fiber_ctl/olt/list`); qualquer outro valor responde 400 com a mensagem `FAILURE: Olt PK [N] not found`.
+    A busca por `search_term` e `search_value` não funciona com os campos da resposta: com `search_value` preenchido a lista volta vazia.
+    `sort` não ordena pelo campo pedido.
+    Pagine com `start` e `limit`; `total` é a quantidade antes da paginação.
+
+    **Acesso:** área administrativa; permissão `fiber_ctl/olt_profile/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            olt_pk:
+              type: number
+              description: Identificador no gerenciador de fibra de uma OLT do gerenciador 6. Ausente ou 0 lista os perfis de todas as OLTs.
+              example: 0
+            search_term:
+              type: string
+              description: Não use. Com `search_value` preenchido, qualquer campo devolve a lista vazia.
+              example: olt_profile_name
+            search_value:
+              type: string
+              description: Não use; veja `search_term`.
+              example: ''
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 15
+            sort:
+              type: string
+              enum:
+                - olt_profile_pk
+                - olt_profile_name
+              description: Campo da resposta pelo qual ordenar; a ordem resultante não segue o campo.
+              example: olt_profile_name
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Quantidade de perfis, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    olt_profile_pk:
+                      type: number
+                      description: Identificador do perfil no gerenciador de fibra.
+                    olt_pk:
+                      type: number
+                      description: Sempre 0, porque só as OLTs de gerenciador têm perfis.
+                    olt_profile_name:
+                      type: string
+                      description: Nome do perfil no gerenciador; `---` quando o gerenciador não informa.
+                    olt_profile_speed:
+                      type: number
+                      description: Velocidade do perfil como o gerenciador a informa, só a parte numérica inicial.
+          example:
+            success: true
+            total: 2
+            results:
+              - olt_profile_pk: 4
+                olt_pk: 0
+                olt_profile_name: PLANO-300M
+                olt_profile_speed: 300
+              - olt_profile_pk: 5
+                olt_pk: 0
+                olt_profile_name: PLANO-600M
+                olt_profile_speed: 600
+    '400':
+      description: OLT não encontrada
+      content:
+        application/json:
+          example:
+            success: false
+            code: 3
+            message: 'FAILURE: Olt PK [12] not found'
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

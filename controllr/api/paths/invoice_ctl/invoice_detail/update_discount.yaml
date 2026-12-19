@@ -1,0 +1,149 @@
+post:
+  tags:
+    - Item de Cobrança
+  operationId: invoiceCtlInvoiceDetailUpdateDiscount
+  summary: Alterar desconto da fatura
+  description: |
+    Altera um item de desconto de uma fatura em aberto e recalcula o valor da fatura.
+    Envie o valor do desconto como número positivo: num item de desconto ele é gravado e devolvido como negativo.
+    `invoice_details_name` e `invoice_details_amount` são sempre regravados; os demais campos só mudam quando enviados.
+    O tipo do item não é conferido: este endpoint e `/invoice_ctl/invoice_detail/update_charge` alteram qualquer item, e o tipo gravado no item é mantido; num item que não é de desconto o valor fica positivo.
+    Devolve o item alterado em `results[0]`.
+
+    Um item que já entrou numa nota fiscal não é alterado: a resposta vem com `success` verdadeiro, `results` vazio e `total` 0, como quando `invoice_details_pk` não existe.
+    Fatura paga responde 400 com `code` 3 e `message` contendo `Invoice|Paid|<fatura>`.
+    Plano de outro tipo ou valor fora dos limites do plano responde `success` falso com `code` 3, `message` "Internal Failure" e o motivo em `errors`.
+
+    **Acesso:** área administrativa; permissão `invoice_ctl/invoice_detail/update_discount`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            invoice_details_pk:
+              type: number
+              description: Item a alterar.
+              example: 51241
+            invoice_details_name:
+              type: string
+              minLength: 1
+              maxLength: 200
+              description: Descrição do desconto, como aparece na fatura.
+              example: Desconto de fidelidade
+            invoice_details_amount:
+              type: number
+              description: Valor do desconto, positivo.
+              example: 15.00
+            invoice_details_discount:
+              type: number
+              minimum: 0
+              description: Valor que aumenta o desconto do item na fatura; ausente ou negativo mantém o atual.
+              example: 0
+            invoice_details_others:
+              type: number
+              minimum: 0
+              description: Valor que reduz o desconto do item na fatura; ausente ou negativo mantém o atual.
+              example: 0
+            invoice_details_gen_nf:
+              type: number
+              minimum: 0
+              maximum: 99
+              description: |
+                Modelo da nota fiscal em que o item entra; `0` não entra em nota; ausente mantém o atual.
+                `21` - NFSC (Internet).
+                `22` - NFST (Telefonia).
+                `51` - NFSe (ISS).
+                `55` - NFe (Produto).
+                `62` - NFCom (Internet).
+                `99` - Fatura (Débito).
+              example: 0
+            plan_pk:
+              type: number
+              minimum: 1
+              description: Novo plano ou serviço do item; ausente mantém o atual.
+              example: 12
+          required:
+            - invoice_details_pk
+            - invoice_details_name
+            - invoice_details_amount
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+              results:
+                type: array
+                description: O item alterado, com os campos próprios de `/invoice_ctl/invoice_detail/list`.
+                items:
+                  type: object
+                  properties:
+                    invoice_details_pk:
+                      type: number
+                    invoice_details_name:
+                      type: string
+                    invoice_details_amount:
+                      type: string
+                    invoice_details_discount:
+                      type: string
+                    invoice_details_others:
+                      type: string
+                    invoice_details_valid:
+                      type: boolean
+                    invoice_details_proportional:
+                      type: boolean
+                    invoice_details_code:
+                      type: number
+                    invoice_details_gen_nf:
+                      type: number
+                    invoice_pk:
+                      type: number
+                    plan_pk:
+                      type:
+                        - number
+                        - 'null'
+                    tax_pk:
+                      type:
+                        - number
+                        - 'null'
+          example:
+            success: true
+            total: 1
+            results:
+              - invoice_details_pk: 51241
+                invoice_details_name: Desconto de fidelidade
+                invoice_details_amount: '-15.00'
+                invoice_details_discount: '0.00'
+                invoice_details_others: '0.00'
+                invoice_details_valid: true
+                invoice_details_proportional: false
+                invoice_details_code: 3
+                invoice_details_gen_nf: 0
+                invoice_pk: 20871
+                plan_pk: 12
+                tax_pk: null
+    '400':
+      description: Parâmetros inválidos, ou fatura paga (`code` 3)
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: invoice_details_amount
+                msg: Invalid Decimal
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

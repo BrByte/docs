@@ -1,0 +1,196 @@
+post:
+  tags:
+    - Área do Cliente
+  operationId: aaaCtlConnectionList
+  summary: Listar as conexões do cliente
+  description: |
+    Lista as conexões de internet do cliente logado, cada uma com o plano e o contrato.
+    Uma conexão é o login de acesso (CPE) que o equipamento do cliente usa para se autenticar.
+    Só vêm as conexões que o provedor deixou visíveis ao cliente e que têm plano e contrato.
+    Filtre com [where](#where) sobre qualquer campo da resposta e pagine com `start` e `limit`.
+    `cpe_client_show_usage` diz se o provedor libera o histórico e as sessões dessa conexão; quando é falso, ela não aparece em `/aaa_ctl/connection/history` nem em `/aaa_ctl/connection/session`.
+
+    **Acesso:** área do cliente; permissão `aaa_ctl/connection/list`.
+  parameters: []
+  requestBody:
+    required: false
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            where:
+              type: string
+              description: 'Filtro: uma lista JSON de condições; veja [where](#where).'
+              example: '[{"field":"contract_number","oper":5,"value":1024}]'
+            start:
+              type: number
+              description: Posição do primeiro registro, a partir de 0.
+              example: 0
+            limit:
+              type: number
+              description: Quantidade máxima de registros.
+              example: 15
+            sort:
+              type: string
+              description: Campo da resposta pelo qual ordenar.
+              example: cpe_username
+            dir:
+              type: string
+              enum:
+                - ASC
+                - DESC
+              description: 'Direção da ordenação: `ASC` crescente ou `DESC` decrescente.'
+              example: ASC
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              total:
+                type: number
+                description: Total de conexões que atendem ao filtro, sem a paginação.
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    cpe_pk:
+                      type: number
+                      description: Identificador da conexão.
+                    cpe_username:
+                      type: string
+                      description: Login de acesso.
+                    cpe_v4_ip:
+                      type:
+                        - string
+                        - 'null'
+                      description: IPv4 fixo da conexão; nulo quando o endereço é dinâmico.
+                    cpe_v4_ip_last:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último IPv4 usado.
+                    cpe_v6_px:
+                      type:
+                        - string
+                        - 'null'
+                      description: Prefixo IPv6 fixo.
+                    cpe_v6_px_last:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último prefixo IPv6 usado.
+                    cpe_v6_pd:
+                      type:
+                        - string
+                        - 'null'
+                      description: Prefixo IPv6 delegado (PD) fixo.
+                    cpe_v6_pd_last:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último prefixo IPv6 delegado usado.
+                    cpe_mac:
+                      type:
+                        - string
+                        - 'null'
+                      description: MAC cadastrado para o equipamento.
+                    cpe_mac_last:
+                      type:
+                        - string
+                        - 'null'
+                      description: Último MAC visto na autenticação.
+                    cpe_client_show_usage:
+                      type: boolean
+                      description: Se o cliente pode ver o histórico e as sessões desta conexão.
+                    cpe_date_start:
+                      type:
+                        - string
+                        - 'null'
+                      description: Início da conexão, `AAAA-MM-DD HH:MM:SS`.
+                    plan_pk:
+                      type: number
+                      description: Plano da conexão.
+                    plan_name:
+                      type: string
+                      description: Nome interno do plano.
+                    plan_rx_nominal:
+                      type: number
+                      description: Velocidade de upload anunciada, em Kbps.
+                    plan_tx_nominal:
+                      type: number
+                      description: Velocidade de download anunciada, em Kbps.
+                    plan_hs_show_speed:
+                      type: boolean
+                      description: Se o provedor quer exibir a velocidade ao cliente.
+                    plan_hs_show_turbo_time:
+                      type: boolean
+                      description: Se o provedor quer exibir os horários de turbo ao cliente.
+                    plan_turbo_active:
+                      type: boolean
+                      description: Se o plano tem turbo por horário.
+                    plan_turbo_ontimes:
+                      type:
+                        - string
+                        - 'null'
+                      description: Horários do turbo.
+                    plan_hs_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome comercial do plano, o exibido no hotsite.
+                    plan_hs_description:
+                      type:
+                        - string
+                        - 'null'
+                      description: Descrição comercial do plano.
+                    plan_hs_active:
+                      type: boolean
+                      description: Se o plano aparece no hotsite do provedor.
+                    contract_pk:
+                      type: number
+                      description: Contrato da conexão.
+                    contract_number:
+                      type: number
+                      description: Número do contrato.
+          example:
+            success: true
+            total: 1
+            results:
+              - cpe_pk: 1201
+                cpe_username: cliente.exemplo
+                cpe_v4_ip: null
+                cpe_v4_ip_last: 100.64.4.31
+                cpe_v6_px: null
+                cpe_v6_px_last: null
+                cpe_v6_pd: null
+                cpe_v6_pd_last: null
+                cpe_mac: null
+                cpe_mac_last: 'AA:BB:CC:DD:EE:FF'
+                cpe_client_show_usage: true
+                cpe_date_start: '2026-05-02 10:00:00'
+                plan_pk: 12
+                plan_name: FIBRA-100
+                plan_rx_nominal: 51200
+                plan_tx_nominal: 102400
+                plan_hs_show_speed: true
+                plan_hs_show_turbo_time: false
+                plan_turbo_active: false
+                plan_turbo_ontimes: ''
+                plan_hs_name: Fibra 100 Mega
+                plan_hs_description: Plano residencial de fibra
+                plan_hs_active: true
+                contract_pk: 980
+                contract_number: 1024
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.

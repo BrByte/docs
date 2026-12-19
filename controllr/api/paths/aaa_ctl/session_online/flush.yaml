@@ -1,0 +1,60 @@
+post:
+  tags:
+    - Sessões Online
+  operationId: aaaCtlSessionOnlineFlush
+  summary: Zerar contadores de sessões online
+  description: |
+    Zera as estatísticas (`stats`) de uma sessão online ou de todas; as sessões continuam conectadas.
+    Envie em `session_key` a chave de 32 caracteres de uma sessão, ou `0` para zerar todas.
+    Em caso de sucesso, devolve só `success`.
+
+    Qualquer outro valor de `session_key` responde sucesso sem zerar nada.
+    Com uma chave que não existe, responde erro 400; uma sessão já encerrada, ou autenticada e procurada pela chave de autenticação (`key_auth`), também conta como não encontrada.
+    Os contadores de consumo voltam a crescer a partir da próxima atualização do NAS.
+    Não pode ser desfeito, e a ação não fica no log de auditoria.
+
+    **Acesso:** área administrativa; permissão `aaa_ctl/session_online/flush`.
+  parameters: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          properties:
+            session_key:
+              type: string
+              minLength: 1
+              maxLength: 32
+              description: Chave de 32 caracteres da sessão, ou `0` para zerar os contadores de todas as sessões.
+              example: 3f9a1c0d5b7e4a2f8c6d0e1b2a3c4d5e
+          required:
+            - session_key
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+          example:
+            success: true
+    '400':
+      description: '`session_key` ausente ou sessão não encontrada.'
+      content:
+        application/json:
+          example:
+            success: false
+            errors:
+              - id: session_key
+                msg: Not found
+            code: 4
+    default:
+      description: Unexpected error
+      content:
+        application/json:
+          example:
+            message: Sorry unable to perform operation.
