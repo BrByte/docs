@@ -10,13 +10,55 @@
 
 ## Instalação
 
+### Com o instalador
+
+No Windows, no PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/BrByte/docs/main/controllr/cli/install.ps1 | iex
+```
+
+No Linux ou no macOS:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/BrByte/docs/main/controllr/cli/install.sh | sh
+```
+
+O instalador confere o Node.js, instala o s2cmd com o npm, baixa os arquivos da pasta [`controllr/cli`](../cli/) e coloca o comando `controllr` no `PATH`.
+Depois ele pergunta o endereço do seu Controllr e se o `controllr` deve ser adicionado ao Claude Code como servidor MCP.
+
+No Windows os arquivos ficam em `%LOCALAPPDATA%\BrByte\controllr`, pasta que entra no `PATH` do usuário: o comando funciona na mesma janela e nos terminais abertos depois.
+No Linux e no macOS eles ficam em `~/.local/share/brbyte/controllr`, com um link em `~/.local/bin`; se essa pasta não estiver no `PATH`, o instalador oferece incluí-la em `~/.zshrc`, `~/.bashrc` ou `~/.profile`, conforme o shell.
+O instalador para sh não roda no Git Bash nem no Cygwin: no Windows, use o do PowerShell.
+
+As respostas também podem ir na linha de comando, para instalar sem perguntas:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/BrByte/docs/main/controllr/cli/install.ps1))) -Api https://controllr.seuprovedor.com.br:8443 -Mcp
+```
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/BrByte/docs/main/controllr/cli/install.sh | sh -s -- --api https://controllr.seuprovedor.com.br:8443 --mcp
+```
+
+| PowerShell | sh | O que faz |
+|---|---|---|
+| `-Api URL` | `--api URL` | Salva o endereço do Controllr. |
+| `-Mcp` | `--mcp` | Adiciona o `controllr` ao Claude Code sem perguntar. |
+| `-NoMcp` | `--no-mcp` | Não oferece o Claude Code. |
+| `-Uninstall` | `--uninstall` | Remove o comando, a pasta do `PATH` e o servidor MCP; as configurações salvas ficam. |
+
+Para atualizar o comando e a especificação da API, rode o instalador de novo: o endereço salvo e o login continuam valendo.
+
+### Sem o instalador
+
 Baixe este repositório, com Git ou pelo botão **Code > Download ZIP** do GitHub:
 
 ```sh
-git clone https://github.com/brbyte/docs.git
+git clone https://github.com/BrByte/docs.git
 ```
 
-Os arquivos `controllr` (para sh) e `controllr.cmd` (para Windows), na pasta `controllr/cli`, rodam o s2cmd com o `controllr.yaml` que está ao lado deles.
+A pasta `controllr/cli` tem tudo que o comando precisa: os scripts `controllr` (para sh) e `controllr.cmd` (para Windows), o `controllr.yaml` que eles leem e a especificação da API num arquivo só, `openapi.yaml`.
 Coloque essa pasta no `PATH` uma vez e o comando `controllr` funciona em qualquer terminal e em qualquer pasta.
 
 No Windows, no PowerShell, e depois abra um terminal novo:
@@ -33,13 +75,6 @@ chmod +x /caminho/para/docs/controllr/cli/controllr
 ln -s /caminho/para/docs/controllr/cli/controllr ~/.local/bin/controllr
 ```
 
-Confira:
-
-```sh
-controllr                                  # os comandos, agrupados por área
-controllr controllrctl client list --help  # as opções de um comando
-```
-
 Sem um s2cmd instalado, os scripts o baixam com `npx` a cada comando, o que leva alguns segundos.
 Para uma linha de comando mais rápida, instale-o uma vez:
 
@@ -51,9 +86,17 @@ O mesmo comando atualiza um s2cmd já instalado; o `controllr` precisa da versã
 
 Para atualizar a linha de comando e a documentação, rode `git pull` na pasta do repositório, ou baixe o ZIP de novo.
 
+### Conferindo
+
+```sh
+controllr                                  # os comandos, agrupados por área
+controllr controllrctl client list --help  # as opções de um comando
+```
+
 ## Configuração
 
-Informe uma vez o endereço da área administrativa do seu Controllr, com o protocolo e a porta:
+O instalador pergunta o endereço da área administrativa do seu Controllr.
+Para informá-lo sem o instalador, ou mudá-lo depois, com o protocolo e a porta:
 
 ```sh
 controllr config set api https://controllr.seuprovedor.com.br:8443
@@ -145,7 +188,7 @@ As opções de cada comando são os campos da operação, com o mesmo nome, como
 Os envios de arquivo, como `controllrctl client import-csv` e `support-ctl annex upload`, recebem o arquivo em `--file CAMINHO`.
 O arquivo é conferido antes de qualquer envio: precisa ser um arquivo comum de até 10 MB.
 
-As notificações de pagamento que os bancos enviam ao Controllr não viram comandos.
+Não viram comandos as chamadas que outros sistemas fazem ao Controllr, como as notificações de pagamento dos bancos e as do WhatsApp, nem a conexão do chat e a página de impressão aberta pelo cliente.
 `controllr sources --json` mostra os arquivos lidos, o número de operações e quantas são ferramentas MCP.
 
 ## Agentes de IA (MCP)
@@ -164,14 +207,17 @@ O servidor usa as mesmas configurações e a mesma sessão da linha de comando, 
 
 ### Claude Code
 
+O instalador adiciona o `controllr` ao Claude Code quando você responde sim, ou com `-Mcp` (`--mcp` no sh).
+À mão, com o caminho do script instalado, ou o da pasta `controllr/cli` de quem baixou o repositório:
+
 ```sh
-claude mcp add controllr --scope user -- /caminho/para/docs/controllr/cli/controllr mcp serve
+claude mcp add controllr --scope user -- ~/.local/share/brbyte/controllr/controllr mcp serve
 ```
 
 No Windows, um `.cmd` precisa de `cmd /c` na frente:
 
 ```powershell
-claude mcp add controllr --scope user -- cmd /c C:\caminho\para\docs\controllr\cli\controllr.cmd mcp serve
+claude mcp add controllr --scope user -- cmd /c $env:LOCALAPPDATA\BrByte\controllr\controllr.cmd mcp serve
 ```
 
 `--scope user` oferece o servidor em todos os projetos.
@@ -187,13 +233,13 @@ O mesmo comando, na configuração `mcpServers` do cliente (`%APPDATA%\Claude\cl
   "mcpServers": {
     "controllr": {
       "command": "cmd",
-      "args": ["/c", "C:\\caminho\\para\\docs\\controllr\\cli\\controllr.cmd", "mcp", "serve"]
+      "args": ["/c", "C:\\Users\\SEU_USUARIO\\AppData\\Local\\BrByte\\controllr\\controllr.cmd", "mcp", "serve"]
     }
   }
 }
 ```
 
-No Linux ou no macOS, `"command"` é o caminho do script `controllr` e `"args"` é `["mcp", "serve"]`.
+No Linux ou no macOS, `"command"` é o caminho do script `controllr`, como `/home/SEU_USUARIO/.local/share/brbyte/controllr/controllr`, e `"args"` é `["mcp", "serve"]`.
 Um cliente que carrega a definição de todas as ferramentas de uma vez gasta boa parte do contexto com 591 ferramentas; para ele, prefira o Claude Code, que as carrega conforme a necessidade.
 
 ## Veja também

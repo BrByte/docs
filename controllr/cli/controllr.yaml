@@ -18,7 +18,7 @@ sources:
         - /**/*_delete
         - /**/list_combo
     allowFiles: true
-    path: ../api/openapi.yaml
+    path: openapi.yaml
     endpoint: "{$config.api}"
     hints:
       post.login:
@@ -27,6 +27,14 @@ sources:
       invoiceCtlBbNotification:
         skip: true
       invoiceCtlIuguNotification:
+        skip: true
+      # A header or cookie the caller sends, which s2cmd cannot: the customer's print page,
+      # the chat's socket and Meta's webhook. Skipped, they no longer print "omitted 3 unsupported" on every run.
+      invoiceCtlPublicPrintLayout:
+        skip: true
+      msgCtlChatterOpen:
+        skip: true
+      msgCtlWabaWebhook:
         skip: true
     # Credentials: the environment when set, else the saved settings. auth login asks for what neither gives.
     auth:

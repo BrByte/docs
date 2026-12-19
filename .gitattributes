@@ -1,0 +1,6 @@
+# O instalador baixa os arquivos de cli/ como estão guardados aqui:
+# o cmd.exe precisa de CRLF, e o sh, de LF.
+*.cmd -text
+*.sh text eol=lf
+controllr/cli/controllr text eol=lf
+brbos/cli/brbos text eol=lf

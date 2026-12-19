@@ -11,13 +11,55 @@ Por enquanto, a API publicada do BrbOS cobre o DNS: o resolvedor, as views, as l
 
 ## Instalação
 
+### Com o instalador
+
+No Windows, no PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/BrByte/docs/main/brbos/cli/install.ps1 | iex
+```
+
+No Linux ou no macOS:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/BrByte/docs/main/brbos/cli/install.sh | sh
+```
+
+O instalador confere o Node.js, instala o s2cmd com o npm, baixa os arquivos da pasta [`brbos/cli`](../cli/) e coloca o comando `brbos` no `PATH`.
+Depois ele pergunta o endereço do seu BrbOS e se o `brbos` deve ser adicionado ao Claude Code como servidor MCP.
+
+No Windows os arquivos ficam em `%LOCALAPPDATA%\BrByte\brbos`, pasta que entra no `PATH` do usuário: o comando funciona na mesma janela e nos terminais abertos depois.
+No Linux e no macOS eles ficam em `~/.local/share/brbyte/brbos`, com um link em `~/.local/bin`; se essa pasta não estiver no `PATH`, o instalador oferece incluí-la em `~/.zshrc`, `~/.bashrc` ou `~/.profile`, conforme o shell.
+O instalador para sh não roda no Git Bash nem no Cygwin: no Windows, use o do PowerShell.
+
+As respostas também podem ir na linha de comando, para instalar sem perguntas:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/BrByte/docs/main/brbos/cli/install.ps1))) -Api https://brbos.seuprovedor.com.br:8443 -Mcp
+```
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/BrByte/docs/main/brbos/cli/install.sh | sh -s -- --api https://brbos.seuprovedor.com.br:8443 --mcp
+```
+
+| PowerShell | sh | O que faz |
+|---|---|---|
+| `-Api URL` | `--api URL` | Salva o endereço do BrbOS. |
+| `-Mcp` | `--mcp` | Adiciona o `brbos` ao Claude Code sem perguntar. |
+| `-NoMcp` | `--no-mcp` | Não oferece o Claude Code. |
+| `-Uninstall` | `--uninstall` | Remove o comando, a pasta do `PATH` e o servidor MCP; as configurações salvas ficam. |
+
+Para atualizar o comando e a especificação da API, rode o instalador de novo: o endereço salvo e o login continuam valendo.
+
+### Sem o instalador
+
 Baixe este repositório, com Git ou pelo botão **Code > Download ZIP** do GitHub:
 
 ```sh
-git clone https://github.com/brbyte/docs.git
+git clone https://github.com/BrByte/docs.git
 ```
 
-Os arquivos `brbos` (para sh) e `brbos.cmd` (para Windows), na pasta `brbos/cli`, rodam o s2cmd com o `brbos.yaml` que está ao lado deles.
+A pasta `brbos/cli` tem tudo que o comando precisa: os scripts `brbos` (para sh) e `brbos.cmd` (para Windows), o `brbos.yaml` que eles leem e a especificação da API num arquivo só, `openapi.yaml`.
 Coloque essa pasta no `PATH` uma vez e o comando `brbos` funciona em qualquer terminal e em qualquer pasta.
 
 No Windows, no PowerShell, e depois abra um terminal novo:
@@ -34,13 +76,6 @@ chmod +x /caminho/para/docs/brbos/cli/brbos
 ln -s /caminho/para/docs/brbos/cli/brbos ~/.local/bin/brbos
 ```
 
-Confira:
-
-```sh
-brbos                                 # os comandos, agrupados por área
-brbos dns-ctl zone-local list --help  # as opções de um comando
-```
-
 Sem um s2cmd instalado, os scripts o baixam com `npx` a cada comando, o que leva alguns segundos.
 Para uma linha de comando mais rápida, instale-o uma vez:
 
@@ -52,9 +87,17 @@ O mesmo comando atualiza um s2cmd já instalado; o `brbos` precisa da versão 0.
 
 Para atualizar a linha de comando e a documentação, rode `git pull` na pasta do repositório, ou baixe o ZIP de novo.
 
+### Conferindo
+
+```sh
+brbos                                 # os comandos, agrupados por área
+brbos dns-ctl zone-local list --help  # as opções de um comando
+```
+
 ## Configuração
 
-Informe uma vez o endereço da área administrativa do seu servidor BrbOS, com o protocolo e a porta:
+O instalador pergunta o endereço da área administrativa do seu servidor BrbOS.
+Para informá-lo sem o instalador, ou mudá-lo depois, com o protocolo e a porta:
 
 ```sh
 brbos config set api https://brbos.seuprovedor.com.br:8443
@@ -159,14 +202,17 @@ O servidor usa as mesmas configurações e a mesma sessão da linha de comando, 
 
 ### Claude Code
 
+O instalador adiciona o `brbos` ao Claude Code quando você responde sim, ou com `-Mcp` (`--mcp` no sh).
+À mão, com o caminho do script instalado, ou o da pasta `brbos/cli` de quem baixou o repositório:
+
 ```sh
-claude mcp add brbos --scope user -- /caminho/para/docs/brbos/cli/brbos mcp serve
+claude mcp add brbos --scope user -- ~/.local/share/brbyte/brbos/brbos mcp serve
 ```
 
 No Windows, um `.cmd` precisa de `cmd /c` na frente:
 
 ```powershell
-claude mcp add brbos --scope user -- cmd /c C:\caminho\para\docs\brbos\cli\brbos.cmd mcp serve
+claude mcp add brbos --scope user -- cmd /c $env:LOCALAPPDATA\BrByte\brbos\brbos.cmd mcp serve
 ```
 
 `--scope user` oferece o servidor em todos os projetos.
@@ -182,13 +228,13 @@ O mesmo comando, na configuração `mcpServers` do cliente (`%APPDATA%\Claude\cl
   "mcpServers": {
     "brbos": {
       "command": "cmd",
-      "args": ["/c", "C:\\caminho\\para\\docs\\brbos\\cli\\brbos.cmd", "mcp", "serve"]
+      "args": ["/c", "C:\\Users\\SEU_USUARIO\\AppData\\Local\\BrByte\\brbos\\brbos.cmd", "mcp", "serve"]
     }
   }
 }
 ```
 
-No Linux ou no macOS, `"command"` é o caminho do script `brbos` e `"args"` é `["mcp", "serve"]`.
+No Linux ou no macOS, `"command"` é o caminho do script `brbos`, como `/home/SEU_USUARIO/.local/share/brbyte/brbos/brbos`, e `"args"` é `["mcp", "serve"]`.
 
 ## Veja também
 
