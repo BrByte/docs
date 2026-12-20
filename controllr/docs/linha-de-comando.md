@@ -18,6 +18,13 @@ No Windows, no PowerShell:
 irm https://raw.githubusercontent.com/BrByte/docs/main/controllr/cli/install.ps1 | iex
 ```
 
+`irm` só existe no PowerShell.
+No Prompt de Comando (cmd), a mesma linha vai dentro dele, e o comando funciona nos terminais abertos depois:
+
+```bat
+powershell -NoProfile -Command "irm https://raw.githubusercontent.com/BrByte/docs/main/controllr/cli/install.ps1 | iex"
+```
+
 No Linux ou no macOS:
 
 ```sh
@@ -27,7 +34,7 @@ curl -fsSL https://raw.githubusercontent.com/BrByte/docs/main/controllr/cli/inst
 O instalador confere o Node.js, instala o s2cmd com o npm, baixa os arquivos da pasta [`controllr/cli`](../cli/) e coloca o comando `controllr` no `PATH`.
 Depois ele pergunta o endereço do seu Controllr e se o `controllr` deve ser adicionado ao Claude Code como servidor MCP.
 
-No Windows os arquivos ficam em `%LOCALAPPDATA%\BrByte\controllr`, pasta que entra no `PATH` do usuário: o comando funciona na mesma janela e nos terminais abertos depois.
+No Windows os arquivos ficam em `%LOCALAPPDATA%\BrByte\controllr`, pasta que entra no `PATH` do usuário: o comando funciona na janela do PowerShell que rodou o instalador e nos terminais abertos depois.
 No Linux e no macOS eles ficam em `~/.local/share/brbyte/controllr`, com um link em `~/.local/bin`; se essa pasta não estiver no `PATH`, o instalador oferece incluí-la em `~/.zshrc`, `~/.bashrc` ou `~/.profile`, conforme o shell.
 O instalador para sh não roda no Git Bash nem no Cygwin: no Windows, use o do PowerShell.
 

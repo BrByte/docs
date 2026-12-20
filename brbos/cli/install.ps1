@@ -2,6 +2,10 @@
 #
 #     irm https://raw.githubusercontent.com/BrByte/docs/main/brbos/cli/install.ps1 | iex
 #
+# irm só existe no PowerShell; no Prompt de Comando (cmd), a mesma linha vai dentro dele:
+#
+#     powershell -NoProfile -Command "irm https://raw.githubusercontent.com/BrByte/docs/main/brbos/cli/install.ps1 | iex"
+#
 # Com as respostas na linha de comando, para instalar ou atualizar sem perguntas:
 #
 #     & ([scriptblock]::Create((irm https://raw.githubusercontent.com/BrByte/docs/main/brbos/cli/install.ps1))) -Api https://brbos.seuprovedor.com.br:8443 -Mcp
@@ -66,6 +70,20 @@ param(
         [Environment]::SetEnvironmentVariable('BRBYTE_INSTALL', '1', 'User')
         # [NullString]: PowerShell would pass $null to .NET as an empty string, which leaves the variable behind.
         [Environment]::SetEnvironmentVariable('BRBYTE_INSTALL', [NullString]::Value, 'User')
+    }
+
+    # Whether this PowerShell was started only to run a command or a file, as from the Command Prompt, and ends with it:
+    # the window it runs in belongs to another shell, whose PATH this script cannot change.
+    # PowerShell takes any unambiguous start of a parameter name, so -c, -com and -Command are the same.
+    function One-Shot {
+        $names = @([Environment]::GetCommandLineArgs() | Select-Object -Skip 1 | ForEach-Object {
+            if ($_ -match '^[-/]+([A-Za-z]+)$') { $Matches[1].ToLower() }
+        })
+        if ($names | Where-Object { $_.Length -ge 3 -and 'noexit'.StartsWith($_) }) { return $false }
+        return [bool]($names | Where-Object {
+            'command'.StartsWith($_) -or 'commandwithargs'.StartsWith($_) -or 'file'.StartsWith($_) -or
+            'encodedcommand'.StartsWith($_) -or $_ -eq 'ec' -or $_ -eq 'cwa'
+        })
     }
 
     function Has-Claude { return [bool](Get-Command claude -ErrorAction SilentlyContinue) }
@@ -202,7 +220,11 @@ param(
 
         Write-Host ''
         Write-Host "Pronto: o $product está instalado em $dir." -ForegroundColor Green
-        if ($pathChanged) { Write-Host 'Nesta janela ele já funciona; nos terminais que já estavam abertos, só depois de abri-los de novo.' }
+        if ($pathChanged -and (One-Shot)) {
+            Write-Host "Abra um terminal novo para usar o ${product}: nos que já estavam abertos, como este, ele ainda não é encontrado."
+        } elseif ($pathChanged) {
+            Write-Host 'Nesta janela ele já funciona; nos terminais que já estavam abertos, só depois de abri-los de novo.'
+        }
         if (-not $saved) { Write-Host "Informe o endereço do ${label}:   $product config set api https://$product.seuprovedor.com.br:8443" }
         Write-Host "Entre com seu usuário:          $product auth login"
         Write-Host "Veja os comandos:               $product --help"

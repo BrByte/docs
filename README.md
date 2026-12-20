@@ -42,6 +42,13 @@ No Windows, no PowerShell:
 irm https://raw.githubusercontent.com/BrByte/docs/main/controllr/cli/install.ps1 | iex
 ```
 
+`irm` só existe no PowerShell.
+No Prompt de Comando (cmd), a mesma linha vai dentro dele, e o comando funciona nos terminais abertos depois:
+
+```bat
+powershell -NoProfile -Command "irm https://raw.githubusercontent.com/BrByte/docs/main/controllr/cli/install.ps1 | iex"
+```
+
 No Linux ou no macOS:
 
 ```sh
